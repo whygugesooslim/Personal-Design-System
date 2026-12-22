@@ -44,9 +44,10 @@ def isolated_copy(folder, platform, archive):
             path=inside(kit,kit/p.relative_to(ROOT))
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(data)
-    readme = (kit/'README.md').read_text(encoding='utf-8')
-    if ('py -3 -B' in readme) != (platform=='Windows') or ('python3 -B' in readme) != (platform=='Mac'):
-        raise AssertionError('离线包缺少正确的平台命令')
+    for name in ('README.md', 'README.en.md'):
+        readme = (kit/name).read_text(encoding='utf-8')
+        if ('py -3 -B' in readme) != (platform=='Windows') or ('python3 -B' in readme) != (platform=='Mac'):
+            raise AssertionError(f'离线包 {name} 缺少正确的平台命令')
     if command(kit,'brief','普通按钮')!=command(ROOT,'brief','普通按钮'):
         raise AssertionError('离线包与源库的入口结果不一致')
     dest=folder/'资料 项目'

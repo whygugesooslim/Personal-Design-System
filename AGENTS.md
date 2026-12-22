@@ -24,7 +24,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表�
 `describe ID --example` 看单项，`render` 生成搜索框或动效。改配置后 `build`，按需 `preview`，`check` 自检。换词仍缺材料须说明，禁止仿造替代。
 
 <!-- pds:library -->
-[取用](README.md#中文) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)（如 `brief U30`）
+[取用](README.md#快速开始) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)（如 `brief U30`）
 
 <!-- pds:source -->
 [维护原库](工具/维护.md) 只改源文件，运行 `python3 -B 工具/check_docs.py`，重建加 `--rebuild`。文档到九成先去重，保留理由和例外。

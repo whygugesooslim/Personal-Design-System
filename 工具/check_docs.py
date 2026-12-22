@@ -38,9 +38,10 @@ from pds_links import Site, external, SVG_NS
 from preview import public_file
 
 # KiB, counted before compression. Keep the first read small.
-LIMITS = {'README.md':5, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':7,
+LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':7,
           '手册.md':12, '材料采用.md':40, '经验与纠错.md':36, 'lessons.json':48}
-SOURCE_KIB, PACKAGE_KIB = 136, 120
+SOURCE_KIB, PACKAGE_KIB = 152, 120
+READMES = ('README.md', 'README.en.md')
 SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
@@ -54,7 +55,7 @@ def require(ok, message):
 def inventory():
     portable = load_json(inside(ROOT, DIST/'portable.json'))
     css, js = material_files(portable, portable)
-    files = {ROOT/name for name in ('LICENSE','README.md','AGENTS.md')}
+    files = {ROOT/name for name in ('LICENSE',*READMES,'AGENTS.md')}
     files.update(SYSTEM/name for name in (*GUIDES, *TOOLS, 'export.py'))
     files.update(SYSTEM/'templates'/name for name in ('project.json','DESIGN.md'))
     files.update(DIST/name for name in (*CORE_FILES,'catalog.json',*css,*js))
@@ -86,17 +87,40 @@ def source_files(kit):
     return files
 
 
+def strip_source(text):
+    """Strip source-only sections: either paired <!-- pds:source --> blocks or a trailing marker."""
+    start, end = '<!-- pds:source -->', '<!-- /pds:source -->'
+    lines = text.splitlines(keepends=True)
+    keys = [line.strip() for line in lines]
+    if end not in keys:
+        return marked(text, 'source', tail=True)[0]
+    require(keys.count(start) >= 1 and keys.count(start) == keys.count(end), '文档区段缺失或重复：pds:source')
+    out, inside_block = [], False
+    for line, key in zip(lines, keys):
+        if key == start:
+            require(not inside_block, '文档区段嵌套错误：pds:source')
+            inside_block = True
+        elif key == end:
+            require(inside_block, '文档区段顺序错误：pds:source')
+            inside_block = False
+        elif not inside_block:
+            out.append(line)
+    return re.sub(r'\n{3,}', '\n\n', ''.join(out))
+
+
 def delivery_guides(platform):
     """Keep the platform command, omit the source-only gallery and maintenance links."""
     require(platform in PLATFORMS, '未知交付平台')
     overrides = {}
-    for name in ('README.md','AGENTS.md'):
+    for name in (*READMES,'AGENTS.md'):
         path = ROOT/name
-        text = marked(inside(ROOT,path).read_text(encoding='utf-8'),'source',tail=True)[0]
-        if name=='README.md':
+        raw = inside(ROOT,path).read_text(encoding='utf-8')
+        text = strip_source(raw) if name in READMES else marked(raw,'source',tail=True)[0]
+        if name in READMES:
             for system in PLATFORMS:
                 before, body, after = marked(text,system)
                 text = before+(body if platform==system else '')+after
+            text = re.sub(r'\n{3,}', '\n\n', text)
         else:
             common = marked(text,'library',tail=True)[0]
             marked(common,'rules')
@@ -105,7 +129,8 @@ def delivery_guides(platform):
 
 
 def check_entry(overrides):
-    readme, agents = ROOT/'README.md', ROOT/'AGENTS.md'
+    readmes = [ROOT/name for name in READMES]
+    agents = ROOT/'AGENTS.md'
     def content(path):
         return overrides[path] if overrides and path in overrides else path.read_text(encoding='utf-8')
     guide = content(agents)
@@ -113,12 +138,12 @@ def check_entry(overrides):
     marked(common, 'rules')
     routes = [ROOT/h/'skills/personal-frontend/SKILL.md' for h in HOSTS]
     require(content(routes[0])==content(routes[1]), '两个宿主的入口说明不同，请同步 SKILL.md')
-    for path in (agents, readme, *routes):
+    for path in (agents, *readmes, *routes):
         require('pds.py brief ' in content(path), f'缺少直接调用入口：{path.relative_to(ROOT)}')
     require(len(common.encode())<=3*1024, '共用入口过长，保留日常必用的规则和操作即可')
     version=load_json(DIST/'release.json')['version']
     template = load_json(SYSTEM/'templates/project.json')
-    require(re.findall(r'\b\d+\.\d+\.\d+\b',content(readme).splitlines()[0])==[version] and
+    require(all(re.findall(r'\b\d+\.\d+\.\d+\b',content(r).splitlines()[0])==[version] for r in readmes) and
             template['baseline']['version']==version,
             'README 或新项目模板版本过期')
     require(template.get('theme')==load_json(DIST/'system.json')['project']['theme'], '新项目模板的默认配色过期')
@@ -228,7 +253,8 @@ def review_targets(changes):
         (shared | contracts, SYSTEM/'材料采用.md', '接口、状态和示例'),
         (shared | {SYSTEM/'source/system.json'}, SYSTEM/'手册.md', '设计理由和例外'),
         ({SYSTEM/'source/lessons.json', SYSTEM/'source/system.json'} | shared, ROOT/'AGENTS.md', '跨任务要求'),
-        (commands | {SYSTEM/'project.py',SYSTEM/'export.py'}, ROOT/'README.md', '调用示例')]
+        (commands | {SYSTEM/'project.py',SYSTEM/'export.py'}, ROOT/'README.md', '调用示例'),
+        (commands | {SYSTEM/'project.py',SYSTEM/'export.py'}, ROOT/'README.en.md', '英文调用示例')]
     hints = {}
     for inputs, doc, subject in groups:
         affected = inputs & changed
@@ -392,12 +418,13 @@ def check_documents(files, shipped=False, overrides=None):
         check_rules()
     stats['materialContracts']=check_materials(site,shipped)
     site.finish()
-    roots=[ROOT/'README.md',ROOT/'AGENTS.md',ROOT/'.workbuddy/skills/personal-frontend/SKILL.md']
+    roots=[*(ROOT/name for name in READMES),ROOT/'AGENTS.md',ROOT/'.workbuddy/skills/personal-frontend/SKILL.md']
     if shipped:
         roots.extend(p for p in files if p.parent==SYSTEM/'templates' and p.suffix=='.md')
     else:
         gallery = {p for p in files if p.parent == ROOT/'整页样板/展示'}
-        require(gallery <= site.docs[ROOT/'README.md'].links, '展示动图须从 README 可达')
+        for name in READMES:
+            require(gallery <= site.docs[ROOT/name].links, f'展示动图须从 {name} 可达')
         require(sum(p.stat().st_size for p in gallery) <= 1024**2, '展示动图合计限 1 MiB')
         for directory in (SYSTEM,LAB):
             entry=project_entries(directory/'design/project.json')
@@ -453,11 +480,12 @@ def rebuild():
     system = load_json(inside(ROOT,SYSTEM/'source/system.json'))
     version = system['version']
     require(re.fullmatch(r'\d+\.\d+\.\d+',version), '源版本号格式无效')
-    readme = inside(ROOT,ROOT/'README.md')
-    title, body = readme.read_text(encoding='utf-8').split('\n',1)
-    versions = re.findall(r'\b\d+\.\d+\.\d+\b',title)
-    require(len(versions)==1,'README 首行须有且只有一个版本号')
-    write(ROOT,readme,title.replace(versions[0],version)+'\n'+body)
+    for name in READMES:
+        readme = inside(ROOT,ROOT/name)
+        title, body = readme.read_text(encoding='utf-8').split('\n',1)
+        versions = re.findall(r'\b\d+\.\d+\.\d+\b',title)
+        require(len(versions)==1,f'{name} 首行须有且只有一个版本号')
+        write(ROOT,readme,title.replace(versions[0],version)+'\n'+body)
     for path in (SYSTEM/'templates/project.json', SYSTEM/'design/project.json', LAB/'design/project.json'):
         data = load_json(inside(ROOT,path))
         if data['baseline']['version']!=version or data.get('theme')!=system['project']['theme']:
