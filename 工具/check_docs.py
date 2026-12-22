@@ -70,6 +70,7 @@ def source_files(kit):
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
     files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
     files.add(ROOT/'.gitignore')
+    files.add(ROOT/'.github/workflows/pages.yml')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
     files.update(gallery)
     if BUTTON_TRIAL.parent.exists():

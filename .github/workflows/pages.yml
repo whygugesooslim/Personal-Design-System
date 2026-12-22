@@ -1,0 +1,151 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build static site from preview whitelist and check links
+        run: |
+          python3 -B - <<'PY'
+          import pathlib
+          import re
+          import shutil
+          import subprocess
+          import sys
+          from urllib.parse import unquote, urlsplit
+
+          root = pathlib.Path.cwd()
+          site = root / "_site"
+          if site.exists():
+              shutil.rmtree(site)
+          site.mkdir()
+
+          sys.path.insert(0, str(root / "工具"))
+          sys.path.insert(0, str(root / "个人设计系统"))
+          import preview
+
+          tracked = [
+              p
+              for p in subprocess.check_output(["git", "ls-files", "-z"])
+              .decode("utf-8")
+              .split("\0")
+              if p
+          ]
+
+          copied = set()
+          total_bytes = 0
+          for rel in tracked:
+              target = preview.public_file("/" + rel)
+              if target is None:
+                  continue
+              dst = site / rel
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(target, dst)
+              copied.add(rel)
+              total_bytes += dst.stat().st_size
+
+          if "动效演示台-v1/index.html" not in copied:
+              raise SystemExit("缺少默认入口页：动效演示台-v1/index.html")
+
+          (site / ".nojekyll").touch()
+          (site / "index.html").write_text(
+              """<!doctype html>
+          <html lang="zh-CN">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta http-equiv="refresh" content="0; url=./%E5%8A%A8%E6%95%88%E6%BC%94%E7%A4%BA%E5%8F%B0-v1/index.html" />
+              <title>Personal Design System · 个人前端审美基准库</title>
+              <script>
+                location.replace('./%E5%8A%A8%E6%95%88%E6%BC%94%E7%A4%BA%E5%8F%B0-v1/index.html' + location.search + location.hash);
+              </script>
+              <style>
+                body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 12vh auto; padding: 0 24px; color: #2b2724; background: #faf8f5; line-height: 1.7; }
+                a { color: #8c4f32; }
+                ul { padding-left: 1.2em; }
+              </style>
+            </head>
+            <body>
+              <h1>个人前端审美基准库 · Personal Design System</h1>
+              <p>正在跳转至 <a href="./动效演示台-v1/index.html">动效演示台</a>……</p>
+              <ul>
+                <li><a href="./动效演示台-v1/index.html">动效演示台（73 项交互与检索）</a></li>
+                <li><a href="./动效演示台-v1/comparison.html">原版与重设计对照</a></li>
+                <li><a href="./整页样板/01_阅读与整理/index.html">整页样板：间页 · 阅读与整理</a></li>
+                <li><a href="./整页样板/02_维修工单/index.html">整页样板：工务 · 维修工单</a></li>
+                <li><a href="./个人设计系统/index.html">设计手册与规范</a></li>
+                <li><a href="./demos.html">离线原版 demos.html</a></li>
+              </ul>
+            </body>
+          </html>
+          """,
+              encoding="utf-8",
+          )
+
+          # Verify every local HTML href/src resolves inside _site.
+          pat = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""")
+          missing = []
+          for rel in sorted(copied):
+              if not rel.endswith(".html"):
+                  continue
+              p = site / rel
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              for m in pat.finditer(txt):
+                  raw = m.group(1)
+                  if raw.startswith(("#", "data:", "http://", "https://", "mailto:", "javascript:", "blob:")):
+                      continue
+                  parsed = urlsplit(raw)
+                  if parsed.scheme or not parsed.path:
+                      continue
+                  dest = (p.parent / unquote(parsed.path)).resolve()
+                  if not dest.is_relative_to(site.resolve()):
+                      missing.append((rel, raw, "outside _site"))
+                      continue
+                  if not dest.is_file():
+                      missing.append((rel, raw, "missing"))
+
+          if missing:
+              for item in missing[:30]:
+                  print("BROKEN:", item, file=sys.stderr)
+              raise SystemExit(f"发现 {len(missing)} 处失效本地引用")
+
+          print(f"Prepared {len(copied)} static files ({total_bytes:,} bytes) + index.html + .nojekyll")
+          PY
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
