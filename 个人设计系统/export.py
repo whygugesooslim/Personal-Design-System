@@ -12,7 +12,7 @@ from project import CORE_FILES, load_json, material_files
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
-TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py')
+TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py')
 
 
 def ensure_current():

@@ -558,7 +558,9 @@
     return {getActive:()=>active.size};
   });
   // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
-  function checkGeometry(root = document) {
+  function checkGeometry(root = document, cases = null) {
+    const filter = cases == null ? null : new Set(typeof cases === 'string' ? [cases] : cases);
+    const wanted = id => !filter || filter.has(id);
     const issues = [], pending = [], profiles = CSS.supports('corner-shape:superellipse(1.375)');
     const near = (a,b) => Math.abs(a - b) < .08;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -587,16 +589,23 @@
       }
       return 1;
     }
-    const controls = '.pds-button,.pds-demo .btn,.pds-field,input[type=search]:not(.pds-field>input),.pds-input:not(textarea),.pds-select,.pds-tabs>button,.pds-content-tabs>.bar>button,[data-pds-selection="segment"],.pds-switch-track';
+    const controls = [
+      wanted('U32') && '.pds-button,.pds-demo .btn,.pds-field,.pds-input:not(textarea),.pds-select,.pds-tabs>button,.pds-content-tabs>.bar>button',
+      wanted('U33') && '.pds-switch-track',
+      wanted('U34') && '.pds-field:has(>input[type=search]),input[type=search]:not(.pds-field>input)',
+      (wanted('U32') || wanted('U35')) && '[data-pds-selection="segment"]'
+    ].filter(Boolean).join(',');
     let checked = 0;
-    for (const el of matches(root, controls)) {
+    for (const el of controls ? matches(root, controls) : []) {
       const scope = el.closest('.pds');
       if (!scope || !el.getClientRects().length || el.closest('.pds-field>*') ||
           el.checkVisibility?.({visibilityProperty:true}) === false) continue;
       const label = el.closest('label')?.querySelector('input');
       const search = el.querySelector(':scope>input[type=search]');
       const name = el.id || el.getAttribute('aria-label') || search?.getAttribute('aria-label') || label?.id || label?.getAttribute('aria-label') || el.textContent.trim().slice(0,30) || el.className;
-      const fail = reason => issues.push({control:name, reason});
+      const kind = el.matches('.pds-switch-track') ? 'U33' : search || el.matches('input[type=search]') ? 'U34' :
+        el.dataset.pdsSelection==='segment' ? 'U35' : 'U32';
+      const fail = (reason, id=kind) => { if (wanted(id)) issues.push({id,control:name,reason}); };
       const style = getComputedStyle(el), box = el.getBoundingClientRect();
       const track = el.matches('.pds-switch-track'), picker = !!el.closest('[data-pds-theme-picker]');
       const base = getComputedStyle(scope), token = key => base.getPropertyValue('--pds-'+key).trim();
@@ -610,7 +619,7 @@
       if (el.matches('.pds-field')) {
         const button = el.querySelector(':scope > .pds-button:last-child');
         const visible = !!button?.getClientRects().length && button.checkVisibility?.({visibilityProperty:true}) !== false;
-        if (search) {
+        if (search && wanted('U34')) {
           if (!el.matches('.pds-search[data-pds-search]') || !button?.matches('button[data-search-clear]') ||
               !el.querySelector(':scope>.pds-icon')) fail('搜索框缺少共用结构、图标或清空按钮');
           if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search) !== 1) fail('搜索框在两套主题和聚焦时都应为纯白底');
@@ -620,18 +629,18 @@
           checked++;
           const r = button.getBoundingClientRect(), gap = px(token('selection-inset'));
           if (![r.top-box.top,box.bottom-r.bottom,style.direction === 'rtl' ? r.left-box.left : box.right-r.right].every(v=>near(v,gap)) ||
-              !near(r.width,r.height) || !concentric(getComputedStyle(button),gap)) fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩');
+              !near(r.width,r.height) || !concentric(getComputedStyle(button),gap)) fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩',wanted('U32')?'U32':kind);
         }
       }
       if (track) {
         if (!near(box.width,px(token('switch-width'))) || !near(box.height,px(token('switch-height')))) fail('开关轨道尺寸须跟随项目基准');
         const hit = label?.getBoundingClientRect();
         if (!hit || Math.min(hit.width,hit.height) + .5 < px(height)) fail('开关点击区宽高不得小于控件基准高度');
-      } else if (!near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
+      } else if (!near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height,'U32');
       if (!track && !picker && !el.matches('.pds-tabs>button,.pds-content-tabs>.bar>button')) {
         const axis = px(token('radius-control')) * Number(token('corner-factor') || 1);
         if ((profiles && style.cornerShape !== token('corner-profile')) ||
-            !radius.every(key => near(parseFloat(style['border' + key + 'Radius']),axis))) fail('控件轮廓与项目圆角不一致');
+            !radius.every(key => near(parseFloat(style['border' + key + 'Radius']),axis))) fail('控件轮廓与项目圆角不一致','U32');
       }
       if (!track && el.dataset.pdsSelection !== 'segment') continue;
       const face = el.querySelector(track ? ':scope>i' : ':scope>[data-indicator]');
@@ -648,7 +657,8 @@
           continue;
         }
       } else {
-        if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量');
+        if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量',wanted('U32')?'U32':kind);
+        if (!wanted('U35')) continue;
         const rail = surface(el), white = surface(face);
         const layers = [contrast(surface(el.parentElement),rail),contrast(rail,white)];
         if (layers.some(r => r != null && r < 1.15)) fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
@@ -668,6 +678,148 @@
           !near(rect.height,target.height) || !near(gap,px(token('selection-inset'))) || !near(gap,parseFloat(style.paddingLeft)) ||
           !near(gap,parseFloat(style.paddingRight))) fail('底板与选项或轨道未对齐');
     }
+    // Read only the requested cases. Hidden and transitioning controls cannot prove a resting state.
+    const visible = el => el?.getClientRects().length && el.checkVisibility?.({visibilityProperty:true}) !== false;
+    const rect = el => el.getBoundingClientRect();
+    const labelOf = el => el.id || el.getAttribute('aria-label') || el.closest('[id]')?.id || el.localName;
+    function observe(id, selector, test) {
+      if (!wanted(id)) return;
+      for (const el of matches(root,selector)) {
+        if (!visible(el) || !el.closest('.pds')) continue;
+        const name = labelOf(el);
+        if (el.getAnimations().some(a => a.playState==='running' && a.effect?.getTiming().iterations!==Infinity)) {
+          pending.push(name);
+          continue;
+        }
+        const reason = test(el,rect(el),getComputedStyle(el));
+        checked++;
+        if (reason) issues.push({id,control:name,reason});
+      }
+    }
+    observe('U01','[data-overlay-local][data-pds-overlay=sheet][data-open=true] .pds-overlay-surface',(el,r)=>{
+      const v = rect(el.closest('.pds-overlay-viewport'));
+      if (Math.max(Math.abs(r.left-v.left),Math.abs(r.right-v.right),Math.abs(r.bottom-v.bottom))>1.1)
+        return '贴边面板与承载区接缝未对齐';
+    });
+    observe('U02','[data-pds-anchor][data-open=true] > [data-anchor-panel]',(el,r)=>{
+      const trigger = el.parentElement.querySelector(':scope>[data-anchor-trigger]');
+      if (!visible(trigger)) return '浮层已打开但触发器不可见';
+      const t = rect(trigger);
+      if (Math.max(t.left-r.right,r.left-t.right,t.top-r.bottom,r.top-t.bottom)>24)
+        return '浮层与触发器脱节';
+    });
+    observe('U05','[data-pds-scroll-header] .pds-scroll-heading',(el,r)=>{
+      const parent=el.closest('[data-pds-scroll-header]');
+      if (parent.clientWidth-r.width>2) return '滚动头部没有铺满内容区';
+    });
+    observe('U09','.d-stag.run',(el)=>{
+      if (reduced()) return;
+      const delays=[...el.children].filter(visible).map(i=>parseFloat(getComputedStyle(i).animationDelay));
+      if (delays.some((n,i)=>i && n<=delays[i-1])) return '交错入场存在同时起步的相邻项';
+    });
+    observe('U10','svg.pds-checkmark path',(el,r,s)=>{
+      const frame=el.ownerSVGElement?.querySelector('.pds-check-frame');
+      if (!frame || !el.getBBox) return;
+      const f=frame.getBBox(), p=el.getBBox(), stroke=(parseFloat(s.strokeWidth)+parseFloat(getComputedStyle(frame).strokeWidth))/2;
+      const gaps=[p.x-f.x,p.y-f.y,f.x+f.width-p.x-p.width,f.y+f.height-p.y-p.height].map(v=>v-stroke);
+      if (Math.max(...gaps)-Math.min(...gaps)>.1 || Math.min(...gaps)<=0 || s.strokeLinecap!=='round')
+        return '勾线描边后的四边留白不一致或缺少圆头';
+    });
+    observe('U12','.d-copy button:not(.done) > span',(el,r)=>{
+      const b=el.parentElement;
+      if (visible(b.querySelector('svg')) || b.getAnimations({subtree:true}).length) return;
+      if (Math.abs(r.left+r.right-rect(b).left-rect(b).right)>2) return '复制文字没有在按钮内居中';
+    });
+    observe('U14','[data-pds-refresh][aria-busy=true] .pds-refresh-content',(el,r)=>{
+      const spinner=el.parentElement.querySelector('.pds-refresh-spinner');
+      if (visible(spinner) && rect(spinner).bottom>r.top+1) return '刷新图标与正文重叠';
+    });
+    observe('U15','[data-pds-parallax] .pds-parallax-bg',(el,r)=>{
+      const box=el.closest('[data-pds-parallax]'), v=rect(box);
+      if (r.top>v.top+box.clientTop+1 || r.bottom<v.top+box.clientTop+box.clientHeight-1 || r.width+1<box.clientWidth)
+        return '当前滚动位置的视差背景未覆盖视口';
+    });
+    observe('U19','[data-pds-lightbox][data-open=true]',el=>{
+      const panel=el.querySelector('.pds-overlay-surface'), img=el.querySelector('.pds-lightbox-image');
+      if (!visible(panel) || Math.min(rect(panel).width,rect(panel).height)<16 ||
+          (img?.complete && img.naturalWidth && (!visible(img) || Math.min(rect(img).width,rect(img).height)<4)))
+        return '灯箱已打开，面板或已加载图片不可见';
+    });
+    observe('U20','[data-overlay-local][data-pds-overlay=drawer][data-open=true] .pds-overlay-surface',(el,r)=>{
+      const v=rect(el.closest('.pds-overlay-viewport'));
+      if (Math.max(Math.abs(r.top-v.top),Math.abs(r.right-v.right),Math.abs(r.bottom-v.bottom))>1.1)
+        return '抽屉贴边轮廓与承载区错位';
+    });
+    observe('U21','.pds-switch + .pds-switch',(el,r)=>{
+      const previous=el.previousElementSibling;
+      if (!visible(previous)) return;
+      const p=rect(previous);
+      if (Math.min(r.bottom,p.bottom)>Math.max(r.top,p.top) && Math.max(r.left-p.right,p.left-r.right)<4)
+        return '同排开关组间距过小';
+    });
+    observe('U23','.pds-scramble-glyph[data-scrambling]',el=>{
+      const base=el.querySelector('.pds-scramble-base'), live=el.querySelector('.pds-scramble-live');
+      if (base && live && /\p{Script=Han}/u.test(base.textContent) && !/\p{Script=Han}/u.test(live.textContent))
+        return '中文扰动出现异类字符';
+    });
+    observe('U24','main',(el,r)=>{
+      if (!r.width || !r.height || !el.innerText.trim() && !el.querySelector('img,video,canvas,iframe,svg,input'))
+        return '主内容区没有可见内容';
+    });
+    observe('U25','.ref-component + .ref-component',(el,r)=>{
+      const prev=el.previousElementSibling;
+      if (!visible(prev)) return;
+      const p=rect(prev);
+      if (Math.abs(p.left-r.left)<2 && r.top-p.bottom>Math.max(120,p.height*.75)) return '相邻材料间存在异常大块空白';
+    });
+    observe('U28','select.pds-select:not([multiple])',(el,r,s)=>{
+      const icon=el.parentElement.querySelector('.pds-select-chevron');
+      if (!visible(icon)) return '下拉缺少独立箭头';
+      const i=rect(icon), end=s.direction==='rtl'?i.left-r.left:r.right-i.right;
+      if (Math.abs((i.top+i.bottom)-(r.top+r.bottom))>2 || Math.abs(end-px(s.getPropertyValue('--pds-field-pad-x').trim()))>1.1 ||
+          parseFloat(s.paddingInlineEnd)<end+i.width) return '下拉箭头未等距居中，或文字占用了箭头空间';
+    });
+    observe('U30','h1,h2,h3,h4,h5,h6,[role=heading],.pds-title',(el,r,s)=>{
+      if (!el.textContent.trim()) return;
+      const h=r.height-['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((n,k)=>n+parseFloat(s[k]),0);
+      const line=parseFloat(s.lineHeight)||parseFloat(s.fontSize)*1.25;
+      if (h<1.5*line && !el.querySelector('br')) return;
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      const rows=[...range.getClientRects()].filter(box=>box.width && box.height && box.height<1.5*line);
+      if (el.querySelector('br') || rows.some(box=>Math.abs(box.top-rows[0].top)>.65*line))
+        return '标题实际换行，请保持单行并复核溢出';
+    });
+    observe('U31','.d-link .lk,a[rel~=next]',(el,r,s)=>{
+      const line=getComputedStyle(el,'::after');
+      if (s.textDecorationLine.includes('underline') || line.content==='none' && !el.querySelector('.lk'))
+        return '链接缺少独立扫线或叠加了原生下划线';
+    });
+    observe('U36','[data-step-next],[data-step-previous]',(el,r)=>{
+      const face=el.closest('[data-pds-feedback=stepper]')?.querySelector('.pds-feedback');
+      if (face && visible(face) && r.top < rect(face).bottom-1) return '步骤操作与步骤展示区发生重叠';
+    });
+    observe('U39','[data-pds-sidebar]',(el,r,s)=>{
+      const edge=el.querySelector(':scope>.pds-splitter');
+      if (!visible(edge) || getComputedStyle(edge).pointerEvents==='none') return '常驻侧栏没有可操作的拖动边界';
+      if (edge.textContent.trim()) return '侧栏边界存在可见拖动提示';
+      const initial=Math.max(parseFloat(s.minWidth),Math.min(parseFloat(s.maxWidth),innerWidth*.2));
+      if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width-initial)>1)
+        return '默认侧栏应按视口宽度的 20% 取值，并遵守可拖动范围';
+    });
+    observe('U40','.pds-button:not(.pds-button--quiet,:disabled,[aria-disabled=true])',(el,r,s)=>{
+      if (parseFloat(s.borderTopWidth)>0 && s.borderTopStyle!=='none' && !/rgba\(.+,\s*0\)$/.test(s.borderTopColor))
+        return '按钮有可见描边，请核对主次样式';
+      if (el.matches(':active:is(:hover,:focus-visible):not([aria-busy=true])')) {
+        const face=getComputedStyle(el,'::before');
+        if (!s.boxShadow.includes('inset') && !(face.content!=='none' && Number(face.opacity)>0 && face.boxShadow.includes('inset')))
+          return '按住时没有内凹阴影';
+      }
+    });
+    observe('U41','img[class*=cover],img[class*=hero],img[fetchpriority=high]',(el,r,s)=>{
+      if (el.complete && !el.naturalWidth) return '主图加载失败';
+      if (/grayscale\(1\)/.test(s.filter)) return '主图被强制去色';
+    });
     return {checked, continuousCorners:profiles, pending, issues};
   }
   window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, reduced, copy, replay, setVisible, checkGeometry};

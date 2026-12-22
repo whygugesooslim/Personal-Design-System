@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
+  "version": "0.14.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -989,7 +989,9 @@
         "工单",
         "管理页",
         "网格",
-        "页尾"
+        "页尾",
+        "拖动调宽",
+        "标题滚动"
       ],
       "rule": "按任务分配余量。标题空间不足先移走次要信息，目录与详情长标题单行省略，悬停和键盘聚焦可读全文。只限制正文行长，紧凑列表也要保留编号或位置。",
       "check": "实拖左栏边界，用同名记录与最长题名检查辨认、滚动和复位。复查首屏与页尾，空列表可新增，筛选无结果可清空，返回保留对象和位置。"
@@ -1020,7 +1022,7 @@
         "勾选",
         "复选框"
       ],
-      "rule": "普通控件外高默认 42px。矩形用连续圆角，内轮廓等距内缩。开关轨道 36×20px，圆钮 16px，与胶囊端部同心。放宽点击区时保留轨道尺寸。搜索纯白，输入框只有一套边界，清空钮三边等距。键盘焦点持续可见，点击和空闲 Esc 不闪框。",
+      "rule": "普通控件外高随项目统一。矩形用连续圆角，内轮廓等距内缩。开关用小胶囊和同心圆钮，点击区独立。搜索纯白，清空钮三边等距。键盘焦点持续可见。",
       "check": "实测控件外高、开关轨道和点击区，后者宽高至少为基准高度。两端停稳后检查内外曲线与留白，防止半像素取整造成偏心。核对有值、清空、按住、松开、移出与键盘焦点。"
     },
     {
@@ -1211,5 +1213,610 @@
       "rule": "按实际可滚范围测量和夹紧位置，减速尾段与边界回弹不误判方向。原生滚动条按需显露，不改变内容宽度。",
       "check": "核对首尾、中间、方向反转、尺寸变化、双轴和无溢出。加载等待保持反馈区高度，真实结果后收尾，失败可重试。"
     }
-  ]
+  ],
+  "feedback": {
+    "U01": {
+      "rule": "G03",
+      "targets": [
+        "effect-03"
+      ],
+      "problem": "贴边面板出现双线",
+      "fix": "由父框统一裁切，贴边处只留一条边线",
+      "check": "检查开合中段与停稳后的左右、底部接缝",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U02": {
+      "rule": "C01",
+      "targets": [
+        "effect-05",
+        "effect-08"
+      ],
+      "problem": "浮层与触发点脱节",
+      "fix": "触发器与浮层共用局部容器，按实测位置确定间距与生长方向",
+      "check": "改变窗口宽度并快速开合，检查锚点与浮层边缘",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U03": {
+      "rule": "G02",
+      "targets": [
+        "effect-07"
+      ],
+      "problem": "命令面板常驻 Esc 提示",
+      "fix": "保留 Esc 和无障碍名称，去掉多余的可见提示",
+      "check": "确认默认画面简洁，按 Esc 仍能关闭",
+      "via": [
+        "check"
+      ]
+    },
+    "U04": {
+      "rule": "C04",
+      "targets": [
+        "effect-11"
+      ],
+      "problem": "长按松手后误选菜单项",
+      "fix": "触发器单独接收长按，打开和释放均保护首次点击",
+      "check": "按住至菜单打开再松手，立即点击应受保护，稍后点击应正常",
+      "via": [
+        "check"
+      ]
+    },
+    "U05": {
+      "rule": "G02",
+      "targets": [
+        "effect-19",
+        "effect-20"
+      ],
+      "problem": "滚动头部露缝并重复提示",
+      "fix": "保持头部满幅，保留滚轮和键盘，移除常识提示",
+      "check": "用鼠标和键盘滚动，看头部边缘与方向，保留业务表格的滚动提示",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U06": {
+      "rule": "G03",
+      "targets": [
+        "effect-31"
+      ],
+      "problem": "中性浮雕表面泛黄",
+      "fix": "中性底色和凸起、内凹阴影一起定色",
+      "check": "在按下、松开时观察阴影边缘",
+      "via": [
+        "check"
+      ]
+    },
+    "U07": {
+      "rule": "C03",
+      "targets": [
+        "effect-32"
+      ],
+      "problem": "渐变循环硬切",
+      "fix": "保留 280% 纹理和每秒 0.72 倍容器宽的速度，按整周期计算位移",
+      "check": "连续看两个周期的接缝、色带和速度",
+      "via": [
+        "check"
+      ]
+    },
+    "U08": {
+      "rule": "C04",
+      "targets": [
+        "effect-35"
+      ],
+      "problem": "自定义光标移动闪烁",
+      "fix": "保留中性深色混合源、局部透明指针与捕获释放。原生闪烁曾复现，后经用户复测恢复，根因未确认",
+      "check": "实机观察原生指针，反复拖动、松开、出入边界并开启减少动效。网页截图不能代替实测",
+      "via": [
+        "check"
+      ]
+    },
+    "U09": {
+      "rule": "G05",
+      "targets": [
+        "effect-38"
+      ],
+      "problem": "交错入场末项挤成一批",
+      "fix": "为这组内容保留逐项间隔与重播能力",
+      "check": "正常速度观察首项、中段和最后两项",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U10": {
+      "rule": "G03",
+      "targets": [
+        "effect-53",
+        "checkbox",
+        "linear-icons"
+      ],
+      "problem": "勾线不居中",
+      "fix": "共用勾线在 24 单位画布四边各留 4，使用等宽圆头描边",
+      "check": "同时量四边路径与描边留白，再按真实尺寸看视觉重心",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U11": {
+      "rule": "G03",
+      "targets": [
+        "effect-56"
+      ],
+      "problem": "空闲时按 Esc 凭空出现焦点框",
+      "fix": "仅处理真实关闭，保留 Tab 键可见焦点",
+      "check": "鼠标操作后空按 Esc，再分别测试实际关闭与 Tab 导航",
+      "via": [
+        "check"
+      ]
+    },
+    "U12": {
+      "rule": "G03",
+      "targets": [
+        "effect-60"
+      ],
+      "problem": "复制按钮默认文字偏右",
+      "fix": "图标默认退出布局，成功时使用共用勾线",
+      "check": "比较默认文字与按钮中心，再看成功和恢复状态",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U13": {
+      "rule": "G04",
+      "targets": [
+        "effect-66"
+      ],
+      "problem": "密码强度第三、四档难辨",
+      "fix": "分开两档的灰度、段数和文案",
+      "check": "连续切换四档，核对实际颜色和文案",
+      "via": [
+        "check"
+      ]
+    },
+    "U14": {
+      "rule": "C04",
+      "targets": [
+        "effect-70"
+      ],
+      "problem": "刷新图标压住正文",
+      "fix": "刷新期间保留下拉距离，完成后连续回弹并忽略重复拖动",
+      "check": "实际拖到阈值松手，观察刷新中、结束和回位，取消时不应刷新",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U15": {
+      "rule": "C07",
+      "targets": [
+        "effect-71"
+      ],
+      "problem": "视差背景露底",
+      "fix": "根据真实视口、内容范围和层速计算覆盖",
+      "check": "桌面和宽屏滚到顶部、中间、底部，再开启减少动效核对",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U16": {
+      "rule": "G01",
+      "targets": [
+        "semantic-tokens"
+      ],
+      "problem": "偏绿灰与默认成功绿",
+      "fix": "除用户明确要求，界面、阴影、渐变和专题均避开绿色与偏绿灰。保留图片原色和必要的状态色",
+      "check": "检查两套主题与交互状态，确认彩色反馈没有被统一去色",
+      "via": [
+        "check"
+      ]
+    },
+    "U17": {
+      "rule": "G01",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "相同颜色却没有复用结构与行为",
+      "fix": "将所需实现复制到项目内，业务页和项目基准共用结构、行为与当前发布信息",
+      "check": "移走原库后检查入口与交互，分别核对业务页和基准页",
+      "via": [
+        "check"
+      ]
+    },
+    "U18": {
+      "rule": "G03",
+      "targets": [],
+      "problem": "局部修复连带改变其他表现",
+      "fix": "先界定改动范围，再检查共享实现及直接消费者",
+      "check": "对照改前和改后的默认、运动中与退出状态，确认无关样式与节奏未变",
+      "via": [
+        "check"
+      ]
+    },
+    "U19": {
+      "rule": "C01, G03",
+      "targets": [
+        "effect-10"
+      ],
+      "problem": "灯箱显示细线或已打开却不可见",
+      "fix": "隐藏层退出布局，打开时铺满承载区，保留关闭图标原色",
+      "check": "从真实入口打开、切图、关闭并测试图片失败和重试",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U20": {
+      "rule": "G03, C07",
+      "targets": [
+        "effect-01",
+        "effect-03",
+        "effect-08"
+      ],
+      "problem": "滚动条常驻、圆角变形或面板露缝",
+      "fix": "父框统一裁切，滚动时再显露滚动条，按内容调整承载空间",
+      "check": "核对无溢出、长内容、双轴、滚动停止和尺寸变化",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U21": {
+      "rule": "G02, G04",
+      "targets": [
+        "switch",
+        "effect-22"
+      ],
+      "problem": "开关组粘连与分层文字越界",
+      "fix": "开关组留间距并允许换行，各层隔离，文字放在真实露出区",
+      "check": "看开关相邻间距与禁用项，核对层叠内容默认、抬升和返回状态",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U22": {
+      "rule": "C01, G05",
+      "targets": [
+        "effect-21"
+      ],
+      "problem": "悬浮动作展开收尾时横跳",
+      "fix": "预留运动空间并抵消外距，保留右对齐、时序与长内容滚动",
+      "check": "展开、退出及快速反向时观察中间帧的横坐标与滚动条",
+      "via": [
+        "check"
+      ]
+    },
+    "U23": {
+      "rule": "G02, G05, C03",
+      "targets": [
+        "effect-42"
+      ],
+      "problem": "中文扰动混入数字与横向抖动",
+      "fix": "按最终字形占位，中文取自同句，字母数字保持类型。整句逐字解码，刷新间隔至少 80ms，总时长 900–1600ms，收尾 110ms",
+      "check": "采样开头、中段和结尾，重入时已解码前缀保持稳定",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U24": {
+      "rule": "G02",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "非动效页面缺少完整布局与用途",
+      "fix": "按任务选择内容与操作，完整样板使用真实可操作页面。原版仅作维护资料",
+      "check": "看桌面与宽屏的首屏、页尾、空态、展开、返回和深链接",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U25": {
+      "rule": "G02",
+      "targets": [
+        "specimen"
+      ],
+      "problem": "材料网格留下大片空位",
+      "fix": "按内容接续排版，必要时通栏，避免强行拉高或填装饰",
+      "check": "在资料展开和收起后检查连续卡片的实际空隙",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U26": {
+      "rule": "G01, C02",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "跨页顶栏品牌与入口不一致",
+      "fix": "同站共用导航清单，固定品牌、顺序与目标，标出当前项。独立项目可自定义",
+      "check": "跨页、前进、后退和另开页面，核对目标和当前项",
+      "via": [
+        "check"
+      ]
+    },
+    "U27": {
+      "rule": "G05, C02",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "站内切页丢失滑动衔接",
+      "fix": "保留共用导航指示条，单独定位加载等待",
+      "check": "观察真实切页、快速反向和返回时的方向、连续性及减少动效",
+      "via": [
+        "check"
+      ]
+    },
+    "U28": {
+      "rule": "G03",
+      "targets": [
+        "field"
+      ],
+      "problem": "原生下拉箭头贴边",
+      "fix": "用共用包装与箭头，按输入框横向内缩居中并预留文字空间",
+      "check": "检查长中文、禁用状态及实际键盘选择",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U29": {
+      "rule": "C01",
+      "targets": [
+        "overlay-panel",
+        "disclosure",
+        "effect-01",
+        "effect-02",
+        "effect-03",
+        "effect-07",
+        "effect-10"
+      ],
+      "problem": "关闭内层浮层误收起外层",
+      "fix": "最上层浮层先处理 Esc，统一关闭与焦点返回",
+      "check": "在内层按 Esc，外层保持展开且焦点回到入口，再单独关闭外层",
+      "via": [
+        "check"
+      ]
+    },
+    "U30": {
+      "rule": "G02",
+      "targets": [
+        "page-layouts",
+        "table"
+      ],
+      "problem": "宽屏正文过窄，标题挤成两行",
+      "fix": "默认桌面与宽屏，按可用宽度分配正文。标题单行省略，目录与详情溢出时悬停或键盘聚焦可读全，离开复位",
+      "check": "拖窄侧栏检查真实长标题，放宽后核对行长与右侧可用空间",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U31": {
+      "rule": "G01, G05",
+      "targets": [
+        "effect-47"
+      ],
+      "problem": "下一篇与可操作题名只有静态下划线",
+      "fix": "复用 47，悬停或键盘聚焦时下划线从左往右展开，保持正文位置",
+      "check": "观察进入、中途和离开，避免双下划线，减少动效时焦点仍可辨",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U32": {
+      "rule": "G03",
+      "targets": [
+        "button",
+        "field",
+        "selection",
+        "effect-18",
+        "effect-62"
+      ],
+      "problem": "同页控件高低不一，嵌套转角错位",
+      "fix": "统一按 button-height 推导外高与连续圆角，内半径扣除等距内缩，保留半像素",
+      "check": "同排实测外高，在两端停稳后用 1× 和 2× 核对内外轮廓",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U33": {
+      "rule": "G03",
+      "targets": [
+        "switch",
+        "effect-52"
+      ],
+      "problem": "开关过大或圆钮配方形轨道",
+      "fix": "42px 基准下轨道 36×20px，圆钮 16px，内缩 2px，点击区至少 42×42px。随项目统一缩放",
+      "check": "点击标签边缘并用空格切换，检查两端同心、回弹与禁用",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U34": {
+      "rule": "G03, C06",
+      "targets": [
+        "field"
+      ],
+      "problem": "搜索框底色跟着主题变灰",
+      "fix": "复用 search_field，聚焦前后保持白底，保留图标与按内容显隐的清空钮",
+      "check": "两套主题分别输入、清空和按 Esc，核对焦点与尾钮内缩",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U35": {
+      "rule": "G04, C02",
+      "targets": [
+        "selection",
+        "effect-62"
+      ],
+      "problem": "分段轨道融进底色，底板滑动生硬",
+      "fix": "区分展示底、轨道和白底板。复用 62 的连续移动与轻微回弹",
+      "check": "切到两端并快速反向，核对层次、留白、落位与减少动效",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U36": {
+      "rule": "C02",
+      "targets": [
+        "effect-63"
+      ],
+      "problem": "步骤条与操作按钮挤在同一块展示区",
+      "fix": "步骤本体居中，操作区单独放在展示面下方。仅约束带操作的步骤展示",
+      "check": "比较同排预览与操作基线，推进到末步并重置",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U37": {
+      "rule": "G04",
+      "targets": [
+        "table",
+        "checkbox",
+        "effect-53"
+      ],
+      "problem": "悬停、当前行与批量勾选混淆",
+      "fix": "分别取 hover、soft、checked，保留业务状态色",
+      "check": "勾选与当前行交叠后移入移出，核对状态和数量",
+      "via": [
+        "check"
+      ]
+    },
+    "U38": {
+      "rule": "C06",
+      "targets": [
+        "effect-41",
+        "table"
+      ],
+      "problem": "筛选或勾选数滞后于结果",
+      "fix": "41 用于汇总统计，搜索、筛选、批量勾选数同步更新",
+      "check": "快速筛选和连续勾选，核对屏幕上的真实条数",
+      "via": [
+        "check"
+      ]
+    },
+    "U39": {
+      "rule": "G02",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "常驻侧栏抢占视觉重心，宽屏比例失调",
+      "fix": "默认占视口 20%，边界隐式拖动，复用 data-pds-sidebar，右栏开合不改左宽。无常驻侧栏的项目无需添加",
+      "check": "桌面和宽屏拖动、复位并开合右栏，确认界面没有拖动说明或可见手柄",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U40": {
+      "rule": "G03, G05",
+      "targets": [
+        "button"
+      ],
+      "problem": "深浅按钮按住时没有压入感或阴影过重",
+      "fix": "复用轻投影、无描边的主次按钮，按住时内凹，释放或移出复原",
+      "check": "两套主题分别用鼠标按住、移出、松开，用键盘确认焦点",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U41": {
+      "rule": "G01, G04",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "主图粗糙，内容图被强制去色",
+      "fix": "主图应贴合任务，选精细的成品图并保留自然影调。图标和解释原理的图示按用途保留",
+      "check": "实看主图题材、材质、裁切与明暗，确认两套主题没有压掉图片原色",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U42": {
+      "rule": "G01",
+      "targets": [
+        "semantic-tokens"
+      ],
+      "problem": "默认主题和可切换主题偏离取用约定",
+      "fix": "默认带陶土和中性灰，未指定时先用陶土。业务可明确指定初始主题",
+      "check": "切换后检查两套界面色与独立的图像、状态色",
+      "via": [
+        "check"
+      ]
+    }
+  },
+  "fingerprints": {
+    "tokens.css": "748ada3dc32f7ac13dd284be",
+    "actions.css": "10fb44248a9edba363797605",
+    "actions.js": "d4a754ff0f843c042785fd3c",
+    "anchored.css": "75fade23e14b15d86317a8d0",
+    "anchored.js": "387f343a08ce08182cb25502",
+    "carousel.css": "fdd8eb7c817c328e8e66f0c5",
+    "carousel.js": "d9ceb62b8b7912c841978aed",
+    "choice.css": "b59a9e83112388f2e8f7b6cf",
+    "compositions.css": "7048d901d5efa2f5ce98ff85",
+    "compositions.js": "02a212d3bf2c8e7f103c9cc7",
+    "continuous.css": "b5f1f5ab9b76f1bd90af51ad",
+    "continuous.js": "4fd4b0efa442663d55e06b59",
+    "cursor.css": "82aff57365e68a486d714133",
+    "cursor.js": "2473129dc477cf03bf1d3951",
+    "feedback-preview.js": "e25ce3c06b3d73e87e1f3932",
+    "forms.css": "eecb64f1cfc4889e6a7058c7",
+    "forms.js": "9a4321ebd15df4e41d5354d1",
+    "foundation-preview.css": "30f2af8fb1835db5674bdc1e",
+    "foundation-preview.js": "4f39657cac02f1156a0007e1",
+    "icons.svg": "87181abbf3482213204bb353",
+    "infinite.css": "a7661737799f2f25ac85f4fd",
+    "infinite.js": "d50403f544b8233cb4714a25",
+    "layouts.css": "8b5b747ee9d78198e120f939",
+    "list-gestures.css": "c7f9e884cdc68ab66b51e442",
+    "list-gestures.js": "c55a6889f722c339a952cded",
+    "media-gestures.css": "de49076ca3554aec04a7c338",
+    "media-gestures.js": "866b059c67eb39d7ebb35709",
+    "overlay.css": "189b1b3b0b6e1015cc833030",
+    "overlay.js": "5b9a84f7ec0dd36d852a95c4",
+    "pointer.css": "83c040de23cdadc21d8ae701",
+    "pointer.js": "f9554bc7d9ae1041da841a09",
+    "primitives.css": "24e364d8936246afae6638a5",
+    "refresh.css": "ef2308eb0f42b71ef3ed9839",
+    "refresh.js": "5ec43001cd39134e2d386798",
+    "results.css": "f27ef561f5d6d4eebebc9400",
+    "results.js": "83ccffccca91bbd8a0d5118e",
+    "reveals.css": "9d22a3380caf8c2971025a97",
+    "reveals.js": "fce9fbe6f76b897e7488d8f6",
+    "runtime.js": "29ac77cbb28af7a488e8a44a",
+    "scroll.css": "7bb3108d784782e341a6d3e3",
+    "scroll.js": "52a3efd4812e5f7d65c828bf",
+    "shared-object.css": "0947ca276d89c76ec8ffe572",
+    "shared-object.js": "760021fa609df2035ad114d1",
+    "steps.css": "158cb7dcd73b17d9dd0c2b7e",
+    "steps.js": "4e5631f3947a25aeb7b56521",
+    "surfaces.css": "33f5467b71de80a04160d732",
+    "surfaces.js": "98b78097d6fea9b5082ce99f",
+    "text-effects.css": "f0bda66b560dd00a760c9e89",
+    "text-effects.js": "ee2e991c4919fa24abd9a291",
+    "timing.css": "2611e24febabcda769047cf9",
+    "timing.js": "10e7ee93221f27f86f5817da"
+  }
 }

@@ -1,4 +1,4 @@
-# Personal Design System · 0.13.0
+# Personal Design System · 0.14.0
 
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
 
@@ -33,7 +33,7 @@ This repository turns personal frontend taste into a **searchable, reusable, sel
 - **Protect the floor without capping the ceiling**: Establish a clear visual and interaction standard across every agent session. Stronger models can build richer product expression on top of it; weaker models will not slip below the baseline.
 - **Carry the aesthetic, never copy-paste a template**: Projects share typography discipline, restrained color hierarchy, control geometry, and motion physics — while layout always adapts to the task (reading protects measure, work orders align columns, catalogs scale grids with available space).
 - **Standalone delivery with zero lock-in**: Use the CLI to copy only the materials, rules, and runtime your project needs into a self-contained folder. Once copied, you can move or delete this library — the target project runs with zero Python runtime, zero external CDNs, and zero symlinks.
-- **Built-in rules and verification loop**: Bundles 13 review rules, 31 real-world feedback lessons, static checks, and a browser geometry self-check so agents catch visual regressions before handoff.
+- **Change-aware review**. Checks and examples share IDs. Each warning names the affected location and suggests a fix. Design advice never blocks delivery.
 
 ```mermaid
 flowchart LR
@@ -152,7 +152,7 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 | --- | --- | --- |
 | **Foundations** | **14 modules** | Semantic tokens & dual themes, page layouts & resizable rail, buttons, inputs & search field, tabs & segments, checkbox, switch, data tables, inline disclosure, overlay panels, context actions, notices, specimen layout, linear icons |
 | **Motion Patterns** | **73 patterns** | Shared markup factories and isolated runtime scripts: **32 default candidates**, **19 conditional**, **22 topic-specific** |
-| **Rules & Lessons** | **13 rules · 31 lessons** | `G01–G06` global principles, `C01–C07` component contracts, and `U01–U31` real-world debugging records queryable via `brief` |
+| **Rules & Lessons** | By task | Use `brief` for relevant materials or `brief U33` for the switch example and its checks |
 | **Reference Pages** | **3 full apps** | Jianye (Reading), Gongwu (Work Orders), and Motion Library — interactive proofs of real-world composition |
 
 <details>
@@ -276,11 +276,11 @@ Launch the local preview from the repository root to browse the **Design Handboo
 
 ## Verification & Quality Gates
 
-To ensure even smaller or less consistent models stay above the aesthetic floor, every project copy includes a three-layer check:
+The first `pds.py check` evaluates all applicable cases. Subsequent runs retest affected cases and retain unresolved warnings. Use `check --full` only if the impact is unclear.
 
-1. **Static entry & override audit (`pds.py check`)**: Confirms every page loads the shared `design/index.css`, `design/index.js`, and project scope, validates all local offline links, and flags risky CSS overrides on control heights, radii, or search backgrounds (`geometryReview`).
-2. **Browser geometry self-check (`PersonalDesign.checkGeometry()`)**: After typing, clearing, and toggling segmented controls across both themes, run `PersonalDesign.checkGeometry()` in the browser console to verify rendered control heights, concentric radii, and track alignment.
-3. **Interactive reference sheet (`pds.py preview`)**: Builds `design/reference.html` with your project's actual tokens, density, and live interactive states for fast visual sign-off.
+1. `check` verifies local links, CSS, JS and project scope. Design findings appear in `warnings` with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
+2. Run `PersonalDesign.checkGeometry()` in both themes initially. For local edits pass the `ran` IDs, e.g. `PersonalDesign.checkGeometry(document, ["U33"])`. Check visible states and revisit `pending` items after motion settles.
+3. `pds.py preview` builds `design/reference.html` from the local copy. Verify affected controls in context.
 
 ---
 
@@ -291,7 +291,7 @@ To ensure even smaller or less consistent models stay above the aesthetic floor,
 | [AGENTS.md](AGENTS.md) | Primary agent entrypoint and cross-task non-negotiable rules (ZH) |
 | [Design Handbook](个人设计系统/手册.md) | Design rationale, layout trade-offs, color logic, and anti-patterns (ZH) |
 | [Material Contracts](个人设计系统/材料采用.md) | Integration contracts and states for all 14 foundations and 73 patterns (ZH) |
-| [Rules & Lessons](个人设计系统/经验与纠错.md) | 13 review rules and 31 real-world debugging records (ZH) |
+| [Rules & Lessons](个人设计系统/经验与纠错.md) | Generated examples, checks and verification steps (ZH) |
 | [LICENSE](LICENSE) | MIT License |
 
 <!-- pds:source -->

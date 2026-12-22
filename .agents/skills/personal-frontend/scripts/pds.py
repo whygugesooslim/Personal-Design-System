@@ -38,6 +38,7 @@ if SOURCE.is_symlink() or not SOURCE.is_dir():
 sys.path.insert(0, str(SOURCE))
 from pds_local import boundary, creating, inside, local_file, marked, write
 from pds_links import Site
+from pds_review import audit
 from project import project_root, project_entries
 
 
@@ -245,12 +246,19 @@ def brief(query):
     relevant.sort(key=lambda pair:-pair[0])
     result['review'] = {r['id']:r['rule']+' '+r['check'] for _,r in relevant[:3]}
     case_id = re.fullmatch(r'U\d+', query.strip(), re.I)
+    feedback = system.get('feedback',{})
     if case_id:
+        key = case_id[0].upper()
         reference = inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
-        hit = re.search(r'^### '+case_id[0].upper()+r' .*?(?=^### |\Z)', reference, re.M|re.S)
+        hit = re.search(r'^#{3,4} '+key+r' .*?(?=^#{2,4} |\Z)', reference, re.M|re.S)
         if not hit:
             raise Failure('unknown-case','未找到反馈编号：'+query)
         result['feedback'] = hit[0].strip()
+        if key in feedback:
+            info=feedback[key]
+            result['checks']=info['via']
+            result['review']={r['id']:r['rule'] for r in system['rules'] if r['id'] in info['rule'].split(', ')}
+            result['targets']=info['targets']
     elif not query.strip():
         result['next']='brief 后附本次操作或已有编号可查看适用材料与复查要点。'
     elif LOCAL and not materials:
@@ -268,6 +276,12 @@ def brief(query):
         result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
     if len(items)>5 or len(relevant)>3:
         result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
+    if not case_id and query.strip():
+        selected_ids={m['id'] for m in materials}
+        matched=[(key,info['problem']) for key,info in feedback.items()
+                 if selected_ids.intersection(info['targets']) or query.upper() in info['rule'].split(', ')]
+        if matched:
+            result['cases']=dict(matched[-3:])
     return result
 
 
@@ -412,30 +426,7 @@ def init_project(args):
         install_entries(staging)
     return inspect_project(target)
 
-def geometry_review(site, base, entry):
-    """Point out possible local overrides. Only the browser knows which rules win."""
-    token = re.compile(r'--pds-(?:(?:button|field|field-shell|tabs|segment)-height|switch-(?:width|height|inset)|radius-control|selection-inset|corner-(?:profile|factor|inner|control)|control-track|stage|soft|hover|checked)\s*:')
-    control = re.compile(r'\.pds-(?:content-segment|segment|switch(?:-track)?|button|field|search|input|select|tabs)(?![\w-])|\[data-(?:indicator|pds-theme-picker|pds-selection|pds-search|search-clear|pds-option)\b')
-    prop = re.compile(r'(?:^|;)\s*((?:min-|max-)?height|border(?:-[\w-]+)?-radius|corner-shape|padding(?:-[\w-]+)?|translate|top|bottom|left|inset|background(?:-color)?)\s*:', re.I)
-    ids = set().union(*(doc.control_ids for doc in site.docs.values()))
-    review = []
-    for path, doc in site.docs.items():
-        if path == entry or base in path.parents or path.suffix.lower() not in {'.css','.html','.htm'}:
-            continue
-        for text in doc.css_blocks:
-            for block in text.split('}'):
-                selector, _, body = block.rpartition('{')
-                names = {m[0][:-1].strip() for m in token.finditer(body)}
-                if control.search(selector) or ids.intersection(re.findall(r'#([\w-]+)',selector)):
-                    names.update(prop.findall(body))
-                if '.pds-switch-track' in selector:
-                    names.update(re.findall(r'(?:^|;)\s*((?:min-|max-)?width|inline-size|block-size|scale|transform)\s*:',body,re.I))
-                if names:
-                    review.append({'file':path.relative_to(site.root).as_posix(),
-                                   'selector':selector.strip()[:120], 'properties':sorted(names)})
-    return review
-
-def check_project(path):
+def check_project(path,full=False):
     root, config_path, config, base, release = resolve_project(path)
     entry = module(SOURCE/'project.py').project_entries(config_path)
     for name, kind in [('index.css', 'css'), ('index.js', 'js')]:
@@ -465,11 +456,27 @@ def check_project(path):
     site.inspect(config_path.parent/'index.js')
     site.finish()
     business=[p for p in pages if p!='design/reference.html']
+    review=audit(site,[root/page for page in pages],base,entry['system'],config,full=full)
+    browser=[key for key in review['ran']
+             if 'checkGeometry' in entry['system'].get('feedback',{}).get(key,{}).get('via',[])]
+    if review['mode']=='full':
+        remaining='在两主题下实测适用项，停稳后运行 PersonalDesign.checkGeometry()。'
+    elif browser:
+        remaining='只复测受影响处。停稳后运行 PersonalDesign.checkGeometry(document, '+json.dumps(browser)+')。'
+    elif review['ran']:
+        remaining='只核对本轮受影响处，无需全页几何检查。'
+    else:
+        remaining='案例输入无变化，无需重复回归。'
+    if review['warnings']:
+        remaining+='警告不阻断，按编号查 brief。'
+    if review['manual']:
+        remaining+='按 manual 复核实际交互或画面。'
     return {'ok':True,'level':'static-only','version':release['version'],
+            'status':'warning' if review['warnings'] else 'review' if review['manual'] else 'ok',
+            **review,
             'pages':pages,'businessPages':business,
-            'geometryReview':geometry_review(site,base,config_path.parent/'index.css'),
             'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
-            'remaining':'复核 geometryReview 的局部覆盖。两套主题下输入和清空，分段与开关切到两端，停稳后运行 PersonalDesign.checkGeometry()，目检留白与层次。'}
+            'remaining':remaining}
 
 def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)
@@ -494,7 +501,8 @@ def main():
         p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',required=True);p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
         p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
-        p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL,default=str(LIBRARY))
+        p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL and name!='check',default=str(LIBRARY))
+        if name=='check':p.add_argument('--full',action='store_true',help='首次自动全查。仅在影响范围不明时明确重测全部适用项')
         if name=='render':p.add_argument('material');p.add_argument('--props',required=True,help='内联 JSON 对象或 JSON 文件路径')
     args=parser.parse_args()
     try:
@@ -510,7 +518,17 @@ def main():
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
         elif args.command=='inspect':result=inspect_project(args.project)
-        elif args.command=='check':result=check_project(args.project)
+        elif args.command=='check':
+            if not LOCAL and Path(args.project).resolve()==LIBRARY:
+                checker=inside(LIBRARY,LIBRARY/'工具/check_docs.py')
+                if checker.is_file():
+                    sys.path.insert(0,str(checker.parent))
+                    result=module(checker).check(full=args.full)
+                else:
+                    _,system,_,_=inventory()
+                    result=audit(Site(LIBRARY),[],DIST,system,{},library=True,full=args.full)
+            else:
+                result=check_project(args.project,args.full)
         elif args.command=='render':print(render(args));return
         elif args.command in {'build', 'preview'}:
             _,config_path,_,_,_=resolve_project(args.project)

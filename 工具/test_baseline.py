@@ -14,6 +14,7 @@ from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, budgets, inventory, ta
                         source_files, delivery_guides, review_targets)
 from pds_local import inside, marked, write
 from pds_links import Site
+from pds_review import Review
 from preview import public_file
 
 CLI=Path('.agents/skills/personal-frontend/scripts/pds.py')
@@ -271,6 +272,113 @@ class Baseline(unittest.TestCase):
                 write(dest,config,json.dumps(data,ensure_ascii=False))
                 command(dest,'build',success=False)
                 self.assertFalse((folder/'取用源').exists())
+
+    def test_review_cache(self):
+        # Count actual calls, independently of what the CLI reports as 'ran'.
+        for value,full,expected in [('a',False,[1,'a']),('a',False,[]),
+                                    ('b',False,['b']),('b',True,[1,'b'])]:
+            review=Review(self.root,{'U33':{},'U34':{}})
+            calls=[]
+            def probe(v):
+                calls.append(v)
+            for code,item in [('U33',1),('U34',value)]:
+                review.add(code,self.root/'index.html','button',item,probe)
+            report=review.run(full=full)
+            self.assertEqual(calls,expected)
+            self.assertEqual(len(report['ran']),len(expected))
+
+    def test_case_scope(self):
+        # Run the checks through the actual CLI in an independent project.
+        dest=self.root/'工作台'
+        command(ROOT,'init',str(dest),'--id','desk','--purpose','整理','--materials',
+                'field,switch,button,effect-52,effect-11,effect-70,effect-47')
+        switch=command(dest,'render','effect-52','--props','{"label":"更新资料"}')
+        field=command(dest,'render','field','--props','{"label":"检索","ident":"q"}')
+        page=dest/'index.html'
+        def verify(css='',body=switch+field,copy='普通正文',flags=()):
+            html=f'''<!doctype html><html><head><link rel="stylesheet" href="design/index.css"><style>{css}</style></head>
+<body class="pds" data-pds-project="desk"><main><h1>资料</h1><section id="settings">{body}</section><p>{copy}</p></main>
+<script type="module">import {{mount}} from "./design/index.js";mount(document);</script></body></html>'''
+            write(dest,page,html)
+            return json.loads(command(dest,'check',*flags))
+        first=verify()
+        self.assertEqual(first['mode'],'full')
+        self.assertEqual(first['warnings'],[])
+        self.assertIn('U33',first['ran'])
+        self.assertEqual(verify(copy='正文调整')['ran'],[])
+        bad='#settings{--pds-switch-width:62px;--pds-switch-height:34px}'
+        changed=verify(bad)
+        self.assertTrue(changed['ok'])
+        self.assertEqual(changed['status'],'warning')
+        self.assertEqual(changed['ran'],['U33'])
+        self.assertIn('checkGeometry(document, ["U33"])',changed['remaining'])
+        self.assertEqual(changed['warnings'][0]['file'],'index.html')
+        self.assertEqual(changed['warnings'][0]['at'],'#settings')
+        repeated=verify(bad)
+        self.assertEqual(repeated['ran'],[])
+        self.assertNotIn('checkGeometry',repeated['remaining'])
+        self.assertEqual(repeated['warnings'],changed['warnings'])
+        other=verify(bad+'.pds-search{background:#efe6db}')
+        self.assertNotIn('U33',other['ran'])
+        self.assertEqual({r['id'] for r in other['warnings']},{'U33','U34'})
+        self.assertEqual(verify(body=field)['warnings'],[])
+        self.assertNotIn('U04',verify()['ran'])
+        hidden=verify(body=field+'<template><h2>不应<br>报警</h2></template><script type="application/json">"<input type=search>"</script>')
+        self.assertEqual(hidden['warnings'],[])
+        probe=verify(body='<select></select><input type="search"><a href="index.html" rel="next">下一篇</a>'
+                     '<div class="pds-feedback"><button data-step-next>下一步</button></div>'
+                     '<aside class="sidebar">目录</aside><h2>题名<br>换行</h2>',css='.note{box-shadow:0 0 2px rgb(98 123 102)}')
+        self.assertTrue({'U16','U28','U30','U31','U34','U36','U39'}<={w['id'] for w in probe['warnings']})
+        self.assertEqual(verify()['warnings'],[])
+        cache=dest/'tmp/check/pds-review.json'
+        self.assertNotIn('普通正文',cache.read_text(encoding='utf-8'))
+        self.assertNotIn('更新资料',cache.read_text(encoding='utf-8'))
+        self.assertIn('U33',json.loads(command(dest,'brief','开关尺寸'))['cases'])
+        self.assertIn('checkGeometry',json.loads(command(dest,'brief','U33'))['checks'])
+        source=dest/'system/refresh.js'
+        original=source.read_text(encoding='utf-8')
+        write(dest,source,original.replace('await response','await  response'))
+        whitespace=verify()
+        self.assertNotIn('U14',{m['id'] for m in whitespace['warnings']})
+        self.assertNotIn('U33',whitespace['ran'])
+        write(dest,source,original.replace('pointercancel','removed'))
+        self.assertEqual({m['id'] for m in verify()['warnings']},{'U14','U18'})
+        write(dest,source,original)
+        self.assertEqual(verify()['warnings'],[])
+        # Changing one control in a shared stylesheet must not wake up its neighbours.
+        choice=dest/'system/choice.css'
+        original=choice.read_text(encoding='utf-8')
+        write(dest,choice,original.replace('width:var(--pds-switch-width)','width:62px'))
+        shared=verify()
+        self.assertEqual(shared['ran'],['U18','U33'])
+        self.assertEqual({m['id'] for m in shared['warnings']},{'U18','U33'})
+        write(dest,choice,original)
+        self.assertEqual(verify()['warnings'],[])
+        self.assertEqual(verify()['ran'],[])
+        hero=dest/'cover.jpg'
+        write(dest,hero,'first')
+        cover=switch+field+'<img class="hero" src="cover.jpg" alt="封面">'
+        self.assertEqual([r['id'] for r in verify(body=cover)['manual']],['U41'])
+        self.assertEqual(verify(body=cover)['manual'],[])
+        write(dest,hero,'second')
+        self.assertEqual(verify(body=cover)['ran'],['U41'])
+        search=verify('#q{background:#eee}',body=cover)
+        self.assertEqual([w['id'] for w in search['warnings']],['U34'])
+        # Ordinary infrastructure errors keep the established blocking behaviour.
+        write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
+        self.assertIn('缺少本地目标',command(dest,'check',success=False))
+
+    def test_feedback_index(self):
+        system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))
+        guide=(SYSTEM/'经验与纠错.md').read_text(encoding='utf-8')
+        for key,info in system['feedback'].items():
+            with self.subTest(key=key):
+                self.assertEqual(guide.count('#### '+key+' '),1)
+                self.assertIn(info['problem'],guide)
+                self.assertTrue(info['via'])
+                self.assertIn(info['fix'],guide)
+                self.assertIn(info['check'],guide)
+
 
     def test_links(self):
         page=self.root/'index.html'

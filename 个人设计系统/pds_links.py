@@ -34,7 +34,6 @@ class Document(HTMLParser):
         super().__init__()
         self.urls, self.ids, self.refs = [], [], []
         self.css_blocks = []
-        self.control_ids = set()
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
         self.inline = None
 
@@ -53,11 +52,6 @@ class Document(HTMLParser):
         a = {key: val or '' for key, val in attrs}
         if 'id' in a:
             self.ids.append(a['id'])
-            if (set(a.get('class','').split()) & {'pds-button','pds-field','pds-search','pds-segment',
-                                                  'pds-input','pds-select','pds-switch-track','pds-content-segment'}
-                or any(key in a for key in ('data-pds-selection','data-indicator','data-search-clear'))
-                or (tag == 'input' and a.get('type') == 'search')):
-                self.control_ids.add(a['id'])
         if 'data-pds-project' in a:
             self.scopes.add(a['data-pds-project'])
         for key in ('for','aria-controls','aria-labelledby','aria-describedby','aria-owns','list'):

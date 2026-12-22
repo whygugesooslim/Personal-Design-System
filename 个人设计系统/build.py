@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
+from pds_review import channels, stamp
 from project import CORE_FILES, control_geometry, material_files, project_entries
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
@@ -192,32 +193,33 @@ def stage(case):
     # Metadata-specific copy must describe what the adopted material really does.
     return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(el,encoding='unicode',method='html')+etree.tostring(controls,encoding='unicode',method='html')+('<p class="pds-demo-status" data-demo-status '+('data-reserved ' if n in [7,11,21,48,55,57,72] else '')+'role="status" aria-live="polite"></p></div>')
 
-def experience_document(lessons):
-    """One readable reference. The CLI uses the same rules without the historical appendix."""
+def experience_document(lessons, signals):
+    """Generate the case guide from the same index consumed by brief and check."""
     rules = lessons['rules']
     lines = ['# 经验与纠错', '', '<!-- 由 source/lessons.json 生成 -->', '', lessons['priority'], '',
              '## 按影响复查', '', '| 范围 | 何时使用 | 查什么 |', '| --- | --- | --- |']
     for level in lessons['levels']:
         lines.append('| {name} | {trigger} | {checks} |'.format(**level))
-    lines += ['', '## 按问题定位', '', '日常用 brief 加任务描述。需要追查原因时，可用规则编号或反馈编号在本页定位。', '',
+    lines += ['', '## 按问题定位', '', '用 `brief` 加任务或编号定位。`check` 首次检查当前项目，之后按实际变化复查。`checkGeometry` 读取浏览器可见状态。警告不阻断交付，交互和主观判断按案例实测。', '',
               '| 触发条件 | 规则 | 相关反馈 |', '| --- | --- | --- |']
     for r in rules:
         title = r['id']+' '+r['title']
         anchor = re.sub(r'[^\w -]', '', title).lower().replace(' ', '-')
-        examples = '、'.join(u['id'] for u in lessons['feedbackRecords'] if r['id'] in u['rule'])
+        examples = '、'.join(u['id'] for u in lessons['feedbackRecords'] if r['id'] in u['rule'].split(', '))
         lines.append(f"| {r['when']} | [{title}](#{anchor}) | {examples} |")
     for r in rules:
         lines += ['', '### '+r['id']+' '+r['title'], '', r['rule'], '', '**复查**　'+r['check']]
         if r.get('locate'):
             lines += ['', '**排查**　'+r['locate']]
+        for u in lessons['feedbackRecords']:
+            if u['rule'].split(', ')[0] != r['id']:
+                continue
+            method = ' · '.join(signals.get(u['id'], ['操作复核']))
+            lines += ['', '#### {id} {problem}'.format(**u), '',
+                      '{cause}。{fix}。'.format(**u), '', f"**{method}**　{u['check']}。"]
     lines += ['', '## 容易混淆的要求', '', '| 问题 | 取舍 | 理由 |', '| --- | --- | --- |']
     for item in lessons['conflicts']:
         lines.append('| {title} | {current} | {reason} |'.format(**item))
-    lines += ['', '## 人工反馈', '', '以下保留问题当时的对象与修法。复查同类问题时，先确认触发条件仍然成立。']
-    for u in lessons['feedbackRecords']:
-        lines += ['', '### {id} {problem}'.format(**u), '', '{cases} · {rule}'.format(**u),
-                  '', '**原因**　{cause}。'.format(**u), '', '**修法**　{fix}。'.format(**u),
-                  '', '**复查**　{check}。'.format(**u)]
     return '\n'.join(lines)+'\n'
 
 
@@ -250,7 +252,11 @@ def release_files():
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
-    files = {ROOT/'经验与纠错.md': experience_document(lessons)}
+    signals = channels(inside(ROOT, ROOT/'pds_review.py').read_text(encoding='utf-8'),
+                       inside(ROOT, ROOT/'source/runtime.js').read_text(encoding='utf-8'))
+    system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check')},
+                                    'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
+    files = {ROOT/'经验与纠错.md': experience_document(lessons, signals)}
     out = inside(ROOT, ROOT/'dist')
     css = ['/* Generated from source/system.json. */', ':root{']
     for name, token in system['tokens'].items():
@@ -268,6 +274,7 @@ def release_files():
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
+    system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases}),
                        ('system',system), ('portable',portable), ('release',{'version':system['version']})]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'

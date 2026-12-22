@@ -35,6 +35,7 @@ from export import GUIDES, TOOLS
 from project import CORE_FILES, load_json, material_files, project_entries, reference_page
 from pds_local import boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
+from pds_review import audit, channels
 from preview import public_file
 
 # KiB, counted before compression. Keep the first read small.
@@ -186,6 +187,9 @@ def check_tree(files):
                 if name in names:
                     require(len(rel.parts)>2, f'临时文件未分区：{rel}')
                     info = f.stat()
+                    if rel.as_posix()=='tmp/check/pds-library-review.json' and time.time()-info.st_mtime>7*86400:
+                        f.unlink()
+                        continue
                     scratch += info.st_size
                     if rel.parts[1]=='preview':
                         require(len(rel.parts)==3 and name in {'active-port','control.lock'} and info.st_size<16,
@@ -339,7 +343,8 @@ def check_rules():
         ident=item['id']
         require(ident not in seen and re.fullmatch('U[0-9]+', ident), f'反馈编号无效或重复：{ident}')
         seen.add(ident)
-        require(all(item[k].strip() for k in ('cases','problem','cause','fix','check')),f'{ident} 缺少复查所需信息')
+        require(all(item[k].strip() for k in ('problem','cause','fix','check')),f'{ident} 缺少复查所需信息')
+        require(isinstance(item['targets'],list),f'{ident} 缺少材料范围')
         require(set(re.split(r'[,，]\s*', item['rule'])) <= rules, f'{ident} 引用了不存在的规则')
     for r in data['rules']:
         require(re.fullmatch('[GC][0-9]+', r['id']) and all(r[k].strip() for k in ('when','rule','check','title')),f"规则不完整：{r['id']}")
@@ -402,7 +407,7 @@ def check_materials(site, shipped):
     return len(cases)
 
 
-def check_documents(files, shipped=False, overrides=None):
+def check_documents(files, shipped=False, overrides=None, *, full=False):
     changes = {} if shipped else working_changes()
     stats = budgets(files, shipped, overrides, changes)
     pending = review_targets(changes)
@@ -424,6 +429,18 @@ def check_documents(files, shipped=False, overrides=None):
         check_rules()
     stats['materialContracts']=check_materials(site,shipped)
     site.finish()
+    if not shipped:
+        system=load_json(DIST/'system.json')
+        screens = [SYSTEM/'index.html',LAB/'index.html',LAB/'comparison.html',
+                   SYSTEM/'design/reference.html',LAB/'design/reference.html',
+                   *(s/'index.html' for s in SAMPLES if s!=LIVE_SAMPLE)]
+        stats['caseReview']=audit(site,screens,DIST,system,{},library=True,full=full)
+        signals=channels((SYSTEM/'pds_review.py').read_text(encoding='utf-8'),
+                         (SYSTEM/'source/runtime.js').read_text(encoding='utf-8'))
+        known=set(load_json(DIST/'portable.json')) | {i['id'] for i in system['foundations']}
+        gaps=sorted(set(signals)^set(system['feedback']) | {k for k,v in system['feedback'].items() if set(v['targets'])-known})
+        if gaps:
+            stats['案例与检查需配对']=gaps
     roots=[*(ROOT/name for name in READMES),ROOT/'AGENTS.md',ROOT/'.workbuddy/skills/personal-frontend/SKILL.md']
     if shipped:
         roots.extend(p for p in files if p.parent==SYSTEM/'templates' and p.suffix=='.md')
@@ -522,10 +539,10 @@ def package_current(archive, entries):
         return False
 
 
-def check(*, delivery=True):
+def check(*, delivery=True, full=False):
     kit = inventory()
     files = source_files(kit)
-    result = {**check_tree(files), **check_documents(files)}
+    result = {**check_tree(files), **check_documents(files,full=full)}
     if delivery:
         stale = [platform for platform,target in targets().items()
                  if target.is_file() and not package_current(target,delivery_entries(kit,delivery_guides(platform)))]
@@ -538,12 +555,13 @@ def check(*, delivery=True):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--rebuild',action='store_true',help='同步库内版本、重建资源和预览，然后检查')
+    parser.add_argument('--full',action='store_true',help='仅在影响范围不明时重跑全部适用案例')
     parser.add_argument('--report',type=Path,help='仅允许 tmp/check/ 内的 JSON 文件')
     args=parser.parse_args()
     try:
         if args.rebuild:
             rebuild()
-        result=check()
+        result=check(full=args.full)
         if args.report:
             path=inside(ROOT,args.report)
             require(path.parent==ROOT/'tmp/check' and path.suffix=='.json', '报告仅写入 tmp/check/*.json')
