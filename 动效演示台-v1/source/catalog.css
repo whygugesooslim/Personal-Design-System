@@ -27,7 +27,7 @@ body.pds-catalog{
 .lab-shell{min-height:0;display:flex;align-items:stretch}
 .lab-shell:has(#inspector:not([hidden])){--tile:clamp(314px,19cqw,375px)}
 .lab-side,#inspector,#lab-main{display:flex;flex-direction:column;min-height:0;min-width:0}
-.lab-side{width:var(--pds-sidebar-width);flex:none;container-type:inline-size;background:var(--pds-canvas);border-right:1px solid var(--rule)}
+.lab-side{container-type:inline-size;background:var(--pds-canvas);border-right:1px solid var(--rule)}
 .lab-rail{flex:1;padding:17px calc(var(--page-inset) * .5) 16px;overflow-wrap:normal}
 .lab-rail nav,.lab-rail .pds-disclosure-content{display:grid;gap:2px;padding:3px}
 .pds .lab-rail .lab-row{
@@ -50,6 +50,11 @@ body.pds-catalog{
 .lab-preference{padding:16px var(--page-inset);border-top:1px solid var(--rule);display:flex}
 .lab-preference label{width:100%;flex-direction:row-reverse;justify-content:space-between;font-size:13px}
 .lab-preference label input{left:auto;right:0}
+@container (max-width:265px){
+  .lab-rail{padding-inline:10px}
+  .pds .lab-rail .lab-row{gap:8px;padding-inline:9px}
+  .lab-preference{padding-inline:22px}
+}
 @container (min-width:430px){
   .pds .lab-rail .lab-row{font-size:clamp(15px,2.6cqw,16px);min-height:46px;padding-inline:16px}
   .lab-rail .lab-count,.lab-rail .pds-disclosure>summary,.pds .lab-scenes button,.lab-preference label{font-size:14px}

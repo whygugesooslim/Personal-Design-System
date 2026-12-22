@@ -36,9 +36,9 @@ DIST = SOURCE if LOCAL else SOURCE/'dist'
 if SOURCE.is_symlink() or not SOURCE.is_dir():
     sys.exit('找不到项目自有材料目录。请检查项目副本。')
 sys.path.insert(0, str(SOURCE))
-from pds_local import boundary, creating, inside, local_file, write
+from pds_local import boundary, creating, inside, local_file, marked, write
 from pds_links import Site
-from project import project_root
+from project import project_root, project_entries
 
 
 class Failure(Exception):
@@ -69,8 +69,14 @@ def module(path):
     return result
 
 def inventory():
+    if not LOCAL:
+        from export import ensure_current
+        ensure_current()
     release = read(DIST/'release.json')
-    return release, read(DIST/'system.json'), read(DIST/'catalog.json'), read(DIST/'portable.json')
+    system, catalog = read(DIST/'system.json'), read(DIST/'catalog.json')
+    if not release['version'] == system['version'] == catalog['version']:
+        raise Failure('version-mismatch','目录、参数和固定包版本不同，请核对当前副本。')
+    return release, system, catalog, read(DIST/'portable.json')
 
 def selected(text):
     return list(dict.fromkeys(x.strip() for x in text.split(',') if x.strip()))
@@ -121,11 +127,140 @@ def search(query, limit):
                   'purpose':item.get('request',item.get('boundary',''))}
         if item.get('intents'):
             result['scenario'] = item['intents'][0]
-            result['scenes'] = item['scenes']
-            if item['applications']: result['examples'] = list(item['applications'])
+            if item.get('scenes'): result['scenes'] = item['scenes']
+            if item.get('applications'): result['examples'] = list(item['applications'])
         results.append((sum(scores),result))
     results.sort(key=lambda pair: (-pair[0], pair[1]['id']))
     return {'version':release['version'], 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
+
+
+def task_materials(query, items):
+    """Match several operations in a sentence using the same registry as search."""
+    q = query.lower().strip()
+    explicit = set(re.findall(r'(?<![a-z0-9-])[a-z][a-z0-9-]*(?![a-z0-9-])', q))
+    numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
+    if re.fullmatch(r'\d{1,2}', q):
+        numbers.add(int(q))
+    # Generic nouns (“侧边栏”, “搜索框”) identify foundations, not a request
+    # for an additional drawer or autocomplete motion.
+    basics = {word for item in items if 'number' not in item for word in item.get('intents',[])}
+    ranked = []
+    for item in items:
+        ident = item['id']
+        phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
+        matches = [t.lower() for t in phrases if len(t)>=2 and t.lower() in q]
+        if 'number' in item:
+            matches = [t for t in matches if t not in basics or t == item['name'].lower()]
+        if ident in explicit or item.get('number') in numbers:
+            score = 200
+        elif matches:
+            # A long action is more specific than a word like “链接” or “切换”.
+            score = 100 + max(len(t) for t in matches)
+            if item['name'].lower() in matches: score += 2
+            if 'number' not in item: score += 2
+            if item.get('adoption')=='topic' and item['name'].lower() not in matches:
+                if '专题' not in q and all(any(b in t for b in basics) for t in matches):
+                    continue
+                score -= 20
+        else:
+            continue
+        ranked.append((score, item))
+    if not ranked and q and not numbers:
+        for item in items:
+            score = search_score(item, q)
+            if score>=80:
+                ranked.append((score, item))
+    return [item for _,item in sorted(ranked, key=lambda pair: -pair[0])]
+
+
+def brief(query):
+    release, system, catalog, portable = inventory()
+    guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
+    core = marked(guide,'rules')[1].strip()
+    result = {'mode':'project-copy' if LOCAL else 'library', 'version':release['version'],
+              'rules':[line for line in core.splitlines() if line.strip()]}
+    values = {k:v['value'] for k,v in system['tokens'].items()}
+    if LOCAL:
+        entry = project_entries(LIBRARY/'design/project.json')
+        config = entry['config']
+        values = entry['values']
+        notes = inside(LIBRARY, LIBRARY/'DESIGN.md')
+        if not notes.is_file():
+            raise Failure('missing-design','缺少 DESIGN.md，请确认本项目的任务与例外。')
+        content = re.sub(r'<!--.*?-->', '', notes.read_text(encoding='utf-8'), flags=re.S).strip()
+        result['project'] = {'id':config['id'], 'density':config.get('density','comfortable'),
+                             'materials':config['materials'], 'tokens':config.get('tokens',{}),
+                             'design':content if len(content.encode())<=3072 else 'DESIGN.md 较长，须先核对其中的项目选择与例外。'}
+        for ext in ('css','js'):
+            built = inside(LIBRARY, LIBRARY/f'design/index.{ext}')
+            if not built.is_file() or built.read_text(encoding='utf-8') != entry[ext]:
+                result['warning']='参数来自当前项目配置，页面入口尚未同步。先运行 build，再用 check 核对。'
+    result['theme'] = config.get('theme',system['project']['theme']) if LOCAL else system['project']['theme']
+    items = task_materials(query, system['foundations']+catalog['cases'])
+    materials = []
+    params = {k:values[k] for k in ('canvas','paper','ink','accent','radius-control','radius-surface','radius-nested')}
+    for item in items[:5]:
+        ident = item['id']
+        material = {'id':ident, 'name':item['name']}
+        if LOCAL:
+            material['selected'] = ident in config['materials']
+        if ident in portable:
+            material.update(use=item['request'],entry=portable[ident]['factory'],
+                            scope={'default-candidate':'常用','conditional':'按场景','topic':'专题专用'}[item['adoption']])
+        else:
+            material.update(use=item['boundary'], entry=item['implementation'])
+            if item.get('verification'):
+                material['check']=item['verification']
+        if ident=='semantic-tokens':
+            material['themes'] = {k:t['label'] for k,t in system['themes'].items()}
+            params.update(primary=values['primary'],soft=values['soft'],muted=values['muted'])
+        if ident=='page-layouts':
+            params.update({k:values[k] for k in ('rail','rail-min','rail-max','work-min','gutter','measure')})
+            material['example'] = item['example']
+        if ident=='button':
+            params.update({k:values[k] for k in ('button-height','button-press-offset')})
+            params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
+        materials.append(material)
+    result.update(parameters=params,materials=materials)
+    requested = set(re.findall(r'effect-\d{2}\b',query.lower(),re.ASCII))
+    missing = sorted(requested-set(portable))
+    if missing:
+        result['unavailable'] = missing
+        result['warningMaterial'] = '当前副本没有这些动效，请按需另行取用。' if LOCAL else '库中没有这些动效编号。'
+    context = query+' '+' '.join(m['name'] for m in materials if m['id'] in portable)
+    relevant = []
+    for r in system['rules']:
+        score = sum(len(t) for t in r['terms'] if t in context)
+        if r['id'].lower() in query.lower(): score+=100
+        if score: relevant.append((score,r))
+    relevant.sort(key=lambda pair:-pair[0])
+    result['review'] = {r['id']:r['rule']+' '+r['check'] for _,r in relevant[:3]}
+    case_id = re.fullmatch(r'U\d+', query.strip(), re.I)
+    if case_id:
+        reference = inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
+        hit = re.search(r'^### '+case_id[0].upper()+r' .*?(?=^### |\Z)', reference, re.M|re.S)
+        if not hit:
+            raise Failure('unknown-case','未找到反馈编号：'+query)
+        result['feedback'] = hit[0].strip()
+    elif not query.strip():
+        result['next']='brief 后附本次操作或已有编号可查看适用材料与复查要点。'
+    elif LOCAL and not materials:
+        result['next']='本项目未匹配到材料。先换具体操作词，确实缺少时另行取用，不能回链或自造替代。'
+    elif not materials and result['review']:
+        result['next']='以上是相关判断与复查要点。需要具体实现时，按操作名称或编号再查。'
+    elif not materials:
+        result['next']='本次没有匹配到材料。请换成具体操作词或编号，缺少的实现须明确说明。'
+    elif LOCAL:
+        if any(not m['selected'] for m in materials):
+            result['next']='只使用本地副本。selected 为 false 的材料须先在本项目配置中启用并 build。'
+        else:
+            result['next']='用 describe ID --example 查看单项参数，render 可生成已选动效。'
+    else:
+        result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
+    if len(items)>5 or len(relevant)>3:
+        result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
+    return result
+
 
 
 def usage(portable):
@@ -160,7 +295,11 @@ def usage(portable):
 
 def describe(ident, example=False):
     entry, status, portable, release = find(ident)
+    entry = entry.copy()
+    sample = entry.pop('example', None)
     data = {'id':ident, 'status':status, 'version':release['version'], 'contract':entry}
+    if sample and example:
+        data['example'] = sample
     if portable:
         factory, args = signature(portable, SOURCE)
         data.update(portable=portable, signature=factory+args,
@@ -185,10 +324,13 @@ def resolve_project(path):
 
 def inspect_project(path):
     root, config_path, config, base, release = resolve_project(path)
+    theme = config.get('theme')
+    if theme is None:
+        theme = read(inside(base,base/'system.json'))['project'].get('theme')
     return {'project':str(root), 'config':str(config_path), 'projectId':config['id'],
             'scope':'.pds[data-pds-project="'+config['id']+'"]', 'baseline':str(base),
             'version':release['version'],
-            'materials':config['materials'], 'tokens':config['tokens'], 'assets':config['assets'],
+            'theme':theme, 'materials':config['materials'], 'tokens':config['tokens'], 'assets':config['assets'],
             'entry':{'css':'design/index.css','js':'design/index.js',
                      'visual':'design/reference.html' if (config_path.parent/'reference.html').is_file() else None}}
 
@@ -197,10 +339,9 @@ def install_entries(root):
     paths = {}
     for host in ('.agents', '.workbuddy'):
         name = Path(host)/'skills/personal-frontend'
-        for relative in ('scripts/pds.py', 'agents/openai.yaml'):
+        for relative in ('SKILL.md', 'scripts/pds.py', 'agents/openai.yaml'):
             src = inside(LIBRARY, LIBRARY/name/relative)
             paths[name/relative] = src.read_text(encoding='utf-8')
-        paths[name/'SKILL.md'] = (SOURCE/'templates/SKILL.md').read_text(encoding='utf-8')
     missing = []
     for name, text in paths.items():
         path = inside(root, root/name)
@@ -226,6 +367,8 @@ def init_project(args):
     if target.exists():
         raise Failure('target-exists','目标已存在；未覆盖。已有项目先inspect或connect。')
     ids = selected(args.materials)
+    if 'page-layouts' not in ids:
+        ids.append('page-layouts')
     release, _, _, _ = inventory()
     if not re.fullmatch(r'[a-z][a-z0-9-]*', args.id):
         raise Failure('invalid-project-id','项目id使用小写字母、数字和连字符。')
@@ -240,14 +383,17 @@ def init_project(args):
         config = read(SOURCE/'templates/project.json')
         config.update(id=args.id, density=args.density, materials=ids,
                       tokens=tokens)
+        if args.theme is not None:
+            config['theme']=args.theme
         config['baseline']={'path':'../system','version':release['version']}
         (design/'project.json').write_text(json.dumps(config,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         module(SOURCE/'project.py').build(design/'project.json')
         template = (SOURCE/'templates/DESIGN.md').read_text(encoding='utf-8')
         write(staging, staging/'DESIGN.md', template.format(id=args.id, purpose=args.purpose, version=release['version']))
-        write(staging, staging/'AGENTS.md',
-              '先读 [DESIGN.md](DESIGN.md) 和 design/project.json。只用项目内的独立副本。\n'
-              '按 baseline.path 查本地 AGENTS.fragment.md。操作说明见[本地工具](.agents/skills/personal-frontend/SKILL.md)。\n')
+        guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
+        common = marked(guide,'library',tail=True)[0]
+        marked(common,'rules')
+        write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
         install_entries(staging)
     return inspect_project(target)
 
@@ -301,11 +447,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     commands=parser.add_subparsers(dest='command',required=True)
     commands.add_parser('status')
+    p=commands.add_parser('brief',help='按本次任务汇总现行规则、材料和复查重点');p.add_argument('query',nargs='?',default='')
     p=commands.add_parser('search');p.add_argument('query',nargs='?',default='');p.add_argument('--limit',type=int,choices=range(1,21),default=8)
     p=commands.add_parser('describe');p.add_argument('material');p.add_argument('--example',action='store_true')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
         p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',required=True);p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
+        p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
         p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL,default=str(LIBRARY))
         if name=='render':p.add_argument('material');p.add_argument('--props',required=True,help='内联 JSON 对象或 JSON 文件路径')
@@ -316,6 +464,8 @@ def main():
             result={'mode':'project-copy' if LOCAL else 'library','library':str(LIBRARY),'version':release['version'],
                     'effects':len(catalog['cases']),'portableEffects':len(portable),
                     'foundations':len(system['foundations']),'entry':str(Path(__file__).resolve())}
+            result['next']='brief "本次任务"'
+        elif args.command=='brief':result=brief(args.query)
         elif args.command=='search':result=search(args.query,args.limit)
         elif args.command=='describe':result=describe(args.material,args.example)
         elif args.command=='connect':result=connect(args.project)

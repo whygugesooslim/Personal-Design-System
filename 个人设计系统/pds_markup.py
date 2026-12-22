@@ -81,6 +81,11 @@ def segment(items, *, label, name='', value=None, disabled=False):
     return '<div class="pds-content-segment" data-pds-selection="segment" aria-label="'+escape(label,quote=True)+'">'+field+'<span class="thumb" data-indicator aria-hidden="true"></span>'+buttons+'</div>'
 
 
+def theme_picker(system, default=None):
+    items = [{'value':key, 'label':palette['label']} for key,palette in system['themes'].items()]
+    return segment(items, label='配色主题', value=default or system['project']['theme'])
+
+
 def _overlay(kind, label, content, *, trigger, background='', ident=None, local=False, close_label='完成', confirm_label=None, cancel_label='取消', action='confirm', danger=False):
     if kind not in {'drawer','dialog','sheet'}:raise ValueError('未知浮层类型')
     key=escape(ident or 'pds-overlay-'+uuid4().hex,quote=True)
@@ -527,9 +532,10 @@ def page_navigation(items, *, label='项目导航', extra_class='', sliding=Fals
     return '<nav class="pds-page-nav'+(' pds-tabs' if sliding else '')+(' '+escape(extra_class,quote=True) if extra_class else '')+'"'+(' data-pds-selection="navigation"' if sliding else '')+' aria-label="'+escape(label,quote=True)+'">'+('<i data-indicator aria-hidden="true"></i>' if sliding else '')+''.join(links)+'</nav>'
 
 
-def page_header(items, *, home='#pds-home', brand='个人设计系统'):
+def page_header(items, *, home='#pds-home', brand='个人设计系统', theme_group=''):
     """Quiet site chrome; native navigation stays shared and task content remains local."""
-    return '<header class="pds-site-header"'+(' id="pds-home"' if home=='#pds-home' else '')+'><div class="pds-site-header-inner"><a class="pds-site-brand" href="'+escape(_sequence_url(home),quote=True)+'">'+icon('layers')+'<span>'+escape(brand)+'</span></a>'+page_navigation(items,sliding=True)+'</div></header>'
+    picker = '<div data-pds-theme-picker="'+escape(theme_group,quote=True)+'"></div>'
+    return '<header class="pds-site-header"'+(' id="pds-home"' if home=='#pds-home' else '')+'><div class="pds-site-header-inner"><div class="pds-site-identity"><a class="pds-site-brand" href="'+escape(_sequence_url(home),quote=True)+'">'+icon('layers')+'<span>'+escape(brand)+'</span></a>'+picker+'</div>'+page_navigation(items,sliding=True)+'</div></header>'
 
 
 def page_intro(title, description, *, eyebrow='', meta=''):
@@ -540,7 +546,7 @@ def page_intro(title, description, *, eyebrow='', meta=''):
 def site_header(manifest, *, prefix='', current=None):
     """Compose a stable site's header from its own shared navigation manifest."""
     items=[{**item,'href':prefix+item['href'],'current':item['label']==current} for item in manifest['items']]
-    return page_header(items,home=prefix+manifest['home'],brand=manifest['brand'])
+    return page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library')
 
 
 def select_control(options=(), *, label, ident='', name='', selected=None, disabled=False):

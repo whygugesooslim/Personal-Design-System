@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from collections import Counter
 import re
+import subprocess
 import sys
 import time
 
@@ -25,20 +26,17 @@ SAMPLES = {
 }
 SAMPLE_MIB = 2
 sys.path.insert(0, str(SYSTEM))
-from build import catalog_entries, experience_documents
+from build import handbook_page, stale_files
 import pds_markup
 from export import GUIDES, TOOLS
-from project import CORE_FILES, load_json, material_files, project_entries
-from pds_local import boundary, inside, write
+from project import CORE_FILES, load_json, material_files, project_entries, reference_page
+from pds_local import boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
 from preview import public_file
 
 # KiB, counted before compression. Keep the first read small.
-LIMITS = {'README.md':2, 'AGENTS.md':2, 'SKILL.md':2, 'AGENTS.fragment.md':2,
-          'DESIGN.md':3, '00_迁移使用说明.md':2, '正式发布与使用.md':5,
-          '开发工作纲领.md':6, '变更记录.md':3, '文档导航.md':6, '页面级布局基准.md':6,
-          '手册.md':16, '材料采用.md':40, '经验与纠错.md':28, '人工反馈经验.md':20,
-          '自检清单.md':6, 'lessons.json':56, 'verification.json':8}
+LIMITS = {'README.md':5, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':7,
+          '手册.md':12, '材料采用.md':40, '经验与纠错.md':36, 'lessons.json':48}
 SOURCE_KIB, PACKAGE_KIB = 136, 120
 SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
@@ -53,9 +51,9 @@ def require(ok, message):
 def inventory():
     portable = load_json(inside(ROOT, DIST/'portable.json'))
     css, js = material_files(portable, portable)
-    files = {ROOT/name for name in ('LICENSE','README.md','AGENTS.md','00_迁移使用说明.md','正式发布与使用.md','开发工作纲领.md')}
+    files = {ROOT/name for name in ('LICENSE','README.md','AGENTS.md')}
     files.update(SYSTEM/name for name in (*GUIDES, *TOOLS, 'export.py'))
-    files.update(SYSTEM/'templates'/name for name in ('project.json','AGENTS.fragment.md','DESIGN.md','SKILL.md'))
+    files.update(SYSTEM/'templates'/name for name in ('project.json','DESIGN.md'))
     files.update(DIST/name for name in (*CORE_FILES,'catalog.json',*css,*js))
     for host in HOSTS:
         entry = ROOT/host/'skills/personal-frontend'
@@ -64,9 +62,9 @@ def inventory():
 
 
 def source_files(kit):
-    files = kit | {ROOT/name for name in ('文档导航.md','变更记录.md','页面级布局基准.md','demos.html',
+    files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
-    files.update(ROOT/'工具'/name for name in ('preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
+    files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
     files.add(ROOT/'.gitignore')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
     files.update(gallery)
@@ -77,13 +75,53 @@ def source_files(kit):
     for folder in (SYSTEM, LAB):
         files.update(folder/name for name in ('build.py','index.html','design/project.json',
                                              'design/index.css','design/index.js','design/reference.html'))
-    files.update(LAB/name for name in ('comparison.html','README.md','DESIGN.md','source/app.js','source/comparison.js','source/catalog.css'))
-    files.add(SYSTEM/'AGENTS.md')
+    files.update(LAB/name for name in ('comparison.html','source/app.js','source/comparison.js','source/catalog.css'))
     files.update(DIST/name for name in ('effects.css','fragments.json','portable-fragments.json'))
     files.update(SYSTEM/'materials'/name for name in ('catalog.json','effects.css','harmony.css'))
-    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','verification.json','system.json'))
+    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','system.json'))
     files.update(SYSTEM/'source'/p.name for p in kit if p.parent==DIST and p.suffix in {'.js','.css','.svg'} and p.name!='tokens.css')
     return files
+
+
+def delivery_guides(platform):
+    """Keep the platform command, omit the source-only gallery and maintenance links."""
+    require(platform in PLATFORMS, '未知交付平台')
+    overrides = {}
+    for name in ('README.md','AGENTS.md'):
+        path = ROOT/name
+        text = marked(inside(ROOT,path).read_text(encoding='utf-8'),'source',tail=True)[0]
+        if name=='README.md':
+            for system in PLATFORMS:
+                before, body, after = marked(text,system)
+                text = before+(body if platform==system else '')+after
+        else:
+            common = marked(text,'library',tail=True)[0]
+            marked(common,'rules')
+        overrides[path] = text.rstrip()+'\n'
+    return overrides
+
+
+def check_entry(overrides):
+    readme, agents = ROOT/'README.md', ROOT/'AGENTS.md'
+    def content(path):
+        return overrides[path] if overrides and path in overrides else path.read_text(encoding='utf-8')
+    guide = content(agents)
+    common = marked(guide, 'library', tail=True)[0]
+    marked(common, 'rules')
+    routes = [ROOT/h/'skills/personal-frontend/SKILL.md' for h in HOSTS]
+    require(content(routes[0])==content(routes[1]), '两个宿主的入口说明不同，请同步 SKILL.md')
+    for path in (agents, readme, *routes):
+        require('pds.py brief ' in content(path), f'缺少直接调用入口：{path.relative_to(ROOT)}')
+    require(len(common.encode())<=3*1024, '共用入口过长，保留日常必用的规则和操作即可')
+    version=load_json(DIST/'release.json')['version']
+    template = load_json(SYSTEM/'templates/project.json')
+    require(re.findall(r'\b\d+\.\d+\.\d+\b',content(readme).splitlines()[0])==[version] and
+            template['baseline']['version']==version,
+            'README 或新项目模板版本过期')
+    require(template.get('theme')==load_json(DIST/'system.json')['project']['theme'], '新项目模板的默认配色过期')
+    if not overrides:
+        for platform in PLATFORMS:
+            delivery_guides(platform)
 
 
 def targets():
@@ -158,7 +196,72 @@ def review_hints(text):
     return {'较长章节':[k for k,_ in sections.most_common(3)],'重复段落行号':repeats[:4]}
 
 
-def budgets(files, shipped=False, overrides=None):
+def working_changes():
+    """Read the local working diff if available. Never require Git to build or use a kit."""
+    if not (ROOT/'.git').is_dir():
+        return {}
+    try:
+        output = subprocess.run(
+            ['git','--no-optional-locks','diff','--no-ext-diff','--no-textconv','--no-renames',
+             '--numstat','-z','HEAD','--','.'], cwd=ROOT, capture_output=True, check=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    changes = {}
+    for row in output.split(b'\0'):
+        if not row:
+            continue
+        added, removed, name = row.split(b'\t',2)
+        changes[ROOT/os.fsdecode(name)] = int(added)-int(removed) if added.isdigit() else 0
+    return changes
+
+
+def review_targets(changes):
+    """Prompt a semantic review only when a related document was not touched."""
+    changed = set(changes)
+    shared = {p for p in changed if p.parent==SYSTEM/'source' and p.suffix in {'.css','.js','.svg'}}
+    contracts = {SYSTEM/'materials/catalog.json', SYSTEM/'pds_markup.py'}
+    commands = {ROOT/h/'skills/personal-frontend/scripts/pds.py' for h in HOSTS}
+    groups = [
+        (shared | contracts, SYSTEM/'材料采用.md', '接口、状态和示例'),
+        (shared | {SYSTEM/'source/system.json'}, SYSTEM/'手册.md', '设计理由和例外'),
+        ({SYSTEM/'source/lessons.json', SYSTEM/'source/system.json'} | shared, ROOT/'AGENTS.md', '跨任务要求'),
+        (commands | {SYSTEM/'project.py',SYSTEM/'export.py'}, ROOT/'README.md', '调用示例')]
+    hints = {}
+    for inputs, doc, subject in groups:
+        affected = inputs & changed
+        if affected and doc not in changed:
+            hints[str(doc.relative_to(ROOT))] = subject+'，涉及 '+ '、'.join(sorted(p.name for p in affected)[:4])
+    return hints
+
+
+def review_order(sizes, changes):
+    # Newly enlarged short guides should not hide behind the largest reference manuals.
+    growth = sorted((p for p in sizes if changes.get(p,0)>0), key=changes.get,reverse=True)
+    largest = sorted(sizes,key=sizes.get,reverse=True)
+    return list(dict.fromkeys(growth[:2]+largest[:3]))[:3]
+
+
+def repeated_passages(sizes, overrides):
+    seen, hints = {}, []
+    for path in sorted(sizes):
+        # The two required host instructions are identical by construction.
+        if path==ROOT/'.workbuddy/skills/personal-frontend/SKILL.md':
+            continue
+        text = overrides[path] if path in overrides else path.read_text(encoding='utf-8')
+        for n,line in enumerate(text.splitlines(),1):
+            key = re.sub(r'^[-*]\s+','',line.strip())
+            if len(key)<24 or key.startswith(('#','<!--','|','python3 ','py -3 ')):
+                continue
+            first, pos = seen.setdefault(key,(path,n))
+            if path!=first:
+                hints.append([f'{first.relative_to(ROOT)}:{pos}',f'{path.relative_to(ROOT)}:{n}'])
+                if len(hints)==4:
+                    return hints
+    return hints
+
+
+
+def budgets(files, shipped=False, overrides=None, changes=None):
     sizes, near, over = {}, [], []
     overrides=overrides or {}
     review={}
@@ -175,7 +278,7 @@ def budgets(files, shipped=False, overrides=None):
                 text=p.read_text(encoding='utf-8')
             review[str(p.relative_to(ROOT))]=review_hints(text)
     for path in sorted(files):
-        if path.suffix!='.md' and path.name not in {'lessons.json','verification.json'}:
+        if path.suffix!='.md' and path.name!='lessons.json':
             continue
         require(path.name in LIMITS, f'文档未设限额：{path.name}')
         value = overrides.get(path)
@@ -185,10 +288,13 @@ def budgets(files, shipped=False, overrides=None):
             sizes[path]=size
     total = sum(sizes.values())
     limit('交付文档' if shipped else '活动文档',total,PACKAGE_KIB if shipped else SOURCE_KIB,
-          sorted(sizes,key=sizes.get,reverse=True)[:3])
+          review_order(sizes, changes or {}))
     stats={'markdownFiles':len(sizes),'markdownBytes':total,'nearLimit':near}
     if near:
         stats.update(审读要求=REVIEW,审读位置=review)
+        repeated = repeated_passages(sizes,overrides)
+        if repeated:
+            stats['跨文档重复行']=repeated
     if over:
         raise ValueError('超过文档上限：'+'、'.join(over)+'。'+REVIEW+' '+json.dumps(review,ensure_ascii=False))
     return stats
@@ -207,10 +313,11 @@ def check_rules():
         require(set(re.split(r'[,，]\s*', item['rule'])) <= rules, f'{ident} 引用了不存在的规则')
     for r in data['rules']:
         require(re.fullmatch('[GC][0-9]+', r['id']) and all(r[k].strip() for k in ('when','rule','check','title')),f"规则不完整：{r['id']}")
-    for row in load_json(SYSTEM/'source/verification.json')['conditional']:
-        require(set(row['rules'])<=rules,'自检引用不存在的规则')
-    for name,text in experience_documents().items():
-        require((SYSTEM/name).read_text(encoding='utf-8')==text, f'{name} 与来源不同，请重建')
+        require(r['terms'] and len(r['terms'])==len(set(r['terms'])) and all(t.strip() for t in r['terms']),
+                f"缺少触发词或有重复：{r['id']}")
+    stale = stale_files()
+    require(not stale, '请运行 python3 -B 工具/check_docs.py --rebuild 更新 '+'、'.join(stale))
+    require((SYSTEM/'index.html').read_text(encoding='utf-8') == handbook_page(), '手册网页过期，请运行 python3 -B 工具/check_docs.py --rebuild')
 
 
 def check_materials(site, shipped):
@@ -219,7 +326,6 @@ def check_materials(site, shipped):
     system=load_json(DIST/'system.json')
     version=load_json(DIST/'release.json')['version']
     require(system['version']==catalog['version']==version, '版本不一致')
-    require(version in (ROOT/'README.md').read_text(encoding='utf-8').splitlines()[0], '入口版本过期')
     cases=catalog['cases']
     ids={case['id'] for case in cases}
     require(len(ids)==len(cases) and ids==set(portable), '材料编号重复或存在未登记的实现')
@@ -237,12 +343,6 @@ def check_materials(site, shipped):
     if shipped:
         return len(cases)
     src=load_json(SYSTEM/'materials/catalog.json')
-    require(src['chapters']==catalog['chapters'] and catalog_entries(src)==cases,'材料目录未生成')
-    require(system==load_json(SYSTEM/'source/system.json'),'系统参数未生成')
-    for file in sorted(site.allowed):
-        if file.parent==SYSTEM/'source' and file.suffix in {'.css','.js','.svg'}:
-            data=file.read_text(encoding='utf-8').replace('__PDS_RELEASE__',version)
-            require(data==(DIST/file.name).read_text(encoding='utf-8'),f'源和生成文件不同：{file.name}')
     for name in ('fragments.json','portable-fragments.json'):
         require(set(load_json(DIST/name))==ids, f'{name} 有多余或缺失材料')
     lab=(LAB/'index.html').read_text(encoding='utf-8')
@@ -268,7 +368,12 @@ def check_materials(site, shipped):
 
 
 def check_documents(files, shipped=False, overrides=None):
-    stats = budgets(files, shipped, overrides)
+    changes = {} if shipped else working_changes()
+    stats = budgets(files, shipped, overrides, changes)
+    pending = review_targets(changes)
+    if pending:
+        stats['改动后请核对，含义未变无需改写'] = pending
+    check_entry(overrides)
     site = Site(ROOT,files,overrides)
     for path in sorted(files):
         if path.suffix in {'.py','.json','.yaml','.cmd','.command'}:
@@ -280,18 +385,21 @@ def check_documents(files, shipped=False, overrides=None):
             # Stringified markup may contain a quoted XML namespace.
             require(not external(text.replace(chr(92)+'"', '"')), f'源文件出现外部地址：{path.relative_to(ROOT)}')
         site.inspect(path)
+    if not shipped:
+        check_rules()
     stats['materialContracts']=check_materials(site,shipped)
     site.finish()
     roots=[ROOT/'README.md',ROOT/'AGENTS.md',ROOT/'.workbuddy/skills/personal-frontend/SKILL.md']
     if shipped:
         roots.extend(p for p in files if p.parent==SYSTEM/'templates' and p.suffix=='.md')
     else:
-        check_rules()
         gallery = {p for p in files if p.parent == ROOT/'整页样板/展示'}
         require(gallery <= site.docs[ROOT/'README.md'].links, '展示动图须从 README 可达')
         require(sum(p.stat().st_size for p in gallery) <= 1024**2, '展示动图合计限 1 MiB')
         for directory in (SYSTEM,LAB):
             entry=project_entries(directory/'design/project.json')
+            require((directory/'design/reference.html').read_text(encoding='utf-8')==
+                    reference_page(entry,directory/'design'),f'{directory.name} 的项目基准预览过期')
             for ext in ('css','js'):
                 require((directory/f'design/index.{ext}').read_text(encoding='utf-8')==entry[ext], f'{directory.name} 的 {ext} 需重建')
         web=site.reachable([SYSTEM/'index.html'])
@@ -327,17 +435,73 @@ def check_documents(files, shipped=False, overrides=None):
     return dict(stats, localLinks=site.count)
 
 
-def check():
+def rebuild():
+    """Refresh only this library's version labels and generated previews."""
+    from contextlib import redirect_stdout
+    from runpy import run_path
+    from build import main as build_library
+    from project import build as build_project
+    try:
+        import lxml.html
+    except ImportError as exc:
+        raise ValueError('重建开发预览需要带 lxml 的 Python，日常调用和文档检查无需它。') from exc
+    system = load_json(inside(ROOT,SYSTEM/'source/system.json'))
+    version = system['version']
+    require(re.fullmatch(r'\d+\.\d+\.\d+',version), '源版本号格式无效')
+    readme = inside(ROOT,ROOT/'README.md')
+    title, body = readme.read_text(encoding='utf-8').split('\n',1)
+    versions = re.findall(r'\b\d+\.\d+\.\d+\b',title)
+    require(len(versions)==1,'README 首行须有且只有一个版本号')
+    write(ROOT,readme,title.replace(versions[0],version)+'\n'+body)
+    for path in (SYSTEM/'templates/project.json', SYSTEM/'design/project.json', LAB/'design/project.json'):
+        data = load_json(inside(ROOT,path))
+        if data['baseline']['version']!=version or data.get('theme')!=system['project']['theme']:
+            data['baseline']['version']=version
+            data['theme']=system['project']['theme']
+            write(ROOT,path,json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+    with redirect_stdout(sys.stderr):
+        build_library(showcase=True)
+        for directory in (SYSTEM,LAB):
+            build_project(directory/'design/project.json',preview=True)
+        run_path(str(inside(ROOT, LAB/'build.py')))['main']()
+
+
+def delivery_entries(files, overrides):
+    return {'个人前端双基准库/'+p.relative_to(ROOT).as_posix():
+            overrides[p].encode() if p in overrides else p.read_bytes() for p in sorted(files)}
+
+
+def package_current(archive, entries):
+    from zipfile import BadZipFile, ZipFile
+    try:
+        with ZipFile(archive) as z:
+            return (z.namelist()==list(entries) and
+                    all(z.getinfo(n).file_size==len(data) and z.read(n)==data for n,data in entries.items()))
+    except BadZipFile:
+        return False
+
+
+def check(*, delivery=True):
     kit = inventory()
     files = source_files(kit)
-    return {**check_tree(files), **check_documents(files)}
+    result = {**check_tree(files), **check_documents(files)}
+    if delivery:
+        stale = [platform for platform,target in targets().items()
+                 if target.is_file() and not package_current(target,delivery_entries(kit,delivery_guides(platform)))]
+        if stale:
+            result['需重新打包']=stale
+    return result
+
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
+    parser.add_argument('--rebuild',action='store_true',help='同步库内版本、重建资源和预览，然后检查')
     parser.add_argument('--report',type=Path,help='仅允许 tmp/check/ 内的 JSON 文件')
     args=parser.parse_args()
     try:
+        if args.rebuild:
+            rebuild()
         result=check()
         if args.report:
             path=inside(ROOT,args.report)

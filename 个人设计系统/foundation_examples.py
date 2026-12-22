@@ -48,7 +48,7 @@ def visual_language(tokens):
             swatches.append(
                 f'<li class="pds-reference-swatch" data-color-token="{key}" title="{detail}">'
                 f'<i aria-hidden="true" style="background:var(--pds-{key})"></i>'
-                f'<span>{label_text}</span><code>{escape(token["value"])}</code></li>'
+                f'<span>{label_text}</span><code data-pds-token-value="{key}">{escape(token["value"])}</code></li>'
             )
         palette.append(f'<h5>{label}</h5><ul class="pds-reference-swatches pds-reference-swatches--{group}">{"".join(swatches)}</ul>')
 
@@ -89,7 +89,7 @@ def render(system, *, catalog=None, materials=()):
     segment = '<div class="pds-segment" data-pds-selection="segment" aria-label="样例查看范围"><i data-indicator aria-hidden="true"></i><button type="button" data-value="week" aria-checked="true">本周事项</button><button type="button" data-value="all" aria-checked="false">全部记录</button></div>'
     tabs = '<div data-pds-tabs><div class="pds-tabs" data-pds-selection="tabs" aria-label="样例材料说明"><i data-indicator aria-hidden="true"></i><button type="button" id="reference-tab-a" data-value="overview" aria-selected="true" aria-controls="reference-tab-panel-a">材料用途</button><button type="button" id="reference-tab-b" data-value="states" aria-selected="false" aria-controls="reference-tab-panel-b">交互状态</button></div><p id="reference-tab-panel-a" role="tabpanel" aria-labelledby="reference-tab-a">从已有材料选择用途，页面采用同一份实现。</p><p id="reference-tab-panel-b" role="tabpanel" aria-labelledby="reference-tab-b" hidden>选中线连续移动，键盘焦点与面板状态同步。</p></div>'
     samples = {
-        'semantic-tokens': (visual_language(system['tokens'])+'<div class="pds-reference-spacing">'+''.join('<span><i style="width:var(--pds-space-'+str(n)+')"></i>'+escape(system['tokens']['space-'+str(n)]['value'])+'</span>' for n in [1,2,3,4,6,8])+'</div>', '项目界面默认使用中性灰。反馈色用于相应状态，专题色随对应效果取用。'),
+        'semantic-tokens': (visual_language(system['tokens'])+'<div class="pds-reference-spacing">'+''.join('<span><i style="width:var(--pds-space-'+str(n)+')"></i>'+escape(system['tokens']['space-'+str(n)]['value'])+'</span>' for n in [1,2,3,4,6,8])+'</div>', '在页头切换主题可对照界面色值。照片、状态反馈与专题动效保留自己的颜色。'),
         'linear-icons': ('<div class="pds-reference-icons">'+icons+'</div>', '实际图标采用24网格、1.5笔画，与页面调用同一源。'),
         'button': ('<div class="pds-reference-actions"><button type="button" class="pds-button pds-button--primary" data-reference-copy>复制示例说明</button><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><button type="button" class="pds-button" disabled>暂不可用</button><p class="pds-copy-status" data-reference-result role="status"></p></div>', '按住深浅按钮观察内凹，松开或移出复原。也可用 Tab 聚焦，再按住空格。'),
         'field': ('<label class="pds-label">搜索设计材料<span class="pds-field">'+icon('search')+'<input type="search" placeholder="输入名称或用途"></span></label>', '点击或用键盘聚焦输入。外壳与内部输入只有一套边界。'),

@@ -253,6 +253,214 @@
     document.fonts?.ready.then(() => { if (ctx.alive) measure(); });
     return {select, refresh, getValue: () => buttons.find(b => isCurrent(b))?.dataset.value};
   });
+  /* theme-picker:start */
+  register('theme', '[data-pds-theme-picker]:has(> [data-pds-selection="segment"])', (slot, ctx) => {
+    const root = slot.closest('.pds[data-pds-project]');
+    const group = slot.querySelector('[data-pds-selection="segment"]');
+    if (!root || !group) throw new Error('主题选择器需要项目根和分段控件');
+    const control = get(group, 'selection');
+    const initial = group.querySelector('[data-selection-value]').dataset.defaultValue;
+    const key = 'pds:theme:' + (slot.dataset.pdsThemePicker || root.dataset.pdsProject);
+    group.querySelectorAll('button').forEach(button => { button.title = button.textContent; });
+    function apply(name, save = false) {
+      if (!ctx.alive || typeof name !== 'string' || !control.select(name, false, false)) return false;
+      const changed = root.dataset.pdsTheme !== name;
+      root.dataset.pdsTheme = name;
+      if (save) {
+        try { localStorage.setItem(key, name); } catch { /* This view still works without storage. */ }
+      }
+      if (changed) {
+        const fields = root.querySelectorAll('[data-pds-token-value]');
+        if (fields.length) {
+          const style = getComputedStyle(root);
+          fields.forEach(field => { field.textContent = style.getPropertyValue('--pds-' + field.dataset.pdsTokenValue).trim(); });
+        }
+        root.dispatchEvent(new CustomEvent('pds:theme', {detail:{value:name}}));
+      }
+      return true;
+    }
+    function restore() {
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved !== null) {
+          if (apply(saved)) return;
+          localStorage.removeItem(key);
+        }
+      } catch { /* Storage is optional. */ }
+      if (!apply(root.dataset.pdsTheme)) apply(initial);
+    }
+    ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
+    ctx.on(root, 'pds:theme', e => {
+      if (control.getValue() !== e.detail.value) control.select(e.detail.value, false, false);
+    });
+    ctx.on(window, 'pageshow', e => { if (e.persisted) restore(); });
+    ctx.on(window, 'storage', e => { if (e.key === key && !apply(e.newValue)) apply(initial); });
+    const form = group.closest('form');
+    if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));
+    restore();
+    ctx.frame(() => ctx.frame(() => { slot.dataset.themeReady = ''; }));
+    ctx.cleanup(() => { delete slot.dataset.themeReady; });
+    return {getValue:control.getValue, setTheme:name => apply(name, true)};
+  });
+  /* theme-picker:end */
+  /* sidebar:start */
+  register('sidebar', '[data-pds-sidebar]', (side, ctx) => {
+    const shell = side.parentElement, project = side.closest('[data-pds-project]')?.dataset.pdsProject;
+    const name = side.dataset.pdsSidebar || side.id || 'left';
+    const key = 'pds:sidebar:' + (project || location.pathname) + ':' + name;
+    const property = '--pds-rail-choice', original = shell.style.getPropertyValue(property);
+    const edge = document.createElement('div');
+    edge.className = 'pds-splitter';
+    edge.tabIndex = 0;
+    edge.setAttribute('role','separator');
+    edge.setAttribute('aria-orientation','vertical');
+    edge.setAttribute('aria-controls',uniqueId(side,'pds-side'));
+    edge.setAttribute('aria-label',side.getAttribute('aria-label') || '侧栏');
+    side.append(edge);
+    let drag = null, ratio = null;
+    const width = () => side.getBoundingClientRect().width;
+    function bounds() {
+      const style = getComputedStyle(side);
+      return [parseFloat(style.minWidth),parseFloat(style.maxWidth)];
+    }
+    function describe() {
+      if (!width()) return;
+      const [lo,hi] = bounds(), now = Math.round(width());
+      edge.setAttribute('aria-valuemin',Math.round(lo));
+      edge.setAttribute('aria-valuemax',Math.round(hi));
+      edge.setAttribute('aria-valuenow',now);
+      edge.setAttribute('aria-valuetext',now + ' 像素');
+    }
+    function apply(value) {
+      if (ratio === value) return;
+      side.dispatchEvent(new Event('pds:beforeresize'));
+      ratio = value;
+      shell.style.setProperty(property,value === null ? original : value + 'vw');
+      side.dispatchEvent(new Event('pds:resize'));
+    }
+    function save() {
+      try {
+        if (ratio === null) localStorage.removeItem(key);
+        else localStorage.setItem(key,String(ratio));
+      } catch { /* The current layout remains usable without storage. */ }
+    }
+    function move(next) {
+      const [lo,hi] = bounds();
+      const px = Math.max(lo,Math.min(next,hi));
+      if (Number.isFinite(px)) apply(px * 100 / innerWidth);
+    }
+    function finish(commit) {
+      if (!drag) return;
+      const {id,previous} = drag;
+      drag = null;
+      if (edge.hasPointerCapture(id)) edge.releasePointerCapture(id);
+      if (commit) save();
+      else apply(previous);
+    }
+    function reset() { finish(false); apply(null); save(); }
+    ctx.on(edge,'pointerdown',e => {
+      if (drag || e.button !== 0 || !e.isPrimary) return;
+      e.preventDefault();
+      edge.setPointerCapture(e.pointerId);
+      drag = {id:e.pointerId,x:e.clientX,start:width(),previous:ratio};
+    });
+    ctx.on(edge,'pointermove',e => {
+      if (drag?.id === e.pointerId) move(drag.start + e.clientX - drag.x);
+    });
+    ctx.on(edge,'pointerup',e => { if (drag?.id === e.pointerId) finish(true); });
+    for (const event of ['pointercancel','lostpointercapture']) {
+      ctx.on(edge,event,e => { if (drag?.id === e.pointerId) finish(false); });
+    }
+    ctx.on(window,'blur',() => finish(false));
+    ctx.on(window,'keydown',e => {
+      if (drag && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    },true);
+    ctx.on(edge,'dblclick',reset);
+    ctx.on(edge,'keydown',e => {
+      if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.shiftKey ? 32 : 8;
+      const offsets = {ArrowLeft:-step,ArrowRight:step,Home:-Infinity,End:Infinity};
+      if (e.key === 'Enter') reset();
+      else if (Object.hasOwn(offsets,e.key)) { move(width() + offsets[e.key]); save(); }
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+    try {
+      const value = Number(localStorage.getItem(key));
+      if (value > 0 && value < 100) apply(value);
+    } catch { /* Use the project default. */ }
+    ctx.on(window,'resize',describe);
+    ctx.observe(new ResizeObserver(describe),side);
+    ctx.cleanup(() => {
+      finish(false);
+      shell.style.setProperty(property,original);
+      edge.remove();
+    });
+    describe();
+    return {reset};
+  });
+  register('title-scroll', '[data-pds-title-list]', (list, ctx) => {
+    // Rows may be replaced after filtering. Keep only the current text in motion.
+    let current, animation, hover, focus, oldTitle, delay;
+    const selector = 'button,a[href],[data-pds-title-row]';
+    function stop() {
+      ctx.cancelTimer(delay);
+      animation?.cancel();
+      animation = null;
+      if (!current) return;
+      delete current.dataset.pdsReveal;
+      if (oldTitle === null) current.removeAttribute('title');
+      else current.title = oldTitle;
+    }
+    function reveal() {
+      stop();
+      if (!current?.clientWidth || current.scrollWidth <= current.clientWidth) return;
+      const text = current.querySelector(':scope > span');
+      if (!text || reduced()) { current.title = current.textContent; return; }
+      delay = ctx.timeout(() => scrollText(text), 240);
+    }
+    function scrollText(text) {
+      if (!current?.clientWidth || !current.contains(text)) return;
+      current.dataset.pdsReveal = '';
+      const distance = text.getBoundingClientRect().width - current.getBoundingClientRect().width;
+      if (distance <= 0) { stop(); return; }
+      animation = text.animate([{transform:'translateX(0)'},{transform:'translateX(-' + distance + 'px)'}], {
+        duration:Math.max(650,distance * 26), easing:'cubic-bezier(.22,.12,.78,.88)', fill:'forwards'
+      });
+    }
+    const size = new ResizeObserver(reveal);
+    function update() {
+      const row = hover || focus;
+      const next = row?.matches('.pds-title') ? row : row?.querySelector('.pds-title');
+      if (next === current) return;
+      size.disconnect(); stop(); current = next;
+      if (!current) return;
+      oldTitle = current.getAttribute('title');
+      size.observe(current);
+    }
+    ctx.on(list,'pointerenter',e => {
+      if (e.pointerType !== 'touch' && e.target.matches(selector)) { hover = e.target; update(); }
+    },true);
+    ctx.on(list,'pointerleave',e => { if (e.target === hover) { hover = null; update(); } },true);
+    ctx.on(list,'focusin',e => {
+      if (document.documentElement.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
+        hover = null; focus = e.target; update();
+      }
+    });
+    ctx.on(list,'focusout',e => { if (e.target === focus) { focus = null; update(); } });
+    ctx.on(list,'pointerdown',() => { focus = null; update(); });
+    ctx.observe(new MutationObserver(changes => {
+      if (hover && !list.contains(hover)) hover = null;
+      if (focus && !list.contains(focus)) focus = null;
+      update();
+      if (current && changes.some(change => current.contains(change.target))) reveal();
+    }),list,{childList:true,characterData:true,subtree:true});
+    ctx.on(matchMedia('(prefers-reduced-motion: reduce)'),'change',reveal);
+    ctx.observe(new MutationObserver(reveal),document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+    ctx.cleanup(() => { size.disconnect(); stop(); });
+    return {refresh:reveal};
+  });
+  /* sidebar:end */
   /* copy-feedback:start — stable action, one result line and cancellable completion. */
   register('copy-feedback', '[data-pds-copy]', (button, ctx) => {
     const group = button.closest('[data-pds-copy-group]') || button.parentElement;

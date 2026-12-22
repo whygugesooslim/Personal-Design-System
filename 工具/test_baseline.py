@@ -10,8 +10,9 @@ import unittest
 from zipfile import ZipFile
 
 sys.dont_write_bytecode = True
-from check_docs import ROOT, SOURCE_KIB, LIMITS, budgets, inventory, targets, source_files
-from pds_local import inside, write
+from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, budgets, inventory, targets,
+                        source_files, delivery_guides, review_targets)
+from pds_local import inside, marked, write
 from pds_links import Site
 from preview import public_file
 
@@ -27,21 +28,27 @@ def command(root, *args, script=CLI, success=True):
     return result.stdout
 
 
-def isolated_copy(folder, archive):
+def isolated_copy(folder, platform, archive):
     kit = folder/'取用源'
     kit.mkdir()
     files = inventory()
+    guides = delivery_guides(platform)
     with ZipFile(archive) as z:
         expected={'个人前端双基准库/'+p.relative_to(ROOT).as_posix():p for p in files}
         if sorted(z.namelist())!=sorted(expected):
             raise AssertionError('离线包目录不符')
         for name,p in expected.items():
             data=z.read(name)
-            if p not in {ROOT/'AGENTS.md',ROOT/'00_迁移使用说明.md'} and data!=p.read_bytes():
+            if data != (guides[p].encode() if p in guides else p.read_bytes()):
                 raise AssertionError('请重打包：'+name)
             path=inside(kit,kit/p.relative_to(ROOT))
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(data)
+    readme = (kit/'README.md').read_text(encoding='utf-8')
+    if ('py -3 -B' in readme) != (platform=='Windows') or ('python3 -B' in readme) != (platform=='Mac'):
+        raise AssertionError('离线包缺少正确的平台命令')
+    if command(kit,'brief','普通按钮')!=command(ROOT,'brief','普通按钮'):
+        raise AssertionError('离线包与源库的入口结果不一致')
     dest=folder/'资料 项目'
     command(kit,'init',str(dest),'--id','docs','--purpose','整理资料',
             '--materials','button,field,effect-01,effect-47')
@@ -54,7 +61,7 @@ def isolated_copy(folder, archive):
     markup=command(dest,'render','effect-01','--props','{"label":"筛选资料","content":"仅显示已收藏"}')
     html='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>资料</title>
 <link rel="stylesheet" href="design/index.css"><body class="pds" data-pds-project="docs">
-<main><h1>项目资料</h1>'''+markup+'''</main>
+<main><h1>项目资料</h1><div data-pds-theme-picker></div>'''+markup+'''</main>
 <script type="module">import {mount} from "./design/index.js";mount(document);</script></body></html>'''
     write(dest,dest/'index.html',html)
     return dest
@@ -68,8 +75,60 @@ class Baseline(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
 
+    def test_brief(self):
+        doc = (ROOT/'AGENTS.md').read_text(encoding='utf-8')
+        core = marked(doc,'rules')[1]
+        cases = [
+            ('普通按钮的按压反馈', {'button'}, 'G03'),
+            ('侧边栏宽度', {'page-layouts'}, 'G02'),
+            ('搜索框', {'field'}, 'G03'),
+            ('陶土', {'semantic-tokens'}, 'G04'),
+            ('切换工单状态', {'effect-18','effect-62'}, 'C02'),
+            ('工单列表，侧栏、批量选择和状态切换', {'table','page-layouts','effect-18','effect-53'}, 'G02'),
+            ('下一篇', {'effect-47'}, 'G05')]
+        for phrase, expected, rule in cases:
+            with self.subTest(phrase=phrase):
+                raw = command(ROOT,'brief',phrase)
+                data = json.loads(raw)
+                self.assertLess(len(raw.encode()), 6*1024)
+                self.assertEqual(data['rules'], [line for line in core.splitlines() if line.strip()])
+                self.assertEqual({m['id'] for m in data['materials']}, expected)
+                self.assertIn(rule, data['review'])
+        self.assertEqual(command(ROOT,'brief','按钮'),command(ROOT,'brief','按钮',script=OTHER))
+        self.assertFalse(json.loads(command(ROOT,'brief','不存在的材料'))['materials'])
+        self.assertIn('标题',json.loads(command(ROOT,'brief','U30'))['feedback'])
+        command(ROOT,'brief','U999',success=False)
+        for broken in (doc.replace('<!-- pds:rules -->',''),doc+doc):
+            with self.assertRaisesRegex(ValueError,'pds:rules'):
+                marked(broken,'rules')
+
+    def test_stale_sources(self):
+        # Simulate an edit in a disposable copy. Never rewrite a live rule as part of a test.
+        folder = self.root/'源库'
+        for name in ('个人设计系统','.agents'):
+            shutil.copytree(ROOT/name,folder/name)
+        shutil.copyfile(ROOT/'AGENTS.md',folder/'AGENTS.md')
+        system = folder/'个人设计系统'
+        command(folder,'brief','输入框')
+        source = system/'source/lessons.json'
+        lessons = json.loads(source.read_text(encoding='utf-8'))
+        rule = next(r for r in lessons['rules'] if r['id']=='G03')
+        rule['check']='在独立测试中复查新的焦点要求。'
+        write(folder, source, json.dumps(lessons,ensure_ascii=False))
+        stale = command(folder,'brief','输入框',success=False)
+        self.assertIn('经验与纠错.md',stale)
+        self.assertIn('system.json',stale)
+        command(folder,'init',str(folder/'new'),'--id','new','--purpose','测试','--materials','button',success=False)
+        self.assertFalse((folder/'new').exists())
+        command(folder,script=system/'build.py')
+        self.assertIn(rule['check'],json.loads(command(folder,'brief','输入框'))['review']['G03'])
+        css = system/'source/primitives.css'
+        write(folder,css,css.read_text(encoding='utf-8')+'\n')
+        self.assertIn('primitives.css',command(folder,'brief','按钮',success=False))
+
+
     def test_scenarios(self):
-        for phrase in ('侧栏','侧边栏宽度','左侧栏'):
+        for phrase in ('侧栏','侧边栏宽度','左侧栏','拖动调宽','标题滚动'):
             with self.subTest(phrase=phrase):
                 self.assertEqual(json.loads(command(ROOT,'search',phrase))['results'][0]['id'],'page-layouts')
         for query,expected in [('切换工单状态',[18,62]),('批量选择',[53]),('查看详细资料',[1,4]),
@@ -83,10 +142,19 @@ class Baseline(unittest.TestCase):
             with self.subTest(platform=platform):
                 folder=self.root/platform
                 folder.mkdir()
-                dest=isolated_copy(folder,archive)
+                dest=isolated_copy(folder,platform,archive)
                 self.assertEqual(json.loads(command(dest,'status'))['mode'],'project-copy')
                 self.assertIn('--pds-sidebar-width',(dest/'system/layouts.css').read_text(encoding='utf-8'))
-                self.assertIn('--pds-rail:24.074074vw;', (dest/'design/index.css').read_text(encoding='utf-8'))
+                self.assertIn('--pds-rail:20vw;', (dest/'design/index.css').read_text(encoding='utf-8'))
+                layout = json.loads(command(dest,'brief','拖动侧栏'))
+                self.assertTrue(layout['materials'][0]['selected'])
+                self.assertEqual(layout['parameters']['rail'],'20vw')
+                example = json.loads(command(dest,'describe','page-layouts','--example'))['example']
+                self.assertEqual(layout['materials'][0]['example'],example)
+                runtime = (dest/'system/runtime.js').read_text(encoding='utf-8')
+                for marker in ('[data-pds-sidebar]', '[data-pds-title-list]'):
+                    self.assertIn(marker,runtime)
+                    self.assertIn(marker[1:-1],example)
                 self.assertEqual(json.loads(command(dest,'search','抽屉',script=OTHER))['results'][0]['id'],'effect-01')
                 self.assertIn('example',json.loads(command(dest,'describe','effect-01','--example')))
                 self.assertEqual(json.loads(command(dest,'search','下一篇'))['results'][0]['id'],'effect-47')
@@ -94,11 +162,43 @@ class Baseline(unittest.TestCase):
                 self.assertFalse((dest/'system/refresh.js').exists())
                 config=dest/'design/project.json'
                 data=json.loads(config.read_text(encoding='utf-8'))
+                color_info=json.loads(command(dest,'brief','配色'))
+                self.assertEqual(color_info['theme'],'clay')
+                system=json.loads((dest/'system/system.json').read_text(encoding='utf-8'))
+                self.assertEqual(list(system['themes']),['clay','neutral'])
+                self.assertEqual(data['theme'],system['project']['theme'])
+                self.assertEqual(color_info['parameters']['accent'],system['tokens']['accent']['value'])
+                self.assertEqual(list(color_info['materials'][0]['themes']),list(system['themes']))
+                self.assertIn('[data-pds-theme="neutral"]',(dest/'design/index.css').read_text(encoding='utf-8'))
+                data['theme']='missing'
+                write(dest,config,json.dumps(data))
+                self.assertIn('未知主题',command(dest,'build',success=False))
+                data['theme']='neutral'
+                data['tokens']['accent']='#465363'
                 data['tokens']['page']='1080px'
                 write(dest,config,json.dumps(data))
+                notes=dest/'DESIGN.md'
+                write(dest,notes,notes.read_text(encoding='utf-8')+'\n此处并排查看两份资料。\n')
+                summary=json.loads(command(dest,'brief','按钮、下一篇、effect-53',script=OTHER))
+                self.assertEqual(summary['mode'],'project-copy')
+                self.assertIn('整理资料',summary['project']['design'])
+                self.assertIn('并排查看两份资料',summary['project']['design'])
+                self.assertEqual(summary['project']['tokens']['page'],'1080px')
+                self.assertEqual(summary['unavailable'],['effect-53'])
+                self.assertTrue(all(m['selected'] for m in summary['materials']))
+                self.assertEqual(summary['rules'],json.loads(command(ROOT,'brief','按钮'))['rules'])
+                self.assertIn('build',summary['warning'])
+                self.assertNotIn('工具/维护.md',(dest/'AGENTS.md').read_text(encoding='utf-8'))
                 command(dest,'build',script=OTHER)
+                self.assertNotIn('warning',json.loads(command(dest,'brief','按钮')))
                 command(dest,'preview')
-                self.assertIn('1080px',(dest/'design/index.css').read_text(encoding='utf-8'))
+                styles=(dest/'design/index.css').read_text(encoding='utf-8')
+                self.assertIn('1080px',styles)
+                self.assertEqual(summary['theme'],'neutral')
+                self.assertIn('[data-pds-theme="clay"]',styles)
+                self.assertIn('--pds-accent:#465363;',styles)
+                self.assertEqual(styles.count('--pds-accent:'),1)
+                self.assertIn('data-pds-theme-picker',(dest/'design/reference.html').read_text(encoding='utf-8'))
                 self.assertEqual(json.loads(command(dest,'check'))['businessPages'],['index.html'])
                 site=Site(dest)
                 for file in dest.rglob('*.md'):
@@ -137,12 +237,29 @@ class Baseline(unittest.TestCase):
             budgets({readme},overrides={readme:'a'*(LIMITS['README.md']*1024+1)})
         files=source_files(inventory())
         docs={p:LIMITS[p.name] for p in files if p.suffix=='.md'}
+        # The sum of individual limits may itself be smaller than the global budget.
+        for i in range(2):
+            name='材料采用.md'
+            path=self.root/str(i)/name
+            docs[path]=LIMITS[name]
+            files.add(path)
         def sample_total(percent):
             units=SOURCE_KIB*1024*percent/(300*sum(docs.values()))
             return {p:'字'*int(limit*units) for p,limit in docs.items()}
         self.assertTrue(any('活动文档' in msg for msg in budgets(files,overrides=sample_total(95))['nearLimit']))
         with self.assertRaisesRegex(ValueError,'活动文档'):
             budgets(files,overrides=sample_total(101))
+        self.assertIn('个人设计系统/材料采用.md',review_targets({SYSTEM/'pds_markup.py':1}))
+        self.assertNotIn('个人设计系统/材料采用.md',
+                         review_targets({SYSTEM/'pds_markup.py':1,SYSTEM/'材料采用.md':0}))
+        synthetic=sample_total(95)
+        repeated='在不同文件里出现同一整句时，应该给出复核位置并保留原文。\n'
+        agents=ROOT/'AGENTS.md'
+        for path in (readme,agents):
+            synthetic[path]=repeated+synthetic[path]
+        notice=budgets(files,overrides=synthetic,changes={agents:9})
+        self.assertIn('AGENTS.md',notice['审读位置'])
+        self.assertIn(['AGENTS.md:1','README.md:1'],notice['跨文档重复行'])
         for bad in ('[未登记](lost.md)','[错锚点](README.md#none)','[远程](//outside.invalid/a)'):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 site=Site(ROOT,{readme},{readme:bad})

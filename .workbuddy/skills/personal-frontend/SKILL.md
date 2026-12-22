@@ -1,6 +1,8 @@
 ---
 name: personal-frontend
-description: 离线检索个人设计材料，复制到独立项目。
+description: 按作者的个人前端审美设计或修改页面，在当前副本中查材料、取用实现并复查。
 ---
 
-本入口与[同目录树内的使用说明](../../../.agents/skills/personal-frontend/SKILL.md)共用一份工具。运行本目录的 scripts/pds.py status 查看当前库。新项目取用后独立运行，后续从该项目自身的入口维护。
+从当前库或项目根运行 `python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "本次任务"`，Windows 用 `py -3`。按结果中的规则与项目选择工作。参数需要展开时再用 `describe ID --example`。
+
+不能执行命令时读 [AGENTS.md](../../../AGENTS.md)。维护原库也从该页进入。

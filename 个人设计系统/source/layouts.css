@@ -1,5 +1,24 @@
 /* Shared page compositions. Business content and data stay with each consumer. */
-.pds{--pds-sidebar-width:max(300px,var(--pds-rail))}
+/* sidebar:start */
+.pds,.pds :where(:has(>[data-pds-sidebar])){
+  --pds-sidebar-limit:max(var(--pds-rail-min),min(var(--pds-rail-max),100vw - var(--pds-work-min)));
+  --pds-sidebar-width:clamp(var(--pds-rail-min),var(--pds-rail-choice,var(--pds-rail)),var(--pds-sidebar-limit));
+}
+.pds [data-pds-sidebar]{
+  position:relative;flex:none;width:var(--pds-sidebar-width);
+  min-width:var(--pds-rail-min);max-width:var(--pds-sidebar-limit)
+}
+.pds [data-pds-sidebar]>.pds-splitter{
+  position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
+}
+html[data-pds-focus=keyboard] .pds [data-pds-sidebar]>.pds-splitter:focus-visible::after{
+  content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
+}
+.pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}
+.pds [data-pds-title-list] .pds-title[data-pds-reveal]>span{display:inline-block;width:max-content;vertical-align:top}
+/* sidebar:end */
 .pds-page-root{margin:0}
 .pds-page{width:100%;max-width:var(--pds-page);margin-inline:auto;padding:var(--pds-space-12) var(--pds-gutter)}
 .pds-page>h1,.pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}

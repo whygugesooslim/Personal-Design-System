@@ -6,6 +6,7 @@ import argparse, json, os, re, importlib.util, html
 import sys
 sys.dont_write_bytecode = True
 from pds_local import absolute, boundary, inside, local_file, local_url, write
+from pds_markup import theme_picker
 
 ROOT = Path(__file__).resolve().parent
 
@@ -39,12 +40,59 @@ def project_root(config_path):
     return root
 
 
+def theme_values(system, theme, density, overrides):
+    palettes = system['themes']
+    if not isinstance(theme, str) or theme not in palettes:
+        raise ValueError('未知主题：' + str(theme))
+    values = {k: v['value'] for k, v in system['tokens'].items()}
+    changes = palettes[theme]['tokens']
+    if set(changes) - values.keys() or any(system['tokens'][k]['kind'] not in ('color', 'surface') for k in changes):
+        raise ValueError('主题只接受已登记的颜色与表面参数。')
+    values.update(changes)
+    values.update(system['project']['densities'][density])
+    values.update(overrides)
+    for key, value in values.items():
+        if not isinstance(value, str) or not value.strip() or re.search(r'[;{}<>@\n\r]|/\*|url\(', value, re.I):
+            raise ValueError('无效参数值：' + key)
+        kind = system['tokens'][key]['kind']
+        if kind in {'layout', 'space'} and not re.fullmatch(r'(?:\d+(?:\.\d+)?(?:px|rem|em|%|vw)|0)', value):
+            raise ValueError('尺寸参数需为非负长度：' + key)
+        if kind == 'type' and not re.fullmatch(r'\d+(?:\.\d+)?(?:px|rem|em|%)?', value):
+            raise ValueError('排版参数需为数值或长度：' + key)
+        if kind == 'color' and not re.fullmatch(r'#[0-9a-fA-F]{3,8}|(?:rgb|hsl)a?\([^()]+\)|var\(--pds-[\w-]+\)', value):
+            raise ValueError('颜色参数格式无效：' + key)
+    return values
+
+
+def declarations(scope, values):
+    lines = [scope + '{']
+    for key, value in values.items():
+        value = re.sub(r'var\(--(?!pds-)([\w-]+)\)', r'var(--pds-\1)', value)
+        lines.append(f'  --pds-{key}:{value};')
+    return '\n'.join(lines + ['}'])
+
+
+def theme_css(scope, system, default, density='comfortable', overrides=None):
+    """Emit only differences from the configured theme, including a return to neutral."""
+    css = []
+    for name, palette in system['themes'].items():
+        if not re.fullmatch(r'[a-z][a-z0-9-]*', name) or not re.fullmatch(r'#[a-fA-F0-9]{6}', palette['swatch']):
+            raise ValueError('主题标识或色样无效。')
+        values = theme_values(system, name, density, overrides or {})
+        delta = {k:v for k,v in values.items() if v != default[k]}
+        if delta:
+            css.append(declarations(f'{scope}[data-pds-theme="{name}"]', delta))
+        css.append(f'{scope} [data-pds-theme-picker] [data-value="{name}"]' +
+                   '{--pds-swatch:' + palette['swatch'] + ';}')
+    return '\n'.join(css)
+
+
 def project_entries(config_path):
     config_path = absolute(config_path)
     root = project_root(config_path)
     folder = config_path.parent
     config = load_json(config_path)
-    allowed = {'schemaVersion', 'id', 'baseline', 'density', 'tokens', 'materials', 'assets', 'navigation'}
+    allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
     if set(config) - allowed or config.get('schemaVersion') != 1:
         raise ValueError('项目配置字段或schemaVersion无效。')
     name = config.get('id', '')
@@ -66,20 +114,8 @@ def project_entries(config_path):
     overrides = config.get('tokens', {})
     if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
         raise ValueError('存在未登记的公开参数。')
-    values = {k: v['value'] for k, v in system['tokens'].items()}
-    values.update(system['project']['densities'][density])
-    values.update(overrides)
-    for key, value in values.items():
-        if not isinstance(value, str) or not value.strip() or re.search(r'[;{}<>@\n\r]|/\*|url\(', value, re.I):
-            raise ValueError('无效参数值：' + key)
-        # JSON CSS values stay single declarations; type-specific validation rejects clear mistakes.
-        kind = system['tokens'][key]['kind']
-        if kind in {'layout', 'space'} and not re.fullmatch(r'(?:\d+(?:\.\d+)?(?:px|rem|em|%|vw)|0)', value):
-            raise ValueError('尺寸参数需为非负长度：' + key)
-        if kind == 'type' and not re.fullmatch(r'\d+(?:\.\d+)?(?:px|rem|em|%)?', value):
-            raise ValueError('排版参数需为数值或长度：' + key)
-        if kind == 'color' and not re.fullmatch(r'#[0-9a-fA-F]{3,8}|(?:rgb|hsl)a?\([^()]+\)|var\(--pds-[\w-]+\)', value):
-            raise ValueError('颜色参数格式无效：' + key)
+    theme = config.get('theme', system['project']['theme'])
+    values = theme_values(system, theme, density, overrides)
     materials = config.get('materials', [])
     available = {f['id'] for f in system['foundations']}
     portable = load_json(base/'portable.json')
@@ -105,11 +141,10 @@ def project_entries(config_path):
     relative = Path(os.path.relpath(base, folder)).as_posix()
     def url(file):
         return json.dumps(relative + '/' + file, ensure_ascii=False)
-    css = ['/* Generated project baseline. Edit project.json, not this file. */', '@import url(' + url('tokens.css') + ');', '@import url(' + url('primitives.css') + ');','@import url(' + url('layouts.css') + ');','@import url(' + url('choice.css') + ');', f'.pds[data-pds-project="{name}"]' + '{']
-    for key, value in values.items():
-        value = re.sub(r'var\(--(?!pds-)([\w-]+)\)', r'var(--pds-\1)', value)
-        css.append(f'  --pds-{key}:{value};')
-    css.append('}')
+    scope = f'.pds[data-pds-project="{name}"]'
+    css = ['/* Generated project baseline. Edit project.json, not this file. */']
+    css.extend('@import url(' + url(file) + ');' for file in CORE_CSS)
+    css.extend([declarations(scope, values), theme_css(scope, system, values, density, overrides)])
     navigation=config.get('navigation')
     navigation_bytes=b''
     if navigation:
@@ -122,10 +157,20 @@ def project_entries(config_path):
     js = '/* Generated project entry. */\nimport ' + url('runtime.js') + ';\n'
     js += 'export const project = Object.freeze(' + json.dumps(
         {'id': name, 'version': release['version'], 'release': release['version'],
-         'materials': materials, 'assets': assets}, ensure_ascii=False) + ');\n'
+         'theme': theme, 'themes': list(system['themes']), 'materials': materials, 'assets': assets}, ensure_ascii=False) + ');\n'
     js += 'export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}\n'
     js += 'function roots(root){return [...(root.matches?.(\'.pds[data-pds-project="' + name + '"]\')?[root]:[]),...root.querySelectorAll(\'.pds[data-pds-project="' + name + '"]\')];}\n'
-    js += 'export function mount(root=document){roots(root).forEach(el=>window.PersonalDesign.mount(el));return root;}\n'
+    js += 'const picker = ' + json.dumps(theme_picker(system, theme), ensure_ascii=False) + ';\n'
+    js += """export function mount(root=document){
+  roots(root).forEach(el=>{
+    el.querySelectorAll('[data-pds-theme-picker]').forEach(slot=>{
+      if(!slot.children.length && slot.closest('.pds[data-pds-project]')===el) slot.innerHTML=picker;
+    });
+    window.PersonalDesign.mount(el);
+  });
+  return root;
+}
+"""
     js += 'export function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}\n'
     css[:0]=['@import url('+url(file)+');' for file in extra_css]
     if extra_js:

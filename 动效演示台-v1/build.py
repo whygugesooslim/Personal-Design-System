@@ -74,7 +74,7 @@ def sidebar(data):
         raise ValueError('同步动效目录的场景或分类入口')
     scenes=''.join(f'<button class="pds-button pds-button--compact" data-scene="{s}" aria-pressed="false">{s}</button>' for s in labels)
     switch=ui.switch('减少动效',name='reduce-motion').replace('<input ', '<input id="reduce-motion" ',1)
-    return f'''<aside class="lab-side" aria-label="素材筛选">
+    return f'''<aside class="lab-side" data-pds-sidebar="catalog" aria-label="素材筛选">
     <div class="lab-rail pds-scroll-region">
       <nav aria-label="浏览范围">{top}</nav>
       {open_group('素材分类',chapters,'categories')}

@@ -192,42 +192,34 @@ def stage(case):
     # Metadata-specific copy must describe what the adopted material really does.
     return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(el,encoding='unicode',method='html')+etree.tostring(controls,encoding='unicode',method='html')+('<p class="pds-demo-status" data-demo-status '+('data-reserved ' if n in [7,11,21,48,55,57,72] else '')+'role="status" aria-live="polite"></p></div>')
 
-def experience_documents():
-    lessons=json.loads((ROOT/'source/lessons.json').read_text())
-    verification=json.loads((ROOT/'source/verification.json').read_text())
-    rules=lessons['rules'];ids={r['id'] for r in rules}
-    assert len(ids)==len(rules)
-    baseline_count=sum(r['id'].startswith('G') for r in rules)
-    conditional_count=sum(r['id'].startswith('C') for r in rules)
-    notes=['# 前端经验：通用基线与按需规则', '', f"共 {baseline_count} 条通用基线、{conditional_count} 条按任务取用的规则。", '', '## 怎么读', '', '首次接入了解 G 类基线；日常先读项目 DESIGN.md，再用下面的触发表选择相关 C 类。已熟悉且未变的规则不重读。不要求逐条打勾、通读归档或添加专门报告。', '', '例：只修搜索框轮廓 → G03；修改分段选择器 → C02；修改共享详情 → C05；只改说明 → 自检清单的“文档”级。', '', '| 触发的对象或行为 | 调用 |', '| --- | --- |']
+def experience_document(lessons):
+    """One readable reference. The CLI uses the same rules without the historical appendix."""
+    rules = lessons['rules']
+    lines = ['# 经验与纠错', '', '<!-- 由 source/lessons.json 生成 -->', '', lessons['priority'], '',
+             '## 按影响复查', '', '| 范围 | 何时使用 | 查什么 |', '| --- | --- | --- |']
+    for level in lessons['levels']:
+        lines.append('| {name} | {trigger} | {checks} |'.format(**level))
+    lines += ['', '## 按问题定位', '', '日常用 brief 加任务描述。需要追查原因时，可用规则编号或反馈编号在本页定位。', '',
+              '| 触发条件 | 规则 | 相关反馈 |', '| --- | --- | --- |']
     for r in rules:
-        anchor=re.sub(r'[^\w -]','',r['id']+' '+r['title']).lower().replace(' ','-')
-        if r['id'].startswith('C'):notes.append('| '+r['when']+' | ['+r['id']+' '+r['title']+'](#'+anchor+') |')
-    for prefix,title in [('G','通用基线'),('C','条件规则：涉及才读')]:
-        notes += ['', '## '+title, '']
-        for r in rules:
-            if not r['id'].startswith(prefix):continue
-            notes += ['### '+r['id']+' '+r['title'], '', '**适用：**'+r['when']+'。', '', r['rule'], '', '**最小检查：**'+r['check'], '']
-            if r.get('locate'):notes += ['**排查入口：**'+r['locate'], '']
-    notes += ['## 冲突如何处理', '', lessons['priority'], '', '| 容易混淆的要求 | 当前采用 | 理由 |', '| --- | --- | --- |']
-    for c in lessons['conflicts']:notes.append('| '+c['title']+' | '+c['current']+' | '+c['reason']+' |')
-    notes += ['']
-    feedback=['# 人工反馈经验：原因、修法与复查','','这里保存用户纠错及已核对的实现原因；日常按对象和对应G/C规则查阅，不要求每次通读。','']
-    for item in lessons.get('feedbackRecords',[]):
-        feedback += ['## '+item['id']+' '+item['problem'],'','对象：'+item['cases']+'；对应规则：'+item['rule']+'。','','原因：'+item['cause']+'。','','修法：'+item['fix']+'。','','复查：'+item['check']+'。','']
-    notes.extend(['', '人工反馈的具体原因、修法和复查见[人工反馈经验](人工反馈经验.md)，与上述G/C规则关联，不再建立另一套日常必读清单。'])
-    checklist=['# 前端自检：按影响检查', '', verification['principle'], '', '## 日常只保留四步', '']
-    checklist += ['- '+s for s in verification['routine']]
-    checklist += ['', '## 选择检查范围', '', '| 范围 | 触发 | 必要检查 |', '| --- | --- | --- |']
-    for level in verification['levels']:
-        checklist.append('| '+level['name']+' | '+level['trigger']+' | '+level['checks']+' |')
-    checklist += ['', '## 条件检查，不全选', '', '| 这次改了什么 | 只补对应检查 |', '| --- | --- |']
-    for item in verification['conditional']:
-        assert set(item['rules'])<=ids
-        checklist.append('| '+item['when']+' | '+item['checks']+('（'+', '.join(item['rules'])+'）' if item['rules'] else '')+' |')
-    checklist += ['', '## 证据与沉淀', '', verification['evidence'], '', verification['maintenance'], '']
-    return {name:'\n'.join(lines)+'\n' for name, lines in (
-        ('经验与纠错.md',notes), ('人工反馈经验.md',feedback), ('自检清单.md',checklist))}
+        title = r['id']+' '+r['title']
+        anchor = re.sub(r'[^\w -]', '', title).lower().replace(' ', '-')
+        examples = '、'.join(u['id'] for u in lessons['feedbackRecords'] if r['id'] in u['rule'])
+        lines.append(f"| {r['when']} | [{title}](#{anchor}) | {examples} |")
+    for r in rules:
+        lines += ['', '### '+r['id']+' '+r['title'], '', r['rule'], '', '**复查**　'+r['check']]
+        if r.get('locate'):
+            lines += ['', '**排查**　'+r['locate']]
+    lines += ['', '## 容易混淆的要求', '', '| 问题 | 取舍 | 理由 |', '| --- | --- | --- |']
+    for item in lessons['conflicts']:
+        lines.append('| {title} | {current} | {reason} |'.format(**item))
+    lines += ['', '## 人工反馈', '', '以下保留问题当时的对象与修法。复查同类问题时，先确认触发条件仍然成立。']
+    for u in lessons['feedbackRecords']:
+        lines += ['', '### {id} {problem}'.format(**u), '', '{cases} · {rule}'.format(**u),
+                  '', '**原因**　{cause}。'.format(**u), '', '**修法**　{fix}。'.format(**u),
+                  '', '**复查**　{check}。'.format(**u)]
+    return '\n'.join(lines)+'\n'
+
 
 
 def handbook_inline(text):
@@ -250,23 +242,22 @@ def catalog_entries(catalog):
     return cases
 
 
-def main(showcase=False):
-    system=json.loads((ROOT/'source/system.json').read_text())
-    catalog=json.loads((ROOT/'materials/catalog.json').read_text())
-    for name, text in experience_documents().items():
-        write(ROOT, ROOT/name, text)
-    out=inside(ROOT, ROOT/'dist')
-    out.mkdir(exist_ok=True)
-    css=['/* Generated from source/system.json. */',':root{']
-    for name,t in system['tokens'].items():
-        value=t['value']
-        value=re.sub(r'var\(--(?!pds-)([\w-]+)\)',r'var(--pds-\1)',value)
+def release_files():
+    """Render the portable files in memory, also used to detect stale sources on entry."""
+    system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
+    catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
+    lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
+    system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
+    files = {ROOT/'经验与纠错.md': experience_document(lessons)}
+    out = inside(ROOT, ROOT/'dist')
+    css = ['/* Generated from source/system.json. */', ':root{']
+    for name, token in system['tokens'].items():
+        value = re.sub(r'var\(--(?!pds-)([\w-]+)\)',r'var(--pds-\1)',token['value'])
         css.append(f'  --pds-{name}:{value};')
     for name,v in system['motion'].items():
         unit='px' if name=='staggerOffset' else '' if name=='ease' else 'ms'
         css.append(f'  --pds-{token_name(name)}:{v}{unit};')
-    css.append('}')
-    write(ROOT, out/'tokens.css', '\n'.join(css)+'\n')
+    files[out/'tokens.css'] = '\n'.join(css+['}'])+'\n'
     cases = catalog_entries(catalog)
     portable = {c['id']:c['portable'] for c in cases}
     css_files, js_files = material_files(portable, portable)
@@ -274,19 +265,39 @@ def main(showcase=False):
         if name == 'tokens.css' or name.endswith('.json'):
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
-        write(ROOT, out/name, text.replace('__PDS_RELEASE__', system['version']))
-    dump(out/'catalog.json', {'version': system['version'], 'chapters': catalog['chapters'], 'cases': cases})
-    dump(out/'system.json', system)
-    dump(out/'portable.json', portable)
-    dump(out/'release.json', {'version': system['version']})
-    print('已构建双基准库', system['version'], len(cases), '项动效')
+        files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
+    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases}),
+                       ('system',system), ('portable',portable), ('release',{'version':system['version']})]:
+        files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+    return files
+
+
+def stale_files():
+    return [str(path.relative_to(ROOT)) for path, text in release_files().items()
+            if not inside(ROOT, path).is_file() or path.read_text(encoding='utf-8') != text]
+
+
+def main(showcase=False):
+    out = inside(ROOT, ROOT/'dist')
+    out.mkdir(exist_ok=True)
+    for path, text in release_files().items():
+        write(ROOT, path, text)
+    system = json.loads((out/'system.json').read_text(encoding='utf-8'))
+    catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
+    print('已构建双基准库', system['version'], len(catalog['cases']), '项动效')
     if not showcase:
         return
-    from lxml import html, etree
     write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text()+'\n'+(ROOT/'materials/harmony.css').read_text())
     dump(out/'fragments.json', {case['id']: stage(case) for case in catalog['cases']})
     dump(out/'portable-fragments.json', portable_examples())
-    handbook=(ROOT/'手册.md').read_text()
+    write(ROOT, ROOT/'index.html', handbook_page())
+
+
+def handbook_page():
+    system = json.loads((ROOT/'dist/system.json').read_text(encoding='utf-8'))
+    catalog = json.loads((ROOT/'dist/catalog.json').read_text(encoding='utf-8'))
+    handbook = (ROOT/'手册.md').read_text(encoding='utf-8')
+
     # Plain Markdown remains authoritative; rendered HTML adds current tokens and inventory.
     lines=[];inlist=False;incode=False
     for line in handbook.splitlines():
@@ -301,15 +312,15 @@ def main(showcase=False):
             lines.append('<li>'+handbook_inline(line[2:])+'</li>')
         elif line:lines.append('<p>'+handbook_inline(line)+'</p>')
     if inlist:lines.append('</ul>')
-    tokenrows=''.join('<tr><td>'+esc.escape(k)+'</td><td>'+esc.escape(t['value'])+'</td><td>'+esc.escape(t['role'])+'</td></tr>' for k,t in system['tokens'].items())
-    inventory=''.join('<tr><td>'+c['id']+'</td><td>'+esc.escape(c['name'])+'</td><td>'+c['layout']+'</td><td>'+c['adoption']+'</td></tr>' for c in catalog['cases'])
-    # The handbook is a task entrance; full project references retain selected effect specimens.
-    rendered=html.fragment_fromstring(''.join(lines),create_parent='div')
-    intro=[];adopt=[];guidance=[];part=0
-    for node in rendered:
-        if node.tag=='h2':part+=1
-        value=etree.tostring(node,encoding='unicode',method='html')
-        (intro if part==0 else adopt if part==1 else guidance).append(value)
+    tokenrows=''.join('<tr><td>'+esc.escape(k)+'</td><td data-pds-token-value="'+esc.escape(k)+'">'+esc.escape(t['value'])+'</td><td>'+esc.escape(t['role'])+'</td></tr>' for k,t in system['tokens'].items())
+    # The first section explains adoption. Keep the rest behind the existing disclosure.
+    adopt, guidance = [], []
+    current = None
+    for line in lines:
+        if line.startswith('<h2>'):
+            current = adopt if current is None else guidance
+        if current is not None:
+            current.append(line)
     site=json.loads((ROOT/'source/site-navigation.json').read_text())
     nav=site_header(site,prefix='../',current='设计手册')
     tasknav='<aside class="pds-page-toc"><p>本页内容</p><a href="#handbook-adopt">开始使用</a><a href="#foundations">基础材料</a><a href="#materials">选择动效</a><a href="#handbook-guidance">规则与维护</a></aside>'
@@ -320,11 +331,12 @@ def main(showcase=False):
     inventory='<section id="materials" class="pds-page-section"><header class="pds-section-title"><h2>选择动效</h2><p>从用途进入73项真实效果。说明、体验与项目取用保持同源。</p></header><div class="pds-category-index">'+categorylinks+'</div></section>'
     params=disclosure('查看全部参数','<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>角色</th><th>值</th><th>用途</th></tr></thead><tbody>'+tokenrows+'</tbody></table></div>',ident='handbook-parameters')
     guide='<section id="handbook-guidance" class="pds-page-section"><header class="pds-section-title"><h2>规则与维护</h2><p>先复用已有材料。遇到问题，修回对应来源，再明确采用。</p></header>'+disclosure('设计原则与具体边界','<div class="pds-reading-copy">'+''.join(guidance)+'</div>',ident='handbook-guide-details')+params+'</section>'
-    adoption='<section id="handbook-adopt" class="pds-page-section"><header class="pds-section-title"><h2>从这里开始</h2><p>先固定项目基准，再组合页面。</p></header><div class="pds-start-grid"><div class="pds-start-item"><h3>看材料，找感觉</h3><p>先看字体、颜色和控件的真实状态，再按用途选择需要的效果。</p><a href="#foundations">查看基础材料</a></div><div class="pds-start-item"><h3>把基准用进项目</h3><p>模型通过本地入口检索和采用；项目保留自己的选择与版本。</p><a href="../正式发布与使用.md">查看项目接入说明</a></div></div>'+disclosure('接入方式与材料取用','<div class="pds-reading-copy">'+''.join(adopt)+'</div>',ident='handbook-native-adopt')+'</section>'
-    intro=page_intro('个人前端设计系统','把熟悉的颜色、控件与动效，组合成清楚、自然的页面。每次打磨都回到同一份设计语言。',eyebrow='手册 / 开始与取用',meta='当前版本 '+system['version']+' · 中性灰 · 持续打磨')
-    footer='<footer class="pds-page-footer"><a href="经验与纠错.md">按问题查经验</a><a href="自检清单.md">自检清单</a><a href="手册.md">完整手册</a></footer>'
-    page=ROOT/'index.html'
-    write(ROOT, page, '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>个人设计系统 · 手册</title><link rel="stylesheet" href="design/index.css"><body class="pds pds-page-root" data-pds-project="handbook">'+nav+'<main class="pds-page pds-reading pds-designed-page">'+intro+'<div class="pds-document-grid">'+tasknav+'<div class="pds-document-main">'+adoption+foundationrows+inventory+guide+footer+'</div></div></main><script type="module">import {mount} from "./design/index.js"; import "./dist/foundation-preview.js"; mount(document);</script></body></html>')
+    adoption='<section id="handbook-adopt" class="pds-page-section"><header class="pds-section-title"><h2>从这里开始</h2><p>先固定项目基准，再组合页面。</p></header><div class="pds-start-grid"><div class="pds-start-item"><h3>看材料，找感觉</h3><p>先看字体、颜色和控件的真实状态，再按用途选择需要的效果。</p><a href="#foundations">查看基础材料</a></div><div class="pds-start-item"><h3>把基准用进项目</h3><p>模型通过本地入口检索和采用；项目保留自己的选择与版本。</p><a href="手册.md#采用与接入">查看项目接入说明</a></div></div>'+disclosure('接入方式与材料取用','<div class="pds-reading-copy">'+''.join(adopt)+'</div>',ident='handbook-native-adopt')+'</section>'
+    intro=page_intro('个人前端设计系统','把熟悉的颜色、控件与动效，组合成清楚、自然的页面。每次打磨都回到同一份设计语言。',eyebrow='手册 / 开始与取用',meta='当前版本 '+system['version']+' · '+str(len(system['themes']))+' 套界面配色')
+    footer='<footer class="pds-page-footer"><a href="经验与纠错.md">按问题查经验</a><a href="经验与纠错.md#按影响复查">按影响复查</a><a href="手册.md">完整手册</a></footer>'
+    return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>个人设计系统 · 手册</title><link rel="stylesheet" href="design/index.css"><body class="pds pds-page-root" data-pds-project="handbook">'+nav+'<main class="pds-page pds-reading pds-designed-page">'+intro+'<div class="pds-document-grid">'+tasknav+'<div class="pds-document-main">'+adoption+foundationrows+inventory+guide+footer+'</div></div></main><script type="module">import {mount} from "./design/index.js"; import "./dist/foundation-preview.js"; mount(document);</script></body></html>'
+
+
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--showcase', action='store_true', help='另生成本地开发预览')

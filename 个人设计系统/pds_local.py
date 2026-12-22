@@ -104,3 +104,16 @@ def local_file(root, folder, value):
     if not parsed.path or parsed.fragment or parsed.query or '%' in value:
         raise ValueError(f'配置请使用未编码的本地文件名：{value}')
     return inside(root, folder/value)
+
+
+def marked(text, name, *, tail=False):
+    """Split only on named standalone markers, never on human headings or sentences."""
+    start, end = f'<!-- pds:{name} -->', f'<!-- /pds:{name} -->'
+    lines = text.splitlines(keepends=True)
+    keys = [line.strip() for line in lines]
+    if keys.count(start) != 1 or keys.count(end) != (0 if tail else 1):
+        raise ValueError(f'文档区段缺失或重复：pds:{name}')
+    i, j = keys.index(start), len(keys) if tail else keys.index(end)
+    if j <= i or not ''.join(lines[i+1:j]).strip():
+        raise ValueError(f'文档区段为空或顺序错误：pds:{name}')
+    return ''.join(lines[:i]), ''.join(lines[i+1:j]), ''.join(lines[j+1:])

@@ -7,7 +7,7 @@
 <title>工务 · 北岸科创园</title>
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
-<style id="personal-frontend-0.9.2">
+<style id="personal-frontend-0.10.1">
 /* 07/09/10/21 retain their established colors, curves and relative layers. */
 .pds-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 .pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:min(20vh,120px);left:50%;width:min(525px,calc(100% - 40px));max-height:calc(100% - 40px);transform:translateX(-50%) translateY(6px) scale(.99);opacity:0;padding:0;gap:0;border:1px solid rgba(255,255,255,.7);border-radius:var(--pds-radius-nested);background:var(--pds-paper);backdrop-filter:blur(16px) saturate(1.3);box-shadow:var(--pds-shadow-focus);transition:opacity .3s var(--pds-ease),transform .4s var(--pds-ease)}
@@ -392,14 +392,15 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
 
 /* Generated from source/system.json. */
 :root{
-  --pds-canvas:#f7f7f7;
-  --pds-paper:#fefefe;
-  --pds-ink:#292929;
-  --pds-muted:#666666;
-  --pds-accent:#484848;
-  --pds-soft:#ececec;
-  --pds-line:#dadada;
-  --pds-control-line:#858585;
+  --pds-canvas:#f6efe9;
+  --pds-paper:#fffdf9;
+  --pds-ink:#362a25;
+  --pds-muted:#735f55;
+  --pds-accent:#94492e;
+  --pds-primary:#91492f;
+  --pds-soft:#f1dfd3;
+  --pds-line:#e2d4ca;
+  --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
   --pds-body:1.0625rem;
@@ -412,7 +413,10 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
   --pds-caption:0.8125rem;
   --pds-page:1160px;
   --pds-measure:680px;
-  --pds-rail:24.074074vw;
+  --pds-rail:20vw;
+  --pds-rail-min:208px;
+  --pds-rail-max:34vw;
+  --pds-work-min:880px;
   --pds-gutter:32px;
   --pds-gutter-small:20px;
   --pds-radius-control:14px;
@@ -439,20 +443,20 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
-  --pds-control-track:#e2e2e2;
+  --pds-control-track:#edded5;
   --pds-button-line:#00000000;
-  --pds-button-fill:#f9f9f9;
+  --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
-  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
+  --pds-button-face-press:linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb);
   --pds-button-shadow:0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03);
   --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035);
   --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85);
   --pds-button-primary-face:linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%);
-  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
+  --pds-button-primary-face-press:linear-gradient(180deg, #69311f, #823f28 60%, #9d5539);
   --pds-button-primary-shadow:0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17);
   --pds-button-primary-shadow-hover:0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20);
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
-  --pds-button-fill-open:#ededed;
+  --pds-button-fill-open:#f1e2d7;
   --pds-button-press-offset:1px;
   --pds-ui-body:16px;
   --pds-ui-leading:1.75;
@@ -527,6 +531,33 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
 .pds :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
 .pds [hidden]{display:none!important}
 .pds a{color:inherit;text-underline-offset:5px}
+/* theme-picker:start */
+.pds-site-identity{display:flex;align-items:center;gap:22px}
+.pds [data-pds-theme-picker]{display:inline-flex;align-items:center;flex:none;line-height:1}
+.pds [data-pds-theme-picker]>.pds-content-segment{
+  --pds-selection-inset:3px;--pds-radius-control:13px;
+  background:color-mix(in srgb,var(--pds-control-track) 66%,var(--pds-paper));overflow:hidden
+}
+.pds [data-pds-theme-picker]>.pds-content-segment>button{
+  padding:0;min-height:30px;width:32px;font-size:0
+}
+.pds [data-pds-theme-picker] button::before,.pds [data-pds-theme-picker] button::after{
+  content:"";position:absolute;inset:0;margin:auto;pointer-events:none
+}
+.pds [data-pds-theme-picker] button::before{width:16px;height:16px;border-radius:50%;background:var(--pds-swatch)}
+.pds [data-pds-theme-picker] button::after{
+  width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;
+  transform:translateY(-1px) rotate(45deg);opacity:0;transition:opacity var(--pds-feedback) var(--pds-ease)
+}
+.pds [data-pds-theme-picker] button[aria-checked=true]::after{opacity:1}
+.pds [data-pds-theme-picker]:not([data-theme-ready]) button::after,
+.pds [data-pds-theme-picker]:not([data-theme-ready]) .thumb,
+html[data-motion=reduced] .pds [data-pds-theme-picker] :is(.thumb,button),
+html[data-motion=reduced] .pds [data-pds-theme-picker] button::after{transition:none}
+@media(prefers-reduced-motion:reduce){
+  .pds [data-pds-theme-picker] :is(.thumb,button),.pds [data-pds-theme-picker] button::after{transition:none}
+}
+/* theme-picker:end */
 /* button-surface:start — 同一套按钮用于页面和演示控件。 */
 .pds :is(.pds-button,:where(.pds-demo) .btn){
   display:inline-flex;justify-content:center;align-items:center;gap:8px;
@@ -544,7 +575,7 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
 :where(.pds .pds-button,.pds .pds-demo .btn):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
 .pds :is(.pds-button--primary,.pds-demo .btn--primary,.pds-demo .btn.solid,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-ink);
+  color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
   --pds-button-shadow:var(--pds-button-primary-shadow);
@@ -1071,14 +1102,14 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-radius-surface);h
 .pds-content-tabs>.bar>button:focus-visible,.pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 
 .pds[data-pds-project="gongwu"]{
-  --pds-canvas:#f7f7f7;
-  --pds-paper:#fefefe;
-  --pds-ink:#292929;
-  --pds-muted:#666666;
-  --pds-accent:#484848;
-  --pds-soft:#ececec;
-  --pds-line:#dadada;
-  --pds-control-line:#c4c4c4;
+  --pds-canvas:#f6efe9;
+  --pds-paper:#fffdf9;
+  --pds-ink:#362a25;
+  --pds-muted:#735f55;
+  --pds-accent:#94492e;
+  --pds-soft:#f1dfd3;
+  --pds-line:#e2d4ca;
+  --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
   --pds-body:1.0625rem;
@@ -1091,7 +1122,10 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-radius-surface);h
   --pds-caption:0.8125rem;
   --pds-page:2560px;
   --pds-measure:680px;
-  --pds-rail:24.074074vw;
+  --pds-rail:20vw;
+  --pds-rail-min:208px;
+  --pds-rail-max:34vw;
+  --pds-work-min:880px;
   --pds-gutter:32px;
   --pds-gutter-small:20px;
   --pds-radius-control:14px;
@@ -1118,20 +1152,20 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-radius-surface);h
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
-  --pds-control-track:#ededed;
+  --pds-control-track:#edded5;
   --pds-button-line:#00000000;
-  --pds-button-fill:#f9f9f9;
+  --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
-  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
+  --pds-button-face-press:linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb);
   --pds-button-shadow:0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03);
   --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035);
   --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85);
   --pds-button-primary-face:linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%);
-  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
+  --pds-button-primary-face-press:linear-gradient(180deg, #69311f, #823f28 60%, #9d5539);
   --pds-button-primary-shadow:0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17);
   --pds-button-primary-shadow-hover:0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20);
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
-  --pds-button-fill-open:#ededed;
+  --pds-button-fill-open:#f1e2d7;
   --pds-button-press-offset:1px;
   --pds-ui-body:16px;
   --pds-ui-leading:1.75;
@@ -1175,15 +1209,54 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-radius-surface);h
   --pds-switch-height:34px;
   --pds-overlay-drawer-width:416px;
   --pds-overlay-dialog-width:540px;
+  --pds-primary:#91492f;
 }
+.pds[data-pds-project="gongwu"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
+.pds[data-pds-project="gongwu"][data-pds-theme="neutral"]{
+  --pds-canvas:#f7f7f7;
+  --pds-paper:#fefefe;
+  --pds-ink:#292929;
+  --pds-muted:#666666;
+  --pds-accent:#484848;
+  --pds-primary:var(--pds-ink);
+  --pds-soft:#ececec;
+  --pds-line:#dadada;
+  --pds-control-line:#858585;
+  --pds-control-track:#e2e2e2;
+  --pds-button-fill:#f9f9f9;
+  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
+  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
+  --pds-button-fill-open:#ededed;
+}
+.pds[data-pds-project="gongwu"] [data-pds-theme-picker] [data-value="neutral"]{--pds-swatch:#535257;}
 
 </style>
 <style id="page-layout">
-/* 0.9.1 常驻左栏 364 / 1512，随本页独立保存。 */
-.pds{--pds-sidebar-width:max(300px,var(--pds-rail))}
+/* sidebar:start */
+.pds,.pds :where(:has(>[data-pds-sidebar])){
+  --pds-sidebar-limit:max(var(--pds-rail-min),min(var(--pds-rail-max),100vw - var(--pds-work-min)));
+  --pds-sidebar-width:clamp(var(--pds-rail-min),var(--pds-rail-choice,var(--pds-rail)),var(--pds-sidebar-limit));
+}
+.pds [data-pds-sidebar]{
+  position:relative;flex:none;width:var(--pds-sidebar-width);
+  min-width:var(--pds-rail-min);max-width:var(--pds-sidebar-limit)
+}
+.pds [data-pds-sidebar]>.pds-splitter{
+  position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
+}
+html[data-pds-focus=keyboard] .pds [data-pds-sidebar]>.pds-splitter:focus-visible::after{
+  content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
+}
+.pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}
+.pds [data-pds-title-list] .pds-title[data-pds-reveal]>span{display:inline-block;width:max-content;vertical-align:top}
+/* sidebar:end */
 /* 工务台。页宽交给工作区，可用空间决定列表显示的列数。 */
 body.pds{
-  --ink:#202020;--mute:#666;--hair:#e6e6e6;--pale:#f6f6f6;
+  --ink:var(--pds-ink);--mute:var(--pds-muted);
+  --hair:color-mix(in srgb,var(--pds-line) 72%,var(--pds-paper));--pale:var(--pds-canvas);
+  --running:#416f9f;--review:#9d671e;--done:#706192;--star:#b87821;--overdue:#ae3440;
   --info:clamp(322px,25.6vw,518px);
   --inset:clamp(18px,1.8vw,42px);--inner:clamp(18px,1.65vw,36px);
   --row-h:61px;--mast:70px;--head-size:26px;--font:14px;
@@ -1202,37 +1275,37 @@ body.pds>[data-pds-overlay],body.pds>.pds-toast{position:absolute;inset:0 auto a
 .pds .pds-button.square:focus-visible{box-shadow:var(--pds-focus-ring)}
 .pds .pds-button.square:disabled{opacity:.27}
 .pds .pds-button--quiet{transition:background-color var(--pds-feedback) var(--pds-ease)}
-.pds .pds-button--quiet:hover:not(:disabled){text-decoration:none;background-color:#efefef}
-::selection{background:#ddd;color:#111}
+.pds .pds-button--quiet:hover:not(:disabled){text-decoration:none;background-color:color-mix(in srgb,var(--pds-soft) 60%,transparent)}
+::selection{background:var(--pds-control-track);color:var(--pds-ink)}
 .pds .pds-overlay-content:focus-visible,#detail-scroll:focus-visible,
 #states [role=tabpanel]:focus-visible,.nav-body:focus-visible{box-shadow:var(--pds-focus-inset);outline:0}
-.pds kbd{font:500 12px/1.6 var(--pds-font);padding:1px 6px;border:1px solid #dedede;border-radius:6px;color:var(--mute);white-space:nowrap}
+.pds kbd{font:500 12px/1.6 var(--pds-font);padding:1px 6px;border:1px solid var(--pds-line);border-radius:6px;color:var(--mute);white-space:nowrap}
 #mast,.brand-wrap,#brand,.mast-actions,.tools,.inline-actions,#workspace,.main-title,.desk-head,.view,.nav-head,#conditions,.daily,#list-foot,.bulk,.row-title,.inspector-header,.where,.detail-actions,.append-log{display:flex;align-items:center}
 #mast{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,30vw) minmax(0,1fr);border-bottom:1px solid var(--hair);padding:0 var(--inset);min-width:0;gap:16px}
 .brand-wrap{gap:20px}
 #brand{gap:10px;white-space:nowrap;font:700 23px/1 "Songti SC",STSong,SimSun,serif;letter-spacing:.07em}
 .park{font-size:14px;line-height:1.5;padding-left:20px;border-left:1px solid var(--pds-line);color:var(--pds-accent);white-space:nowrap}
-#search-bar{width:100%;height:40px;border-color:#ddd;background:#f8f8f8;padding-inline:13px 9px;gap:8px;color:var(--mute);max-width:610px;justify-self:center}
+#search-bar{width:100%;height:40px;border-color:var(--pds-line);background:var(--pds-canvas);padding-inline:13px 9px;gap:8px;color:var(--mute);max-width:610px;justify-self:center}
 #search-bar:focus-within{border-color:var(--pds-control-line);background:var(--pds-paper)}
 #search{appearance:none;color:var(--pds-ink);padding:0}
 #search::-webkit-search-cancel-button{display:none}
-#search::placeholder{color:#707070}
+#search::placeholder{color:var(--mute)}
 #search-bar kbd{min-width:22px;text-align:center}
 #clear-search{margin-right:-6px;min-height:30px}
-.mast-actions{justify-content:flex-end;gap:18px}
-#commands>[data-overlay-trigger]{font-size:14px;color:#4a4a4a;padding-inline:10px}
+.mast-actions{justify-content:flex-end;gap:clamp(10px,1vw,18px)}
+#commands>[data-overlay-trigger]{font-size:14px;color:var(--pds-ink);padding-inline:10px}
 #create>[data-overlay-trigger]{min-height:39px;padding-inline:16px;font-size:14px}
-#workspace{min-width:0;min-height:0;align-items:stretch}
-#left{background:#f8f8f8;border-right:1px solid var(--hair);width:var(--pds-sidebar-width);flex:none}
+#workspace{min-width:0;min-height:0;align-items:stretch;--pds-work-min:calc(536px + var(--info) + 2 * var(--inset))}
+#left{background:var(--pds-canvas);border-right:1px solid var(--hair);container-type:inline-size}
 #navigation{display:flex;flex-direction:column;height:100%;min-height:0;color:var(--pds-ink);--navpad:clamp(12px,1.05vw,22px)}
 .nav-body{flex:1;min-height:0;overflow:auto;padding:26px var(--navpad) 14px}
 .nav-head{justify-content:space-between;padding:0 11px 12px}
 .nav-head h2,#groups .acc-h{font-size:13px;line-height:1.6;color:var(--mute);font-weight:500}
 .view{position:relative;gap:11px;width:100%;min-height:43px;margin-bottom:3px;border:0;background:none;line-height:1.45;padding:10px 12px;border-radius:var(--pds-radius-control);font-size:14px;text-align:left;transition:background var(--pds-feedback) var(--pds-ease)}
 .view small{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.view .pds-icon{color:var(--pds-accent)}
-.view[aria-pressed=true]{background:#e8e8e8;color:#171717;font-weight:600}
-.view[aria-pressed=true] :is(small,svg){color:#222}
+.view .pds-icon{color:var(--mute)}
+.view[aria-pressed=true]{background:var(--pds-soft);color:var(--pds-accent);font-weight:600}
+.view[aria-pressed=true] :is(small,svg){color:var(--pds-accent)}
 .view[aria-pressed=true] small{font-weight:600}
 #groups .acc{margin:18px 0 0;border-top-color:var(--hair);padding-top:9px}
 #groups .acc-h{padding:9px 11px 8px;border:0}
@@ -1246,8 +1319,8 @@ body.pds>[data-pds-overlay],body.pds>.pds-toast{position:absolute;inset:0 auto a
 #today-ring,#today-ring .pds-feedback{width:54px;height:54px;flex:none}
 #today-ring svg{width:54px;height:54px}
 #today-ring b{font:600 13px/1 var(--pds-font)}
-#today-ring .d-ring .bg{stroke:#dedede}
-#today-ring .d-ring .fg{stroke:#232323}
+#today-ring .d-ring .bg{stroke:var(--pds-line)}
+#today-ring .d-ring .fg{stroke:var(--pds-accent)}
 #desk{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;padding:0 var(--inset);container-type:inline-size}
 .desk-head{justify-content:space-between;gap:10px;min-height:80px;padding:22px 0 15px}
 .main-title{gap:16px;align-items:baseline}
@@ -1264,28 +1337,28 @@ h1#main-title{font-size:var(--head-size);font-weight:620;line-height:1.4}
 #states{flex:1;min-height:0;gap:15px;--pds-content-tab-pad:9px}
 #states .bar{flex:none;gap:clamp(6px,1.4cqw,26px)}
 #states .bar button{display:flex;align-items:center;gap:8px;line-height:1.5;font-size:var(--font);min-height:44px}
-#states .bar [aria-selected=true]{font-weight:600}
-#states .bar [aria-selected=true] span{color:#222}
+#states .bar [aria-selected=true]{font-weight:600;color:var(--pds-accent)}
+#states .bar [aria-selected=true] span{color:var(--pds-accent)}
 #states .bar span{font:500 12.5px/1.4 var(--pds-font);color:var(--pds-muted);font-variant-numeric:tabular-nums}
 #states .panes,#states [role=tabpanel]{min-height:0;min-width:0;flex:1}
 #states [role=tabpanel]{overflow:auto;overscroll-behavior:contain;height:100%;scroll-padding-top:44px}
 #states .pds-table{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;line-height:1.5;color:var(--pds-ink);font-size:var(--font);background:transparent}
-#states .pds-table :where(td,th){padding:0 8px;overflow-wrap:anywhere;vertical-align:middle;white-space:normal;border-bottom:1px solid #ededed}
+#states .pds-table :where(td,th){padding:0 8px;overflow-wrap:anywhere;vertical-align:middle;white-space:normal;border-bottom:1px solid var(--hair)}
 #states .pds-table thead{position:sticky;top:0;z-index:4;background:var(--pds-paper)}
-#states .pds-table th{background:#f5f5f5;height:38px;color:var(--mute);font-size:13px;text-align:left;font-weight:500;border:0}
+#states .pds-table th{background:var(--pds-canvas);height:38px;color:var(--mute);font-size:13px;text-align:left;font-weight:500;border:0}
 #states .pds-table th:first-child{border-radius:11px 0 0 11px}
 #states .pds-table th:last-child{border-radius:0 11px 11px 0}
 #states .pds-table td{height:var(--row-h);transition:background-color var(--pds-feedback) var(--pds-ease)}
 #states tr{cursor:pointer}
 #states thead tr{cursor:auto}
-#states tr[data-active=true]>td{background:#ededed;border-bottom-color:transparent}
-#states tbody tr:has(input:checked)>td{background:#f1f1f1}
+#states tr[data-active=true]>td{background:color-mix(in srgb,var(--pds-soft) 68%,var(--pds-paper));border-bottom-color:transparent}
+#states tbody tr:has(input:checked)>td{background:var(--pds-soft)}
 #states tbody tr[data-active=true]>td:first-child{border-radius:12px 0 0 12px}
 #states tbody tr[data-active=true]>td:last-child{border-radius:0 12px 12px 0}
 #states .pds-table .pick{width:44px;padding:0 6px 0 12px}
 .pick .pds-checkbox{display:flex;height:100%;gap:0;font-size:0}
 .pick svg{width:19px;height:19px}
-.pick .pds-check-frame{stroke:#a5a5a5}
+.pick .pds-check-frame{stroke:var(--pds-control-line)}
 .pick input:indeterminate+svg .pds-check-frame{fill:var(--pds-accent);stroke:var(--pds-accent)}
 .pick input:indeterminate+svg path{d:path("M6 12h12");stroke-dashoffset:0}
 #states .pds-table .number{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1294,27 +1367,31 @@ h1#main-title{font-size:var(--head-size);font-weight:620;line-height:1.4}
 .row-title .pds-sequence-block{width:auto;min-width:0;max-width:100%}
 .row-title .pds-sequence .d-link{padding:0;gap:0}
 .row-title .pds-sequence .lk{display:block;padding-bottom:0;max-width:100%;font-size:var(--font);font-weight:500;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row-title .pds-icon{flex:none;width:13px;height:13px;color:var(--pds-muted);fill:currentColor}
-tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
+.row-title .pds-icon{flex:none;width:13px;height:13px;color:var(--star);fill:currentColor}
+tr[data-active=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 .subline,.summary{display:block;color:var(--mute);font-size:12px;line-height:1.55;margin-top:2px}
 .summary{display:none}
 .summaries .summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#states .location{color:var(--pds-accent)}
+#states .location{color:var(--mute)}
 .status,.person,.priority-label{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;vertical-align:middle;font-size:calc(var(--font) - .5px)}
-.status::before{content:"";width:14px;height:14px;border:1.4px dashed #848484;border-radius:50%;flex:none}
-[data-status="1"] .status::before{border:1.4px solid #3f3f3f;background:conic-gradient(#393939 0 50%,transparent 50%);box-shadow:inset 0 0 0 1.7px var(--pds-paper)}
-[data-status="2"] .status::before{border:1.4px solid var(--pds-accent);background:radial-gradient(circle,#333 0 42%,transparent 46%)}
-[data-status="3"] .status::before{border:0;background:#4a4a4a}
+.status::before{content:"";width:14px;height:14px;border:1.4px dashed #837c7a;border-radius:50%;flex:none}
+[data-status="1"] .status::before{border:1.4px solid var(--running);background:conic-gradient(var(--running) 0 50%,transparent 50%);box-shadow:inset 0 0 0 1.7px var(--pds-paper)}
+[data-status="2"] .status::before{border:1.4px solid var(--review);background:radial-gradient(circle,var(--review) 0 42%,transparent 46%)}
+[data-status="3"] .status::before{border:0;background:var(--done)}
 [data-status="3"] .status{color:var(--mute);position:relative}
 [data-status="3"] .status::after{content:"";position:absolute;left:3.8px;top:calc(50% - 3.2px);width:7px;height:4px;border-left:1.5px solid white;border-bottom:1.5px solid white;transform:rotate(-45deg)}
 .priority-label svg{height:16px;width:17px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}
-.priority-label{gap:6px}
-.person i{display:grid;place-items:center;width:24px;height:24px;background:#eee;border-radius:50%;font-style:normal;font-size:12px;color:#484848;font-weight:500}
-[data-active=true] .person i{background:var(--pds-paper)}
+.priority-label{gap:6px;color:var(--ink)}
+.priority-label[data-level="4"] svg{color:var(--pds-danger)}
+.priority-label[data-level="3"] svg{color:var(--review)}
+.person i{display:grid;place-items:center;width:24px;height:24px;background:#e2ebf6;border-radius:50%;font-style:normal;font-size:12px;color:#3d6183;font-weight:500}
+.person[data-tone="1"] i{color:#8a5049;background:#f5ddd6}
+.person[data-tone="2"] i{color:#635284;background:#ece5f7}
+.person[data-tone="3"] i{color:#775929;background:#f6e9ca}
 #states .pds-table .unassigned{color:var(--mute)}
 #states .due,#states .updated{font-size:calc(var(--font) - 1px);font-variant-numeric:tabular-nums}
 .late small{display:block;font-size:11px;line-height:1.4;font-weight:550}
-.late{font-weight:550}
+.late{font-weight:550;color:var(--overdue)}
 #states td.updated{color:var(--mute)}
 #list-foot{min-height:56px;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);border-top:1px solid var(--hair)}
 #counter{min-width:110px}
@@ -1340,16 +1417,16 @@ tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
 .inline-actions svg{width:17px;height:17px}
 #watch{margin-right:8px;position:relative;color:var(--pds-accent);border-color:transparent}
 #watch::after{content:"";position:absolute;right:-6px;width:1px;height:16px;background:var(--hair)}
-#watch[aria-pressed=true] svg{fill:currentColor;color:var(--ink)}
+#watch[aria-pressed=true] svg{fill:currentColor;color:var(--star)}
 #detail-scroll{min-height:0;flex:1;overflow-anchor:none}
 .detail-content{padding:0 var(--inner) 22px}
 #ticket-heading{font-size:clamp(20px,1.49vw,26px);line-height:1.5;font-weight:620}
 .where{align-items:flex-start;gap:5px;margin-top:7px;color:var(--mute);font-size:13px}
 .where svg{width:15px;height:15px;margin-top:3px}
-#campus{margin-block:17px 0;overflow:hidden;border-radius:var(--pds-radius-nested);background:#f3f3f3}
+#campus{margin-block:17px 0;overflow:hidden;border-radius:var(--pds-radius-nested);background:#e8e7e1}
 #campus svg{display:block;width:100%;height:auto}
-#campus .block{--roof:#fafafa;--left:#dedede;--right:#d4d4d4;--edge:#bcbcbc;--glass:#bcbcbc;--shade:#acacac;--label:#676767}
-#campus[data-active=A] .site-A,#campus[data-active=B] .site-B,#campus[data-active=C] .site-C,#campus[data-active=D] .site-D{--roof:#454545;--left:#303030;--right:#1b1b1b;--edge:#171717;--glass:#969696;--shade:#848484;--label:#fff}
+#campus .block{--roof:#fffaf3;--left:#e8dccb;--right:#bfc8d2;--edge:#a5a6ac;--glass:#92adc4;--shade:#7e94ad;--label:#4e5e77}
+#campus[data-active=A] .site-A,#campus[data-active=B] .site-B,#campus[data-active=C] .site-C,#campus[data-active=D] .site-D{--roof:#ad553b;--left:#ca7450;--right:#985040;--edge:#8b4939;--glass:#f3b184;--shade:#da9374;--label:#fff}
 .block :is(polygon,polyline,text){transition:fill var(--pds-layout) var(--pds-ease),stroke var(--pds-layout) var(--pds-ease)}
 #workflow .pds-feedback{height:93px}
 #workflow .d-step{padding:33px 0 0}
@@ -1362,17 +1439,17 @@ tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
 .attributes dd{font-size:var(--font);font-weight:500;margin-top:3px}
 .description{padding:17px 0;border-block:1px solid var(--hair)}
 .description h3,#history summary{font-size:14px;font-weight:600;color:var(--pds-ink)}
-.description p{margin-top:7px;color:#505050;font-size:var(--font);line-height:1.85;overflow-wrap:anywhere;white-space:pre-wrap}
+.description p{margin-top:7px;color:var(--ink);font-size:var(--font);line-height:1.85;overflow-wrap:anywhere;white-space:pre-wrap}
 #history{border-top:0;margin-top:6px}
 #history summary{min-height:44px}
 #history .pds-disclosure-label{font-weight:600}
 #history .d-stag{padding:4px 0 0;gap:0}
-#history .pds-stagger-item{display:grid;gap:1px;position:relative;margin-left:4px;padding:0 0 15px 18px;border-left:1px solid var(--pds-line);overflow-wrap:anywhere;line-height:1.65;font-size:13px;color:#454545}
+#history .pds-stagger-item{display:grid;gap:1px;position:relative;margin-left:4px;padding:0 0 15px 18px;border-left:1px solid var(--pds-line);overflow-wrap:anywhere;line-height:1.65;font-size:13px;color:var(--ink)}
 #history .pds-stagger-item:last-child{border-color:transparent;padding-bottom:5px}
-#history .pds-stagger-item::before{content:"";position:absolute;top:6px;left:-4px;width:7px;height:7px;border-radius:50%;background:#ccc;box-shadow:0 0 0 3px var(--pds-paper)}
-#history .pds-stagger-item:first-child::before{background:#303030}
+#history .pds-stagger-item::before{content:"";position:absolute;top:6px;left:-4px;width:7px;height:7px;border-radius:50%;background:var(--pds-line);box-shadow:0 0 0 3px var(--pds-paper)}
+#history .pds-stagger-item:first-child::before{background:var(--pds-accent)}
 #history time{color:var(--mute);font-size:12px}
-#note{padding:4px 10px;gap:6px;color:#555}
+#note{padding:4px 10px;gap:6px;color:var(--mute)}
 #note svg{width:15px}
 .append-log{margin:10px 0 0 -8px}
 .detail-actions{border-top:1px solid var(--hair);gap:8px;justify-content:flex-end;padding:15px var(--inner);flex:none}
@@ -1418,9 +1495,9 @@ tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
 #editor-subject{font-size:14px;color:var(--mute)}
 #notice .pds-toast-surface{width:max-content;pointer-events:none;max-width:min(480px,calc(100vw - 32px));margin:0 auto 57px;font-size:14px;line-height:1.6;padding:13px 19px}
 @media(hover:hover){
- .view:hover:not([aria-pressed=true]){background:#efefef}
- #states tr:not([data-active=true]):hover>td{background:#f7f7f7}
- #states tr:has(input:checked):hover>td{background:#ededed}
+ .view:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--pds-soft) 60%,transparent)}
+ #states tr:not([data-active=true]):hover>td{background:var(--pds-canvas)}
+ #states tr:has(input:checked):hover>td{background:color-mix(in srgb,var(--pds-soft) 68%,var(--pds-paper))}
 }
 /* 同样的窗口可在列表和并排详情之间切换。按表格实际空间收放字段。 */
 #states .subline{display:none}
@@ -1452,7 +1529,7 @@ tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
  #states .pds-table .priority{width:76px}
  #states .pds-table .due{width:106px}
 }
-@container (max-width:890px){
+@container (max-width:910px){
  #states .pds-table .location{display:none}
  #states .subline{display:block}
  #states .pds-table .owner{width:86px}
@@ -1469,7 +1546,7 @@ tr[data-active=true] .row-title .lk{color:#161616;font-weight:600}
  #states .pds-table .due{width:101px}
  #states .pds-table :is(td,th){padding-inline:5px}
 }
-@container (max-width:666px){
+@container (max-width:684px){
  #states .pds-table .number{display:none}
 }
 @container (max-width:585px){
@@ -1525,17 +1602,32 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
  .main-title{gap:12px}
  .inline-actions{gap:0}
 }
+@container (max-width:268px){
+ #navigation{--navpad:10px}
+ #left .view{padding-inline:10px;gap:8px;white-space:nowrap}
+ #left .daily{margin-inline:16px;gap:10px}
+ #left #today-ring,#left #today-ring .pds-feedback,#left #today-ring svg{width:50px;height:50px}
+}
 @media(prefers-reduced-motion:reduce){
  .block :is(polygon,polyline,text),#states .pds-table td,.view{transition:none}
 }
 
+
+/* 限于界面表面，沿用 62 的滑块节奏。 */
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduced]) body.pds:has([data-theme-ready]) :is(.mast,#rail,#mast,#left,#inspector) {
+    transition:background-color var(--pds-feedback) var(--pds-ease),border-color var(--pds-feedback) var(--pds-ease)
+  }
+}
 </style>
 </head>
 <body class="pds" data-pds-project="gongwu" data-density="roomy">
 <header id="mast">
  <div class="brand-wrap"><div id="brand"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true" fill="currentColor"><path d="M20 1.6 37 11l-6.7 3.9L20 9.2 9.7 14.9 3 11zM3 14l6.8 3.9v11.6L20 35.3V39L3 29.4zM37 14v15.4L22.7 37.5V29l7.5-4.2v-7z"/><path d="M12.4 16.4 20 12l7.6 4.4-7.6 4.5zM12.4 19.5l6.3 3.6v8.4l-6.3-3.6zM21.3 23.1l6.3-3.6v3.8l-6.3 3.6z"/></svg><strong>工务</strong></div><span class="park">北岸科创园</span></div>
  <div class="pds-field" id="search-bar" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg><input type="search" id="search" placeholder="搜索工单、位置或负责人" aria-label="搜索工单、位置或负责人" spellcheck="false" autocomplete="off"><kbd>/</kbd><button id="clear-search" type="button" class="pds-button square pds-button--quiet" aria-label="清空搜索" title="清空搜索"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <div class="mast-actions"><div class="pds-overlay pds-command" data-pds-overlay="command" data-pds-command data-shortcut="k" id="commands"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" role="dialog" aria-modal="true" aria-labelledby="commands-title" tabindex="-1"><h3 class="pds-visually-hidden" id="commands-title">快速操作</h3><div class="pds-overlay-content"><div class="pds-command-search"><input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="commands-list" aria-label="快速操作" placeholder="搜索命令…" autofocus></div><ul role="listbox" id="commands-list" aria-label="快速操作"><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-0" data-command="create" data-keywords=""><span>新建维修工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-1" data-command="search" data-keywords=""><span>搜索编号、问题或位置</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-2" data-command="filters" data-keywords=""><span>按优先级和负责人筛选</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-3" data-command="all" data-keywords=""><span>查看全部工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-4" data-command="due" data-keywords=""><span>查看今天到期的工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-5" data-command="late" data-keywords=""><span>查看逾期未完成的工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-6" data-command="watch" data-keywords=""><span>查看我的关注</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-7" data-command="density" data-keywords=""><span>切换表格疏密</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-8" data-command="clear" data-keywords=""><span>清除全部筛选</span><small></small></button></li></ul><p class="pds-command-empty" data-command-empty hidden>没有匹配的命令</p></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p></section></div></div><button class="pds-button pds-button--quiet" aria-label="快速操作" type="button" data-overlay-trigger aria-haspopup="dialog"><span>快速操作</span><kbd id="quick-key">⌘ K</kbd></button></div><div id="create" class="pds-overlay" data-pds-overlay="dialog"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" id="create-panel" role="dialog" aria-modal="true" aria-labelledby="create-title" tabindex="-1"><h3 id="create-title">新建工单</h3><div class="pds-overlay-content"><form id="work-form" novalidate>
+ <div class="mast-actions">
+    <div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div>
+    <div class="pds-overlay pds-command" data-pds-overlay="command" data-pds-command data-shortcut="k" id="commands"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" role="dialog" aria-modal="true" aria-labelledby="commands-title" tabindex="-1"><h3 class="pds-visually-hidden" id="commands-title">快速操作</h3><div class="pds-overlay-content"><div class="pds-command-search"><input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="commands-list" aria-label="快速操作" placeholder="搜索命令…" autofocus></div><ul role="listbox" id="commands-list" aria-label="快速操作"><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-0" data-command="create" data-keywords=""><span>新建维修工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-1" data-command="search" data-keywords=""><span>搜索编号、问题或位置</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-2" data-command="filters" data-keywords=""><span>按优先级和负责人筛选</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-3" data-command="all" data-keywords=""><span>查看全部工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-4" data-command="due" data-keywords=""><span>查看今天到期的工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-5" data-command="late" data-keywords=""><span>查看逾期未完成的工单</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-6" data-command="watch" data-keywords=""><span>查看我的关注</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-7" data-command="density" data-keywords=""><span>切换表格疏密</span><small></small></button></li><li role="presentation"><button type="button" role="option" tabindex="-1" id="commands-option-8" data-command="clear" data-keywords=""><span>清除全部筛选</span><small></small></button></li></ul><p class="pds-command-empty" data-command-empty hidden>没有匹配的命令</p></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p></section></div></div><button class="pds-button pds-button--quiet" aria-label="快速操作" type="button" data-overlay-trigger aria-haspopup="dialog"><span>快速操作</span><kbd id="quick-key">⌘ K</kbd></button></div><div id="create" class="pds-overlay" data-pds-overlay="dialog"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" id="create-panel" role="dialog" aria-modal="true" aria-labelledby="create-title" tabindex="-1"><h3 id="create-title">新建工单</h3><div class="pds-overlay-content"><form id="work-form" novalidate>
  <label class="pds-label">工单标题<input id="new-title" class="pds-input" maxlength="48" required placeholder="例如，北侧会议室空调不制热" autocomplete="off"></label>
  <div class="pair"><label class="pds-label">楼栋<span class="pds-select-wrap"><select class="pds-select" aria-label="楼栋" id="new-site"><option value="A">A 座 · 办公楼</option><option value="B">B 座 · 研发楼</option><option value="C">C 座 · 会议中心</option><option value="D">D 座 · 服务中心</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></label>
  <label class="pds-label">具体位置<input id="new-place" class="pds-input" maxlength="48" required placeholder="楼层、房间或设备" autocomplete="off"></label></div>
@@ -1547,7 +1639,7 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
 </form></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p><div class="pds-overlay-actions"><button class="pds-button" type="button" data-overlay-dismiss="cancel">取消</button><button class="pds-button pds-button--primary" type="button" data-overlay-action="confirm">创建工单</button></div></section></div></div><button class="pds-button pds-button--primary" aria-label="新建工单" type="button" data-overlay-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="create-panel"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg><span>新建工单</span></button></div></div>
 </header>
 <div id="workspace">
- <aside id="left">
+ <aside id="left" data-pds-sidebar="views" aria-label="工单视图">
 <nav id="navigation" aria-label="工单视图">
  <div class="nav-body pds-scroll-region">
   <div class="nav-head"><h2>常用视图</h2></div>
@@ -1556,7 +1648,7 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
  </div>
  <div class="daily"><div class="pds-feedback-block" data-pds-feedback="progress-ring" role="region" tabindex="-1" id="today-ring" aria-label="今日到期工单完成率" style="--pds-feedback-height:230px" data-value="38" data-auto="true"><div class="pds-feedback"><div class="d-ring" role="progressbar" aria-label="今日到期工单完成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="bg" cx="48" cy="48" r="42"></circle><circle class="fg" cx="48" cy="48" r="42"></circle></svg><b>0%</b></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div><div><b>今日到期</b><small id="today-done"></small></div></div>
 </nav></aside>
- <main id="desk" aria-labelledby="main-title">
+ <main id="desk" aria-labelledby="main-title" data-pds-title-list>
   <div class="desk-head">
    <div class="main-title"><h1 id="main-title">维修工单</h1><div class="asof"><span>12 月 22 日</span> 星期二</div></div>
    <div class="tools"><div id="filters" class="pds-overlay" data-pds-overlay="drawer"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" id="filters-panel" role="dialog" aria-modal="true" aria-labelledby="filters-title" tabindex="-1"><h3 id="filters-title">筛选工单</h3><button id="cancel-filter" type="button" class="pds-button pds-button--quiet square" aria-label="关闭筛选" title="关闭筛选"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pds-overlay-content"><div class="filter-content"><fieldset><legend>优先级</legend><label class="pds-checkbox "><input type="checkbox" id="level-0" name="level" value="紧急"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>紧急</span></label><label class="pds-checkbox "><input type="checkbox" id="level-1" name="level" value="高"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>高</span></label><label class="pds-checkbox "><input type="checkbox" id="level-2" name="level" value="普通"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>普通</span></label><label class="pds-checkbox "><input type="checkbox" id="level-3" name="level" value="低"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>低</span></label></fieldset><label class="pds-label">负责人<span class="pds-select-wrap"><select class="pds-select" aria-label="负责人" id="owner-filter"><option value="">全部人员</option><option value="陈屿">陈屿</option><option value="许舟">许舟</option><option value="林遥">林遥</option><option value="沈川">沈川</option><option value="顾言">顾言</option><option value="陶澄">陶澄</option><option value="许宁">许宁</option><option value="周朔">周朔</option><option value="方城">方城</option><option value="待分派">待分派</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></label><label class="pds-label">维修专业<span class="pds-select-wrap"><select class="pds-select" aria-label="维修专业" id="area-filter"><option value="">全部专业</option><option value="暖通">暖通</option><option value="弱电">弱电</option><option value="给排水">给排水</option><option value="电气">电气</option><option value="综合">综合</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></label><label class="pds-label">所在楼栋<span class="pds-select-wrap"><select class="pds-select" aria-label="所在楼栋" id="site-filter"><option value="">全部楼栋</option><option value="A">A 座 · 办公楼</option><option value="B">B 座 · 研发楼</option><option value="C">C 座 · 会议中心</option><option value="D">D 座 · 服务中心</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></label></div></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p><div class="pds-overlay-actions"><button id="reset-filter" type="button" class="pds-button pds-button--quiet" aria-label="重置" title="重置"><span>重置</span></button><button class="pds-button pds-button--primary" type="button" data-overlay-dismiss="complete">应用筛选</button></div></section></div></div><button class="pds-button small-tool" aria-label="筛选" type="button" data-overlay-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-panel"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12m-9 6h6"/></svg><span>筛选</span><b id="filter-count" hidden></b></button></div><div class="pds-anchor pds-anchor--dropdown" data-pds-anchor="dropdown" data-placement="bottom-end" id="sort"><button class="pds-button small-tool" aria-label="排序" title="排序" type="button" data-anchor-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="sort-panel" aria-label="排序"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 20V4m0 0-4 4m4-4 4 4m5-4v16m0 0 4-4m-4 4-4-4"/></svg><span id="order-name">排序</span></button><div class="pds-anchor-panel" id="sort-panel" data-anchor-panel popover="manual" role="menu" aria-label="工单排序" hidden aria-hidden="true" tabindex="-1"><button type="button" role="menuitem" data-pds-action="new">最新工单</button><button type="button" role="menuitem" data-pds-action="due">截止时间最早</button><button type="button" role="menuitem" data-pds-action="urgent">优先级最高</button><button type="button" role="menuitem" data-pds-action="recent">最近更新</button><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="display"><button class="pds-button small-tool" aria-label="显示" title="显示" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="display-panel" aria-label="显示"><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/><path d="M3 7h2.5m5 0H21M3 17h10.5m5 0H21"/></svg><span>显示</span></button><div class="pds-anchor-panel" id="display-panel" data-anchor-panel popover="manual" role="dialog" aria-label="列表显示" hidden aria-hidden="true" tabindex="-1"><b>列表显示</b><div id="density" class="pds-content-segment" data-pds-selection="segment" aria-label="列表密度"><input type="hidden" data-selection-value data-default-value="roomy" value="roomy"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="roomy" aria-checked="true">标准</button><button type="button" data-value="compact" aria-checked="false">紧凑</button></div><label class="pds-switch"><input type="checkbox" role="switch" aria-label="显示问题摘要" name="summary" value="on"><span class="pds-switch-track sw" aria-hidden="true"><i></i></span><span>显示问题摘要</span></label><label class="pds-switch"><input type="checkbox" role="switch" aria-label="展开详情栏" name="inspector" value="on" checked><span class="pds-switch-track sw" aria-hidden="true"><i></i></span><span>展开详情栏</span></label><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div></div>
@@ -1635,7 +1727,7 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
 <div class="pds-toast" data-pds-toast data-duration="2300" id="notice"><div class="pds-toast-surface" data-toast-surface hidden aria-hidden="true"><span role="status" aria-live="polite" aria-atomic="true" data-toast-message></span><div class="pds-toast-progress" aria-hidden="true"></div></div></div>
 <template id="row-template"><tr>
  <td class="pick"><label class="pds-checkbox select-row"><input type="checkbox" aria-label="选择工单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg></label></td><td class="number"></td>
- <td class="subject"><div class="row-title"><div class="pds-sequence-block" data-pds-sequence="underline-links" role="presentation" style="--pds-sequence-height:auto"><div class="pds-sequence" data-natural><div class="d-link"><a class="lk pds-title" href="?ticket=1036">查看工单</a></div></div></div><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.86 5.82 6.4.93-4.63 4.52 1.1 6.39L12 17.64l-5.73 3.02 1.1-6.39-4.63-4.52 6.4-.93L12 3Z"/></svg></div><span class="subline"></span><span class="summary"></span></td>
+ <td class="subject"><div class="row-title"><div class="pds-sequence-block" data-pds-sequence="underline-links" role="presentation" style="--pds-sequence-height:auto"><div class="pds-sequence" data-natural><div class="d-link"><a class="lk pds-title" href="?ticket=1036"><span>查看工单</span></a></div></div></div><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.86 5.82 6.4.93-4.63 4.52 1.1 6.39L12 17.64l-5.73 3.02 1.1-6.39-4.63-4.52 6.4-.93L12 3Z"/></svg></div><span class="subline"></span><span class="summary"></span></td>
  <td class="location"></td><td class="group"></td><td class="state"><span class="status"></span></td>
  <td class="priority"><span class="priority-label"><svg aria-hidden="true" viewBox="0 0 18 16"><path d="M2 14v-3m4 3V8m4 6V5m4 9V2"/></svg><span></span></span></td>
  <td class="owner"></td><td class="due"></td><td class="updated"></td>
@@ -2136,7 +2228,7 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
 /* Generated project entry. */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 (() => {
-  const release = '0.9.2';
+  const release = '0.10.1';
   document.documentElement.dataset.pdsRelease = release;
   // Escape alone never switches a pointer interaction into keyboard focus styling.
   document.documentElement.dataset.pdsFocus='quiet';
@@ -2389,6 +2481,214 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
     document.fonts?.ready.then(() => { if (ctx.alive) measure(); });
     return {select, refresh, getValue: () => buttons.find(b => isCurrent(b))?.dataset.value};
   });
+  /* theme-picker:start */
+  register('theme', '[data-pds-theme-picker]:has(> [data-pds-selection="segment"])', (slot, ctx) => {
+    const root = slot.closest('.pds[data-pds-project]');
+    const group = slot.querySelector('[data-pds-selection="segment"]');
+    if (!root || !group) throw new Error('主题选择器需要项目根和分段控件');
+    const control = get(group, 'selection');
+    const initial = group.querySelector('[data-selection-value]').dataset.defaultValue;
+    const key = 'pds:theme:' + (slot.dataset.pdsThemePicker || root.dataset.pdsProject);
+    group.querySelectorAll('button').forEach(button => { button.title = button.textContent; });
+    function apply(name, save = false) {
+      if (!ctx.alive || typeof name !== 'string' || !control.select(name, false, false)) return false;
+      const changed = root.dataset.pdsTheme !== name;
+      root.dataset.pdsTheme = name;
+      if (save) {
+        try { localStorage.setItem(key, name); } catch { /* This view still works without storage. */ }
+      }
+      if (changed) {
+        const fields = root.querySelectorAll('[data-pds-token-value]');
+        if (fields.length) {
+          const style = getComputedStyle(root);
+          fields.forEach(field => { field.textContent = style.getPropertyValue('--pds-' + field.dataset.pdsTokenValue).trim(); });
+        }
+        root.dispatchEvent(new CustomEvent('pds:theme', {detail:{value:name}}));
+      }
+      return true;
+    }
+    function restore() {
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved !== null) {
+          if (apply(saved)) return;
+          localStorage.removeItem(key);
+        }
+      } catch { /* Storage is optional. */ }
+      if (!apply(root.dataset.pdsTheme)) apply(initial);
+    }
+    ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
+    ctx.on(root, 'pds:theme', e => {
+      if (control.getValue() !== e.detail.value) control.select(e.detail.value, false, false);
+    });
+    ctx.on(window, 'pageshow', e => { if (e.persisted) restore(); });
+    ctx.on(window, 'storage', e => { if (e.key === key && !apply(e.newValue)) apply(initial); });
+    const form = group.closest('form');
+    if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));
+    restore();
+    ctx.frame(() => ctx.frame(() => { slot.dataset.themeReady = ''; }));
+    ctx.cleanup(() => { delete slot.dataset.themeReady; });
+    return {getValue:control.getValue, setTheme:name => apply(name, true)};
+  });
+  /* theme-picker:end */
+  /* sidebar:start */
+  register('sidebar', '[data-pds-sidebar]', (side, ctx) => {
+    const shell = side.parentElement, project = side.closest('[data-pds-project]')?.dataset.pdsProject;
+    const name = side.dataset.pdsSidebar || side.id || 'left';
+    const key = 'pds:sidebar:' + (project || location.pathname) + ':' + name;
+    const property = '--pds-rail-choice', original = shell.style.getPropertyValue(property);
+    const edge = document.createElement('div');
+    edge.className = 'pds-splitter';
+    edge.tabIndex = 0;
+    edge.setAttribute('role','separator');
+    edge.setAttribute('aria-orientation','vertical');
+    edge.setAttribute('aria-controls',uniqueId(side,'pds-side'));
+    edge.setAttribute('aria-label',side.getAttribute('aria-label') || '侧栏');
+    side.append(edge);
+    let drag = null, ratio = null;
+    const width = () => side.getBoundingClientRect().width;
+    function bounds() {
+      const style = getComputedStyle(side);
+      return [parseFloat(style.minWidth),parseFloat(style.maxWidth)];
+    }
+    function describe() {
+      if (!width()) return;
+      const [lo,hi] = bounds(), now = Math.round(width());
+      edge.setAttribute('aria-valuemin',Math.round(lo));
+      edge.setAttribute('aria-valuemax',Math.round(hi));
+      edge.setAttribute('aria-valuenow',now);
+      edge.setAttribute('aria-valuetext',now + ' 像素');
+    }
+    function apply(value) {
+      if (ratio === value) return;
+      side.dispatchEvent(new Event('pds:beforeresize'));
+      ratio = value;
+      shell.style.setProperty(property,value === null ? original : value + 'vw');
+      side.dispatchEvent(new Event('pds:resize'));
+    }
+    function save() {
+      try {
+        if (ratio === null) localStorage.removeItem(key);
+        else localStorage.setItem(key,String(ratio));
+      } catch { /* The current layout remains usable without storage. */ }
+    }
+    function move(next) {
+      const [lo,hi] = bounds();
+      const px = Math.max(lo,Math.min(next,hi));
+      if (Number.isFinite(px)) apply(px * 100 / innerWidth);
+    }
+    function finish(commit) {
+      if (!drag) return;
+      const {id,previous} = drag;
+      drag = null;
+      if (edge.hasPointerCapture(id)) edge.releasePointerCapture(id);
+      if (commit) save();
+      else apply(previous);
+    }
+    function reset() { finish(false); apply(null); save(); }
+    ctx.on(edge,'pointerdown',e => {
+      if (drag || e.button !== 0 || !e.isPrimary) return;
+      e.preventDefault();
+      edge.setPointerCapture(e.pointerId);
+      drag = {id:e.pointerId,x:e.clientX,start:width(),previous:ratio};
+    });
+    ctx.on(edge,'pointermove',e => {
+      if (drag?.id === e.pointerId) move(drag.start + e.clientX - drag.x);
+    });
+    ctx.on(edge,'pointerup',e => { if (drag?.id === e.pointerId) finish(true); });
+    for (const event of ['pointercancel','lostpointercapture']) {
+      ctx.on(edge,event,e => { if (drag?.id === e.pointerId) finish(false); });
+    }
+    ctx.on(window,'blur',() => finish(false));
+    ctx.on(window,'keydown',e => {
+      if (drag && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    },true);
+    ctx.on(edge,'dblclick',reset);
+    ctx.on(edge,'keydown',e => {
+      if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.shiftKey ? 32 : 8;
+      const offsets = {ArrowLeft:-step,ArrowRight:step,Home:-Infinity,End:Infinity};
+      if (e.key === 'Enter') reset();
+      else if (Object.hasOwn(offsets,e.key)) { move(width() + offsets[e.key]); save(); }
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+    try {
+      const value = Number(localStorage.getItem(key));
+      if (value > 0 && value < 100) apply(value);
+    } catch { /* Use the project default. */ }
+    ctx.on(window,'resize',describe);
+    ctx.observe(new ResizeObserver(describe),side);
+    ctx.cleanup(() => {
+      finish(false);
+      shell.style.setProperty(property,original);
+      edge.remove();
+    });
+    describe();
+    return {reset};
+  });
+  register('title-scroll', '[data-pds-title-list]', (list, ctx) => {
+    // Rows may be replaced after filtering. Keep only the current text in motion.
+    let current, animation, hover, focus, oldTitle, delay;
+    const selector = 'button,a[href],[data-pds-title-row]';
+    function stop() {
+      ctx.cancelTimer(delay);
+      animation?.cancel();
+      animation = null;
+      if (!current) return;
+      delete current.dataset.pdsReveal;
+      if (oldTitle === null) current.removeAttribute('title');
+      else current.title = oldTitle;
+    }
+    function reveal() {
+      stop();
+      if (!current?.clientWidth || current.scrollWidth <= current.clientWidth) return;
+      const text = current.querySelector(':scope > span');
+      if (!text || reduced()) { current.title = current.textContent; return; }
+      delay = ctx.timeout(() => scrollText(text), 240);
+    }
+    function scrollText(text) {
+      if (!current?.clientWidth || !current.contains(text)) return;
+      current.dataset.pdsReveal = '';
+      const distance = text.getBoundingClientRect().width - current.getBoundingClientRect().width;
+      if (distance <= 0) { stop(); return; }
+      animation = text.animate([{transform:'translateX(0)'},{transform:'translateX(-' + distance + 'px)'}], {
+        duration:Math.max(650,distance * 26), easing:'cubic-bezier(.22,.12,.78,.88)', fill:'forwards'
+      });
+    }
+    const size = new ResizeObserver(reveal);
+    function update() {
+      const row = hover || focus;
+      const next = row?.matches('.pds-title') ? row : row?.querySelector('.pds-title');
+      if (next === current) return;
+      size.disconnect(); stop(); current = next;
+      if (!current) return;
+      oldTitle = current.getAttribute('title');
+      size.observe(current);
+    }
+    ctx.on(list,'pointerenter',e => {
+      if (e.pointerType !== 'touch' && e.target.matches(selector)) { hover = e.target; update(); }
+    },true);
+    ctx.on(list,'pointerleave',e => { if (e.target === hover) { hover = null; update(); } },true);
+    ctx.on(list,'focusin',e => {
+      if (document.documentElement.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
+        hover = null; focus = e.target; update();
+      }
+    });
+    ctx.on(list,'focusout',e => { if (e.target === focus) { focus = null; update(); } });
+    ctx.on(list,'pointerdown',() => { focus = null; update(); });
+    ctx.observe(new MutationObserver(changes => {
+      if (hover && !list.contains(hover)) hover = null;
+      if (focus && !list.contains(focus)) focus = null;
+      update();
+      if (current && changes.some(change => current.contains(change.target))) reveal();
+    }),list,{childList:true,characterData:true,subtree:true});
+    ctx.on(matchMedia('(prefers-reduced-motion: reduce)'),'change',reveal);
+    ctx.observe(new MutationObserver(reveal),document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+    ctx.cleanup(() => { size.disconnect(); stop(); });
+    return {refresh:reveal};
+  });
+  /* sidebar:end */
   /* copy-feedback:start — stable action, one result line and cancellable completion. */
   register('copy-feedback', '[data-pds-copy]', (button, ctx) => {
     const group = button.closest('[data-pds-copy-group]') || button.parentElement;
@@ -2817,7 +3117,7 @@ body[data-density=compact]:not(.summaries) #states .subline{display:none}
  });
 })();
 
-const project = Object.freeze({"id": "gongwu", "version": "0.9.2", "release": "0.9.2", "materials": ["semantic-tokens", "linear-icons", "page-layouts", "button", "field", "selection", "context-actions", "table", "overlay-panel", "checkbox", "disclosure", "switch", "effect-01", "effect-02", "effect-04", "effect-05", "effect-07", "effect-08", "effect-09", "effect-18", "effect-38", "effect-41", "effect-47", "effect-52", "effect-53", "effect-54", "effect-60", "effect-62", "effect-63"], "assets": {}});
+const project = Object.freeze({"id": "gongwu", "version": "0.10.1", "release": "0.10.1", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "page-layouts", "button", "field", "selection", "context-actions", "table", "overlay-panel", "checkbox", "disclosure", "switch", "effect-01", "effect-02", "effect-04", "effect-05", "effect-07", "effect-08", "effect-09", "effect-18", "effect-38", "effect-41", "effect-47", "effect-52", "effect-53", "effect-54", "effect-60", "effect-62", "effect-63"], "assets": {}});
 function roots(root){return [...(root.matches?.('.pds[data-pds-project="gongwu"]')?[root]:[]),...root.querySelectorAll('.pds[data-pds-project="gongwu"]')];}
 function mount(root=document){roots(root).forEach(el=>window.PersonalDesign.mount(el));return root;}
 function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}
@@ -2830,7 +3130,6 @@ function drawCampus(container) {
   const poly = (ps,fill,stroke='none',width=.75) => '<polygon points="'+path(ps)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>';
   const line = (a,b,color,width=.8,dash='') => '<polyline points="'+path([a,b])+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
   const flat = (x,y,w,d,z=0) => [[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
-  const tint=['#f7f7f7','#e2e2e2','#d9d9d9','#c6c6c6','#ffffff'];
   function box(x,y,w,d,z,h,palette) {
     const [roof,left,right,border,band]=palette;
     const base=flat(x,y,w,d,z),top=flat(x,y,w,d,z+h);
@@ -2839,31 +3138,31 @@ function drawCampus(container) {
   }
   function tree(x,y,r=3.9) {
     const [cx,cy]=point([x,y,4]);
-    return '<g transform="translate('+cx+' '+cy+')"><ellipse cx="2" cy="4.5" rx="'+1.35*r+'" ry="'+r/2+'" fill="#dcdcdc"/><path d="M0 5V0" stroke="#999" stroke-width="1"/><ellipse cy="-1" rx="'+r+'" ry="'+r*1.3+'" fill="#eee" stroke="#ccc" stroke-width=".75"/><path d="M0 1v-4m0 3-1.5-1.5" stroke="#c3c3c3" stroke-width=".65"/></g>';
+    return '<g transform="translate('+cx+' '+cy+')"><ellipse cx="2" cy="4.5" rx="'+1.35*r+'" ry="'+r/2+'" fill="#c7c4bf"/><path d="M0 5V0" stroke="#a47654" stroke-width="1"/><ellipse cy="-1" rx="'+r+'" ry="'+r*1.3+'" fill="#ebbc69" stroke="#d29e5f" stroke-width=".75"/><path d="M0 1v-4m0 3-1.5-1.5" stroke="#b88448" stroke-width=".65"/></g>';
   }
-  let svg='<svg viewBox="0 0 460 208" aria-hidden="true" stroke-linejoin="round" preserveAspectRatio="xMidYMid slice"><rect width="460" height="208" fill="#f3f3f3"/>';
-  for(let i=-280;i<290;i+=13) svg+=line([i,-300],[i,300],'#eaeaea',.55)+line([-300,i],[300,i],'#eaeaea',.55);
+  let svg='<svg viewBox="0 0 460 208" aria-hidden="true" stroke-linejoin="round" preserveAspectRatio="xMidYMid slice"><rect width="460" height="208" fill="#ede9de"/>';
+  for(let i=-280;i<290;i+=13) svg+=line([i,-300],[i,300],'#dfdad2',.55)+line([-300,i],[300,i],'#dfdad2',.55);
   for (const x of [-145,0,141]) {
-    svg+=poly(flat(x-11,-320,22,640),'#fff','#dedede')+poly(flat(-320,x-11,640,22),'#fff','#dedede');
+    svg+=poly(flat(x-11,-320,22,640),'#fffdf6','#d1c9bf')+poly(flat(-320,x-11,640,22),'#fffdf6','#d1c9bf');
   }
   for (const x of [-145,0,141]) {
-    svg+=line([x,-300],[x,300],'#d8d8d8',.67,'5 5')+line([-300,x],[300,x],'#d8d8d8',.67,'5 5');
+    svg+=line([x,-300],[x,300],'#d6bbaa',.67,'5 5')+line([-300,x],[300,x],'#d6bbaa',.67,'5 5');
   }
   for(const m of [-1,1])for(let j=0;j<6;j++) {
-    svg+=line([m*13,j*3-8],[m*19,j*3-8],'#dbdbdb',1.2)+line([j*3-8,m*13],[j*3-8,m*19],'#dbdbdb',1.2);
+    svg+=line([m*13,j*3-8],[m*19,j*3-8],'#d4cbc1',1.2)+line([j*3-8,m*13],[j*3-8,m*19],'#d4cbc1',1.2);
   }
   // Peripheral blocks remain quiet so the active building is readable.
   for(const [x,y,w,d,h] of [[-198,17,38,68,18],[27,-198,85,30,22],[-88,163,82,50,18],[161,-80,58,60,22],[158,-152,66,26,16],[-145,158,30,49,23]]){
-    svg+=box(x,y,w,d,0,h,['#efefef','#e9e9e9','#e4e4e4','#dcdcdc']);
+    svg+=box(x,y,w,d,0,h,['#f9f5ed','#dedcd8','#d3d8df','#c7c4bf']);
   }
   for(const x of [-130,128])for(let j=-115;j<127;j+=15) if(Math.abs(j)>16)svg+=tree(x,j,3.7+(j%5)/5);
   const buildings=[['A',-104,-84,76,56,32,4],['B',16,-110,84,70,61,7],['C',-110,19,79,73,38,5],['D',22,23,79,61,30,4]];
   for(const [key,x,y,w,d,h,floors] of buildings) {
     const palette=['var(--roof)','var(--left)','var(--right)','var(--edge)','var(--glass)'];
     svg+='<g class="block site-'+key+'">';
-    svg+=poly(flat(x-5,y-5,w+10,d+10),'#fefefe','#d3d3d3');
+    svg+=poly(flat(x-5,y-5,w+10,d+10),'#f9f6ef','#bcbfc3');
     const base=flat(x,y,w,d);
-    svg+=poly([base[1],[x+w+h*.34,y+h*.07],[x+w+h*.34,y+d+h*.07],[x+h*.34,y+d+h*.07],base[3]],'#ddd');
+    svg+=poly([base[1],[x+w+h*.34,y+h*.07],[x+w+h*.34,y+d+h*.07],[x+h*.34,y+d+h*.07],base[3]],'#c1c9d4');
     svg+=box(x,y,w,d,0,h,palette);
     for(let i=0;i<floors;i++){
       const z=(i+.55)*h/floors;
@@ -2955,6 +3254,7 @@ function person(item,node) {
   node.classList.remove('unassigned');
   const tag=document.createElement('span');
   tag.className='person';
+  tag.dataset.tone=workers.indexOf(item.worker)%4;
   const avatar=document.createElement('i');
   avatar.setAttribute('aria-hidden','true');
   avatar.textContent=item.worker[0];
@@ -2972,7 +3272,7 @@ function makeRow(item) {
   cell('number').textContent=toId(item.id);
   const link=row.querySelector('.lk');
   link.href='?ticket='+item.id;
-  link.textContent=item.title;link.title=item.title;
+  link.firstElementChild.textContent=item.title;
   link.setAttribute('aria-label',toId(item.id)+' '+item.title+(item.watch?'，已关注':''));
   cell('row-title').querySelector('svg').style.display=item.watch?'':'none';
   const location=item.site+' 座 · '+item.place;
@@ -2984,7 +3284,8 @@ function makeRow(item) {
   cell('priority-label').querySelector('span').textContent=item.level;
   const bars=cell('priority-label').querySelector('svg');
   const count=levels.indexOf(item.level)+1;
-  bars.innerHTML=[3,6,9,12].map((h,i)=>'<path d="M'+(2+4*i)+' 14v-'+h+'" stroke="'+(i<count?'#383838':'#cdcdcd')+'"/>').join('');
+  cell('priority-label').dataset.level=count;
+  bars.innerHTML=[3,6,9,12].map((h,i)=>'<path d="M'+(2+4*i)+' 14v-'+h+'" stroke="'+(i<count?'currentColor':'var(--pds-line)')+'"/>').join('');
   person(item,cell('owner'));
   cell('due').textContent=timeText(item.due);
   cell('due').classList.toggle('late',overdue(item));
@@ -3097,6 +3398,7 @@ function renderDetails(animate=false) {
   byId('detail-area').textContent=item.area;
   byId('detail-level').textContent=item.level;
   byId('detail-owner').textContent=item.worker||'未分派';
+  byId('detail-due').classList.toggle('late',overdue(item));
   byId('detail-due').textContent=timeText(item.due)+(overdue(item)?' · 已逾期':'');
   byId('detail-text').textContent=item.problem||'暂未补充问题描述。';
   const summary=[toId(item.id)+' '+item.title,byId('place').textContent,stages[item.stage]+' · '+(item.worker||'未分派')+' · '+item.level+'优先级','截止 '+item.due.replace('T',' '),item.problem].filter(Boolean).join('\n');

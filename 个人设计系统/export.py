@@ -11,11 +11,22 @@ from pds_local import boundary, creating, inside
 from project import CORE_FILES, load_json, material_files
 
 ROOT = Path(__file__).resolve().parent
-GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md', '人工反馈经验.md', '自检清单.md')
+GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
 TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py')
 
 
+def ensure_current():
+    # Development sources are intentionally absent from offline kits.
+    if inside(ROOT, ROOT/'build.py').is_file():
+        from build import stale_files
+        stale = stale_files()
+        if stale:
+            raise ValueError('来源已修改，以下文件尚未同步：'+'、'.join(stale)+
+                             '。在原库运行 python3 -B 工具/check_docs.py --rebuild。')
+
+
 def export(destination, materials):
+    ensure_current()
     target = boundary(destination)
     if target.exists():
         raise ValueError('目标已存在：'+str(target))
@@ -32,15 +43,10 @@ def export(destination, materials):
     catalog['cases'] = [item for item in catalog['cases'] if item['id'] in subset]
     files = {name: dist/name for name in set(CORE_FILES) | set(css) | set(js) if name != 'portable.json'}
     files.update({name: ROOT/name for name in (*GUIDES, *TOOLS)})
-    files['AGENTS.fragment.md'] = ROOT/'templates/AGENTS.fragment.md'
     with creating(target) as stage:
         for name, source in sorted(files.items()):
             source = inside(ROOT, source)
-            if name == 'AGENTS.fragment.md':
-                # The project stores this guide beside its linked manuals.
-                (stage/name).write_text(source.read_text(encoding='utf-8').replace('](../', ']('), encoding='utf-8')
-            else:
-                shutil.copyfile(source, stage/name)
+            shutil.copyfile(source, stage/name)
         for name, data in [('portable.json', subset), ('catalog.json', catalog)]:
             (stage/name).write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     return load_json(target/'release.json')['version']

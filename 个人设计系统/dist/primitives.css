@@ -9,6 +9,33 @@
 .pds :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
 .pds [hidden]{display:none!important}
 .pds a{color:inherit;text-underline-offset:5px}
+/* theme-picker:start */
+.pds-site-identity{display:flex;align-items:center;gap:22px}
+.pds [data-pds-theme-picker]{display:inline-flex;align-items:center;flex:none;line-height:1}
+.pds [data-pds-theme-picker]>.pds-content-segment{
+  --pds-selection-inset:3px;--pds-radius-control:13px;
+  background:color-mix(in srgb,var(--pds-control-track) 66%,var(--pds-paper));overflow:hidden
+}
+.pds [data-pds-theme-picker]>.pds-content-segment>button{
+  padding:0;min-height:30px;width:32px;font-size:0
+}
+.pds [data-pds-theme-picker] button::before,.pds [data-pds-theme-picker] button::after{
+  content:"";position:absolute;inset:0;margin:auto;pointer-events:none
+}
+.pds [data-pds-theme-picker] button::before{width:16px;height:16px;border-radius:50%;background:var(--pds-swatch)}
+.pds [data-pds-theme-picker] button::after{
+  width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;
+  transform:translateY(-1px) rotate(45deg);opacity:0;transition:opacity var(--pds-feedback) var(--pds-ease)
+}
+.pds [data-pds-theme-picker] button[aria-checked=true]::after{opacity:1}
+.pds [data-pds-theme-picker]:not([data-theme-ready]) button::after,
+.pds [data-pds-theme-picker]:not([data-theme-ready]) .thumb,
+html[data-motion=reduced] .pds [data-pds-theme-picker] :is(.thumb,button),
+html[data-motion=reduced] .pds [data-pds-theme-picker] button::after{transition:none}
+@media(prefers-reduced-motion:reduce){
+  .pds [data-pds-theme-picker] :is(.thumb,button),.pds [data-pds-theme-picker] button::after{transition:none}
+}
+/* theme-picker:end */
 /* button-surface:start — 同一套按钮用于页面和演示控件。 */
 .pds :is(.pds-button,:where(.pds-demo) .btn){
   display:inline-flex;justify-content:center;align-items:center;gap:8px;
@@ -26,7 +53,7 @@
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
 :where(.pds .pds-button,.pds .pds-demo .btn):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
 .pds :is(.pds-button--primary,.pds-demo .btn--primary,.pds-demo .btn.solid,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-ink);
+  color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
   --pds-button-shadow:var(--pds-button-primary-shadow);
