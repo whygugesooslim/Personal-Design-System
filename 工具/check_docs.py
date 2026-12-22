@@ -68,6 +68,8 @@ def source_files(kit):
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
     files.update(ROOT/'工具'/name for name in ('preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
     files.add(ROOT/'.gitignore')
+    gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
+    files.update(gallery)
     if BUTTON_TRIAL.parent.exists():
         files.update(TRIAL_FILES)
     for folder,names in SAMPLES.items():
@@ -285,6 +287,9 @@ def check_documents(files, shipped=False, overrides=None):
         roots.extend(p for p in files if p.parent==SYSTEM/'templates' and p.suffix=='.md')
     else:
         check_rules()
+        gallery = {p for p in files if p.parent == ROOT/'整页样板/展示'}
+        require(gallery <= site.docs[ROOT/'README.md'].links, '展示动图须从 README 可达')
+        require(sum(p.stat().st_size for p in gallery) <= 1024**2, '展示动图合计限 1 MiB')
         for directory in (SYSTEM,LAB):
             entry=project_entries(directory/'design/project.json')
             for ext in ('css','js'):

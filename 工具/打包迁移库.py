@@ -17,12 +17,14 @@ def package():
     mac, both = platforms.split('Windows 在 PowerShell', 1)
     windows, common = both.split('新对话可以', 1)
     shared = (ROOT/'AGENTS.md').read_text(encoding='utf-8').split('\n## 源工程维护',1)[0]
+    readme = ROOT/'README.md'
+    intro = readme.read_text(encoding='utf-8').split('\n## 页面与交互 · Gallery', 1)[0].rstrip()+'\n'
     built = {}
     for platform, target in targets().items():
         inside(ROOT,target)
         header=introduction.replace('Mac 或 Windows', platform)
         instructions='Mac 在终端'+mac if platform=='Mac' else 'Windows 在 PowerShell'+windows
-        overrides={guide: header+instructions+'新对话可以'+common, ROOT/'AGENTS.md':shared}
+        overrides={readme:intro, guide: header+instructions+'新对话可以'+common, ROOT/'AGENTS.md':shared}
         print(platform, check_documents(files,shipped=True,overrides=overrides))
         entries={'个人前端双基准库/'+p.relative_to(ROOT).as_posix():
                  overrides[p].encode() if p in overrides else p.read_bytes() for p in sorted(files)}
