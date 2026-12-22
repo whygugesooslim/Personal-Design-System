@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""A small, user-owned preview server. No build step or third-party dependency."""
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.client import HTTPConnection, HTTPException
+from urllib.parse import quote, unquote, urlsplit
+import argparse,json,os,socket,subprocess,sys,time,webbrowser
+from contextlib import contextmanager
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(ROOT/'个人设计系统'))
+from pds_local import inside, write
+SERVICE='personal-design-preview'
+STATE=ROOT/'tmp/preview/active-port'
+
+def public_file(url):
+    # No directory indexes, archived documents, scratch data, source code or packages.
+    name=unquote(urlsplit(url).path).lstrip('/') or '动效演示台-v1/index.html'
+    if '\\' in name or any(not part or part.startswith('.') or ':' in part for part in name.split('/')):
+        return None
+    path=inside(ROOT, ROOT/name)
+    parent=path.parent.relative_to(ROOT).as_posix()
+    public=(
+        name in {'demos.html','正式发布与使用.md','00_迁移使用说明.md',
+                  '动效演示台-v1/index.html','动效演示台-v1/comparison.html',
+                  '动效演示台-v1/source/app.js','动效演示台-v1/source/catalog.css','动效演示台-v1/source/comparison.js',
+                  '整页样板/01_阅读与整理/index.html','整页样板/01_阅读与整理/查阅.jpg',
+                  '整页样板/02_维修工单/index.html','整页样板/02_维修工单/桌面.jpg',
+                  '个人设计系统/index.html'}
+        or parent in {'个人设计系统/design','动效演示台-v1/design'}
+           and path.name in {'index.css','index.js','reference.html','project.json'}
+        or parent=='个人设计系统' and path.name in {'手册.md','经验与纠错.md','人工反馈经验.md','材料采用.md','自检清单.md'}
+        or parent=='个人设计系统/dist' and path.suffix in {'.js','.css','.svg'})
+    return path if public and path.is_file() else None
+
+@contextmanager
+def control_lock(path):
+    with path.open('a+b') as handle:
+        handle.seek(0,2)
+        if not handle.tell():handle.write(b'0');handle.flush()
+        handle.seek(0)
+        if os.name=='nt':
+            import msvcrt
+            msvcrt.locking(handle.fileno(),msvcrt.LK_LOCK,1)
+            try:yield
+            finally:
+                handle.seek(0);msvcrt.locking(handle.fileno(),msvcrt.LK_UNLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(handle,fcntl.LOCK_EX)
+            yield
+
+def process_options(windows=None):
+    windows=os.name=='nt' if windows is None else windows
+    if windows:
+        return {'creationflags':getattr(subprocess,'CREATE_NO_WINDOW',0x08000000)|getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0x00000200)}
+    return {'start_new_session':True}
+
+def identify(port, stop=False):
+    conn=HTTPConnection('127.0.0.1',port,timeout=.6)
+    try:
+        conn.request('POST' if stop else 'GET','/__pds_preview__',
+                     headers={'X-Preview-Root':quote(str(ROOT))})
+        response=conn.getresponse()
+        if response.status!=200:return None
+        data=json.loads(response.read(4096))
+        if isinstance(data,dict) and data.get('service')==SERVICE and data.get('root')==str(ROOT):
+            return data
+    except (OSError,ValueError,HTTPException):
+        pass
+    finally:
+        conn.close()
+    return None
+
+def occupied(port):
+    try:
+        with socket.create_connection(('127.0.0.1',port),timeout=.3):return True
+    except OSError:return False
+
+def serve(port):
+    class Handler(SimpleHTTPRequestHandler):
+        def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
+        def guess_type(self, path):
+            if path.lower().endswith('.js'):
+                return 'text/javascript; charset=utf-8'
+            if path.lower().endswith('.md'):
+                return 'text/plain; charset=utf-8'
+            return super().guess_type(path)
+        def log_message(self, *args):
+            pass
+        def send_head(self):
+            if self.headers.get('Host') not in {f'127.0.0.1:{port}',f'localhost:{port}'}:
+                self.send_error(403);return None
+            try:
+                path=public_file(self.path)
+            except (ValueError,OSError):
+                path=None
+            if path is None:
+                self.send_error(404);return None
+            self.target=str(path)
+            return super().send_head()
+        def translate_path(self, path):
+            return self.target
+        def control(self):
+            if (self.path!='/__pds_preview__' or self.headers.get('Origin') or
+                    self.headers.get('X-Preview-Root')!=quote(str(ROOT))):
+                self.send_error(403);return False
+            body=json.dumps({'service':SERVICE,'root':str(ROOT),'pid':os.getpid()}).encode()
+            self.send_response(200)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return True
+        def do_GET(self):
+            if self.path=='/__pds_preview__': self.control()
+            else:super().do_GET()
+        def do_POST(self):
+            if self.control():self.server.shutdown()
+        def end_headers(self):
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
+            self.send_header('X-Content-Type-Options','nosniff')
+            super().end_headers()
+    with ThreadingHTTPServer(('127.0.0.1',port),Handler) as server:server.serve_forever()
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['start','stop','status','serve'])
+    parser.add_argument('--port',type=int)
+    parser.add_argument('--no-browser',action='store_true')
+    args=parser.parse_args()
+    port=args.port if args.port is not None else 8879
+    if not 1<=port<=65535:parser.error('端口须在1到65535之间。')
+    if args.action=='serve':serve(port);return
+    state=inside(ROOT,STATE)
+    def saved_port():
+        if args.port is None and state.is_file() and state.stat().st_size<=6:
+            value=state.read_text(encoding='ascii').strip()
+            if value.isdecimal() and 1<=int(value)<=65535:
+                return int(value)
+        return port
+    if args.action=='status':
+        port=saved_port()
+        info=identify(port)
+        print(json.dumps({'running':bool(info),'port':port,**(info or {})},ensure_ascii=False))
+        return
+    state.parent.mkdir(parents=True,exist_ok=True)
+    with control_lock(inside(ROOT,state.with_name('control.lock'))):
+        if args.port is None:
+            saved=saved_port()
+            if identify(saved):
+                port=saved
+            elif args.action=='start':
+                while port<65535 and occupied(port):
+                    port+=1
+        info=identify(port)
+        if args.action=='stop':
+            if not info:
+                print('本项目的预览服务未运行。');return
+            if not identify(port,stop=True):raise SystemExit('服务未确认关闭请求。')
+            deadline=time.monotonic()+3
+            while occupied(port) and time.monotonic()<deadline:time.sleep(.05)
+            if identify(port):raise SystemExit('服务尚未退出，请稍后再次关闭。')
+            if state.is_file() and state.read_text()==str(port):state.unlink()
+            print('设计预览服务已关闭。浏览器标签页可自行关闭。');return
+        if not info:
+            if occupied(port):raise SystemExit(f'端口{port}已由其他程序占用；未改动该程序。')
+            process=subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'serve','--port',str(port)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,close_fds=True,**process_options())
+            deadline=time.monotonic()+4
+            while time.monotonic()<deadline:
+                if process.poll() is not None:break
+                info=identify(port)
+                if info:break
+                time.sleep(.05)
+            if not info:
+                if process.poll() is None:process.terminate()
+                raise SystemExit('未能启动。可用 serve 命令在前台查看原因。')
+        if args.port is None:write(ROOT,state,str(port))
+        url=f'http://127.0.0.1:{port}/'+quote('动效演示台-v1/index.html')
+        print('设计预览服务已运行。关闭此终端窗口不会停止服务。')
+        print(url)
+        if not args.no_browser:
+            if not webbrowser.open(url):print('请复制上方地址到普通浏览器。')
+
+if __name__=='__main__':
+    try:main()
+    except (OSError,ValueError) as exc:raise SystemExit(str(exc))

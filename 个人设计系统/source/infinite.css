@@ -1,0 +1,12 @@
+.pds-infinite{position:relative;width:100%;min-width:0;contain:inline-size;height:var(--pds-scroll-height,230px);overflow:auto;overscroll-behavior:contain;padding:14px;overflow-anchor:none}
+.pds-infinite-item{min-height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;margin-bottom:7px;background:var(--pds-paper);border:1px solid var(--pds-line);border-radius:var(--pds-radius-control);font-size:12px}
+.pds-infinite-item i{font-style:normal;font-family:var(--pds-mono);font-size:9px;color:var(--pds-muted)}
+.pds-infinite-footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px 0 18px;min-height:31px}
+.pds-infinite-loader{display:flex;justify-content:center;gap:6px}
+.pds-infinite-loader i{width:5px;height:5px;border-radius:50%;background:var(--pds-muted);animation:pds-infinite-dot 1s infinite}
+.pds-infinite-loader i:nth-child(2){animation-delay:.15s}.pds-infinite-loader i:nth-child(3){animation-delay:.3s}
+@keyframes pds-infinite-dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.pds-infinite-status{margin:0;font-size:12px;color:var(--pds-muted)}
+html[data-motion=reduced] .pds-infinite-loader i{animation:none;opacity:1}
+@media(prefers-reduced-motion:reduce){.pds-infinite-loader i{animation:none;opacity:1}}
+.pds-demo .stage>.pds-infinite{position:absolute;inset:0;height:auto}

@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>效果演示台 — 73 个主流 UI 视觉与交互效果</title>
+<style>
+  :root{
+    --paper:#F3F0E8; --paper2:#EAE6DC; --card:#FAF8F2; --stage:#EDE9DF;
+    --ink:#16150F; --ink2:#4C4A42; --ink3:#86837A;
+    --line:#CFCABD; --line2:#DAD4C5;
+    --red:#D33A1E;
+    --sans:"Inter Tight","Inter","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ease:cubic-bezier(0.22,1,0.36,1);
+    --gutter:72px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--red);color:#fff}
+  button{font:inherit;color:inherit}
+  .wrap{width:100%;max-width:1440px;margin:0 auto;padding:0 var(--gutter)}
+  .mono{font-family:var(--mono)}
+
+  /* ============ chrome ============ */
+  .top{position:sticky;top:0;z-index:80;background:rgba(243,240,232,.92);
+    backdrop-filter:blur(10px) saturate(1.1);border-bottom:1px solid var(--line)}
+  .top .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink2)}
+  .dot{width:9px;height:9px;background:var(--red);flex:none}
+  .brand b{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;color:var(--ink)}
+  .brand s{color:#B5B0A3;text-decoration:none;font-family:var(--mono);font-size:11px}
+  .topnav{display:flex;gap:22px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3)}
+  .topnav a{text-decoration:none;color:inherit;transition:color .3s var(--ease)}
+  .topnav a:hover{color:var(--red)}
+  @media(max-width:1000px){.topnav{display:none}}
+
+  .hero{padding:64px 0 56px}
+  .kicker{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink3);letter-spacing:.04em}
+  .kicker i{width:7px;height:7px;background:var(--red);display:block}
+  h1{margin:20px 0 0;font-size:clamp(40px,5vw,72px);line-height:1.1;letter-spacing:-.035em;font-weight:700}
+  h1 span{color:var(--ink3)}
+  .hero p{margin:22px 0 0;max-width:620px;font-size:16px;line-height:1.9;color:var(--ink2)}
+  .counts{display:flex;gap:36px;margin-top:34px}
+  .counts div{display:flex;align-items:baseline;gap:7px}
+  .counts b{font-family:var(--mono);font-size:22px;font-weight:500}
+  .counts span{font-size:12px;color:var(--ink3)}
+  .hero-act{display:flex;align-items:center;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .hero-act span{font-size:12px;color:var(--ink3)}
+  .btn.solid{background:var(--ink);color:var(--paper);border-color:var(--ink);
+    border-radius:10px;padding:11px 18px;font-size:11px}
+  .btn.solid:hover{background:var(--red);border-color:var(--red);color:#fff}
+
+  /* ============ chapter ============ */
+  .chap{padding:56px 0 0;border-top:1px solid var(--line);margin-top:8px}
+  .chap-h{display:grid;grid-template-columns:96px 1fr;gap:40px;padding-bottom:32px}
+  .chap-n{display:flex;flex-direction:column;gap:10px}
+  .chap-n b{font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--red)}
+  .chap-n i{width:28px;height:2px;background:var(--red)}
+  .chap-ser{display:flex;flex-direction:column;gap:12px}
+  .chap-ser .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink3)}
+  .chap-ser h2{margin:0;font-size:clamp(24px,2.6vw,34px);line-height:1.3;letter-spacing:-.02em;font-weight:700}
+  .chap-ser p{margin:0;font-size:14px;line-height:1.85;color:var(--ink2);max-width:720px}
+
+  /* ============ row + cell ============ */
+  .grid{display:flex;flex-direction:column;gap:14px}
+  .cell{
+    display:grid;
+    grid-template-columns:480px minmax(0,1fr);
+    grid-template-rows:auto auto auto 1fr;
+    gap:0 28px;
+    padding:16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    min-width:0;
+    transition:box-shadow .5s var(--ease),border-color .5s var(--ease)
+  }
+  .cell:hover{box-shadow:0 2px 4px rgba(22,21,15,.04),0 18px 40px -18px rgba(22,21,15,.2);
+    border-color:#C5BEAC}
+  .cell-h{grid-column:2;grid-row:1;display:flex;align-items:baseline;gap:12px;
+    padding:0 0 10px;flex-wrap:wrap}
+  .cell-h .idx{font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:.1em}
+  .cell-h h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .cell-h em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink3)}
+  .stage{grid-column:1;grid-row:1 / span 4;position:relative;height:190px;background:var(--stage);
+    overflow:hidden;border-radius:12px;border:1px solid var(--line2);align-self:start}
+  .say{grid-column:2;grid-row:2;margin:0 0 8px;font-size:13px;line-height:1.72;color:var(--ink);
+    background:rgba(22,21,15,.04);border-left:2px solid var(--red);
+    padding:8px 12px;border-radius:0 9px 9px 0;max-width:66ch}
+  .desc{grid-column:2;grid-row:3;margin:0;font-size:12.5px;line-height:1.7;color:#6E6A60;
+    padding-bottom:12px;max-width:66ch}
+  .foot{grid-column:2;grid-row:4;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;align-content:flex-end}
+  .kw{font-family:var(--mono);font-size:9px;letter-spacing:.04em;color:var(--ink3);
+    border:1px solid var(--line);padding:3px 9px;white-space:nowrap;border-radius:999px}
+  .foot .sp{margin-left:0;color:var(--ink3);opacity:.85}
+  @media(max-width:1000px){
+    .cell{grid-template-columns:1fr;grid-template-rows:auto}
+    .stage{grid-column:1;grid-row:1;height:180px}
+    .cell-h{grid-column:1;grid-row:2;padding:14px 0 8px}
+    .say{grid-column:1;grid-row:3}
+    .desc{grid-column:1;grid-row:4;padding-bottom:10px}
+    .foot{grid-column:1;grid-row:5;padding-top:2px}
+  }
+
+  /* ============ primitives ============ */
+  .btn{font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:8px 13px;
+    border:1px solid #C7C0AE;background:transparent;color:var(--ink);cursor:pointer;
+    border-radius:10px;
+    transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),transform .12s var(--ease)}
+  .btn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{border-color:var(--line);color:var(--ink2)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .trig{position:absolute;left:16px;bottom:16px;z-index:6}
+  .trig.tr{left:auto;right:16px}
+  .ln{display:block;height:6px;background:#D6D0BF}
+  .ln.s{height:4px}
+  .ln.w60{width:60%}.ln.w80{width:80%}.ln.w40{width:40%}.ln.w90{width:90%}.ln.w70{width:70%}
+  .scrim{position:absolute;inset:0;background:rgba(22,21,15,.3);opacity:0;
+    transition:opacity .45s var(--ease);z-index:2}
+  .page{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:9px}
+  .open>.scrim,.stage.open .scrim{opacity:1}
+  .dark{background:var(--ink);color:var(--paper)}
+  .hint{position:absolute;left:16px;top:14px;font-family:var(--mono);font-size:9px;
+    letter-spacing:.1em;color:var(--ink3);z-index:5}
+
+  /* 01 drawer */
+  .d-drawer .page{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:9px}
+  .d-drawer .drawer{position:absolute;top:0;right:0;bottom:0;width:186px;z-index:4;
+    padding:18px;display:flex;flex-direction:column;gap:10px;
+    transform:translateX(102%);transition:transform .58s var(--ease)}
+  .d-drawer .drawer b{font-size:12px;font-weight:600;letter-spacing:.02em;margin-bottom:4px}
+  .d-drawer .drawer .ln{background:#3A362D}
+  .d-drawer.open .drawer{transform:none}
+
+  /* 02 modal */
+  .d-modal .card{position:absolute;left:50%;top:50%;width:230px;z-index:4;background:var(--card);
+    border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:9px;
+    transform:translate(-50%,-50%) scale(.94);opacity:0;
+    transition:transform .45s var(--ease),opacity .35s var(--ease)}
+  .d-modal.open .card{transform:translate(-50%,-50%) scale(1);opacity:1}
+  .d-modal .card b{font-size:13px}
+
+  /* 03 sheet */
+  .d-sheet .page{position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px;
+    transition:transform .5s var(--ease),border-radius .5s var(--ease)}
+  .d-sheet.open .page{transform:scale(.94);border-radius:8px;overflow:hidden}
+  .d-sheet .sheet{position:absolute;left:0;right:0;bottom:0;height:126px;z-index:4;
+    background:var(--ink);border-radius:10px 10px 0 0;padding:14px 18px;
+    transform:translateY(101%);transition:transform .55s var(--ease)}
+  .d-sheet.open .sheet{transform:none}
+  .d-sheet .handle{width:34px;height:3px;background:#5A5546;margin:0 auto 12px;border-radius:2px}
+  .d-sheet .sheet b{color:var(--paper);font-size:12px;display:block;margin-bottom:8px}
+  .d-sheet .sheet .ln{background:#39352C}
+
+  /* 04 accordion */
+  .acc{margin:12px 16px;border-top:1px solid var(--line2)}
+  .acc-h{width:100%;display:flex;align-items:center;justify-content:space-between;
+    padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line2);
+    cursor:pointer;font-size:12.5px;text-align:left}
+  .acc-h svg{transition:transform .4s var(--ease);flex:none}
+  .acc.open .acc-h svg{transform:rotate(180deg)}
+  .acc-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+  .acc.open .acc-b{grid-template-rows:1fr}
+  .acc-b>div{overflow:hidden}
+  .acc-b p{margin:0;padding:8px 0 9px;font-size:11.5px;line-height:1.7;color:var(--ink2)}
+
+  /* 05 popover */
+  .d-pop .anchor{position:absolute;left:22px;top:96px}
+  .d-pop .pop{position:absolute;left:22px;top:24px;width:190px;padding:12px 14px;background:var(--card);
+    border:1px solid var(--line);box-shadow:0 10px 24px -6px rgba(22,21,15,.22);
+    transform-origin:bottom left;transform:scale(.94) translateY(4px);opacity:0;
+    transition:transform .32s var(--ease),opacity .25s var(--ease);z-index:4}
+  .d-pop.open .pop{transform:none;opacity:1}
+  .d-pop .pop b{display:block;font-size:12px;margin-bottom:6px}
+  .d-pop .pop p{margin:0;font-size:11px;line-height:1.75;color:var(--ink2)}
+
+  /* 06 tooltip */
+  .d-tip{display:flex;align-items:center;justify-content:center;height:100%;gap:14px}
+  .d-tip .t{position:relative;padding:7px 13px;border:1px solid var(--line);background:var(--card);
+    font-size:12px;cursor:default}
+  .d-tip .t i{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translate(-50%,4px);
+    background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:9px;letter-spacing:.06em;
+    padding:5px 8px;white-space:nowrap;opacity:0;pointer-events:none;
+    transition:opacity .2s var(--ease),transform .25s var(--ease);transition-delay:.28s}
+  .d-tip .t:hover i{opacity:1;transform:translate(-50%,0)}
+
+  /* 07 command palette */
+  .d-cmd .pal{position:absolute;left:26px;right:26px;top:16px;z-index:4;padding:0;opacity:0;
+    transform:translateY(6px) scale(.99);
+    background:rgba(250,248,242,.72);backdrop-filter:blur(16px) saturate(1.3);
+    border:1px solid rgba(255,255,255,.7);box-shadow:0 24px 48px -18px rgba(22,21,15,.5);
+    transition:opacity .3s var(--ease),transform .4s var(--ease)}
+  .d-cmd.open .pal{opacity:1;transform:none}
+  .d-cmd .srch{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line2);
+    font-family:var(--mono);font-size:11px;color:var(--ink3)}
+  .d-cmd .srch b{color:var(--ink);font-weight:400}
+  .d-cmd ul{list-style:none;margin:0;padding:6px}
+  .d-cmd li{display:flex;justify-content:space-between;padding:6px 9px;font-size:12px;cursor:pointer}
+  .d-cmd li:nth-child(1){background:rgba(22,21,15,.06)}
+  .d-cmd li span{font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  /* 面板铺满舞台时，触发器让位并给出关闭提示 */
+  .d-cmd .trig{transition:opacity .25s var(--ease)}
+  .d-cmd.open .trig{opacity:0;pointer-events:none}
+  .d-cmd .esc{position:absolute;left:0;right:0;bottom:13px;text-align:center;
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink3);
+    opacity:0;transition:opacity .3s var(--ease) .15s}
+  .d-cmd.open .esc{opacity:1}
+
+  /* 08 dropdown */
+  /* 08 dropdown —— 靠近底部时向上翻转，避免压住触发器 */
+  .d-dd .menu{position:absolute;left:16px;bottom:52px;width:150px;z-index:5;background:var(--card);
+    border:1px solid var(--line);box-shadow:0 -8px 26px -10px rgba(22,21,15,.28);padding:4px;
+    opacity:0;transform:translateY(6px) scale(.98);transform-origin:bottom left;pointer-events:none;
+    border-radius:12px;
+    transition:opacity .22s var(--ease),transform .28s var(--ease)}
+  .d-dd.open .menu{opacity:1;transform:none;pointer-events:auto}
+  .d-dd .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 9px;font-size:12px;color:var(--ink2);text-decoration:none;
+    border-radius:7px}
+  .d-dd .menu button:hover{background:rgba(22,21,15,.06);color:var(--ink)}
+  .d-dd .menu button:hover{background:rgba(22,21,15,.06);color:var(--ink)}
+
+  /* 09 toast */
+  .d-toast .tst{position:absolute;left:16px;right:16px;bottom:16px;z-index:5;background:var(--ink);
+    color:var(--paper);padding:11px 14px;font-size:12px;display:flex;align-items:center;gap:10px;
+    transform:translateY(140%);transition:transform .5s var(--ease);overflow:hidden}
+  .d-toast.show .tst{transform:none}
+  .d-toast .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--red);width:100%}
+  .d-toast.show .bar{animation:shrink 3s linear forwards}
+  @keyframes shrink{from{width:100%}to{width:0}}
+  /* 触发按钮上移，避免与底部提示条抢位置 */
+  .d-toast .trig,.d-sheet .trig{left:auto;right:16px;top:14px;bottom:auto}
+
+  /* 10 lightbox */
+  .d-lb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}
+  .d-lb .th{width:74px;height:56px;border:1px solid var(--line);border-radius:9px;cursor:zoom-in;
+    transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+  .d-lb .th:nth-child(1){background:linear-gradient(135deg,#C6C0AF,#8E8878)}
+  .d-lb .th:nth-child(2){background:linear-gradient(135deg,#D33A1E,#8E3A24)}
+  .d-lb .th:nth-child(3){background:linear-gradient(135deg,#7A9B76,#3F5340)}
+  .d-lb .th:hover{transform:translateY(-3px);box-shadow:0 12px 22px -12px rgba(22,21,15,.45)}
+  .d-lb .big{position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+    background:rgba(22,21,15,.82);backdrop-filter:blur(2px);opacity:0;pointer-events:none;
+    transition:opacity .34s var(--ease)}
+  .d-lb.open .big{opacity:1;pointer-events:auto}
+  .d-lb .frame{margin:0;width:78%;background:var(--card);padding:7px 7px 0;border-radius:14px;
+    box-shadow:0 30px 60px -22px rgba(0,0,0,.6);transform:scale(.94);
+    transition:transform .45s var(--ease)}
+  .d-lb.open .frame{transform:none}
+  .d-lb .img{height:104px;border-radius:9px;background:
+    radial-gradient(circle at 76% 30%, #F7E2B4 0 9%, transparent 9.6%),
+    linear-gradient(180deg,#3E5C86 0%,#7E6E86 44%,#C9864A 62%,#3A3228 100%)}
+  .d-lb figcaption{display:flex;align-items:center;justify-content:space-between;
+    padding:7px 5px 6px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--ink3)}
+  .d-lb figcaption b{font-weight:400;color:var(--ink2)}
+  .d-lb .x{position:absolute;top:10px;right:12px;width:26px;height:26px;border-radius:50%;border:0;
+    background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;
+    transition:background .25s var(--ease)}
+  .d-lb .x:hover{background:rgba(255,255,255,.32)}
+
+  /* 11 bento */
+  .d-bento{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);
+    gap:8px;padding:14px;height:100%}
+  .d-bento i{background:#DDD7C7;display:block;transition:transform .45s var(--ease),background .45s var(--ease),box-shadow .45s var(--ease)}
+  .d-bento i:nth-child(1){grid-column:span 2;grid-row:span 2}
+  .d-bento i:nth-child(4){grid-column:span 2}
+  .d-bento i:hover{background:var(--ink);transform:scale(1.02);box-shadow:0 10px 24px -8px rgba(22,21,15,.35)}
+
+  /* 12 swiss grid */
+  /* 12 swiss grid —— 按钮进入文档流，不压住色块 */
+  .d-swiss{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+  .d-swiss .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}
+  .d-swiss .blocks i{background:#DDD7C7;display:block}
+  .d-swiss .trig{position:static;align-self:flex-start}
+  .d-swiss .blocks i{background:#DDD7C7;display:block}
+  .d-swiss .gline{position:absolute;background:rgba(211,58,30,.55);opacity:0;transition:opacity .4s var(--ease)}
+  .d-swiss.on .gline{opacity:1}
+  .d-swiss .gv{top:0;bottom:0;width:1px}
+  .d-swiss .gh{left:0;right:0;height:1px}
+
+  /* 13 scrolly */
+  .d-scrolly{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-scrolly::-webkit-scrollbar{display:none}
+  .d-scrolly .inner{display:grid;grid-template-columns:110px 1fr}
+  .d-scrolly .left{position:sticky;top:0;height:190px;display:grid;place-items:center;
+    background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:26px;
+    transition:background .5s var(--ease)}
+  .d-scrolly .right section{height:190px;padding:24px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .d-scrolly .right h4{margin:0;font-size:14px}
+  .d-scrolly .right p{margin:0;font-size:11px;color:var(--ink2)}
+
+  /* 14 masonry */
+  .d-mas{position:absolute;inset:14px;columns:4;column-gap:8px}
+  .d-mas i{display:block;break-inside:avoid;margin-bottom:8px;background:#DDD7C7}
+  .d-mas i:nth-child(3n){background:#CFC8B5}
+  .d-mas i:nth-child(4n){background:var(--ink)}
+
+  /* 15 marquee */
+  .d-mq{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .d-mq .row{display:flex;overflow:hidden;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:10px 0}
+  .d-mq .track{display:flex;gap:32px;white-space:nowrap;animation:mq 16s linear infinite;
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink2)}
+  .d-mq .row:nth-child(2) .track{animation-direction:reverse;animation-duration:20s}
+  .d-mq:hover .track{animation-play-state:paused}
+  @keyframes mq{to{transform:translateX(-50%)}}
+
+  /* 16 carousel —— 底部留出 46px 控制条，箭头不再压住卡片 */
+  .d-car{position:absolute;inset:0}
+  .d-car .track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;
+    padding:16px 16px 46px;height:100%;scrollbar-width:none}
+  .d-car .track::-webkit-scrollbar{display:none}
+  .d-car .slide{flex:0 0 150px;height:100%;scroll-snap-align:center;background:var(--card);
+    border:1px solid var(--line);display:grid;place-items:center;
+    font-family:var(--mono);font-size:10px;color:var(--ink3)}
+  .d-car .slide:nth-child(2){background:#DDD7C7}
+  .d-car .slide:nth-child(4){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .d-car .nav{position:absolute;bottom:10px;right:14px;display:flex;gap:6px;z-index:4}
+  .d-car .count2{position:absolute;left:16px;bottom:16px;z-index:4;
+    font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--ink3)}
+
+  /* 17 tabs */
+  .d-tabs{position:absolute;inset:0;padding:26px 20px;display:flex;flex-direction:column;gap:18px}
+  .d-tabs .bar{position:relative;display:flex;border-bottom:1px solid var(--line2)}
+  .d-tabs .bar button{position:relative;z-index:2;background:none;border:0;padding:9px 16px;
+    font-size:12px;color:var(--ink3);cursor:pointer;transition:color .3s var(--ease)}
+  .d-tabs .bar button.on{color:var(--ink)}
+  .d-tabs .ind{position:absolute;left:0;bottom:-1px;height:2px;background:var(--red);
+    transition:transform .45s var(--ease),width .45s var(--ease)}
+  .d-tabs .panes{font-size:12px;color:var(--ink2);line-height:1.9}
+
+  /* 18 sticky header */
+  .d-hdr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-hdr::-webkit-scrollbar{display:none}
+  .d-hdr .head{position:sticky;top:0;height:56px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;background:var(--card);border-bottom:1px solid var(--line2);
+    transition:height .35s var(--ease),box-shadow .35s var(--ease);z-index:3}
+  .d-hdr.shrink .head{height:38px;box-shadow:0 6px 16px -8px rgba(22,21,15,.3)}
+  .d-hdr .head b{font-size:12px;transition:font-size .3s var(--ease)}
+  .d-hdr.shrink .head b{font-size:10px;font-family:var(--mono);letter-spacing:.1em}
+  .d-hdr .body{padding:16px;display:flex;flex-direction:column;gap:10px}
+
+  /* 19 elevation */
+  .d-el{position:absolute;inset:0;display:grid;place-items:center}
+  .d-el .stack{position:relative;width:250px;height:120px}
+  .d-el .s{position:absolute;left:0;right:0;height:64px;border:1px solid var(--line);
+    transition:transform .5s var(--ease),box-shadow .5s var(--ease),background .5s var(--ease)}
+  .d-el .s1{bottom:0;background:#DCD6C6}
+  .d-el .s2{bottom:30px;left:26px;right:26px;background:#EFEBE0}
+  .d-el .s3{bottom:60px;left:52px;right:52px;background:#FDFCF8;
+    box-shadow:0 14px 30px -10px rgba(22,21,15,.28)}
+  .d-el:hover .s3{transform:translateY(-10px);box-shadow:0 26px 46px -14px rgba(22,21,15,.34)}
+  .d-el:hover .s2{transform:translateY(-4px)}
+
+  /* 20 inner highlight */
+  .d-in{position:absolute;inset:0;display:grid;place-items:center;gap:10px}
+  .d-in .box{width:230px;height:112px;background:#EFEADA;border:1px solid var(--line);
+    transition:box-shadow .45s var(--ease),background .45s var(--ease)}
+  .d-in.lit .box{background:#E8E2D1;
+    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(22,21,15,.14),0 12px 26px -10px rgba(22,21,15,.24)}
+
+  /* 21 shadow */
+  .d-sh{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:26px}
+  .d-sh .b{width:150px;height:86px;background:var(--card);
+    box-shadow:0 14px 4px -2px rgba(22,21,15,.34)}
+  .d-sh.layered .b{box-shadow:
+    0 24px 44px -10px rgba(22,21,15,.10),
+    0 10px 20px -6px rgba(22,21,15,.12),
+    0 2px 4px rgba(22,21,15,.14)}
+
+  /* 22 glass */
+  .d-glass{position:absolute;inset:0;display:flex}
+  .d-glass i{flex:1;display:block}
+  .d-glass .p{position:absolute;left:40px;right:40px;top:48px;height:94px;z-index:3;
+    background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.6);
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink);
+    transition:backdrop-filter .4s var(--ease),background .4s var(--ease)}
+  .d-glass .p b{font-weight:400;background:rgba(255,255,255,.82);padding:6px 10px}
+  /* 按钮压在深色条纹上，改成浅色底才看得见 */
+  .d-glass .trig{background:rgba(255,255,255,.9);border-color:rgba(255,255,255,.55);color:var(--ink);
+    backdrop-filter:blur(6px)}
+  .d-glass .trig:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .d-glass.off .p{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.2)}
+
+  /* 23 grain */
+  .d-grain{position:absolute;inset:0;background:linear-gradient(135deg,#D8C7A6,#8E8878 55%,#3F3A2E)}
+  .d-grain::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .45s var(--ease);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay}
+  .d-grain.on::after{opacity:1}
+
+  /* 24 aurora */
+  .d-aur{position:absolute;inset:0;background:var(--ink);overflow:hidden}
+  .d-aur i{position:absolute;width:220px;height:220px;border-radius:50%;filter:blur(46px);opacity:.85}
+  .d-aur i:nth-child(1){background:#D33A1E;left:-30px;top:-40px;animation:fl1 9s ease-in-out infinite alternate}
+  .d-aur i:nth-child(2){background:#4A6FA5;right:-40px;top:20px;animation:fl2 11s ease-in-out infinite alternate}
+  .d-aur i:nth-child(3){background:#C9A227;left:80px;bottom:-80px;animation:fl3 13s ease-in-out infinite alternate}
+  @keyframes fl1{to{transform:translate(60px,40px) scale(1.2)}}
+  @keyframes fl2{to{transform:translate(-50px,30px) scale(1.15)}}
+  @keyframes fl3{to{transform:translate(30px,-50px) scale(1.25)}}
+  .d-aur span{position:absolute;inset:0;display:grid;place-items:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:rgba(255,255,255,.82)}
+
+  /* 25 gradient border */
+  @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+  .d-gb{position:absolute;inset:0;display:grid;place-items:center}
+  .d-gb .b{width:240px;height:116px;border:1px solid transparent;
+    background:linear-gradient(var(--card),var(--card)) padding-box,
+      conic-gradient(from var(--ang),#D33A1E,#C9A227,#7A9B76,#4A6FA5,#D33A1E) border-box,
+      var(--card);
+    animation:spin 6s linear infinite;display:grid;place-items:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3)}
+  @keyframes spin{to{--ang:360deg}}
+
+  /* 26 spotlight */
+  .d-spot{position:absolute;inset:0;display:grid;place-items:center}
+  .d-spot .c{position:relative;width:260px;height:120px;background:var(--ink);overflow:hidden;
+    display:grid;place-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#7B7565}
+  .d-spot .c::before{content:"";position:absolute;width:200px;height:200px;left:var(--x,50%);top:var(--y,50%);
+    transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,255,255,.22),transparent 62%);
+    transition:opacity .3s;pointer-events:none}
+
+  /* 27 tilt */
+  .d-tilt{position:absolute;inset:0;display:grid;place-items:center;perspective:700px}
+  .d-tilt .c{width:230px;height:120px;background:linear-gradient(145deg,#FDFCF8,#E4DECD);
+    border:1px solid var(--line);display:grid;place-items:center;
+    transform-style:preserve-3d;transition:transform .25s var(--ease);
+    box-shadow:0 18px 36px -16px rgba(22,21,15,.35);
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3)}
+
+  /* 28 neumorphism */
+  .d-neu{position:absolute;inset:0;display:grid;place-items:center;background:#E7E2D4}
+  .d-neu .pad{width:130px;height:130px;border-radius:16px;background:#E7E2D4;display:grid;place-items:center;
+    box-shadow:8px 8px 18px #CFC9B9,-8px -8px 18px #FBF8EE;
+    transition:box-shadow .28s var(--ease);font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:#9C9686}
+  .d-neu .pad:active{box-shadow:inset 6px 6px 14px #CFC9B9,inset -6px -6px 14px #FBF8EE}
+
+  /* 29 gradient text */
+  .d-gt{position:absolute;inset:0;display:grid;place-items:center}
+  .d-gt b{font-size:34px;letter-spacing:-.03em;
+    background:linear-gradient(90deg,#D33A1E,#C9A227,#7A9B76,#4A6FA5,#D33A1E);
+    background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:gt 7s linear infinite}
+  @keyframes gt{to{background-position:280% 0}}
+
+  /* 30 easing race */
+  .d-race{position:absolute;inset:0;padding:36px 20px 10px;display:flex;flex-direction:column;gap:0}
+  .d-race .lane{flex:1;display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--line2)}
+  .d-race .lane:last-of-type{border-bottom:0}
+  .d-race .nm{width:104px;font-family:var(--mono);font-size:8px;color:var(--ink3);letter-spacing:.02em}
+  .d-race .rail{position:relative;flex:1;height:12px}
+  .d-race .ball{position:absolute;left:0;top:0;width:12px;height:12px;background:var(--ink)}
+  .d-race.run .l1 .ball{animation:raceRun 1.5s linear both}
+  .d-race.run .l2 .ball{animation:raceRun 1.5s ease-in-out both}
+  .d-race.run .l3 .ball{animation:raceRun 1.5s cubic-bezier(.22,1,.36,1) both}
+  .d-race.run .l4 .ball{animation:raceRun 1.5s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes raceRun{from{left:0}to{left:calc(100% - 12px)}}
+  .d-race .l3 .ball{background:var(--red)}
+  .d-race .go{position:absolute;right:14px;top:7px}
+
+  /* 31 spring */
+  .d-spring{position:absolute;inset:0;display:grid;place-items:center}
+  .d-spring .ball{width:34px;height:34px;border-radius:50%;background:var(--red);
+    box-shadow:0 10px 20px -8px rgba(211,58,30,.6)}
+  .d-spring.bounce .ball{animation:springDrop 1.15s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes springDrop{0%{transform:translateY(-58px)}100%{transform:translateY(0)}}
+
+  /* 32 stagger —— 底部留出按钮带 */
+  .d-stag{position:absolute;inset:0;display:flex;align-items:flex-end;gap:8px;padding:24px 20px 52px}
+  .d-stag i{flex:1;background:var(--ink);opacity:0}
+  .d-stag.run i{animation:barIn .6s var(--ease) both;animation-delay:calc(var(--i) * 42ms)}
+  @keyframes barIn{from{opacity:0;transform:translateY(8px)}to{opacity:var(--o);transform:none}}
+
+  /* 33 shared element */
+  .d-share{position:absolute;inset:0}
+  .d-share .thumb{position:absolute;left:18px;top:96px;width:104px;height:64px;
+    background:linear-gradient(140deg,#C6C0AF,#7E7868);cursor:zoom-in;z-index:3;
+    transition:top .6s var(--ease),left .6s var(--ease),width .6s var(--ease),height .6s var(--ease),border-radius .6s var(--ease)}
+  .d-share .detail{position:absolute;left:18px;right:18px;top:100px;bottom:18px;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;display:flex;flex-direction:column;gap:6px;justify-content:center;
+    opacity:0;transform:translateY(6px);
+    transition:opacity .3s var(--ease),transform .42s var(--ease)}
+  .d-share.open .detail{opacity:1;transform:none;transition-delay:.22s}
+  .d-share.open .thumb{left:18px;top:18px;width:calc(100% - 36px);height:74px;
+    border-radius:14px 14px 8px 8px}
+  .d-share.open .detail{opacity:1;transition-delay:.18s}
+
+  /* 34 magnetic */
+  .d-mag{position:absolute;inset:0;display:grid;place-items:center}
+  .d-mag .m{width:118px;height:44px;border:1px solid var(--ink);display:grid;place-items:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+    transition:transform .35s var(--ease),background .35s var(--ease),color .35s var(--ease)}
+  .d-mag .m:hover{background:var(--ink);color:var(--paper)}
+
+  /* 35 count up */
+  .d-count{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .d-count b{display:block;font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums}
+  .d-count span{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--ink3)}
+
+  /* 36 scramble */
+  .d-scr{position:absolute;inset:0;display:grid;place-items:center;
+    font-family:var(--mono);font-size:19px;letter-spacing:.12em}
+
+  /* 37 skeleton */
+  .d-sk{position:absolute;inset:0;padding:20px;display:flex;gap:14px}
+  .d-sk .av{width:46px;height:46px;background:#D6D0BF;flex:none}
+  .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:9px;padding-top:6px}
+  .d-sk .shim{background:#D6D0BF;position:relative;overflow:hidden}
+  .d-sk .shim::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+    transform:translateX(-100%);animation:sh 1.4s infinite}
+  @keyframes sh{to{transform:translateX(100%)}}
+  .d-sk .real{opacity:0;transition:opacity .5s var(--ease)}
+  .d-sk.done .shim::after{animation:none;opacity:0}
+  .d-sk.done .real{opacity:1}
+
+  /* 38 ripple */
+  .d-ripple{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;overflow:hidden}
+  .d-ripple .r{width:180px;height:58px;border:1px solid var(--ink);display:grid;place-items:center;
+    position:relative;overflow:hidden;font-family:var(--mono);font-size:10px;letter-spacing:.1em}
+  .d-ripple .rp{position:absolute;border-radius:50%;background:rgba(22,21,15,.18);
+    transform:scale(0);animation:rip .6s var(--ease) forwards;pointer-events:none}
+  @keyframes rip{to{transform:scale(2.6);opacity:0}}
+
+  /* 39 toggle */
+  .d-tg{position:absolute;inset:0;display:grid;place-items:center}
+  .d-tg .sw{width:62px;height:34px;border-radius:20px;background:#D6D0BF;position:relative;
+    cursor:pointer;transition:background .35s var(--ease)}
+  .d-tg .sw i{position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 6px rgba(22,21,15,.25);
+    transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+  .d-tg .sw.on{background:var(--red)}
+  .d-tg .sw.on i{transform:translateX(28px)}
+
+  /* 40 checkbox */
+  .d-cb{position:absolute;inset:0;display:grid;place-items:center}
+  .d-cb label{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:13px}
+  .d-cb svg rect{fill:none;stroke:#BDB6A5;stroke-width:1.4;transition:stroke .3s,fill .3s}
+  .d-cb svg path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ease) .1s}
+  .d-cb input{display:none}
+  .d-cb input:checked+svg rect{fill:var(--red);stroke:var(--red)}
+  .d-cb input:checked+svg path{stroke-dashoffset:0}
+
+  /* 41 ring */
+  .d-ring{position:absolute;inset:0;display:grid;place-items:center}
+  .d-ring svg{transform:rotate(-90deg)}
+  .d-ring circle{fill:none;stroke-width:6}
+  .d-ring .bg{stroke:#DCD6C6}
+  .d-ring .fg{stroke:var(--red);stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264}
+  .d-ring.run .fg{animation:ringIn 1.3s var(--ease) both}
+  @keyframes ringIn{from{stroke-dashoffset:264}to{stroke-dashoffset:74}}
+  .d-ring b{position:absolute;font-family:var(--mono);font-size:16px;font-weight:500}
+
+  /* 42 sortable */
+  .d-sort{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .d-sort .it{height:34px;display:flex;align-items:center;gap:10px;padding:0 12px;
+    background:var(--card);border:1px solid var(--line);font-size:12px;cursor:grab;
+    user-select:none;touch-action:none;
+    transition:border-color .32s var(--ease),box-shadow .32s var(--ease),background .32s var(--ease)}
+  .d-sort .it span{font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  /* 起拖：略微收小并倾斜，让下面的虚线槽露出边 */
+  .d-sort .it.drag{z-index:9;cursor:grabbing;box-shadow:0 14px 30px -10px rgba(22,21,15,.45);
+    background:var(--ink);color:var(--paper);border-color:var(--ink);
+    transform:scale(.97) rotate(-1.2deg)}
+  .d-sort .it.drag span{color:#8E8A7C}
+  /* 落点占位槽：跟着指针走的虚线框 */
+  .d-sort .ph{flex:none;border-radius:10px;border:1px dashed #B3AB96;
+    background:repeating-linear-gradient(90deg,rgba(22,21,15,.06) 0 6px,transparent 6px 12px)}
+  /* 落位确认：一瞬间红色描边闪一下 */
+  .d-sort .it.landed{border-color:var(--red);background:#FDF5F2;
+    box-shadow:0 0 0 3px rgba(211,58,30,.12)}
+
+  /* 43 image zoom */
+  .d-zoom{position:absolute;inset:0;display:grid;place-items:center}
+  .d-zoom .ph{width:212px;height:126px;position:relative;overflow:hidden;cursor:zoom-in}
+  .d-zoom .ph i{position:absolute;inset:0;background:linear-gradient(135deg,#8E8878,#D8C7A6 55%,#3F3A2E);
+    transition:transform .6s var(--ease)}
+  .d-zoom .ph:hover i{transform:scale(1.09)}
+  .d-zoom .ph span{position:absolute;left:0;right:0;bottom:0;padding:8px 10px;background:rgba(22,21,15,.82);
+    color:#F3F0E8;font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+    transform:translateY(101%);transition:transform .45s var(--ease)}
+  .d-zoom .ph:hover span{transform:none}
+
+  /* 44 before / after */
+  .d-ba{position:absolute;inset:0;display:grid;place-items:center}
+  .d-ba .w{position:relative;width:232px;height:128px;overflow:hidden;--p:50%}
+  .d-ba .aft{position:absolute;inset:0;background:linear-gradient(135deg,#16150F,#4A463A)}
+  .d-ba .bef{position:absolute;inset:0;background:linear-gradient(135deg,#D33A1E,#E8B44A);
+    clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+  .d-ba .line{position:absolute;top:0;bottom:0;left:var(--p);width:1px;background:#fff;pointer-events:none}
+  .d-ba .line::after{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;width:14px;height:14px;
+    border-radius:50%;background:#fff}
+  .d-ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+  .d-ba .tag{position:absolute;bottom:7px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:rgba(255,255,255,.8)}
+
+  /* 45 pull to refresh */
+  .d-ptr{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+  .d-ptr .list{position:absolute;inset:0;padding:16px 18px;display:flex;flex-direction:column;gap:9px;
+    transition:transform .45s var(--ease)}
+  .d-ptr .sp{position:absolute;left:50%;top:0;width:20px;height:20px;margin-left:-10px;
+    border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;
+    transform:translateY(-26px);transition:transform .25s var(--ease)}
+  .d-ptr.loading .sp{animation:spinr .8s linear infinite;transform:translateY(16px)}
+  @keyframes spinr{from{transform:translateY(16px) rotate(0)}to{transform:translateY(16px) rotate(360deg)}}
+
+  /* 46 parallax */
+  .d-px{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-px::-webkit-scrollbar{display:none}
+  .d-px .bg{position:absolute;left:0;right:0;top:0;height:260px;
+    background:linear-gradient(180deg,#C6C0AF,#8E8878);will-change:transform}
+  .d-px .mid{position:absolute;left:0;right:0;top:40px;height:180px;
+    background:repeating-linear-gradient(90deg,#16150F 0 1px,transparent 1px 30px);opacity:.28;will-change:transform}
+  .d-px .content{position:relative;padding:16px 18px;margin-top:120px;display:flex;flex-direction:column;gap:8px}
+  .d-px .card{background:var(--card);border:1px solid var(--line);padding:11px 13px;
+    font-size:11px;color:var(--ink2)}
+
+  /* 47 sticky action bar */
+  .d-bar{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-bar::-webkit-scrollbar{display:none}
+  .d-bar .inner{padding:16px 18px 0;display:flex;flex-direction:column;gap:9px;min-height:430px}
+  .d-bar .act{position:sticky;bottom:0;display:flex;gap:8px;padding:22px 0 12px;
+    background:linear-gradient(180deg,rgba(237,233,223,0),rgba(237,233,223,.96) 16px,#EDE9DF 28px)}
+
+  /* 48 typewriter */
+  .d-type{position:absolute;inset:0;display:grid;place-items:center}
+  .d-type .tw{font-family:var(--mono);font-size:16px;letter-spacing:.08em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;border-right:2px solid var(--red);
+    animation:tw 4s steps(16) infinite,blink .8s step-end infinite}
+  @keyframes tw{0%{width:0}40%{width:158px}75%{width:158px}100%{width:0}}
+  @keyframes blink{50%{border-color:transparent}}
+
+  /* 49 shine sweep */
+  .d-shine{position:absolute;inset:0;display:grid;place-items:center}
+  .d-shine .b{position:relative;width:240px;height:120px;background:var(--ink);color:var(--paper);
+    overflow:hidden;display:grid;place-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .d-shine .b::after{content:"";position:absolute;top:-50%;left:-60%;width:42%;height:200%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);
+    transform:rotate(12deg);animation:shine 3s var(--ease) infinite}
+  @keyframes shine{0%{left:-60%}55%,100%{left:130%}}
+
+  /* 50 scroll progress */
+  .d-prog{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-prog::-webkit-scrollbar{display:none}
+  .d-prog .body{padding:18px;display:flex;flex-direction:column;gap:9px}
+  .pbar{position:absolute;left:0;right:0;top:0;height:3px;background:#DCD6C6;z-index:3}
+  .pbar i{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
+
+  /* 51 long press */
+  .d-press{position:absolute;inset:0;display:grid;place-items:center;user-select:none}
+  .d-press .thumb2{width:132px;height:132px;border-radius:14px;background:linear-gradient(140deg,#C6C0AF,#7E7868);
+    transition:transform .35s var(--ease)}
+  .d-press.pressing .thumb2{transform:scale(.95)}
+  .d-press .ctx{position:absolute;left:0;top:0;width:134px;padding:5px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 20px 44px -14px rgba(22,21,15,.45);
+    transform:scale(.92);opacity:0;pointer-events:none;transform-origin:top left;
+    transition:opacity .18s var(--ease),transform .26s var(--ease)}
+  .d-press.open .ctx{opacity:1;transform:scale(1);pointer-events:auto}
+  .d-press .ctx a{display:block;padding:7px 10px;font-size:12px;border-radius:7px;color:var(--ink2);cursor:pointer}
+  .d-press .ctx a:hover{background:rgba(22,21,15,.06);color:var(--ink)}
+  .d-press .hint2{position:absolute;bottom:10px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--ink3)}
+
+  /* 19 hide on scroll */
+  .d-hide{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+  .d-hide::-webkit-scrollbar{display:none}
+  .d-hide .nv{position:sticky;top:0;height:40px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 14px;background:var(--card);border-bottom:1px solid var(--line2);
+    transition:transform .35s var(--ease);z-index:3}
+  .d-hide.down .nv{transform:translateY(-100%)}
+  .d-hide .nv b{font-size:12px}
+  .d-hide .nv span{font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  .d-hide .body{padding:16px 14px;display:flex;flex-direction:column;gap:9px}
+
+  /* 20 fab */
+  .d-fab{position:absolute;inset:0}
+  .d-fab .fab{position:absolute;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;border:0;
+    background:var(--ink);display:grid;place-items:center;cursor:pointer;z-index:3;
+    box-shadow:0 12px 26px -10px rgba(22,21,15,.55);
+    transition:transform .38s var(--ease),box-shadow .38s var(--ease)}
+  .d-fab.open .fab{transform:rotate(45deg)}
+  .d-fab .acts{position:absolute;right:18px;bottom:72px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .d-fab .acts i{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+    font-size:11px;font-style:normal;opacity:0;transform:translateY(8px) scale(.94);pointer-events:none;
+    transition:opacity .25s var(--ease),transform .32s var(--ease)}
+  .d-fab.open .acts i{opacity:1;transform:none}
+  .d-fab.open .acts i:nth-child(3){transition-delay:.06s}
+  .d-fab.open .acts i:nth-child(2){transition-delay:.12s}
+  .d-fab.open .acts i:nth-child(1){transition-delay:.18s}
+
+  /* 31 clip reveal */
+  .d-clip{position:absolute;inset:0;display:grid;place-items:center}
+  .d-clip .w{position:relative;width:252px;height:132px;border-radius:14px;overflow:hidden;cursor:pointer}
+  .d-clip .base{position:absolute;inset:0;background:linear-gradient(135deg,#8E8878,#3F3A2E)}
+  .d-clip .rev{position:absolute;inset:0;background:linear-gradient(135deg,#D33A1E,#E8B44A);
+    clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--ease)}
+  .d-clip .w:hover .rev{clip-path:inset(0 0 0 0)}
+  .d-clip .tag2{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.85);
+    background:linear-gradient(transparent,rgba(0,0,0,.38))}
+
+  /* 41 line reveal */
+  .d-rev{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 26px;gap:2px}
+  .d-rev span{display:block;overflow:hidden;height:36px}
+  .d-rev b{display:block;font-size:26px;line-height:36px;font-weight:600;letter-spacing:-.02em;
+    transform:translateY(110%)}
+  .d-rev.in b{animation:lineUp .85s var(--ease) both;animation-delay:calc(var(--i) * 90ms)}
+  @keyframes lineUp{from{transform:translateY(110%)}to{transform:none}}
+
+  /* 42 underline */
+  .d-link{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-left:34px}
+  .d-link .lk{position:relative;width:max-content;font-size:17px;font-weight:500;color:var(--ink);
+    cursor:pointer;padding-bottom:4px;text-decoration:none}
+  .d-link .lk::after{content:"";position:absolute;left:0;bottom:0;height:1.5px;width:100%;background:var(--red);
+    transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
+  .d-link .lk:hover::after{transform:scaleX(1);transform-origin:left}
+
+  /* 43 confetti */
+  .d-conf{position:absolute;inset:0;display:grid;place-items:center}
+  .d-conf i{position:absolute;width:6px;height:10px;border-radius:2px;pointer-events:none;
+    will-change:transform,opacity}
+
+  /* 52 swipe to delete */
+  .d-swipe{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .d-swipe .sw{position:relative;border-radius:11px;overflow:hidden;background:var(--red);flex:none;
+    height:44px;transition:height .35s var(--ease),opacity .25s,margin .35s}
+  .d-swipe .del{position:absolute;top:0;right:0;bottom:0;width:92px;display:grid;place-items:center;
+    color:#fff;font-size:12px;cursor:pointer}
+  .d-swipe .content{position:relative;height:44px;display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:0 14px;background:var(--card);font-size:12px;cursor:grab;touch-action:pan-y;
+    transform:translateX(0);transition:transform .38s var(--ease);will-change:transform}
+  .d-swipe .content b{font-weight:500}
+  .d-swipe .content span{font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  .d-swipe .sw.open .content{transform:translateX(-92px)}
+  .d-swipe .sw.gone{height:0;opacity:0;margin-top:-8px}
+  .d-swipe .empty{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);
+    font-size:10px;letter-spacing:.1em;color:var(--ink3);opacity:0;transition:opacity .3s}
+  .d-swipe.cleared .empty{opacity:1}
+
+  /* 53 double tap like */
+  .d-like{position:absolute;inset:0;display:grid;place-items:center}
+  .d-like .post{width:206px;height:130px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(140deg,#C6C0AF,#6F6A5C);color:rgba(255,255,255,.8);
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;user-select:none}
+  .d-like .heart{position:absolute;opacity:0;transform:scale(.6);pointer-events:none;
+    filter:drop-shadow(0 10px 20px rgba(0,0,0,.35))}
+  .d-like.pop .heart{animation:pop .8s var(--ease)}
+  @keyframes pop{
+    0%{opacity:0;transform:scale(.4)}
+    18%{opacity:1;transform:scale(1.18)}
+    32%{transform:scale(.96)}
+    45%{transform:scale(1)}
+    72%{opacity:1}
+    100%{opacity:0;transform:scale(1.04)}
+  }
+
+  /* 54 error shake */
+  .d-shake{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  .d-shake .field{position:relative;width:224px}
+  .d-shake input{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+    padding:0 12px;font:inherit;font-size:13px;color:var(--ink);outline:none}
+  .d-shake .err{position:absolute;left:2px;top:46px;font-size:11px;color:var(--red);opacity:0;transition:opacity .2s}
+  .d-shake.bad input{border-color:var(--red);background:#FBF0EC}
+  .d-shake.bad .err{opacity:1}
+  .d-shake.bad .field{animation:shk .42s var(--ease)}
+  @keyframes shk{
+    0%,100%{transform:translateX(0)}
+    18%{transform:translateX(-6px)}36%{transform:translateX(5px)}
+    54%{transform:translateX(-4px)}72%{transform:translateX(3px)}
+  }
+
+  /* 55 loading button */
+  .d-load{position:absolute;inset:0;display:grid;place-items:center}
+  .d-load .btn{position:relative;min-width:122px;height:38px;display:grid;place-items:center}
+  .d-load .btn span{transition:opacity .2s}
+  .d-load .spin{position:absolute;width:14px;height:14px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.35);border-top-color:#fff;opacity:0;
+    transition:opacity .2s;animation:sp .72s linear infinite}
+  .d-load .btn.loading span{opacity:0}
+  .d-load .btn.loading .spin{opacity:1}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* 56 copy feedback */
+  .d-copy{position:absolute;inset:0;display:grid;place-items:center}
+  .d-copy .btn{min-width:132px;height:38px;display:flex;align-items:center;justify-content:center}
+  /* 勾默认不占位，文案才能真正居中 */
+  .d-copy .ck{flex:none;width:0;margin-right:0;overflow:hidden;opacity:0;
+    transition:width .26s var(--ease),margin-right .26s var(--ease),opacity .18s var(--ease)}
+  .d-copy .ck path{stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .4s var(--ease) .1s}
+  .d-copy.done .ck{width:13px;margin-right:7px;opacity:1}
+  .d-copy.done .ck path{stroke-dashoffset:0}
+  /* 成功确认：整颗按钮反色，比一个小勾明显得多 */
+  .d-copy.done .btn{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+  /* 57 infinite load */
+  .d-inf{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:14px}
+  .d-inf::-webkit-scrollbar{display:none}
+  .d-inf .it2{height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;margin-bottom:7px;
+    background:var(--card);border:1px solid var(--line2);border-radius:9px;font-size:12px}
+  .d-inf .it2 i{font-style:normal;font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  .d-inf .ldr{display:flex;justify-content:center;gap:6px;padding:8px 0 18px}
+  .d-inf .ldr i{width:5px;height:5px;border-radius:50%;background:var(--ink3);animation:dot 1s infinite}
+  .d-inf .ldr i:nth-child(2){animation-delay:.15s}
+  .d-inf .ldr i:nth-child(3){animation-delay:.3s}
+  @keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+
+  /* 35 custom cursor */
+  .d-cursor{position:absolute;inset:0;cursor:none;overflow:hidden}
+  .d-cursor .cur{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;background:#16150F;
+    mix-blend-mode:difference;pointer-events:none;transform:translate(-50%,-50%);
+    transition:width .2s var(--ease),height .2s var(--ease)}
+  .d-cursor.press .cur{width:30px;height:30px}
+  .d-cursor .hint3{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink3);pointer-events:none}
+
+  /* 50 scroll-driven */
+  .d-sa{position:absolute;inset:0;overflow-y:auto;padding:18px;
+    scrollbar-width:thin;scrollbar-color:#C7C0AE transparent}
+  .d-sa::-webkit-scrollbar{width:4px}
+  .d-sa::-webkit-scrollbar-thumb{background:#C7C0AE;border-radius:2px}
+  .d-sa::-webkit-scrollbar-track{background:transparent}
+  .d-sa .sa-in{display:flex;flex-direction:column;gap:18px;padding-bottom:150px}
+  /* 基础态：不支持 animation-timeline 时由 JS 加 .in 兜底 */
+  .d-sa .rb{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--ink);
+    opacity:.14;transform:translateY(22px);
+    transition:opacity .5s var(--ease),transform .55s var(--ease)}
+  .d-sa .rb.in{opacity:1;transform:none}
+  @supports (animation-timeline: view()){
+    .d-sa .rb{transition:none;animation:saReveal linear both;
+      animation-timeline:view();animation-range:entry 5% cover 45%}
+  }
+  @keyframes saReveal{from{opacity:.14;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .sa-hint{position:absolute;right:12px;top:10px;z-index:5;
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink3);
+    background:rgba(250,248,242,.92);padding:4px 9px;border-radius:999px;
+    border:1px solid var(--line2);transition:opacity .35s var(--ease);pointer-events:none}
+  .sa-hint.off{opacity:0}
+
+  /* 51 flip */
+  .d-flip{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
+  .d-flip .fc{position:relative;width:204px;height:126px;transform-style:preserve-3d;
+    transition:transform .75s var(--ease);cursor:pointer}
+  .d-flip:hover .fc{transform:rotateY(180deg)}
+  .d-flip .face{position:absolute;inset:0;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    backface-visibility:hidden;font-family:var(--mono);font-size:10px;letter-spacing:.12em}
+  .d-flip .f{background:var(--card);border:1px solid var(--line);color:var(--ink3)}
+  .d-flip .b{background:var(--ink);color:var(--paper);transform:rotateY(180deg)}
+
+  /* 52 swipe stack */
+  .d-stack{position:absolute;inset:0;display:grid;place-items:center}
+  .d-stack .cd{position:absolute;width:184px;height:120px;border-radius:14px;background:var(--card);
+    border:1px solid var(--line);display:grid;place-items:center;cursor:grab;touch-action:none;
+    box-shadow:0 12px 28px -16px rgba(22,21,15,.3);
+    transition:transform .45s var(--ease),opacity .25s}
+  .d-stack .cd span{font-family:var(--mono);font-size:26px;color:var(--ink3)}
+
+  /* 53 segmented */
+  .d-seg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;
+    background:#E2DCCC;border-radius:999px;padding:4px}
+  .d-seg .thumb{position:absolute;top:4px;left:4px;height:calc(100% - 8px);border-radius:999px;
+    background:var(--card);box-shadow:0 2px 6px rgba(22,21,15,.18);
+    transition:transform .3s var(--ease),width .3s var(--ease)}
+  .d-seg button{position:relative;z-index:2;background:none;border:0;padding:7px 22px;font-size:12.5px;
+    color:var(--ink3);cursor:pointer;transition:color .3s}
+  .d-seg button.on{color:var(--ink)}
+
+  /* 54 stepper */
+  .d-step{position:absolute;inset:0;padding:40px 30px 0}
+  .d-step .track{position:relative;height:2px;background:#DCD6C6;margin:0 26px}
+  .d-step .track i{display:block;height:100%;width:0;background:var(--red);transition:width .5s var(--ease)}
+  .d-step .nodes{position:relative;z-index:1;display:flex;justify-content:space-between;margin-top:-9px}
+  .d-step .st{display:flex;flex-direction:column;align-items:center;gap:6px;width:54px}
+  .d-step .st b{width:18px;height:18px;border-radius:50%;background:var(--card);border:1px solid #D2CCBC;
+    display:grid;place-items:center;font-size:9px;font-family:var(--mono);color:var(--ink3);
+    transition:background .35s var(--ease),border-color .35s,color .35s}
+  .d-step .st span{font-size:10px;color:var(--ink3);transition:color .3s}
+  .d-step .st.on b{background:var(--red);border-color:var(--red);color:#fff}
+  .d-step .st.on span{color:var(--ink)}
+  .d-step .btn{position:absolute;left:30px;bottom:20px}
+
+  /* 55 autocomplete */
+  .d-auto{position:absolute;inset:0;padding:22px 30px}
+  .d-auto .ip{height:38px;border:1px solid var(--ink);border-radius:10px;background:var(--card);
+    display:flex;align-items:center;padding:0 12px;gap:2px;font-size:13px}
+  .d-auto .ip i{width:1px;height:15px;background:var(--red);animation:caret 1s step-end infinite}
+  @keyframes caret{50%{opacity:0}}
+  .d-auto ul{list-style:none;margin:6px 0 0;padding:5px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;box-shadow:0 16px 34px -14px rgba(22,21,15,.3)}
+  .d-auto li{display:flex;align-items:center;padding:7px 10px;font-size:12.5px;border-radius:7px;color:var(--ink2)}
+  .d-auto li.on{background:rgba(22,21,15,.07);color:var(--ink)}
+  .d-auto li b{font-weight:500;color:var(--red)}
+  .d-auto li em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:9px;color:var(--ink3)}
+  @media(max-width:1000px){
+    .d-auto{padding:14px 22px}
+    .d-auto li{padding:6px 10px}
+    .d-sk{padding:16px}
+    /* 矮舞台：内部吸附高度与面板同步，避免底部被裁 */
+    .d-scrolly .left,.d-scrolly .right section{height:180px}
+    .d-glass .p{top:38px;height:82px}
+    .d-fab .acts{bottom:66px;gap:6px}
+    .d-fab .acts i{padding:5px 11px}
+  }
+
+  /* 56 floating label */
+  .d-float{position:absolute;inset:0;display:grid;place-items:center}
+  .d-float .fw{position:relative;width:236px;height:54px}
+  .d-float input{width:100%;height:54px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+    padding:19px 12px 6px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .3s}
+  .d-float label{position:absolute;left:13px;top:17px;font-size:13px;color:var(--ink3);pointer-events:none;
+    transform-origin:left top;transition:transform .26s var(--ease),color .26s}
+  .d-float input:focus{border-color:var(--red)}
+  .d-float input:focus + label,
+  .d-float input:not(:placeholder-shown) + label{transform:translateY(-11px) scale(.76);color:var(--red)}
+
+  /* 57 password strength */
+  .d-pass{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 30px}
+  .d-pass .bars{display:flex;gap:6px}
+  .d-pass .bars i{flex:1;height:5px;border-radius:3px;background:#DCD6C6;transition:background .35s var(--ease)}
+  .d-pass .plabel{display:flex;flex-direction:column;gap:3px}
+  .d-pass .plabel b{font-size:13px}
+  .d-pass .plabel span{font-size:11px;color:var(--ink3)}
+  .d-pass .btn{width:max-content;margin-top:2px}
+
+  /* 58 badge */
+  .d-badge{position:absolute;inset:0;display:grid;place-items:center}
+  .d-badge .bell{position:relative;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);display:grid;place-items:center;cursor:pointer}
+  .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;
+    background:var(--red);color:#fff;font-style:normal;font-family:var(--mono);font-size:9px;
+    display:grid;place-items:center;padding:0 4px;transition:transform .18s var(--ease)}
+  .d-badge .bd::after{content:"";position:absolute;inset:0;border-radius:999px;background:var(--red);
+    animation:ring 2.2s var(--ease) infinite;z-index:-1}
+  @keyframes ring{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(2);opacity:0}}
+  .d-badge .bd.bump{transform:scale(1.28)}
+
+  /* ============ 统一圆角：内部零件与卡片保持同一套弧度 ============ */
+  .d-modal .card{border-radius:16px}
+  .d-pop .pop{border-radius:14px}
+  .d-cmd .pal{border-radius:16px;overflow:hidden}
+  .d-dd .menu{border-radius:12px}
+  .d-toast .tst{border-radius:12px}
+  .d-drawer .drawer{border-radius:16px 0 0 16px}
+  .d-el .s,.d-sh .b,.d-ba .w,.d-zoom .ph,.d-shine .b,.d-tilt .c,
+  .d-spot .c,.d-gb .b,.d-in .box,.d-share .thumb{border-radius:14px}
+  .d-bento i,.d-swiss .blocks i,.d-mas i,.d-sort .it{border-radius:10px}
+  .d-car .slide{border-radius:12px}
+  .d-sk .av{border-radius:12px}
+  .d-sk .shim{border-radius:6px}
+  .d-sk .av.shim{border-radius:12px}
+  .d-share.open .thumb{border-radius:14px}
+
+  /* ============ 圆角补漏：全 DOM 扫描出的方角零件 ============ */
+  .ln{border-radius:3px}
+  .dot,.kicker i{border-radius:3px}
+  .d-tip .t{border-radius:9px}
+  .d-tip .t i{border-radius:7px}
+  .d-cmd li{border-radius:8px}
+  .d-auto li{border-radius:8px}
+  .d-glass .p{border-radius:14px}
+  .d-glass .p b{border-radius:6px}
+  .d-race .ball{border-radius:50%}
+  .d-mag .m{border-radius:10px}
+  .d-ripple .r{border-radius:10px}
+  .d-px .card{border-radius:10px}
+  .d-stag i{border-radius:3px 3px 0 0}
+  .pbar{border-radius:3px}
+  .d-step .track,.d-step .track i{border-radius:999px}
+  .d-swipe .content{border-radius:11px}
+
+  /* ============ 收尾修正：stage 永远保持自己的定位上下文 ============ */
+  .stage{position:relative}
+
+  /* reveal */
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .pre{opacity:0}
+  .pre.in{animation:rise .65s var(--ease) both}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .pre{opacity:1}
+  }
+
+  footer{border-top:1px solid var(--line);margin-top:80px;padding:48px 0 64px}
+  .f{display:flex;justify-content:space-between;gap:40px;align-items:flex-start}
+  .f-l strong{display:block;font-size:24px;letter-spacing:-.02em;margin-bottom:10px}
+  .f-l p{margin:0;font-size:13px;line-height:1.85;color:var(--ink2);max-width:520px}
+  .f-r{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink3);text-align:right}
+  @media(max-width:760px){
+    :root{--gutter:20px}
+    .chap-h{grid-template-columns:1fr;gap:16px}
+    .chap-n{flex-direction:row;align-items:center;gap:12px}
+    .f{flex-direction:column;gap:24px}.f-r{text-align:left}
+    .stage{height:170px}
+    /* 小屏展开态：压缩内部节奏，不裁内容、不让浮层压住触发器 */
+    .acc{margin:10px 14px}
+    .acc-h{padding:6px 2px;font-size:12px}
+    .acc-b p{padding:6px 0;font-size:11px;line-height:1.55}
+    .d-dd .menu{padding:3px}
+    .d-dd .menu button{padding:4px 9px}
+    .d-fab .acts{bottom:64px;gap:6px}
+    .d-fab .acts i{padding:4px 11px}
+    .d-glass .p{top:34px;height:78px}
+    .d-in .box{height:96px;transform:translateY(-16px)}
+    .d-sh .b{transform:translateY(-10px)}
+    .d-scrolly .left,.d-scrolly .right section{height:170px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i class="dot"></i><b>MOTION LAB</b><s>/</s>效果演示台</div>
+    <nav class="topnav">
+      <a href="#c1">01 浮层</a><a href="#c2">02 布局</a><a href="#c3">03 材质</a>
+      <a href="#c4">04 动效</a><a href="#c5">05 状态</a><a href="#c6">06 控件</a><a href="#c7">07 细节</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="kicker"><i></i>73 个可交互案例 · 每个都能点、能拖、能拉</div>
+    <h1>不是介绍，<br>是<span>能动的</span>演示。</h1>
+    <p>每一行都是真的在跑：抽屉真的会滑出，手风琴真的会把下面推开，弹簧真的会回弹。左边是演示，右边是它的名字、该怎么说、以及怎么实现。</p>
+    <div class="counts">
+      <div><b>73</b><span>个效果</span></div>
+      <div><b>07</b><span>个类别</span></div>
+      <div><b>100%</b><span>原生 CSS / JS</span></div>
+    </div>
+    <div class="hero-act">
+      <button class="btn solid" id="copy-all">复制全文为 Markdown</button>
+      <span>73 条「怎么说 + 怎么实现」，一次粘给 AI</span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <!-- ============ 01 ============ -->
+  <section class="chap" id="c1">
+    <div class="chap-h">
+      <div class="chap-n"><b>01</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">OVERLAYS &amp; DISCLOSURE</div>
+        <h2>浮层与收纳</h2>
+        <p>「藏起来，再优雅地展开」的全部主流形态。区别不在长相，而在于它从哪个方向来、遮不遮住背景、能不能拖。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <!-- 01 drawer -->
+      <article class="cell" id="01">
+        <div class="cell-h"><span class="idx">01</span><h3>抽屉</h3><em>Drawer / Off-canvas</em></div>
+        <p class="say">「从右侧滑出一个抽屉，背后压暗并轻微模糊，面板里放筛选条件，打开时焦点锁在面板内。」</p>
+        <p class="desc">translateX(100%) 把面板移出视口，打开时归零；遮罩单独做透明度过渡，焦点锁在面板内。</p>
+        <div class="stage d-drawer" id="d-drawer">
+          <div class="page"><i class="ln w80"></i><i class="ln w60"></i><i class="ln w90"></i><i class="ln w40"></i><i class="ln w70"></i></div>
+          <div class="scrim" data-close></div>
+          <aside class="drawer dark"><b>筛选条件</b><i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w40"></i></aside>
+          <button class="btn trig js-drawer">打开抽屉</button>
+        </div>
+        <div class="foot"><span class="kw">translateX(100%)</span><span class="kw">backdrop blur</span><span class="kw">focus trap</span><span class="kw sp">.58s quintic-out</span></div>
+      </article>
+
+      <!-- 02 modal -->
+      <article class="cell" id="02">
+        <div class="cell-h"><span class="idx">02</span><h3>模态框</h3><em>Modal / Dialog</em></div>
+        <p class="say">「弹一个居中的对话框，背景暗下去，卡片从 0.94 放大到 1。」</p>
+        <p class="desc">背景先淡入，卡片从 scale(.94) 弹回 1，关闭时反向播一遍。</p>
+        <div class="stage d-modal" id="d-modal">
+          <div class="page" style="position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px">
+            <i class="ln w70"></i><i class="ln w90"></i><i class="ln w50"></i></div>
+          <div class="scrim" data-close></div>
+          <div class="card"><b>确认删除？</b><i class="ln w90"></i><i class="ln w60"></i>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button class="btn ghost" style="flex:1;padding:6px" data-close>取消</button>
+              <button class="btn" style="flex:1;padding:6px" data-close>确定</button>
+            </div>
+          </div>
+          <button class="btn trig js-modal">打开对话框</button>
+        </div>
+        <div class="foot"><span class="kw">scale(.94 → 1)</span><span class="kw">backdrop fade</span><span class="kw sp">.45s</span></div>
+      </article>
+
+      <!-- 03 bottom sheet -->
+      <article class="cell" id="03">
+        <div class="cell-h"><span class="idx">03</span><h3>底部浮层</h3><em>Bottom Sheet</em></div>
+        <p class="say">「从底部拉起一个半屏面板，带拖拽手柄，背景页面同时缩小一点。」</p>
+        <p class="desc">面板 translateY(101%) 藏在底部，打开时背景整体缩到 .94 制造景深。</p>
+        <div class="stage d-sheet" id="d-sheet">
+          <div class="page"><i class="ln w80"></i><i class="ln w60"></i><i class="ln w90"></i><i class="ln w40"></i></div>
+          <div class="scrim" data-close></div>
+          <div class="sheet"><div class="handle"></div><b>分享到</b>
+            <i class="ln w80" style="margin-bottom:8px"></i><i class="ln w60"></i></div>
+          <button class="btn trig js-sheet">拉起面板</button>
+        </div>
+        <div class="foot"><span class="kw">translateY(100%)</span><span class="kw">bg scale(.94)</span><span class="kw sp">拖拽手柄</span></div>
+      </article>
+
+      <!-- 04 accordion -->
+      <article class="cell" id="04">
+        <div class="cell-h"><span class="idx">04</span><h3>手风琴</h3><em>Accordion / Collapsible</em></div>
+        <p class="say">「点标题向下展开内容，把下面的元素推开；箭头转 180 度，再点收起。」</p>
+        <p class="desc">grid-template-rows 从 0fr 过渡到 1fr，高度自动算，箭头同步旋转。</p>
+        <div class="stage">
+          <div class="acc open" id="acc1">
+            <button class="acc-h">这个展开会把下面推开
+              <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#16150F" stroke-width="1.2"/></svg>
+            </button>
+            <div class="acc-b"><div><p>用 <b>grid-template-rows: 0fr → 1fr</b> 过渡，高度是自动算出来的，不需要写死像素。</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-h">第二项
+              <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#16150F" stroke-width="1.2"/></svg>
+            </button>
+            <div class="acc-b"><div><p>点击时箭头旋转 180°，是 iOS 与大多数设计系统的默认反馈。</p></div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">grid-rows 0fr→1fr</span><span class="kw">chevron rotate</span><span class="kw sp">.45s</span></div>
+      </article>
+
+      <!-- 05 popover -->
+      <article class="cell" id="05">
+        <div class="cell-h"><span class="idx">05</span><h3>气泡卡片</h3><em>Popover</em></div>
+        <p class="say">「点击按钮在旁边弹一个小浮层，从按钮的位置向外放大。」</p>
+        <p class="desc">transform-origin 设在触发点上，从 .94 放大，卡片才不会「飘」。</p>
+        <div class="stage d-pop" id="d-pop">
+          <div class="page"><i class="ln w80"></i><i class="ln w60"></i><i class="ln w90"></i><i class="ln w40"></i></div>
+          <div class="pop"><b>从触发点长出来</b><p>transform-origin 设在左下角，缩放动画才不会「飘」。</p></div>
+          <button class="btn trig js-pop">点我弹出</button>
+        </div>
+        <div class="foot"><span class="kw">origin-aware scale</span><span class="kw">.94 → 1</span><span class="kw sp">Floating UI</span></div>
+      </article>
+
+      <!-- 06 tooltip -->
+      <article class="cell" id="06">
+        <div class="cell-h"><span class="idx">06</span><h3>提示气泡</h3><em>Tooltip</em></div>
+        <p class="say">「鼠标悬停 0.3 秒后在元素上方浮出一行说明，位置不够就翻到下面。」</p>
+        <p class="desc">用 transition-delay 延迟 280ms 出现，扫过时不会误触。</p>
+        <div class="stage">
+          <div class="d-tip">
+            <div class="t">悬停看提示<i>复制链接</i></div>
+            <div class="t">延迟 280ms<i>再等一下就出来</i></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">transition-delay</span><span class="kw">arrow</span><span class="kw sp">300ms 最佳</span></div>
+      </article>
+
+      <!-- 07 command palette -->
+      <article class="cell" id="07">
+        <div class="cell-h"><span class="idx">07</span><h3>命令面板</h3><em>Command Palette</em></div>
+        <p class="say">「做一个 ⌘K 呼出的居中面板，半透明毛玻璃，输入即过滤，上下键选择。」</p>
+        <p class="desc">半透明底加 backdrop-filter，背景压暗，方向键切换高亮。</p>
+        <div class="stage d-cmd" id="d-cmd">
+          <div class="page" style="position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px">
+            <i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i><i class="ln w60"></i></div>
+          <div class="pal">
+            <div class="srch">⌘K <b>搜索命令…</b></div>
+            <ul><li>新建文件 <span>↵</span></li><li>切换主题 <span>⌘T</span></li><li>导出 <span>⌘E</span></li></ul>
+          </div>
+          <button class="btn trig tr js-cmd">⌘K 呼出</button>
+          <div class="esc">ESC 关闭</div>
+        </div>
+        <div class="foot"><span class="kw">glass overlay</span><span class="kw">keyboard-first</span><span class="kw sp">Esc 关闭</span></div>
+      </article>
+
+      <!-- 08 dropdown -->
+      <article class="cell" id="08">
+        <div class="cell-h"><span class="idx">08</span><h3>下拉菜单</h3><em>Dropdown Menu</em></div>
+        <p class="say">「点「更多」在下方展开菜单，点空白处收起。」</p>
+        <p class="desc">锚点定位后 translateY(-4px)，点击外部或 Esc 关闭。</p>
+        <div class="stage d-dd" id="d-dd">
+          <div class="page"><i class="ln w80"></i><i class="ln w60"></i><i class="ln w90"></i><i class="ln w40"></i></div>
+          <button class="btn trig js-dd">更多操作</button>
+          <div class="menu">
+            <button type="button" data-close>重命名</button><button type="button" data-close>复制链接</button><button type="button" data-close>移动到…</button><button type="button" data-close>删除</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateY(-4px)</span><span class="kw">anchored</span><span class="kw sp">点击外部关闭</span></div>
+      </article>
+
+      <!-- 09 toast -->
+      <article class="cell" id="09">
+        <div class="cell-h"><span class="idx">09</span><h3>轻提示</h3><em>Toast / Snackbar</em></div>
+        <p class="say">「操作成功后从底部浮出一条提示，3 秒后自动消失，不挡操作。」</p>
+        <p class="desc">从底部 translateY(140%) 进入，2px 进度条走完自动退出。</p>
+        <div class="stage d-toast" id="d-toast">
+          <div class="page"><i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i></div>
+          <div class="tst">已保存到「我的收藏」<div class="bar"></div></div>
+          <button class="btn trig js-toast">触发提示</button>
+        </div>
+        <div class="foot"><span class="kw">translateY(140%)</span><span class="kw">3s auto-dismiss</span><span class="kw sp">不阻挡操作</span></div>
+      </article>
+
+      <!-- 10 lightbox -->
+      <article class="cell" id="10">
+        <div class="cell-h"><span class="idx">10</span><h3>灯箱</h3><em>Lightbox / Zoom</em></div>
+        <p class="say">「点缩略图放大成全屏预览，背景压黑，点任意位置退出。」</p>
+        <p class="desc">缩略图放大成整屏，背景叠 78% 黑，点任意处关闭。</p>
+        <div class="stage d-lb" id="d-lb">
+          <div class="th" data-lb></div><div class="th" data-lb></div><div class="th" data-lb></div>
+          <div class="big" data-close>
+            <figure class="frame">
+              <div class="img"></div>
+              <figcaption><b>预览 02 / 03</b><span>点击空白关闭</span></figcaption>
+            </figure>
+            <button class="x" data-close aria-label="关闭">
+              <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">scale(.9 → 1)</span><span class="kw">dim 78%</span><span class="kw sp">点任意处关闭</span></div>
+      </article>
+
+      <article class="cell" id="11">
+        <div class="cell-h"><span class="idx">11</span><h3>长按菜单</h3><em>Long Press Menu</em></div>
+        <p class="say">「长按图片 0.5 秒弹出操作菜单，按住的过程有轻微缩放反馈。」</p>
+        <p class="desc">pointerdown 起 550ms 计时，按下时缩到 .96 并给环形反馈。</p>
+        <div class="stage">
+          <div class="d-press" id="d-press">
+            <div class="thumb2"></div>
+            <div class="ctx"><a>保存图片</a><a>复制链接</a><a>举报</a></div>
+            <div class="hint2">按住 0.55 秒</div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">pointerdown + 550ms</span><span class="kw">scale(.96)</span><span class="kw sp">长按试试</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section class="chap" id="c2">
+    <div class="chap-h">
+      <div class="chap-n"><b>02</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">LAYOUT &amp; FLOW</div>
+        <h2>布局与排列</h2>
+        <p>同一批卡片，换个骨架就是完全不同的气质。这一组演示的是「怎么摆」，不是「怎么画」。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="12">
+        <div class="cell-h"><span class="idx">12</span><h3>便当盒网格</h3><em>Bento Grid</em></div>
+        <p class="say">「用 4 列网格拼不同大小的卡片，一大两小错落排，间距和圆角统一。」</p>
+        <p class="desc">grid-template-areas 排非对称格子，悬停单格放大并提亮。</p>
+        <div class="stage">
+          <div class="d-bento"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="foot"><span class="kw">grid-template-areas</span><span class="kw">span 2</span><span class="kw sp">悬停放大单格</span></div>
+      </article>
+
+      <article class="cell" id="13">
+        <div class="cell-h"><span class="idx">13</span><h3>外露网格</h3><em>Swiss / Hairline Grid</em></div>
+        <p class="say">「像建筑图纸那样把 1px 的网格线画出来，文字严格贴格子。」</p>
+        <p class="desc">把 1px 辅助线当真元素画出来，红色标出栅格关系。</p>
+        <div class="stage d-swiss" id="d-swiss">
+          <div class="blocks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="gline gv" style="left:33.3%"></div>
+          <div class="gline gv" style="left:66.6%"></div>
+          <div class="gline gh" style="top:50%"></div>
+          <button class="btn trig tr js-swiss">显示网格线</button>
+        </div>
+        <div class="foot"><span class="kw">1px hairline</span><span class="kw">baseline grid</span><span class="kw sp">红色为辅助线</span></div>
+      </article>
+
+      <article class="cell" id="14">
+        <div class="cell-h"><span class="idx">14</span><h3>黏性滚屏</h3><em>Sticky Scrollytelling</em></div>
+        <p class="say">「左边标题固定不动，右边内容滚动时左边跟着切换。」</p>
+        <p class="desc">左栏 position:sticky，右栏滚动进度驱动左栏状态切换。</p>
+        <div class="stage">
+          <div class="d-scrolly" id="d-scrolly">
+            <div class="inner">
+              <div class="left"><span class="sc-label">01</span></div>
+              <div class="right">
+                <section><h4>第一步 · 滚动</h4><p>左侧 sticky 钉住视口，只有右边在动。</p></section>
+                <section><h4>第二步 · 切换</h4><p>滚到下一段，左侧状态随之变化。</p></section>
+                <section><h4>第三步 · 收束</h4><p>滚动进度驱动视觉，而不是时间轴。</p></section>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">position: sticky</span><span class="kw">scroll progress</span><span class="kw sp">在框内滚动试试</span></div>
+      </article>
+
+      <article class="cell" id="15">
+        <div class="cell-h"><span class="idx">15</span><h3>瀑布流</h3><em>Masonry</em></div>
+        <p class="say">「卡片按列排，高度不一样也能自动填满，不要留空隙。」</p>
+        <p class="desc">columns 加 break-inside:avoid，高度不齐也能自动平衡列高。</p>
+        <div class="stage">
+          <div class="d-mas">
+            <i style="height:30px"></i><i style="height:42px"></i><i style="height:26px"></i><i style="height:38px"></i>
+            <i style="height:34px"></i><i style="height:48px"></i><i style="height:28px"></i><i style="height:40px"></i>
+            <i style="height:24px"></i><i style="height:36px"></i><i style="height:32px"></i><i style="height:44px"></i>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">columns</span><span class="kw">break-inside: avoid</span><span class="kw sp">CSS 原生方案</span></div>
+      </article>
+
+      <article class="cell" id="16">
+        <div class="cell-h"><span class="idx">16</span><h3>无缝滚动</h3><em>Marquee</em></div>
+        <p class="say">「一排 logo 匀速向左滚，首尾相接，鼠标移上去暂停。」</p>
+        <p class="desc">复制一份内容，轨道匀速位移 -50%，首尾就接上了。</p>
+        <div class="stage">
+          <div class="d-mq">
+            <div class="row"><div class="track"><span>DESIGN LEXICON · DRAWER · ACCORDION · POPOVER · BOTTOM SHEET ·</span><span>DESIGN LEXICON · DRAWER · ACCORDION · POPOVER · BOTTOM SHEET ·</span></div></div>
+            <div class="row"><div class="track"><span>SPRING · STAGGER · FLIP · ELEVATION · GLASSMORPHISM · HAIRLINE ·</span><span>SPRING · STAGGER · FLIP · ELEVATION · GLASSMORPHISM · HAIRLINE ·</span></div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateX(-50%)</span><span class="kw">duplicate content</span><span class="kw sp">悬停暂停</span></div>
+      </article>
+
+      <article class="cell" id="17">
+        <div class="cell-h"><span class="idx">17</span><h3>吸附轮播</h3><em>Scroll Snap Carousel</em></div>
+        <p class="say">「横向卡片一次滑一张，停在正中间，左右有箭头。」</p>
+        <p class="desc">scroll-snap-type:x mandatory，箭头只是调用 scrollBy。</p>
+        <div class="stage d-car" id="d-car">
+          <div class="track"><div class="slide">01</div><div class="slide">02</div><div class="slide">03</div><div class="slide">04</div><div class="slide">05</div></div>
+          <div class="count2">01 / 05</div>
+          <div class="nav"><button class="btn ghost js-prev" style="padding:5px 8px">←</button><button class="btn ghost js-next" style="padding:5px 8px">→</button></div>
+        </div>
+        <div class="foot"><span class="kw">scroll-snap-type: x</span><span class="kw">scrollBy</span><span class="kw sp">可横向拖动</span></div>
+      </article>
+
+      <article class="cell" id="18">
+        <div class="cell-h"><span class="idx">18</span><h3>标签页</h3><em>Tabs + Sliding Indicator</em></div>
+        <p class="say">「切换时底部指示条平滑滑过去，不要闪一下。」</p>
+        <p class="desc">指示条用 transform 平移，只动合成层，不触发重排。</p>
+        <div class="stage">
+          <div class="d-tabs" id="d-tabs">
+            <div class="bar">
+              <button class="on">设计</button><button>开发</button><button>动效</button>
+              <div class="ind"></div>
+            </div>
+            <div class="panes">红色指示条用 transform 平移，而不是重排布局——所以它滑动时不会抖动。</div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateX + width</span><span class="kw">FLIP</span><span class="kw sp">切换试试</span></div>
+      </article>
+
+      <article class="cell" id="19">
+        <div class="cell-h"><span class="idx">19</span><h3>吸顶收缩</h3><em>Sticky Header Shrink</em></div>
+        <p class="say">「往下滚时导航栏变矮并加阴影，往上滚恢复。」</p>
+        <p class="desc">滚动超过 12px 时高度 56→38，同时压上一层阴影。</p>
+        <div class="stage">
+          <div class="d-hdr" id="d-hdr">
+            <div class="head"><b>产品文档</b><span class="mono" style="font-size:9px;color:#86837A">SCROLL ↓</span></div>
+            <div class="body">
+              <i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i>
+              <i class="ln w90"></i><i class="ln w60"></i><i class="ln w80"></i><i class="ln w40"></i>
+              <i class="ln w70"></i><i class="ln w90"></i>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">height 56 → 38</span><span class="kw">shadow on scroll</span><span class="kw sp">框内滚动</span></div>
+      </article>
+
+      <article class="cell" id="20">
+        <div class="cell-h"><span class="idx">20</span><h3>滚动隐藏</h3><em>Hide on Scroll</em></div>
+        <p class="say">「向下滚动时隐藏顶部导航，向上滚动时立刻回来。」</p>
+        <p class="desc">记录上一次 scrollTop，向下藏起向上恢复，只动 translateY。</p>
+        <div class="stage">
+          <div class="d-hide" id="d-hide">
+            <div class="nv"><b>产品文档</b><span>↓ 向下滚动</span></div>
+            <div class="body">
+              <i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i>
+              <i class="ln w90"></i><i class="ln w60"></i><i class="ln w80"></i><i class="ln w40"></i>
+              <i class="ln w70"></i><i class="ln w90"></i><i class="ln w60"></i>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateY(-100%)</span><span class="kw">scroll direction</span><span class="kw sp">向下藏 向上回</span></div>
+      </article>
+
+      <article class="cell" id="21">
+        <div class="cell-h"><span class="idx">21</span><h3>悬浮展开</h3><em>FAB Expand</em></div>
+        <p class="say">「右下角一个圆形按钮，点开后旋转 45 度，三个操作依次弹出。」</p>
+        <p class="desc">主按钮旋转 45°，子项按 60ms 间隔依次弹出。</p>
+        <div class="stage">
+          <div class="d-fab" id="d-fab">
+            <div class="acts"><i>分享</i><i>收藏</i><i>编辑</i></div>
+            <button class="fab" aria-label="展开"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="#F3F0E8" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">rotate(45deg)</span><span class="kw">stagger 60ms</span><span class="kw sp">点加号</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section class="chap" id="c3">
+    <div class="chap-h">
+      <div class="chap-n"><b>03</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">MATERIAL &amp; LIGHT</div>
+        <h2>材质与光影</h2>
+        <p>页面「平」和「假」，八成是缺 Z 轴。这一组全是可以用鼠标验证的物理信号。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="22">
+        <div class="cell-h"><span class="idx">22</span><h3>分层海拔</h3><em>Surface Elevation</em></div>
+        <p class="say">「卡片要分三层，越靠上越亮、阴影越散，让我能看出前后关系。」</p>
+        <p class="desc">越靠前越亮、阴影越大，悬停再抬一层拉开 Z 轴。</p>
+        <div class="stage"><div class="d-el"><div class="stack"><div class="s s1"></div><div class="s s2"></div><div class="s s3"></div></div></div></div>
+        <div class="foot"><span class="kw">hover to raise</span><span class="kw">shadow scale</span><span class="kw sp">越近越亮</span></div>
+      </article>
+
+      <article class="cell" id="23">
+        <div class="cell-h"><span class="idx">23</span><h3>微光内描边</h3><em>Inner Border Highlight</em></div>
+        <p class="say">「卡片不要实色边框，用 1px 内高光提亮上边缘，下面补一道暗边。」</p>
+        <p class="desc">inset 0 1px 0 #fff 打亮上边缘，底部加暗边补厚度。</p>
+        <div class="stage d-in" id="d-in">
+          <div class="box"></div>
+          <button class="btn trig js-in">切换内高光</button>
+        </div>
+        <div class="foot"><span class="kw">inset 0 1px 0 #fff</span><span class="kw">inset 0 -1px 0 dark</span><span class="kw sp">上下边缘不对称</span></div>
+      </article>
+
+      <article class="cell" id="24">
+        <div class="cell-h"><span class="idx">24</span><h3>多级阴影</h3><em>Ambient Shadow</em></div>
+        <p class="say">「阴影别用一团黑，用一层贴身的接触阴影加一层大范围的环境光。」</p>
+        <p class="desc">接触阴影加环境光阴影叠加，比单层柔和得多。</p>
+        <div class="stage d-sh" id="d-sh">
+          <div class="b"></div>
+          <button class="btn trig js-sh">切换为一层阴影</button>
+        </div>
+        <div class="foot"><span class="kw">contact + ambient</span><span class="kw">3 layers</span><span class="kw sp">对比看看</span></div>
+      </article>
+
+      <article class="cell" id="25">
+        <div class="cell-h"><span class="idx">25</span><h3>毛玻璃</h3><em>Glassmorphism</em></div>
+        <p class="say">「导航栏做成毛玻璃，背后内容模糊并稍微提高饱和度。」</p>
+        <p class="desc">backdrop-filter 模糊背景并提饱和度，底图越花效果越明显。</p>
+        <div class="stage d-glass" id="d-glass">
+          <i style="background:#16150F"></i><i style="background:#C6C0AF"></i><i style="background:#D33A1E"></i><i style="background:#8E8878"></i>
+          <div class="p"><b>BACKDROP BLUR 14px</b></div>
+          <button class="btn trig js-glass">关掉模糊</button>
+        </div>
+        <div class="foot"><span class="kw">backdrop-filter</span><span class="kw">saturate(1.3)</span><span class="kw sp">底色才是关键</span></div>
+      </article>
+
+      <article class="cell" id="26">
+        <div class="cell-h"><span class="idx">26</span><h3>噪点肌理</h3><em>Film Grain</em></div>
+        <p class="say">「在渐变背景上叠一层很淡的噪点，去掉塑料感。」</p>
+        <p class="desc">feTurbulence 生成噪点，overlay 混合压到 3–5%。</p>
+        <div class="stage d-grain" id="d-grain">
+          <button class="btn trig js-grain">叠加噪点</button>
+        </div>
+        <div class="foot"><span class="kw">feTurbulence</span><span class="kw">mix-blend-mode: overlay</span><span class="kw sp">3–5% 足够</span></div>
+      </article>
+
+      <article class="cell" id="27">
+        <div class="cell-h"><span class="idx">27</span><h3>极光渐变</h3><em>Aurora / Mesh Gradient</em></div>
+        <p class="say">「背景用几个大色团缓慢漂浮，模糊得很开，像极光。」</p>
+        <p class="desc">三个大半径模糊色团各自位移，互相叠加。</p>
+        <div class="stage"><div class="d-aur"><i></i><i></i><i></i><span>ANIMATED BLUR BLOBS</span></div></div>
+        <div class="foot"><span class="kw">filter: blur(46px)</span><span class="kw">3 blobs</span><span class="kw sp">9–13s 循环</span></div>
+      </article>
+
+      <article class="cell" id="28">
+        <div class="cell-h"><span class="idx">28</span><h3>渐变描边</h3><em>Gradient Border</em></div>
+        <p class="say">「卡片边框做成流动的渐变，只有 1px 宽。」</p>
+        <p class="desc">padding-box 与 border-box 双层背景，边框只留 1px。</p>
+        <div class="stage"><div class="d-gb"><div class="b">CONIC-GRADIENT BORDER</div></div></div>
+        <div class="foot"><span class="kw">padding-box / border-box</span><span class="kw">@property --ang</span><span class="kw sp">1px 就够</span></div>
+      </article>
+
+      <article class="cell" id="29">
+        <div class="cell-h"><span class="idx">29</span><h3>聚光跟随</h3><em>Spotlight / Cursor Glow</em></div>
+        <p class="say">「鼠标在卡片上移动时，有一团光跟着走，像手电筒。」</p>
+        <p class="desc">鼠标坐标写进 CSS 变量，径向渐变跟着移动。</p>
+        <div class="stage d-spot" id="d-spot">
+          <div class="c">MOVE YOUR CURSOR</div>
+        </div>
+        <div class="foot"><span class="kw">--x / --y</span><span class="kw">radial-gradient</span><span class="kw sp">鼠标移上去</span></div>
+      </article>
+
+      <article class="cell" id="30">
+        <div class="cell-h"><span class="idx">30</span><h3>3D 倾斜</h3><em>Card Tilt / Parallax</em></div>
+        <p class="say">「鼠标移动时卡片轻微倾斜，幅度别超过 8 度。」</p>
+        <p class="desc">用指针位置算 rotateX/rotateY，父级给 perspective。</p>
+        <div class="stage d-tilt" id="d-tilt">
+          <div class="c">PERSPECTIVE 700</div>
+        </div>
+        <div class="foot"><span class="kw">rotateX / rotateY</span><span class="kw">perspective</span><span class="kw sp">幅度别超过 8°</span></div>
+      </article>
+
+      <article class="cell" id="31">
+        <div class="cell-h"><span class="idx">31</span><h3>新拟态</h3><em>Neumorphism</em></div>
+        <p class="say">「按钮做成同色系的凸起，按下去变成凹进去。」</p>
+        <p class="desc">同色系亮暗双阴影做凸起，按下切成 inset 变凹陷。</p>
+        <div class="stage d-neu"><div class="pad">PRESS ME</div></div>
+        <div class="foot"><span class="kw">双阴影</span><span class="kw">同色凸起/凹陷</span><span class="kw sp">按住看凹陷</span></div>
+      </article>
+
+      <article class="cell" id="32">
+        <div class="cell-h"><span class="idx">32</span><h3>渐变文字</h3><em>Gradient Text</em></div>
+        <p class="say">「大标题用渐变填充，渐变缓慢流动。」</p>
+        <p class="desc">background-clip:text 把渐变裁进字形，再平移背景。</p>
+        <div class="stage"><div class="d-gt"><b>Gradient</b></div></div>
+        <div class="foot"><span class="kw">background-clip: text</span><span class="kw">280% 位移</span><span class="kw sp">注意对比度</span></div>
+      </article>
+
+      <article class="cell" id="33">
+        <div class="cell-h"><span class="idx">33</span><h3>光泽扫过</h3><em>Shine Sweep</em></div>
+        <p class="say">「卡片表面每隔几秒扫过一道高光，像金属反光。」</p>
+        <p class="desc">一条斜向高光在卡片里循环平移，速度要慢。</p>
+        <div class="stage">
+          <div class="d-shine"><div class="b">PREMIUM</div></div>
+        </div>
+        <div class="foot"><span class="kw">linear-gradient sweep</span><span class="kw">3s loop</span><span class="kw sp">再慢一点更像</span></div>
+      </article>
+
+      <article class="cell" id="34">
+        <div class="cell-h"><span class="idx">34</span><h3>擦除揭示</h3><em>Clip-path Reveal</em></div>
+        <p class="say">「鼠标移上去，一层画面从左往右被擦掉，露出下面那张。」</p>
+        <p class="desc">clip-path inset 从 100% 收到 0，像擦掉一层。</p>
+        <div class="stage">
+          <div class="d-clip">
+            <div class="w"><div class="base"></div><div class="rev"></div><div class="tag2">HOVER TO REVEAL</div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">clip-path: inset(0 100% 0 0)</span><span class="kw">.7s</span><span class="kw sp">悬停擦掉一层</span></div>
+      </article>
+
+      <article class="cell" id="35">
+        <div class="cell-h"><span class="idx">35</span><h3>自定义光标</h3><em>Custom Cursor</em></div>
+        <p class="say">「进这块区域换成自定义光标，一个反色圆点跟着鼠标走。」</p>
+        <p class="desc">mix-blend-mode:difference 让圆点反色，指针坐标直接写进 transform。</p>
+        <div class="stage">
+          <div class="d-cursor" id="d-cursor">
+            <div class="cur"></div>
+            <span class="hint3">把鼠标移到这块区域</span>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">mix-blend-mode: difference</span><span class="kw">lerp 跟随</span><span class="kw sp">移入试试</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section class="chap" id="c4">
+    <div class="chap-h">
+      <div class="chap-n"><b>04</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">MOTION &amp; PHYSICS</div>
+        <h2>动效与物理</h2>
+        <p>「跟手」不是玄学，是缓动曲线和延迟参数。这一组把每条曲线都跑给你看。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="36">
+        <div class="cell-h"><span class="idx">36</span><h3>缓动对比</h3><em>Easing Race</em></div>
+        <p class="say">「四条一样的距离、一样的时长，只换缓动曲线，我想看出差别。」</p>
+        <p class="desc">同样 1.5s，只换 timing-function，落点观感完全不同。</p>
+        <div class="stage">
+          <div class="d-race" id="d-race">
+            <div class="lane l1"><div class="nm">linear</div><div class="rail"><div class="ball"></div></div></div>
+            <div class="lane l2"><div class="nm">ease-in-out</div><div class="rail"><div class="ball"></div></div></div>
+            <div class="lane l3"><div class="nm">quintic-out ★</div><div class="rail"><div class="ball"></div></div></div>
+            <div class="lane l4"><div class="nm">back-out</div><div class="rail"><div class="ball"></div></div></div>
+            <button class="btn go js-race">开跑</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">1.5s 同时长</span><span class="kw">cubic-bezier(.22,1,.36,1)</span><span class="kw sp">看结尾谁先停</span></div>
+      </article>
+
+      <article class="cell" id="37">
+        <div class="cell-h"><span class="idx">37</span><h3>弹簧回弹</h3><em>Spring Physics</em></div>
+        <p class="say">「元素落下时要有回弹，冲过头一点再回来。」</p>
+        <p class="desc">cubic-bezier 的 y 值超过 1 就会过冲，形成回弹。</p>
+        <div class="stage">
+          <div class="d-spring" id="d-spring"><div class="ball"></div>
+            <button class="btn trig js-spring">落下</button></div>
+        </div>
+        <div class="foot"><span class="kw">cubic-bezier(.34,1.56,.64,1)</span><span class="kw">overshoot</span><span class="kw sp">stiffness 300</span></div>
+      </article>
+
+      <article class="cell" id="38">
+        <div class="cell-h"><span class="idx">38</span><h3>交错入场</h3><em>Staggered Reveal</em></div>
+        <p class="say">「列表出现时不要一起蹦出来，每条错开 40 毫秒依次上浮。」</p>
+        <p class="desc">每个子元素 delay 等于序号乘 42ms，配合上移与淡入。</p>
+        <div class="stage">
+          <div class="d-stag run" id="d-stag">
+            <i style="--i:0;--o:.22;height:30%"></i><i style="--i:1;--o:.3;height:42%"></i>
+            <i style="--i:2;--o:.38;height:34%"></i><i style="--i:3;--o:.46;height:56%"></i>
+            <i style="--i:4;--o:.54;height:44%"></i><i style="--i:5;--o:.62;height:66%"></i>
+            <i style="--i:6;--o:.7;height:52%"></i><i style="--i:7;--o:.78;height:74%"></i>
+            <i style="--i:8;--o:.86;height:62%"></i><i style="--i:9;--o:.94;height:84%"></i>
+          </div>
+          <button class="btn trig tr js-stag">重播</button>
+        </div>
+        <div class="foot"><span class="kw">delay: calc(i × 42ms)</span><span class="kw">translateY(8px)→0</span><span class="kw sp">别超过 80ms</span></div>
+      </article>
+
+      <article class="cell" id="39">
+        <div class="cell-h"><span class="idx">39</span><h3>共享元素</h3><em>Shared Element / FLIP</em></div>
+        <p class="say">「点缩略图，让它长大成详情页，中间的位移要连续。」</p>
+        <p class="desc">首尾各测一次位置，用 transform 补差，元素像「长大」了。</p>
+        <div class="stage d-share" id="d-share">
+          <div class="detail"><b style="font-size:13px">变成整页</b><i class="ln w80"></i><i class="ln w60"></i></div>
+          <div class="thumb" data-share></div>
+        </div>
+        <div class="foot"><span class="kw">FLIP</span><span class="kw">首尾位置测量</span><span class="kw sp">点缩略图</span></div>
+      </article>
+
+      <article class="cell" id="40">
+        <div class="cell-h"><span class="idx">40</span><h3>磁吸按钮</h3><em>Magnetic Button</em></div>
+        <p class="say">「鼠标靠近按钮时它被吸过去一点，离开时弹回原位。」</p>
+        <p class="desc">指针进入半径后按距离位移，离开时归位。</p>
+        <div class="stage d-mag" id="d-mag"><div class="m">HOVER ME</div></div>
+        <div class="foot"><span class="kw">pointer distance</span><span class="kw">lerp</span><span class="kw sp">位移 ≤ 12px</span></div>
+      </article>
+
+      <article class="cell" id="41">
+        <div class="cell-h"><span class="idx">41</span><h3>数字滚动</h3><em>Count Up</em></div>
+        <p class="say">「数字从 0 滚到目标值，滚动时宽度不能抖。」</p>
+        <p class="desc">rAF 逐帧插值，tabular-nums 防止数字宽度跳动。</p>
+        <div class="stage"><div class="d-count"><div><b id="d-count-num">18,420</b><span>USERS / MONTH</span></div></div></div>
+        <div class="foot"><span class="kw">requestAnimationFrame</span><span class="kw">tabular-nums</span><span class="kw sp">别做太长</span></div>
+      </article>
+
+      <article class="cell" id="42">
+        <div class="cell-h"><span class="idx">42</span><h3>文字扰动</h3><em>Text Scramble</em></div>
+        <p class="say">「标题像解密一样，字符乱跳一会儿再定格。」</p>
+        <p class="desc">未解锁的字符随机替换，逐帧缩小替换范围。</p>
+        <div class="stage"><div class="d-scr" id="d-scr">DESIGN IS A VERB</div></div>
+        <div class="foot"><span class="kw">random chars</span><span class="kw">逐字解锁</span><span class="kw sp">悬停重播</span></div>
+      </article>
+
+      <article class="cell" id="43">
+        <div class="cell-h"><span class="idx">43</span><h3>骨架屏</h3><em>Skeleton Shimmer</em></div>
+        <p class="say">「内容加载前先显示灰色占位块，带一道扫光。」</p>
+        <p class="desc">灰度条加渐变高光扫过，形状要贴最终内容。</p>
+        <div class="stage">
+          <div class="d-sk" id="d-sk">
+            <div class="av shim"></div>
+            <div class="lines">
+              <i class="ln shim w70"></i><i class="ln shim s w90"></i><i class="ln shim s w50"></i>
+            </div>
+            <div class="real" style="position:absolute;inset:20px;font-size:12px;color:var(--ink2);line-height:1.9">
+              <b style="display:block;font-size:13px;color:var(--ink)">内容已就位</b>
+              骨架屏的价值是让布局先稳定，避免内容到达时整页跳动。
+            </div>
+          </div>
+          <button class="btn trig js-sk">加载</button>
+        </div>
+        <div class="foot"><span class="kw">linear-gradient sweep</span><span class="kw">1.4s loop</span><span class="kw sp">形状要贴真实内容</span></div>
+      </article>
+
+      <article class="cell" id="44">
+        <div class="cell-h"><span class="idx">44</span><h3>点按波纹</h3><em>Ripple</em></div>
+        <p class="say">「点击按钮从手指位置扩散一圈波纹。」</p>
+        <p class="desc">以点击点为圆心生成圆片，scale 0→2.6 并淡出。</p>
+        <div class="stage d-ripple" id="d-ripple">
+          <div class="r">CLICK ANYWHERE</div>
+        </div>
+        <div class="foot"><span class="kw">scale(0 → 2.6)</span><span class="kw">600ms fade</span><span class="kw sp">Material 默认</span></div>
+      </article>
+
+      <article class="cell" id="45">
+        <div class="cell-h"><span class="idx">45</span><h3>滚动进度</h3><em>Scroll Progress</em></div>
+        <p class="say">「页面顶部一条进度条，随滚动长度增长。」</p>
+        <p class="desc">已滚比例映射到 scaleX，只改变形不改布局。</p>
+        <div class="stage">
+          <div class="d-prog" id="d-prog">
+            <div class="body">
+              <i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i>
+              <i class="ln w90"></i><i class="ln w60"></i><i class="ln w80"></i><i class="ln w40"></i>
+              <i class="ln w70"></i><i class="ln w90"></i><i class="ln w60"></i><i class="ln w80"></i>
+            </div>
+          </div>
+          <div class="pbar"><i></i></div>
+        </div>
+        <div class="foot"><span class="kw">transform: scaleX()</span><span class="kw">scroll ratio</span><span class="kw sp">框内滚动</span></div>
+      </article>
+
+      <article class="cell" id="46">
+        <div class="cell-h"><span class="idx">46</span><h3>文字蒙版</h3><em>Line Reveal</em></div>
+        <p class="say">「标题每一行从一个遮罩里向上推出来，逐行错开。」</p>
+        <p class="desc">每行套一个 overflow:hidden，内层从 110% 推到 0。</p>
+        <div class="stage">
+          <div class="d-rev" id="d-rev">
+            <span><b style="--i:0">每一行文字</b></span>
+            <span><b style="--i:1">都从遮罩下面</b></span>
+            <span><b style="--i:2">推上来</b></span>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">overflow: hidden</span><span class="kw">translateY(110% → 0)</span><span class="kw sp">点一下重播</span></div>
+      </article>
+
+      <article class="cell" id="47">
+        <div class="cell-h"><span class="idx">47</span><h3>下划线扫过</h3><em>Link Underline</em></div>
+        <p class="say">「链接悬停时下划线从左往右长出来，移开从右往左收回。」</p>
+        <p class="desc">::after 用 scaleX 生长，换 origin 就能左右换向。</p>
+        <div class="stage">
+          <div class="d-link">
+            <a class="lk">查看完整案例</a>
+            <a class="lk">阅读更多文档</a>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">::after scaleX</span><span class="kw">transform-origin</span><span class="kw sp">悬停看</span></div>
+      </article>
+
+      <article class="cell" id="48">
+        <div class="cell-h"><span class="idx">48</span><h3>成功撒花</h3><em>Confetti Burst</em></div>
+        <p class="say">「点了成功按钮，从按钮位置炸出一把彩色纸片。」</p>
+        <p class="desc">点击瞬间生成十几个小块，随机方向加旋转加下坠。</p>
+        <div class="stage">
+          <div class="d-conf" id="d-conf"><button class="btn js-conf">提交成功</button></div>
+        </div>
+        <div class="foot"><span class="kw">随机方向 + 旋转</span><span class="kw">重力下坠</span><span class="kw sp">点按钮</span></div>
+      </article>
+
+      <article class="cell" id="49">
+        <div class="cell-h"><span class="idx">49</span><h3>滚动驱动</h3><em>Scroll-driven Animation</em></div>
+        <p class="say">「让元素的出现完全由滚动位置决定，不用监听 scroll 事件。」</p>
+        <p class="desc">animation-timeline: view() 把动画绑到滚动，animation-range 控制起止。</p>
+        <div class="stage">
+          <span class="sa-hint">↕ 滚动试试</span>
+          <div class="d-sa" id="d-sa">
+            <div class="sa-in">
+              <p class="rb" style="--i:0">滚动就是时间轴</p>
+              <p class="rb" style="--i:1">不写一行 JS 监听</p>
+              <p class="rb" style="--i:2">元素进场由滚动进度驱动</p>
+              <p class="rb" style="--i:3">停在哪，动画就停在哪</p>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">animation-timeline: view()</span><span class="kw">animation-range</span><span class="kw sp">框内滚动</span></div>
+      </article>
+
+      <article class="cell" id="50">
+        <div class="cell-h"><span class="idx">50</span><h3>卡片翻转</h3><em>3D Card Flip</em></div>
+        <p class="say">「鼠标移上去卡片翻面，背面是另一张内容。」</p>
+        <p class="desc">父级 preserve-3d，两面 backface-visibility:hidden，rotateY 翻过去。</p>
+        <div class="stage">
+          <div class="d-flip">
+            <div class="fc"><div class="face f"><span>正面</span></div><div class="face b"><span>背面</span></div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">rotateY(180deg)</span><span class="kw">backface-visibility</span><span class="kw sp">悬停翻面</span></div>
+      </article>
+
+      <article class="cell" id="51">
+        <div class="cell-h"><span class="idx">51</span><h3>卡片堆叠</h3><em>Swipe Stack</em></div>
+        <p class="say">「三张卡叠在一起，可以把最上面那张拖走，下面的自动补位。」</p>
+        <p class="desc">每张卡按层级缩放偏移，拖走顶卡后塞回队尾并重排。</p>
+        <div class="stage">
+          <div class="d-stack" id="d-stack">
+            <div class="cd" data-i="2"><span>03</span></div>
+            <div class="cd" data-i="1"><span>02</span></div>
+            <div class="cd" data-i="0"><span>01</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translate + rotate</span><span class="kw">阈值 80px 飞出</span><span class="kw sp">拖走最上面那张</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section class="chap" id="c5">
+    <div class="chap-h">
+      <div class="chap-n"><b>05</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">STATE &amp; FEEDBACK</div>
+        <h2>状态与反馈</h2>
+        <p>控件是最容易被 AI 做「假」的地方——因为它们的状态变化需要真的画出来，不能只换颜色。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="52">
+        <div class="cell-h"><span class="idx">52</span><h3>开关</h3><em>Toggle Switch</em></div>
+        <p class="say">「开关打开时滑块要有轻微回弹，轨道颜色跟着变。」</p>
+        <p class="desc">滑块用带回弹的贝塞尔曲线，轨道颜色同步过渡。</p>
+        <div class="stage d-tg"><div class="sw" id="d-tg"><i></i></div></div>
+        <div class="foot"><span class="kw">spring knob</span><span class="kw">translateX(28)</span><span class="kw sp">点一下</span></div>
+      </article>
+
+      <article class="cell" id="53">
+        <div class="cell-h"><span class="idx">53</span><h3>勾选描边</h3><em>Checkbox Draw</em></div>
+        <p class="say">「勾不是直接出现，是像手写一样画出来的。」</p>
+        <p class="desc">path 的 stroke-dashoffset 从 18 走到 0，勾是画出来的。</p>
+        <div class="stage">
+          <div class="d-cb">
+            <label>
+              <input type="checkbox" checked>
+              <svg width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="1" width="20" height="20" rx="3"/><path d="M5.5 11.5l4 4 7-8"/></svg>
+              记住这台设备
+            </label>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">stroke-dashoffset</span><span class="kw">26 → 0</span><span class="kw sp">勾是画出来的</span></div>
+      </article>
+
+      <article class="cell" id="54">
+        <div class="cell-h"><span class="idx">54</span><h3>环形进度</h3><em>Progress Ring</em></div>
+        <p class="say">「环形进度条走到 72%，从 12 点方向顺时针填。」</p>
+        <p class="desc">dasharray 等于周长，改 offset 就是改进度。</p>
+        <div class="stage">
+          <div class="d-ring" id="d-ring">
+            <svg width="96" height="96" viewBox="0 0 96 96">
+              <circle class="bg" cx="48" cy="48" r="42"></circle>
+              <circle class="fg" cx="48" cy="48" r="42"></circle>
+            </svg>
+            <b>0%</b>
+          </div>
+          <button class="btn trig js-ring">跑一次</button>
+        </div>
+        <div class="foot"><span class="kw">stroke-dasharray 264</span><span class="kw">offset 74</span><span class="kw sp">1.3s</span></div>
+      </article>
+
+      <article class="cell" id="55">
+        <div class="cell-h"><span class="idx">55</span><h3>拖动排序</h3><em>Drag to Reorder</em></div>
+        <p class="say">「按住列表项拖动，其它项自动让位，松手就落到虚线标出的那个位置。」</p>
+        <p class="desc">拖动项浮起跟随指针，虚线占位槽标出落点，其余项 FLIP 平移让位，松手滑进槽位并闪一下描边。</p>
+        <div class="stage">
+          <div class="d-sort" id="d-sort">
+            <div class="it"><span>01</span>交互结构</div>
+            <div class="it"><span>02</span>视觉层级</div>
+            <div class="it"><span>03</span>排版细节</div>
+            <div class="it"><span>04</span>动效质感</div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">虚线槽 = 落点</span><span class="kw">FLIP 让位</span><span class="kw sp">按住拖动</span></div>
+      </article>
+
+      <article class="cell" id="56">
+        <div class="cell-h"><span class="idx">56</span><h3>左滑删除</h3><em>Swipe to Delete</em></div>
+        <p class="say">「列表项向左滑露出删除按钮，滑不够就弹回去。」</p>
+        <p class="desc">内容 translateX 跟手，松手按 46px 阈值吸附或回弹。</p>
+        <div class="stage">
+          <div class="d-swipe" id="d-swipe">
+            <div class="sw"><div class="del">删除</div><div class="content"><b>订单 #1042</b><span>已发货</span></div></div>
+            <div class="sw"><div class="del">删除</div><div class="content"><b>订单 #1043</b><span>待付款</span></div></div>
+            <div class="sw"><div class="del">删除</div><div class="content"><b>订单 #1044</b><span>已完成</span></div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateX 跟手</span><span class="kw">阈值 46px 吸附</span><span class="kw sp">向左拖</span></div>
+      </article>
+
+      <article class="cell" id="57">
+        <div class="cell-h"><span class="idx">57</span><h3>双击点赞</h3><em>Double Tap Like</em></div>
+        <p class="say">「双击图片在点击位置冒出一颗心，放大再淡出。」</p>
+        <p class="desc">双击位置生成心形，scale 0→1.2→1 再淡出。</p>
+        <div class="stage">
+          <div class="d-like" id="d-like">
+            <div class="post"><span>双击这块区域</span></div>
+            <div class="heart"><svg viewBox="0 0 24 24" width="86" height="86"><path d="M12 21s-7.5-4.6-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12c-1.8 4.4-9.3 9-9.3 9z" fill="#fff"/></svg></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">scale 0 → 1.2 → 1</span><span class="kw">600ms fade</span><span class="kw sp">双击</span></div>
+      </article>
+
+      <article class="cell" id="58">
+        <div class="cell-h"><span class="idx">58</span><h3>校验抖动</h3><em>Error Shake</em></div>
+        <p class="say">「提交失败时输入框左右抖一下，边框变红并提示原因。」</p>
+        <p class="desc">输入框左右抖 0.42s，边框转红并显示错误文案。</p>
+        <div class="stage">
+          <div class="d-shake" id="d-shake">
+            <div class="field"><input value="abc@" readonly aria-label="邮箱"><span class="err">邮箱格式不正确</span></div>
+            <button class="btn js-shake">提交</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">keyframes ±6px</span><span class="kw">.4s</span><span class="kw sp">点提交</span></div>
+      </article>
+
+      <article class="cell" id="59">
+        <div class="cell-h"><span class="idx">59</span><h3>按钮加载</h3><em>Loading Button</em></div>
+        <p class="say">「点提交后按钮文字变成转圈，宽度不变，防止重复点。」</p>
+        <p class="desc">文案淡出、锁定宽度，用旋转描边代替进度。</p>
+        <div class="stage">
+          <div class="d-load"><button class="btn js-load"><span>提交订单</span><i class="spin"></i></button></div>
+        </div>
+        <div class="foot"><span class="kw">锁定宽度</span><span class="kw">描边旋转</span><span class="kw sp">点按钮</span></div>
+      </article>
+
+      <article class="cell" id="60">
+        <div class="cell-h"><span class="idx">60</span><h3>复制反馈</h3><em>Copy Feedback</em></div>
+        <p class="say">「点复制后按钮文字变成「已复制」，再变回来。」</p>
+        <p class="desc">文案换成「已复制」，勾线用 dashoffset 画出来。</p>
+        <div class="stage">
+          <div class="d-copy"><button class="btn js-copy"><svg class="ck" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 8.5l4 4 8-9" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>复制链接</span></button></div>
+        </div>
+        <div class="foot"><span class="kw">文案替换</span><span class="kw">dashoffset 画勾</span><span class="kw sp">点按钮</span></div>
+      </article>
+
+      <article class="cell" id="61">
+        <div class="cell-h"><span class="idx">61</span><h3>无限加载</h3><em>Infinite Load</em></div>
+        <p class="say">「滚到底部自动加载下一页，加载时底部有三个点。」</p>
+        <p class="desc">距底 80px 触发追加，加载点用三点动画占位。</p>
+        <div class="stage">
+          <div class="d-inf" id="d-inf">
+            <div class="list2">
+              <div class="it2"><i>01</i><span>设计稿评审</span></div>
+              <div class="it2"><i>02</i><span>组件库更新</span></div>
+              <div class="it2"><i>03</i><span>动效走查</span></div>
+              <div class="it2"><i>04</i><span>埋点核对</span></div>
+              <div class="it2"><i>05</i><span>灰度发布</span></div>
+            </div>
+            <div class="ldr"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">距底 80px 触发</span><span class="kw">append + 三点动画</span><span class="kw sp">滚到底</span></div>
+      </article>
+
+    </div>
+  </section>
+  <!-- ============ 06 ============ -->
+  <section class="chap" id="c6">
+    <div class="chap-h">
+      <div class="chap-n"><b>06</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">CONTROLS &amp; INPUT</div>
+        <h2>控件与输入</h2>
+        <p>表单里的这些零件，AI 最容易做成「能点但没手感」。它们的状态变化必须是画出来的，不能只换颜色。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="62">
+        <div class="cell-h"><span class="idx">62</span><h3>分段控件</h3><em>Segmented Control</em></div>
+        <p class="say">「三个选项共用一个胶囊底，选中项的白底滑过去。」</p>
+        <p class="desc">一个白色胶囊底，切换时只改 transform 平移，不重排。</p>
+        <div class="stage">
+          <div class="d-seg" id="d-seg">
+            <span class="thumb"></span>
+            <button class="on">日</button><button>周</button><button>月</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">thumb + transform</span><span class="kw">200ms</span><span class="kw sp">切换试试</span></div>
+      </article>
+
+      <article class="cell" id="63">
+        <div class="cell-h"><span class="idx">63</span><h3>步骤条</h3><em>Stepper / Progress Steps</em></div>
+        <p class="say">「三步的表单，完成后连接线填充，当前步骤高亮。」</p>
+        <p class="desc">连接线宽度按进度撑开，节点用状态类切换填充与描边。</p>
+        <div class="stage">
+          <div class="d-step" id="d-step">
+            <div class="track"><i></i></div>
+            <div class="nodes">
+              <div class="st on"><b>1</b><span>填写</span></div>
+              <div class="st"><b>2</b><span>验证</span></div>
+              <div class="st"><b>3</b><span>完成</span></div>
+            </div>
+            <button class="btn js-step">下一步</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">进度线 scaleX</span><span class="kw">节点状态机</span><span class="kw sp">点下一步</span></div>
+      </article>
+
+      <article class="cell" id="64">
+        <div class="cell-h"><span class="idx">64</span><h3>自动补全</h3><em>Autocomplete / Typeahead</em></div>
+        <p class="say">「输入两个字母就弹出候选，匹配的部分高亮，上下键选。」</p>
+        <p class="desc">输入框下挂候选列表，匹配段用 <b> 染色，↑↓ 移动高亮。</p>
+        <div class="stage">
+          <div class="d-auto" id="d-auto">
+            <div class="ip"><span>de</span><i></i></div>
+            <ul>
+              <li class="on"><b>de</b>sign system<em>12</em></li>
+              <li><b>de</b>sign tokens<em>8</em></li>
+              <li><b>de</b>sign lexicon<em>5</em></li>
+            </ul>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">高亮匹配段</span><span class="kw">↑↓ 选择</span><span class="kw sp">输入即过滤</span></div>
+      </article>
+
+      <article class="cell" id="65">
+        <div class="cell-h"><span class="idx">65</span><h3>浮动标签</h3><em>Floating Label</em></div>
+        <p class="say">「输入框的标签在聚焦时缩小上浮，贴在边框上。」</p>
+        <p class="desc">用 :focus 与 :not(:placeholder-shown) 判断，标签缩小上浮。</p>
+        <div class="stage">
+          <div class="d-float">
+            <div class="fw">
+              <input id="fl-input" placeholder=" " aria-label="邮箱地址">
+              <label for="fl-input">邮箱地址</label>
+              <i class="ln-rule"></i>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">:focus + :not(:placeholder-shown)</span><span class="kw">translateY(-18px)</span><span class="kw sp">点输入框</span></div>
+      </article>
+
+      <article class="cell" id="66">
+        <div class="cell-h"><span class="idx">66</span><h3>密码强度</h3><em>Password Strength</em></div>
+        <p class="say">「输入密码时下面四段条依次点亮，颜色和文案同步。」</p>
+        <p class="desc">四段 bar 按等级点亮，颜色与文案同步切换。</p>
+        <div class="stage">
+          <div class="d-pass" id="d-pass">
+            <div class="bars"><i></i><i></i><i></i><i></i></div>
+            <div class="plabel"><b>弱</b><span>再加 1 位就能到「中」</span></div>
+            <button class="btn js-pass">变强一档</button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">四段 bar 依次点亮</span><span class="kw">颜色 + 文案同步</span><span class="kw sp">点按钮</span></div>
+      </article>
+
+      <article class="cell" id="67">
+        <div class="cell-h"><span class="idx">67</span><h3>通知角标</h3><em>Notification Badge</em></div>
+        <p class="say">「铃铛右上角一个红点，带一圈脉冲，点一次数字加一。」</p>
+        <p class="desc">角标外圈用 scale + opacity 循环做脉冲，点击时数字轻弹。</p>
+        <div class="stage">
+          <div class="d-badge">
+            <button class="bell" id="d-bell" aria-label="通知">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z" stroke="#16150F" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="#16150F" stroke-width="1.4" stroke-linecap="round"/></svg>
+              <i class="bd">3</i>
+            </button>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">pulse ring</span><span class="kw">count bump</span><span class="kw sp">点铃铛</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ 07 ============ -->
+  <section class="chap" id="c7">
+    <div class="chap-h">
+      <div class="chap-n"><b>07</b><i></i></div>
+      <div class="chap-ser">
+        <div class="eyebrow">OFTEN MISSED</div>
+        <h2>容易漏说的五种</h2>
+        <p>它们不够「戏剧化」，但在真实项目里出现频率极高——也最容易被一句「加个 hover 效果」糊弄过去。</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <article class="cell" id="68">
+        <div class="cell-h"><span class="idx">68</span><h3>图片悬停放大</h3><em>Image Hover Zoom</em></div>
+        <p class="say">「鼠标移到图片上，图片缓慢放大一点，标题从底部滑上来。」</p>
+        <p class="desc">图片放大到 1.09，容器 overflow:hidden 裁掉溢出。</p>
+        <div class="stage">
+          <div class="d-zoom">
+            <div class="ph"><i></i><span>VIEW DETAIL</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">scale(1.09)</span><span class="kw">overflow hidden</span><span class="kw sp">.6s quintic-out</span></div>
+      </article>
+
+      <article class="cell" id="69">
+        <div class="cell-h"><span class="idx">69</span><h3>前后对比</h3><em>Before / After Slider</em></div>
+        <p class="say">「一条可拖动的分割线，左右露出修图前后的两张图。」</p>
+        <p class="desc">上层用 clip-path inset 裁切，range 控件驱动裁切位置。</p>
+        <div class="stage">
+          <div class="d-ba">
+            <div class="w" id="d-ba">
+              <div class="aft"></div>
+              <div class="bef"></div>
+              <div class="line"></div>
+              <input type="range" min="0" max="100" value="50" aria-label="对比滑杆">
+              <div class="tag" style="left:8px">BEFORE</div>
+              <div class="tag" style="right:8px">AFTER</div>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">clip-path: inset()</span><span class="kw">range input</span><span class="kw sp">拖动滑杆</span></div>
+      </article>
+
+      <article class="cell" id="70">
+        <div class="cell-h"><span class="idx">70</span><h3>下拉刷新</h3><em>Pull to Refresh</em></div>
+        <p class="say">「列表下拉到一定距离松手，触发刷新转圈。」</p>
+        <p class="desc">指针位移带动列表下移，超过阈值触发加载动画。</p>
+        <div class="stage">
+          <div class="d-ptr" id="d-ptr">
+            <div class="sp"></div>
+            <div class="list"><i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i><i class="ln w90"></i></div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">pointer drag</span><span class="kw">threshold 60px</span><span class="kw sp">向下拖</span></div>
+      </article>
+
+      <article class="cell" id="71">
+        <div class="cell-h"><span class="idx">71</span><h3>视差滚动</h3><em>Parallax</em></div>
+        <p class="say">「背景、中景、前景用不同速度滚动，做出纵深。」</p>
+        <p class="desc">背景层 0.45×、中景 0.75×、前景 1×，形成纵深。</p>
+        <div class="stage">
+          <div class="d-px" id="d-px">
+            <div class="bg"></div><div class="mid"></div>
+            <div class="content">
+              <div class="card">背景层移动 0.45×，中景 0.75×</div>
+              <div class="card">前景保持 1×，于是产生纵深</div>
+              <div class="card">数值越大，画面越「飘」</div>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">translateY(scroll × .45)</span><span class="kw">will-change</span><span class="kw sp">框内滚动</span></div>
+      </article>
+
+      <article class="cell" id="72">
+        <div class="cell-h"><span class="idx">72</span><h3>吸底操作条</h3><em>Sticky Action Bar</em></div>
+        <p class="say">「底部操作条固定在屏幕底部，内容滚它也贴着。」</p>
+        <p class="desc">position:sticky bottom:0，列表滚它也贴着底。</p>
+        <div class="stage">
+          <div class="d-bar">
+            <div class="inner">
+              <i class="ln w90"></i><i class="ln w70"></i><i class="ln w80"></i><i class="ln w50"></i>
+              <i class="ln w90"></i><i class="ln w60"></i><i class="ln w80"></i><i class="ln w40"></i>
+              <i class="ln w70"></i><i class="ln w90"></i><i class="ln w60"></i>
+            </div>
+            <div class="act">
+              <button class="btn ghost" style="flex:1;padding:9px">加入收藏</button>
+              <button class="btn" style="flex:1;padding:9px">立即购买</button>
+            </div>
+          </div>
+        </div>
+        <div class="foot"><span class="kw">position: sticky</span><span class="kw">bottom: 0</span><span class="kw sp">框内滚动</span></div>
+      </article>
+
+      <article class="cell" id="73">
+        <div class="cell-h"><span class="idx">73</span><h3>打字机</h3><em>Typewriter</em></div>
+        <p class="say">「文字一个字一个字打出来，末尾有闪烁的光标。」</p>
+        <p class="desc">宽度用 steps() 逐格增长，右边框当光标闪烁。</p>
+        <div class="stage">
+          <div class="d-type"><div class="tw">DESIGN IS A VERB</div></div>
+        </div>
+        <div class="foot"><span class="kw">steps(16)</span><span class="kw">border-right caret</span><span class="kw sp">4s 循环</span></div>
+      </article>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap f">
+    <div class="f-l">
+      <strong>看得见的效果，才叫术语。</strong>
+      <p>这 73 个案例全部用原生 CSS / JS 实现，没有引入任何动效库——它们本身就是可以拿去对参数的最小样本。</p>
+    </div>
+    <div class="f-r">
+      MOTION LAB / 73 DEMOS<br>
+      <span style="color:#B5B0A3">2026 · WorkBuddy 智能设计助手</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  /* 重播：动画比过渡可靠——过渡在「终态相同」时不会重跑，动画只要重挂 class 就会从头播。 */
+  function replay(st, cls){
+    if(!st) return;
+    st.classList.remove(cls || 'run');
+    void st.offsetWidth;
+    st.classList.add(cls || 'run');
+  }
+
+  /* ---------- 通用开关 ---------- */
+  function toggle(stageSel, btnSel, cls){
+    const st = $(stageSel); if(!st) return;
+    const btn = btnSel ? $(btnSel, st) : null;
+    if(btn) btn.addEventListener('click', e => { e.stopPropagation(); st.classList.toggle(cls || 'open'); });
+    $$('[data-close]', st).forEach(el => el.addEventListener('click', () => st.classList.remove(cls || 'open')));
+    return st;
+  }
+  toggle('#d-drawer', '.js-drawer');
+  toggle('#d-modal', '.js-modal');
+  toggle('#d-sheet', '.js-sheet');
+  toggle('#d-pop', '.js-pop');
+  toggle('#d-cmd', '.js-cmd');
+  toggle('#d-dd', '.js-dd');
+  toggle('#d-lb', '.js-lb');
+  $$('#d-lb .th').forEach(t => t.addEventListener('click', () => $('#d-lb').classList.add('open')));
+
+  /* dropdown / popover / palette 点击外部关闭（模态类只由遮罩关闭） */
+  ['#d-pop','#d-cmd','#d-dd'].forEach(s => { const el = $(s); if(el) el.dataset.light = '1'; });
+  document.addEventListener('click', e => {
+    $$('.stage.open[data-light]').forEach(st => { if(!st.contains(e.target)) st.classList.remove('open'); });
+  });
+
+  /* 手风琴 */
+  $$('.acc').forEach(acc => {
+    $('.acc-h', acc).addEventListener('click', () => {
+      const open = acc.classList.contains('open');
+      $$('.acc').forEach(a => a.classList.remove('open'));
+      if(!open) acc.classList.add('open');
+    });
+  });
+
+  /* toast */
+  (function(){
+    const st = $('#d-toast'), btn = $('.js-toast', st);
+    let t;
+    btn.addEventListener('click', () => {
+      st.classList.remove('show'); void st.offsetWidth; st.classList.add('show');
+      clearTimeout(t); t = setTimeout(() => st.classList.remove('show'), 3000);
+    });
+  })();
+
+  /* swiss grid：辅助线按实际网格间隙对齐，不能用固定百分比猜位置 */
+  (function(){
+    const st = $('#d-swiss');
+    const blocks = $$('.blocks i', st), verticals = $$('.gv', st), horizontal = $('.gh', st);
+    const align = () => {
+      if(blocks.length < 6) return;
+      const sr = st.getBoundingClientRect();
+      verticals.forEach((line, i) => {
+        const a = blocks[i].getBoundingClientRect(), b = blocks[i + 1].getBoundingClientRect();
+        line.style.left = ((a.right + b.left) / 2 - sr.left - st.clientLeft - line.offsetWidth / 2) + 'px';
+      });
+      const top = blocks[0].getBoundingClientRect(), bottom = blocks[3].getBoundingClientRect();
+      horizontal.style.top = ((top.bottom + bottom.top) / 2 - sr.top - st.clientTop - horizontal.offsetHeight / 2) + 'px';
+    };
+    $('.js-swiss', st).addEventListener('click', () => st.classList.toggle('on'));
+    requestAnimationFrame(align);
+    if('ResizeObserver' in window) new ResizeObserver(align).observe(st);
+    else window.addEventListener('resize', align);
+  })();
+
+  /* scrollytelling */
+  (function(){
+    const box = $('#d-scrolly'); if(!box) return;
+    const label = $('.sc-label', box), left = $('.left', box);
+    const secs = $$('.right section', box);
+    const colors = ['#16150F','#7A3B2A','#2F3E33'];
+    box.addEventListener('scroll', () => {
+      const mid = box.scrollTop + box.clientHeight * .5;
+      let i = 0;
+      secs.forEach((s, k) => { if(s.offsetTop <= mid) i = k; });
+      label.textContent = '0' + (i + 1);
+      left.style.background = colors[i] || colors[0];
+    });
+  })();
+
+  /* carousel */
+  (function(){
+    const st = $('#d-car'); if(!st) return;
+    const track = $('.track', st);
+    $('.js-next', st).addEventListener('click', () => track.scrollBy({left: 170, behavior: 'smooth'}));
+    $('.js-prev', st).addEventListener('click', () => track.scrollBy({left: -170, behavior: 'smooth'}));
+  })();
+
+  /* tabs */
+  (function(){
+    const st = $('#d-tabs'); if(!st) return;
+    const ind = $('.ind', st), btns = $$('.bar button', st);
+    const move = b => { ind.style.width = b.offsetWidth + 'px'; ind.style.transform = 'translateX(' + b.offsetLeft + 'px)'; };
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); move(b);
+    }));
+    requestAnimationFrame(() => move($('.bar button.on', st)));
+  })();
+
+  /* sticky header shrink */
+  (function(){
+    const box = $('#d-hdr'); if(!box) return;
+    box.addEventListener('scroll', () => box.classList.toggle('shrink', box.scrollTop > 12));
+  })();
+
+  /* inner highlight / shadow / glass / grain */
+  (function(){
+    const inS = $('#d-in');
+    $('.js-in', inS).addEventListener('click', () => inS.classList.toggle('lit'));
+    const sh = $('#d-sh'), shBtn = $('.js-sh', sh);
+    shBtn.addEventListener('click', () => {
+      sh.classList.toggle('layered');
+      shBtn.textContent = sh.classList.contains('layered') ? '切换为单层阴影' : '切换为多层阴影';
+    });
+    sh.classList.add('layered');
+    const gl = $('#d-glass'), glBtn = $('.js-glass', gl);
+    glBtn.addEventListener('click', () => {
+      gl.classList.toggle('off');
+      glBtn.textContent = gl.classList.contains('off') ? '打开模糊' : '关掉模糊';
+    });
+    const gr = $('#d-grain'), grBtn = $('.js-grain', gr);
+    grBtn.addEventListener('click', () => {
+      gr.classList.toggle('on');
+      grBtn.textContent = gr.classList.contains('on') ? '去掉噪点' : '叠加噪点';
+    });
+  })();
+
+  /* spotlight */
+  $$('#d-spot .c').forEach(c => {
+    c.addEventListener('mousemove', e => {
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--x', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* tilt */
+  (function(){
+    const st = $('#d-tilt'); if(!st) return;
+    const card = $('.c', st);
+    st.addEventListener('mousemove', e => {
+      const r = st.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5;
+      const y = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = 'rotateY(' + (x * 14) + 'deg) rotateX(' + (-y * 14) + 'deg)';
+    });
+    st.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  })();
+
+  /* magnetic */
+  (function(){
+    const st = $('#d-mag'); if(!st) return;
+    const m = $('.m', st);
+    st.addEventListener('mousemove', e => {
+      const r = m.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      const max = 90;
+      if(d < max){ m.style.transform = 'translate(' + (dx * .22) + 'px,' + (dy * .22) + 'px)'; }
+      else { m.style.transform = ''; }
+    });
+    st.addEventListener('mouseleave', () => { m.style.transform = ''; });
+  })();
+
+  /* easing race */
+  (function(){
+    const st = $('#d-race'), btn = $('.js-race', st);
+    if(!st || !btn) return;
+    btn.addEventListener('click', () => replay(st));
+  })();
+
+  /* spring */
+  (function(){
+    const st = $('#d-spring'), btn = $('.js-spring', st);
+    btn.addEventListener('click', () => {
+      st.classList.remove('bounce'); void st.offsetWidth; st.classList.add('bounce');
+    });
+    st.classList.add('bounce');
+  })();
+
+  /* stagger */
+  (function(){
+    const st = $('#d-stag'); if(!st) return;
+    const btn = $('.js-stag', st.closest('.stage'));
+    if(btn) btn.addEventListener('click', () => replay(st));
+  })();
+
+  /* shared element */
+  (function(){
+    const st = $('#d-share');
+    $('[data-share]', st).addEventListener('click', () => st.classList.toggle('open'));
+    st.addEventListener('click', e => { if(e.target === st) st.classList.remove('open'); });
+  })();
+
+  /* count up */
+  (function(){
+    const el = $('#d-count-num'); if(!el) return;
+    const target = 18420;
+    let played = false;
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => {
+        if(e.isIntersecting && !played){
+          played = true;
+          const t0 = performance.now(), dur = 1400;
+          const step = now => {
+            const p = Math.min(1, (now - t0) / dur);
+            const v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+            el.textContent = v.toLocaleString('en-US');
+            if(p < 1) requestAnimationFrame(step);
+          };
+          el.textContent = '0';
+          requestAnimationFrame(step);
+        }
+      });
+    }, {threshold:.4});
+    io.observe(el);
+  })();
+
+  /* scramble */
+  (function(){
+    const el = $('#d-scr'); if(!el) return;
+    const final = el.textContent;
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&';
+    let raf, frame = 0, playing = false;
+    function run(){
+      if(playing) return; playing = true; frame = 0;
+      cancelAnimationFrame(raf);
+      const tick = () => {
+        frame++;
+        const reveal = Math.floor(frame / 2.2);
+        let out = '';
+        for(let i = 0; i < final.length; i++){
+          if(i < reveal || final[i] === ' ') out += final[i];
+          else out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        el.textContent = out;
+        if(reveal < final.length) raf = requestAnimationFrame(tick);
+        else { el.textContent = final; playing = false; }
+      };
+      raf = requestAnimationFrame(tick);
+    }
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => { if(e.isIntersecting){ run(); io.unobserve(el); } });
+    }, {threshold:.4});
+    io.observe(el);
+    el.addEventListener('mouseenter', run);
+  })();
+
+  /* skeleton */
+  (function(){
+    const st = $('#d-sk'); if(!st) return;
+    const btn = $('.js-sk', st.closest('.stage'));
+    if(!btn) return;
+    btn.addEventListener('click', () => {
+      st.classList.remove('done');
+      st.querySelectorAll('.shim').forEach(s => { s.style.opacity = 1; });
+      setTimeout(() => st.classList.add('done'), 900);
+    });
+  })();
+
+  /* ripple */
+  (function(){
+    const st = $('#d-ripple'); if(!st) return;
+    st.addEventListener('click', e => {
+      const r = st.getBoundingClientRect();
+      const span = document.createElement('span');
+      span.className = 'rp';
+      const size = 90;
+      span.style.width = span.style.height = size + 'px';
+      span.style.left = (e.clientX - r.left - size / 2) + 'px';
+      span.style.top = (e.clientY - r.top - size / 2) + 'px';
+      st.appendChild(span);
+      setTimeout(() => span.remove(), 640);
+    });
+  })();
+
+  /* toggle */
+  (function(){
+    const t = $('#d-tg');
+    t.addEventListener('click', () => t.classList.toggle('on'));
+  })();
+
+  /* progress ring：弧线重播 + 数字跟着从 0 数上去，点击一定看得到变化 */
+  (function(){
+    const st = $('#d-ring'); if(!st) return;
+    const num = $('b', st);
+    const TARGET = 72;
+    let raf;
+    const draw = () => {
+      replay(st);
+      cancelAnimationFrame(raf);
+      const t0 = performance.now();
+      const step = now => {
+        const p = Math.max(0, Math.min(1, (now - t0) / 1300));
+        num.textContent = Math.round(TARGET * p) + '%';
+        if(p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      setTimeout(() => { num.textContent = TARGET + '%'; }, 1400);
+    };
+    new IntersectionObserver(es => {
+      es.forEach(e => { if(e.isIntersecting){ draw(); } });
+    }, {threshold:.4}).observe(st);
+    const btn = $('.js-ring', st.closest('.stage'));
+    if(btn) btn.addEventListener('click', draw);
+  })();
+
+  /* drag to reorder：浮起 + 虚线占位槽 + FLIP 让位 + 落位确认 */
+  (function(){
+    const box = $('#d-sort'); if(!box) return;
+    let dragEl = null, ph = null, offsetY = 0;
+
+    const items = () => Array.from(box.children).filter(el => el !== ph && el !== dragEl);
+
+    box.addEventListener('pointerdown', e => {
+      const it = e.target.closest('.it');
+      if(!it || dragEl) return;
+      const r = it.getBoundingClientRect();
+      offsetY = e.clientY - r.top;
+
+      /* 先插一个同高的占位槽，队伍不会塌 */
+      ph = document.createElement('div');
+      ph.className = 'ph';
+      ph.style.height = r.height + 'px';
+      box.insertBefore(ph, it);
+
+      it.classList.add('drag');
+      it.style.position = 'fixed';
+      it.style.left = (r.left + 9) + 'px';
+      it.style.top = r.top + 'px';
+      it.style.width = r.width + 'px';
+      it.style.height = r.height + 'px';
+      it.style.margin = '0';
+      it.setPointerCapture(e.pointerId);
+      dragEl = it;
+      e.preventDefault();
+    });
+
+    box.addEventListener('pointermove', e => {
+      if(!dragEl) return;
+      dragEl.style.top = (e.clientY - offsetY) + 'px';
+
+      /* 指针越过谁的中间线，就插到谁前面 */
+      const list = items();
+      let ref = null;
+      for(const o of list){
+        const r = o.getBoundingClientRect();
+        if(e.clientY < r.top + r.height / 2){ ref = o; break; }
+      }
+      const next = ph.nextElementSibling;
+      if(ref ? ref === next : !next) return;   /* 位置没变就跳过 */
+
+      /* FLIP：先量旧位置，再移动占位槽，最后补间 */
+      const before = new Map();
+      list.forEach(o => before.set(o, o.getBoundingClientRect().top));
+
+      if(ref) box.insertBefore(ph, ref);
+      else box.appendChild(ph);
+
+      list.forEach(o => {
+        const dy = before.get(o) - o.getBoundingClientRect().top;
+        if(!dy) return;
+        o.style.transition = 'none';
+        o.style.transform = 'translateY(' + dy + 'px)';
+        requestAnimationFrame(() => {
+          o.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1)';
+          o.style.transform = '';
+        });
+      });
+    });
+
+    const end = () => {
+      if(!dragEl) return;
+      const el = dragEl, slot = ph;
+      dragEl = null;
+      const from = el.getBoundingClientRect();   /* 松手时的浮起位置 */
+
+      el.classList.remove('drag');
+      el.style.position = '';
+      el.style.left = ''; el.style.top = '';
+      el.style.width = ''; el.style.height = ''; el.style.margin = '';
+      box.insertBefore(el, slot);
+      slot.remove();
+      ph = null;
+
+      /* 从松手位置滑进槽位，再闪一下描边 */
+      const to = el.getBoundingClientRect();
+      const dy = from.top - to.top;
+      if(Math.abs(dy) > 1){
+        el.style.transition = 'none';
+        el.style.transform = 'translateY(' + dy + 'px)';
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform .34s cubic-bezier(.22,1,.36,1)';
+          el.style.transform = '';
+        });
+        setTimeout(() => { el.style.transition = ''; }, 380);
+      }
+      el.classList.add('landed');
+      setTimeout(() => el.classList.remove('landed'), 460);
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  })();
+
+  /* before/after + pull + parallax */
+  (function(){
+    const pg = $('#d-prog');
+    if(pg){
+      const bar = $('.pbar i', pg.closest('.stage'));
+      const upd = () => {
+        const max = pg.scrollHeight - pg.clientHeight;
+        bar.style.transform = 'scaleX(' + (max > 0 ? pg.scrollTop / max : 0) + ')';
+      };
+      pg.addEventListener('scroll', upd); upd();
+    }
+    const ba = $('#d-ba');
+    if(ba){
+      const r = $('input', ba);
+      r.addEventListener('input', () => ba.style.setProperty('--p', r.value + '%'));
+    }
+    const ptr = $('#d-ptr');
+    if(ptr){
+      const list = $('.list', ptr);
+      let sy = null, dy = 0;
+      ptr.addEventListener('pointerdown', e => { sy = e.clientY; dy = 0; list.style.transition = 'none'; });
+      ptr.addEventListener('pointermove', e => {
+        if(sy === null) return;
+        dy = Math.max(0, Math.min(90, e.clientY - sy));
+        list.style.transform = 'translateY(' + dy * .6 + 'px)';
+      });
+      const up = () => {
+        if(sy === null) return;
+        list.style.transition = '';
+        list.style.transform = '';
+        sy = null;
+        if(dy > 60){
+          ptr.classList.add('loading');
+          setTimeout(() => { ptr.classList.remove('loading'); list.style.transform = ''; }, 1600);
+        }
+      };
+      ptr.addEventListener('pointerup', up);
+      ptr.addEventListener('pointercancel', up);
+      ptr.addEventListener('pointerleave', up);
+    }
+    const px = $('#d-px');
+    if(px){
+      const bg = $('.bg', px), mid = $('.mid', px);
+      px.addEventListener('scroll', () => {
+        bg.style.transform = 'translateY(' + px.scrollTop * .45 + 'px)';
+        mid.style.transform = 'translateY(' + px.scrollTop * .75 + 'px)';
+      });
+    }
+  })();
+
+  /* 新增：手势与反馈类 */
+  (function(){
+    // 长按菜单：从指针外侧展开，抬手不会误选
+    const pr = $('#d-press');
+    if(pr){
+      const ctx = $('.ctx', pr);
+      let t, openedAt = 0, px = 0, py = 0;
+      const openAt = () => {
+        const W = pr.clientWidth, H = pr.clientHeight;
+        const mw = ctx.offsetWidth || 134, mh = ctx.offsetHeight || 118, gap = 14;
+        let left = px + gap, top = py + gap;
+        if(left + mw > W - 8) left = px - mw - gap;
+        if(top + mh > H - 8) top = py - mh - gap;
+        left = Math.max(8, Math.min(W - mw - 8, left));
+        top = Math.max(8, Math.min(H - mh - 8, top));
+        /* 极端情况下仍压住指针，就沿水平方向再推一次 */
+        if(px > left && px < left + mw && py > top && py < top + mh){
+          left = px > W / 2 ? Math.max(8, px - mw - gap) : Math.min(W - mw - 8, px + gap);
+        }
+        ctx.style.left = left + 'px';
+        ctx.style.top = top + 'px';
+        ctx.style.transformOrigin =
+          (px < left + mw / 2 ? 'left' : 'right') + ' ' + (py < top + mh / 2 ? 'top' : 'bottom');
+        pr.classList.remove('pressing');
+        pr.classList.add('open');
+        openedAt = Date.now();
+      };
+      pr.addEventListener('pointerdown', e => {
+        const r = pr.getBoundingClientRect();
+        px = e.clientX - r.left; py = e.clientY - r.top;
+        pr.classList.remove('open');
+        pr.classList.add('pressing');
+        clearTimeout(t);
+        t = setTimeout(openAt, 550);
+      });
+      const stop = () => { clearTimeout(t); pr.classList.remove('pressing'); };
+      pr.addEventListener('pointerup', stop);
+      pr.addEventListener('pointerleave', stop);
+      pr.addEventListener('pointercancel', stop);
+      pr.addEventListener('click', e => {
+        if(Date.now() - openedAt < 420) return;   /* 长按抬手产生的那一下 click 不算数 */
+        pr.classList.remove('open');
+      });
+      ctx.addEventListener('click', e => {
+        if(Date.now() - openedAt < 420){ e.preventDefault(); return; }
+        pr.classList.remove('open');
+      });
+    }
+
+    // 滚动隐藏导航
+    const hd = $('#d-hide');
+    if(hd){
+      let last = 0;
+      hd.addEventListener('scroll', () => {
+        const y = hd.scrollTop;
+        hd.classList.toggle('down', y > 24 && y > last + 1);
+        last = y;
+      });
+    }
+
+    // FAB
+    const fab = $('#d-fab');
+    if(fab) $('.fab', fab).addEventListener('click', () => fab.classList.toggle('open'));
+
+    // 文字蒙版揭示
+    const rv = $('#d-rev');
+    if(rv){
+      new IntersectionObserver(es => {
+        es.forEach(e => { if(e.isIntersecting){ rv.classList.add('in'); } });
+      }, {threshold:.4}).observe(rv);
+      rv.addEventListener('click', () => replay(rv, 'in'));
+    }
+
+    // 撒花
+    const cf = $('#d-conf');
+    if(cf){
+      const colors = ['#D33A1E','#C9A227','#7A9B76','#16150F'];
+      $('.js-conf', cf).addEventListener('click', () => {
+        const box = cf.getBoundingClientRect();
+        for(let i = 0; i < 18; i++){
+          const s = document.createElement('i');
+          s.style.left = (box.width / 2) + 'px';
+          s.style.top = (box.height / 2) + 'px';
+          s.style.background = colors[i % 4];
+          if(i % 3 === 0) s.style.borderRadius = '50%';
+          cf.appendChild(s);
+          const ang = (Math.PI * 2 * i) / 18 + Math.random() * .35;
+          const dist = 62 + Math.random() * 72;
+          const tx = Math.cos(ang) * dist;
+          const ty = Math.sin(ang) * dist + 46;
+          s.animate([
+            {transform:'translate(-50%,-50%) rotate(0deg)', opacity:1},
+            {transform:'translate(' + tx + 'px,' + ty + 'px) rotate(' + (Math.random() * 600 - 300) + 'deg)', opacity:0}
+          ], {duration:820 + Math.random() * 420, easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish = () => s.remove();
+        }
+      });
+    }
+
+    // 左滑删除
+    $$('.d-swipe .sw').forEach(sw => {
+      const c = $('.content', sw);
+      let sx = 0, dx = 0, dragging = false, moved = false, lastDrag = 0;
+      c.addEventListener('pointerdown', e => {
+        dragging = true; moved = false; sx = e.clientX; dx = 0;
+        c.style.transition = 'none';
+        c.setPointerCapture(e.pointerId);
+      });
+      c.addEventListener('pointermove', e => {
+        if(!dragging) return;
+        dx = e.clientX - sx;
+        if(Math.abs(dx) > 6) moved = true;
+        const base = sw.classList.contains('open') ? -92 : 0;
+        const x = Math.min(0, Math.max(-132, base + dx));
+        c.style.transform = 'translateX(' + x + 'px)';
+      });
+      const end = () => {
+        if(!dragging) return;
+        dragging = false;
+        c.style.transition = '';
+        const base = sw.classList.contains('open') ? -92 : 0;
+        const x = base + dx;
+        c.style.transform = '';
+        sw.classList.toggle('open', x < -46);
+        if(moved) lastDrag = Date.now();
+        dx = 0;
+      };
+      c.addEventListener('pointerup', end);
+      c.addEventListener('pointercancel', end);
+      c.addEventListener('click', () => {
+        /* 拖拽结束后浏览器补发的 click 不算点击，否则刚滑开就弹回 */
+        if(Date.now() - lastDrag < 350) return;
+        if(sw.classList.contains('open')) sw.classList.remove('open');
+      });
+      $('.del', sw).addEventListener('click', e => {
+        e.stopPropagation();
+        sw.classList.add('gone');
+        setTimeout(() => {
+          sw.remove();
+          if(!$('.d-swipe .sw')) $('.d-swipe').classList.add('cleared');
+        }, 380);
+      });
+    });
+
+    // 双击点赞
+    const like = $('#d-like');
+    if(like) like.addEventListener('dblclick', () => {
+      like.classList.remove('pop'); void like.offsetWidth; like.classList.add('pop');
+    });
+
+    // 校验抖动
+    const shk = $('#d-shake');
+    if(shk) $('.js-shake', shk).addEventListener('click', () => {
+      shk.classList.remove('bad'); void shk.offsetWidth; shk.classList.add('bad');
+    });
+
+    // 按钮加载
+    const lb = $('.js-load');
+    if(lb) lb.addEventListener('click', () => {
+      if(lb.classList.contains('loading')) return;
+      const t = $('span', lb), old = t.textContent;
+      lb.classList.add('loading');
+      setTimeout(() => {
+        lb.classList.remove('loading');
+        t.textContent = '已完成';
+        setTimeout(() => { t.textContent = old; }, 1500);
+      }, 1500);
+    });
+
+    // 复制反馈
+    const cp = $('.js-copy');
+    if(cp) cp.addEventListener('click', () => {
+      const wrap = cp.closest('.d-copy'), t = $('span', cp);
+      if(wrap.classList.contains('done')) return;
+      wrap.classList.add('done');
+      t.textContent = '已复制';
+      setTimeout(() => { wrap.classList.remove('done'); t.textContent = '复制链接'; }, 1700);
+    });
+
+    // 无限加载
+    const inf = $('#d-inf');
+    if(inf){
+      let n = 5, busy = false;
+      inf.addEventListener('scroll', () => {
+        if(busy) return;
+        if(inf.scrollHeight - inf.scrollTop - inf.clientHeight > 80) return;
+        busy = true;
+        setTimeout(() => {
+          const list = $('.list2', inf);
+          for(let k = 0; k < 2; k++){
+            n++;
+            const d = document.createElement('div');
+            d.className = 'it2';
+            d.innerHTML = '<i>' + String(n).padStart(2, '0') + '</i><span>新加载项 ' + n + '</span>';
+            list.appendChild(d);
+          }
+          busy = false;
+        }, 650);
+      });
+    }
+  })();
+
+  /* 新增：控件与手势（第二批） */
+  (function(){
+    // 滚动驱动：提示 + 不支持 animation-timeline 时的兜底
+    const sa = $('#d-sa');
+    if(sa){
+      const hint = sa.parentElement.querySelector('.sa-hint');
+      if(hint) sa.addEventListener('scroll', () => hint.classList.add('off'), {once:true});
+      const ok = window.CSS && CSS.supports && CSS.supports('animation-timeline', 'view()');
+      if(!ok){
+        const io = new IntersectionObserver(es => {
+          es.forEach(e => e.target.classList.toggle('in', e.isIntersecting));
+        }, {root: sa, threshold:.5});
+        $$('.rb', sa).forEach(el => io.observe(el));
+      }
+    }
+    // 自定义光标
+    const cur = $('#d-cursor');
+    if(cur){
+      const blob = $('.cur', cur);
+      cur.addEventListener('pointermove', e => {
+        const r = cur.getBoundingClientRect();
+        blob.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px) translate(-50%,-50%)';
+      });
+      cur.addEventListener('pointerdown', () => cur.classList.add('press'));
+      cur.addEventListener('pointerup', () => cur.classList.remove('press'));
+      cur.addEventListener('pointerleave', () => cur.classList.remove('press'));
+    }
+
+    // 卡片堆叠
+    const stack = $('#d-stack');
+    if(stack){
+      const layout = () => {
+        const list = $$('.cd', stack);
+        list.forEach((c, i) => {
+          const fromTop = list.length - 1 - i;
+          c.style.zIndex = i + 1;
+          c.style.transform = fromTop === 0 ? 'translateY(0) scale(1)'
+            : 'translateY(' + (fromTop * 9) + 'px) scale(' + (1 - fromTop * .045) + ')';
+        });
+      };
+      let drag = null, sx = 0, sy = 0, dx = 0, dy = 0;
+      stack.addEventListener('pointerdown', e => {
+        const c = e.target.closest('.cd');
+        const list = $$('.cd', stack);
+        if(!c || c !== list[list.length - 1]) return;
+        drag = c; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+        c.style.transition = 'none';
+        c.setPointerCapture(e.pointerId);
+      });
+      stack.addEventListener('pointermove', e => {
+        if(!drag) return;
+        dx = e.clientX - sx; dy = e.clientY - sy;
+        drag.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + dx * .05 + 'deg)';
+      });
+      const endDrag = () => {
+        if(!drag) return;
+        const c = drag; drag = null;
+        c.style.transition = '';
+        if(Math.abs(dx) > 80){
+          const dir = dx > 0 ? 1 : -1;
+          c.style.transform = 'translate(' + dir * 420 + 'px,' + (dy + 60) + 'px) rotate(' + dir * 18 + 'deg)';
+          c.style.opacity = '0';
+          setTimeout(() => {
+            c.style.transition = 'none';
+            c.style.opacity = '1';
+            stack.insertBefore(c, stack.firstElementChild);
+            layout();
+            requestAnimationFrame(() => { c.style.transition = ''; });
+          }, 250);
+        } else {
+          layout();
+        }
+        dx = dy = 0;
+      };
+      stack.addEventListener('pointerup', endDrag);
+      stack.addEventListener('pointercancel', endDrag);
+      layout();
+    }
+
+    // 分段控件
+    const seg = $('#d-seg');
+    if(seg){
+      const thumb = $('.thumb', seg), btns = $$('button', seg);
+      const move = b => {
+        thumb.style.width = b.offsetWidth + 'px';
+        thumb.style.transform = 'translateX(' + (b.offsetLeft - 4) + 'px)';
+      };
+      btns.forEach(b => b.addEventListener('click', () => {
+        btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); move(b);
+      }));
+      requestAnimationFrame(() => move($('button.on', seg)));
+    }
+
+    // 步骤条
+    const step = $('#d-step');
+    if(step){
+      const nodes = $$('.st', step), fill = $('.track i', step);
+      let i = 0;
+      const paint = () => {
+        nodes.forEach((n, k) => n.classList.toggle('on', k <= i));
+        fill.style.width = (i / (nodes.length - 1) * 100) + '%';
+      };
+      $('.js-step', step).addEventListener('click', () => {
+        i = i < nodes.length - 1 ? i + 1 : 0;
+        paint();
+      });
+      paint();
+    }
+
+    // 密码强度
+    const pass = $('#d-pass');
+    if(pass){
+      const bars = $$('.bars i', pass), bl = $('.plabel b', pass), sp = $('.plabel span', pass);
+      const levels = [
+        {n:1, c:'#D33A1E', t:'弱', d:'至少 8 位，加个大写字母'},
+        {n:2, c:'#C9862B', t:'中', d:'再加 1 位就能到「强」'},
+        {n:3, c:'#4F7A46', t:'强', d:'不错，再加个符号更稳'},
+        {n:4, c:'#2F5A2A', t:'很强', d:'可以了，这个很稳'}
+      ];
+      let k = 0;
+      const paint = () => {
+        const L = levels[k];
+        bars.forEach((el, idx) => { el.style.background = idx < L.n ? L.c : '#DCD6C6'; });
+        bl.textContent = L.t; bl.style.color = L.c; sp.textContent = L.d;
+      };
+      $('.js-pass', pass).addEventListener('click', () => { k = (k + 1) % levels.length; paint(); });
+      paint();
+    }
+
+    // 通知角标
+    const bell = $('#d-bell');
+    if(bell){
+      const bd = $('.bd', bell);
+      let n = 3;
+      bell.addEventListener('click', () => {
+        n = n >= 9 ? 1 : n + 1;
+        bd.textContent = n;
+        bd.classList.remove('bump'); void bd.offsetWidth; bd.classList.add('bump');
+        setTimeout(() => bd.classList.remove('bump'), 220);
+      });
+    }
+  })();
+
+  /* 一键复制为 Markdown */
+  (function(){
+    const btn = document.getElementById('copy-all');
+    if(!btn) return;
+    btn.addEventListener('click', async () => {
+      const out = ['# 效果演示台 · ' + document.querySelectorAll('.cell').length + ' 个 UI 交互效果\n'];
+      document.querySelectorAll('.chap').forEach(ch => {
+        const num = (ch.querySelector('.chap-n b') || {}).textContent || '';
+        const title = (ch.querySelector('h2') || {}).textContent || '';
+        out.push('\n## ' + num + ' ' + title + '\n');
+        ch.querySelectorAll('.cell').forEach(c => {
+          const g = s => { const e = c.querySelector(s); return e ? e.textContent.trim() : ''; };
+          const kws = Array.from(c.querySelectorAll('.kw')).map(k => k.textContent.trim()).join(' · ');
+          out.push('### ' + g('.idx') + ' ' + g('h3') + ' / ' + g('em') + '\n');
+          out.push('- 怎么说：' + g('.say') + '\n');
+          out.push('- 怎么实现：' + g('.desc') + '\n');
+          out.push('- 关键词：' + kws + '\n');
+        });
+      });
+      const text = out.join('');
+      const old = btn.textContent;
+      try{
+        await navigator.clipboard.writeText(text);
+        btn.textContent = '已复制 ' + text.length + ' 字符';
+      }catch(e){
+        btn.textContent = '复制失败，请手动全选';
+      }
+      setTimeout(() => { btn.textContent = old; }, 2200);
+    });
+  })();
+
+  /* 滚动入场 */
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => {
+      if(!e.isIntersecting) return;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+      e.target.addEventListener('animationend', () => e.target.classList.remove('pre','in'), {once:true});
+    });
+  }, {rootMargin:'0px 0px -6% 0px', threshold:.06});
+  const fold = window.innerHeight * .95;
+  $$('.cell').forEach(c => {
+    if(c.getBoundingClientRect().top > fold){ c.classList.add('pre'); io.observe(c); }
+  });
+})();
+</script>
+</body>
+</html>

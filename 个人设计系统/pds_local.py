@@ -1,0 +1,106 @@
+"""Shared boundary for project files and offline addresses. Standard library only."""
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+import os
+import re
+import stat
+import tempfile
+
+
+def absolute(path):
+    return Path(os.path.abspath(Path(path).expanduser()))
+
+
+def _real(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
+        raise ValueError(f'路径不能经链接或联接点转向：{path}')
+    if not stat.S_ISDIR(info.st_mode) and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+        raise ValueError(f'只允许独立的普通文件：{path}')
+
+
+def boundary(path):
+    """Use the explicit directory, never the destination of a redirected path."""
+    root = absolute(path)
+    for folder in (*reversed(root.parents), root):
+        _real(folder)
+    return root
+
+
+def inside(root, path):
+    root, path = absolute(root), absolute(path)
+    if not path.is_relative_to(root):
+        raise ValueError(f'路径越过项目边界：{path}')
+    _real(root)
+    node = root
+    for part in path.relative_to(root).parts:
+        node /= part
+        _real(node)
+    return path
+
+
+def write(root, path, text):
+    write_bytes(root, path, text.encode('utf-8'))
+
+
+def write_bytes(root, path, data):
+    """Replace only a validated target. No scratch space outside its own directory."""
+    path = inside(root, path)
+    if path.is_file() and path.read_bytes() == data:
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.pds-', delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(data)
+            f.close()
+            tmp.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+            tmp.replace(inside(root, path))
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def creating(destination):
+    """Stage in the new, explicitly designated directory. Never erase pre-existing files."""
+    target = boundary(destination)
+    target.mkdir(parents=True, exist_ok=False)
+    try:
+        with tempfile.TemporaryDirectory(prefix='.pds-', dir=target) as tmp:
+            stage = Path(tmp)
+            yield stage
+            for item in stage.iterdir():
+                out = inside(target, target/item.name)
+                if out.exists():
+                    raise ValueError(f'目标已出现，未覆盖：{out}')
+                item.rename(out)
+    finally:
+        try:
+            target.rmdir()  # Only an empty directory created by this invocation.
+        except OSError:
+            pass
+
+
+def local_url(value, image=False):
+    """Accept relative files or anchors, plus the library's embedded images."""
+    if not isinstance(value, str) or not value.strip() or value != value.strip() or value == '#':
+        raise ValueError(f'请给出有效的项目内地址：{value!r}')
+    if image and value.lower().startswith('data:image/'):
+        if re.match(r'^data:image/(?:png|gif|jpeg|webp|avif|svg\+xml)(?:;charset=[\w-]+)?(?:;base64)?,.', value, re.I):
+            return value
+    decoded = unquote(value)
+    if (decoded.startswith(('/', '\\')) or '\\' in decoded or
+            any(ord(c) < 32 for c in decoded) or urlsplit(decoded).scheme or
+            re.search(r'(?:^|/)[a-z][a-z0-9+.-]*:', decoded.split('?',1)[0], re.I)):
+        raise ValueError(f'仅允许项目内相对地址：{value[:120]}')
+    return value
+
+
+def local_file(root, folder, value):
+    parsed = urlsplit(local_url(value))
+    if not parsed.path or parsed.fragment or parsed.query or '%' in value:
+        raise ValueError(f'配置请使用未编码的本地文件名：{value}')
+    return inside(root, folder/value)

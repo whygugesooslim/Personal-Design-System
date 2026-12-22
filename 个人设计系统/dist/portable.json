@@ -1,0 +1,1392 @@
+{
+  "effect-01": {
+    "factory": "pds_markup.drawer",
+    "css": [
+      "overlay.css"
+    ],
+    "js": [
+      "runtime.js",
+      "overlay.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "reversing",
+      "keyboard",
+      "busy",
+      "error",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#功能浮层"
+  },
+  "effect-02": {
+    "factory": "pds_markup.dialog",
+    "css": [
+      "overlay.css"
+    ],
+    "js": [
+      "runtime.js",
+      "overlay.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "reversing",
+      "keyboard",
+      "busy",
+      "error",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#功能浮层"
+  },
+  "effect-03": {
+    "factory": "pds_markup.sheet",
+    "css": [
+      "overlay.css"
+    ],
+    "js": [
+      "runtime.js",
+      "overlay.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "reversing",
+      "keyboard",
+      "busy",
+      "error",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#功能浮层"
+  },
+  "effect-04": {
+    "factory": "pds_markup.accordion",
+    "css": [
+      "choice.css"
+    ],
+    "js": [
+      "runtime.js"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "keyboard",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#选择与展开"
+  },
+  "effect-05": {
+    "factory": "pds_markup.popover",
+    "css": [
+      "anchored.css"
+    ],
+    "js": [
+      "runtime.js",
+      "anchored.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-06": {
+    "factory": "pds_markup.tooltip",
+    "css": [
+      "anchored.css"
+    ],
+    "js": [
+      "runtime.js",
+      "anchored.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-07": {
+    "factory": "pds_markup.command_palette",
+    "css": [
+      "actions.css",
+      "overlay.css"
+    ],
+    "js": [
+      "runtime.js",
+      "actions.js",
+      "overlay.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-08": {
+    "factory": "pds_markup.dropdown",
+    "css": [
+      "anchored.css"
+    ],
+    "js": [
+      "runtime.js",
+      "anchored.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-09": {
+    "factory": "pds_markup.toast",
+    "css": [
+      "actions.css"
+    ],
+    "js": [
+      "runtime.js",
+      "actions.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-10": {
+    "factory": "pds_markup.lightbox",
+    "css": [
+      "actions.css",
+      "overlay.css"
+    ],
+    "js": [
+      "runtime.js",
+      "actions.js",
+      "overlay.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "image-loading",
+      "image-error"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-11": {
+    "factory": "pds_markup.press_menu",
+    "css": [
+      "anchored.css"
+    ],
+    "js": [
+      "runtime.js",
+      "anchored.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-12": {
+    "factory": "bento_grid",
+    "css": [
+      "compositions.css"
+    ],
+    "js": [],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-13": {
+    "factory": "hairline_grid",
+    "css": [
+      "compositions.css"
+    ],
+    "js": [
+      "compositions.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-14": {
+    "factory": "pds_markup.scroll_story",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-15": {
+    "factory": "masonry_layout",
+    "css": [
+      "compositions.css"
+    ],
+    "js": [],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-16": {
+    "factory": "pds_markup.continuous_rows",
+    "css": [
+      "continuous.css"
+    ],
+    "js": [
+      "runtime.js",
+      "continuous.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "paused",
+      "loop-seam"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-17": {
+    "factory": "pds_markup.snap_carousel",
+    "css": [
+      "carousel.css"
+    ],
+    "js": [
+      "runtime.js",
+      "carousel.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "no-scroll-range"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-18": {
+    "factory": "pds_markup.tabs",
+    "css": [
+      "choice.css"
+    ],
+    "js": [
+      "runtime.js"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "keyboard",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#选择与展开"
+  },
+  "effect-19": {
+    "factory": "pds_markup.scroll_header",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-20": {
+    "factory": "pds_markup.scroll_hiding_header",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "no-scroll-range"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-21": {
+    "factory": "pds_markup.fab",
+    "css": [
+      "actions.css"
+    ],
+    "js": [
+      "runtime.js",
+      "actions.js"
+    ],
+    "states": [
+      "default",
+      "open",
+      "closing",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error"
+    ],
+    "contract": "材料采用.md#锚点与动作入口"
+  },
+  "effect-22": {
+    "factory": "pds_markup.surface_elevation",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-23": {
+    "factory": "pds_markup.inner_highlight",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-24": {
+    "factory": "pds_markup.ambient_shadow",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-25": {
+    "factory": "pds_markup.glass_panel",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-26": {
+    "factory": "pds_markup.grain_surface",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-27": {
+    "factory": "pds_markup.aurora_surface",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-28": {
+    "factory": "pds_markup.gradient_border",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-29": {
+    "factory": "pds_markup.spotlight",
+    "css": [
+      "pointer.css"
+    ],
+    "js": [
+      "runtime.js",
+      "pointer.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-30": {
+    "factory": "pds_markup.tilt_card",
+    "css": [
+      "pointer.css"
+    ],
+    "js": [
+      "runtime.js",
+      "pointer.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-31": {
+    "factory": "pds_markup.neumorphic_button",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-32": {
+    "factory": "pds_markup.gradient_text",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-33": {
+    "factory": "pds_markup.shine_surface",
+    "css": [
+      "surfaces.css"
+    ],
+    "js": [
+      "runtime.js",
+      "surfaces.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-34": {
+    "factory": "pds_markup.clip_reveal",
+    "css": [
+      "reveals.css"
+    ],
+    "js": [
+      "runtime.js",
+      "reveals.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-35": {
+    "factory": "pds_markup.cursor_surface",
+    "css": [
+      "cursor.css"
+    ],
+    "js": [
+      "runtime.js",
+      "cursor.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-36": {
+    "factory": "easing_compare",
+    "css": [
+      "timing.css"
+    ],
+    "js": [
+      "timing.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-37": {
+    "factory": "spring_drop",
+    "css": [
+      "timing.css"
+    ],
+    "js": [
+      "timing.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-38": {
+    "factory": "stagger_reveal",
+    "css": [
+      "timing.css"
+    ],
+    "js": [
+      "timing.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-39": {
+    "factory": "shared_object",
+    "css": [
+      "shared-object.css"
+    ],
+    "js": [
+      "shared-object.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-40": {
+    "factory": "pds_markup.magnetic_button",
+    "css": [
+      "pointer.css"
+    ],
+    "js": [
+      "runtime.js",
+      "pointer.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-41": {
+    "factory": "pds_markup.count_up",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-42": {
+    "factory": "text_scramble",
+    "css": [
+      "text-effects.css"
+    ],
+    "js": [
+      "text-effects.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-43": {
+    "factory": "pds_markup.skeleton_card",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-44": {
+    "factory": "ripple_button",
+    "css": [
+      "timing.css"
+    ],
+    "js": [
+      "timing.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-45": {
+    "factory": "pds_markup.scroll_progress",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "no-scroll-range"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-46": {
+    "factory": "masked_lines",
+    "css": [
+      "text-effects.css"
+    ],
+    "js": [
+      "text-effects.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-47": {
+    "factory": "underline_links",
+    "css": [
+      "text-effects.css"
+    ],
+    "js": [],
+    "contract": "材料采用.md#布局与时间关系"
+  },
+  "effect-48": {
+    "factory": "pds_markup.confetti_action",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-49": {
+    "factory": "pds_markup.scroll_reveal",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-50": {
+    "factory": "pds_markup.flip_card",
+    "css": [
+      "reveals.css"
+    ],
+    "js": [
+      "runtime.js",
+      "reveals.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-51": {
+    "factory": "pds_markup.card_stack",
+    "css": [
+      "list-gestures.css"
+    ],
+    "js": [
+      "runtime.js",
+      "list-gestures.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-52": {
+    "factory": "pds_markup.switch",
+    "css": [
+      "choice.css"
+    ],
+    "js": [
+      "runtime.js"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "keyboard",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#选择与展开"
+  },
+  "effect-53": {
+    "factory": "pds_markup.checkbox",
+    "css": [],
+    "js": [
+      "runtime.js"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "keyboard",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#选择与展开"
+  },
+  "effect-54": {
+    "factory": "pds_markup.progress_ring",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-55": {
+    "factory": "pds_markup.reorder_list",
+    "css": [
+      "list-gestures.css"
+    ],
+    "js": [
+      "runtime.js",
+      "list-gestures.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-56": {
+    "factory": "pds_markup.swipe_list",
+    "css": [
+      "list-gestures.css"
+    ],
+    "js": [
+      "runtime.js",
+      "list-gestures.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error",
+      "restore"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-57": {
+    "factory": "pds_markup.double_like",
+    "css": [
+      "media-gestures.css"
+    ],
+    "js": [
+      "runtime.js",
+      "media-gestures.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-58": {
+    "factory": "pds_markup.validation_field",
+    "css": [
+      "forms.css"
+    ],
+    "js": [
+      "runtime.js",
+      "forms.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-59": {
+    "factory": "pds_markup.loading_button",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-60": {
+    "factory": "pds_markup.copy_button",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-61": {
+    "factory": "pds_markup.infinite_list",
+    "css": [
+      "infinite.css"
+    ],
+    "js": [
+      "runtime.js",
+      "infinite.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error",
+      "retry",
+      "done",
+      "no-scroll-range"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-62": {
+    "factory": "pds_markup.segment",
+    "css": [
+      "choice.css"
+    ],
+    "js": [
+      "runtime.js"
+    ],
+    "states": [
+      "default",
+      "disabled",
+      "keyboard",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#选择与展开"
+  },
+  "effect-63": {
+    "factory": "pds_markup.stepper",
+    "css": [
+      "steps.css"
+    ],
+    "js": [
+      "runtime.js",
+      "steps.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-64": {
+    "factory": "pds_markup.autocomplete_field",
+    "css": [
+      "forms.css"
+    ],
+    "js": [
+      "runtime.js",
+      "forms.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-65": {
+    "factory": "pds_markup.floating_field",
+    "css": [
+      "forms.css"
+    ],
+    "js": [
+      "runtime.js",
+      "forms.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-66": {
+    "factory": "pds_markup.password_strength",
+    "css": [
+      "forms.css"
+    ],
+    "js": [
+      "runtime.js",
+      "forms.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-67": {
+    "factory": "pds_markup.notification_badge",
+    "css": [
+      "results.css"
+    ],
+    "js": [
+      "runtime.js",
+      "results.js"
+    ],
+    "states": [
+      "default",
+      "actual-value-result",
+      "failure-or-empty",
+      "cancel-or-reset",
+      "disabled-or-busy",
+      "keyboard",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#结果与输入"
+  },
+  "effect-68": {
+    "factory": "pds_markup.hover_zoom",
+    "css": [
+      "reveals.css"
+    ],
+    "js": [
+      "runtime.js",
+      "reveals.js"
+    ],
+    "states": [
+      "default",
+      "active",
+      "return",
+      "keyboard-or-static-fallback",
+      "reduced-motion",
+      "multiple-instances",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#材质指针与悬停内容"
+  },
+  "effect-69": {
+    "factory": "pds_markup.compare_images",
+    "css": [
+      "media-gestures.css"
+    ],
+    "js": [
+      "runtime.js",
+      "media-gestures.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-70": {
+    "factory": "pds_markup.pull_refresh",
+    "css": [
+      "refresh.css"
+    ],
+    "js": [
+      "runtime.js",
+      "refresh.js"
+    ],
+    "states": [
+      "default",
+      "pointer",
+      "keyboard",
+      "cancel",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error",
+      "restore"
+    ],
+    "contract": "材料采用.md#手势与列表"
+  },
+  "effect-71": {
+    "factory": "pds_markup.parallax_scene",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-72": {
+    "factory": "pds_markup.sticky_actions",
+    "css": [
+      "scroll.css"
+    ],
+    "js": [
+      "runtime.js",
+      "scroll.js"
+    ],
+    "states": [
+      "default",
+      "scroll",
+      "boundaries",
+      "resize",
+      "keyboard",
+      "reversing",
+      "reduced-motion",
+      "destroy-remount",
+      "busy",
+      "error",
+      "no-scroll-range"
+    ],
+    "contract": "材料采用.md#滚动与动态内容"
+  },
+  "effect-73": {
+    "factory": "typewriter",
+    "css": [
+      "text-effects.css"
+    ],
+    "js": [
+      "text-effects.js"
+    ],
+    "contract": "材料采用.md#布局与时间关系"
+  }
+}

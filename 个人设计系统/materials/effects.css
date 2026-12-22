@@ -1,0 +1,15 @@
+.pds-demo .d-tabs{position:absolute;inset:0;padding:26px 20px;display:flex;flex-direction:column;gap:18px}
+.pds-demo .d-tg{position:absolute;inset:0;display:grid;place-items:center}
+.pds-demo .d-cb{position:absolute;inset:0;display:grid;place-items:center}
+@keyframes pds-effect-pop{
+    0%{opacity:0;transform:scale(.4)}
+    18%{opacity:1;transform:scale(1.18)}
+    32%{transform:scale(.96)}
+    45%{transform:scale(1)}
+    72%{opacity:1}
+    100%{opacity:0;transform:scale(1.04)}
+  }
+.pds-demo .ln{border-radius:3px}
+.pds-demo .dot,.pds-demo .kicker i{border-radius:3px}
+.pds-demo .stage{position:relative}
+.pds-demo .d-seg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 32px)}

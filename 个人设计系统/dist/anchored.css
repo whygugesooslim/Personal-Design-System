@@ -1,0 +1,41 @@
+/* Same 05/06/08/11 surfaces; geometry comes from the real anchor, never a stage coordinate. */
+.pds-anchor{position:relative;display:inline-block;max-width:100%}
+.pds-anchor-panel{position:fixed;inset:auto;margin:0;z-index:1100;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;background:var(--pds-paper);color:var(--pds-ink);border:1px solid var(--pds-line);border-radius:var(--pds-radius-nested);padding:12px 14px;width:230px;max-width:calc(100vw - 16px);transform:scale(.94) translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,4px));opacity:0;pointer-events:none;transition:transform .32s var(--pds-ease),opacity .25s var(--pds-ease);box-shadow:0 10px 24px -6px rgba(22,21,15,.22)}
+.pds-anchor-panel[hidden],.pds-anchor-status[hidden]{display:none!important}
+.pds-anchor[data-open=true]>.pds-anchor-panel{opacity:1;transform:none;pointer-events:auto}
+.pds-anchor-panel::backdrop{background:transparent;pointer-events:none}
+.pds-anchor-panel>b{display:block;font-size:12px;margin-bottom:6px}
+.pds-anchor-panel>p{margin:0;font-size:13px;line-height:1.75;color:var(--pds-muted)}
+.pds-anchor-panel>.pds-anchor-status{color:var(--pds-danger);font-size:12px;padding:4px}
+.pds .pds-anchor--tooltip>[data-anchor-trigger]{--pds-button-pad-y:9px;padding-inline:12px;font-size:13px;min-height:0;cursor:help;font-weight:400;line-height:1.75}
+.pds-anchor--tooltip>.pds-anchor-panel{width:max-content;max-width:min(320px,calc(100vw - 16px));padding:5px 8px;border:0;border-radius:10px;background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;box-shadow:none;transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,4px));transition:opacity .2s var(--pds-ease),transform .25s var(--pds-ease)}
+.pds-anchor--dropdown>.pds-anchor-panel{width:180px;padding:6px;box-shadow:0 -8px 26px -10px rgba(22,21,15,.28);transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,6px)) scale(.98);transition:opacity .22s var(--pds-ease),transform .28s var(--pds-ease)}
+.pds-anchor-panel>[data-pds-action]{display:block;width:100%;padding:8px 12px;border:0;border-radius:calc(var(--pds-radius-nested) - 6px);background:none;color:var(--pds-muted);font:inherit;font-size:13px;line-height:1.75;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.pds-anchor-panel>[data-pds-action]:hover{background:rgba(22,21,15,.06);color:var(--pds-ink)}
+.pds-anchor-panel>[data-pds-action]:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
+.pds-anchor-panel>[data-pds-action]:disabled{opacity:.45;cursor:default}
+.pds-anchor-panel>[aria-disabled=true]{cursor:wait}
+.pds-anchor--press>.pds-anchor-panel{width:134px;padding:5px;border-radius:12px;box-shadow:0 20px 44px -14px rgba(22,21,15,.45);transform:scale(.92);transition:opacity .18s var(--pds-ease),transform .26s var(--pds-ease)}
+.pds-anchor--press>.pds-anchor-panel>[data-pds-action]{padding:7px 10px;font-size:12px}
+.pds-press-target{display:block;max-width:100%;padding:0;border:0;border-radius:var(--pds-radius-nested);background:transparent;color:inherit;font:inherit;cursor:context-menu;user-select:none;-webkit-touch-callout:none;transition:transform .35s var(--pds-ease)}
+.pds-press-target:focus-visible{outline:none;box-shadow:var(--pds-focus-ring)}
+.pds-press-target img{display:block;max-width:100%;border-radius:inherit;-webkit-user-drag:none}
+.pds-anchor[data-pressing=true]>.pds-press-target{transform:scale(.95)}
+/* Preview composition only; the popover/controller is identical in real projects. */
+.pds-anchor-preview{position:relative;height:230px;min-width:0;background:var(--pds-soft);border:1px solid var(--pds-line);border-radius:var(--pds-radius-nested)}
+.pds-anchor-preview .pds-anchor{position:absolute;left:16px;bottom:16px}
+.pds-anchor-preview--tooltip{display:flex;align-items:center;justify-content:center;gap:14px}
+.pds-anchor-preview--tooltip .pds-anchor{position:relative;inset:auto}
+.pds-anchor-preview--press{display:grid;place-items:center}
+.pds-anchor-preview--press .pds-anchor{position:relative;inset:auto}
+.pds-demo .pds-press-target>.pds-press-sample{display:block;width:132px;height:132px;border-radius:inherit;background:linear-gradient(140deg,#C6C0AF,#7E7868)}
+.pds-demo .pds-anchor-preview--press>.pds-press-hint{position:absolute;bottom:10px;font-size:12px;color:var(--pds-muted)}
+.pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){min-height:38px;font-size:13px}
+@media(max-width:400px){.pds-anchor-preview--tooltip{gap:8px}.pds .pds-anchor--tooltip>[data-anchor-trigger]{--pds-button-pad-y:8px;padding-inline:8px}}
+
+.pds .pds-anchor--popover>.pds-anchor-panel:focus{box-shadow:0 10px 24px -6px rgba(22,21,15,.22)}
+.pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
+.pds-demo .pds-anchor--popover>[data-anchor-trigger]{min-height:34px;font-size:12px}
+
+/* Four ordinary menu items fit the local preview without manufacturing overflow. */
+.pds-anchor-preview:has(.pds-anchor--dropdown),.pds-demo .pds-anchor-preview:has(.pds-anchor--dropdown){height:250px}

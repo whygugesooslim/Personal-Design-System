@@ -1,0 +1,22 @@
+{
+  "brand": "个人设计系统",
+  "home": "个人设计系统/index.html",
+  "items": [
+    {
+      "label": "设计手册",
+      "href": "个人设计系统/index.html"
+    },
+    {
+      "label": "动效库",
+      "href": "动效演示台-v1/index.html"
+    },
+    {
+      "label": "项目基准",
+      "href": "个人设计系统/design/reference.html"
+    },
+    {
+      "label": "原版对照",
+      "href": "动效演示台-v1/comparison.html"
+    }
+  ]
+}

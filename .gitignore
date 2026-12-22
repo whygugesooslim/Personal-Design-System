@@ -1,0 +1,11 @@
+/归档/
+/tmp/
+/output/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.key
+*.pem

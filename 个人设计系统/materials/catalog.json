@@ -1,0 +1,5689 @@
+{
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "浮层与收纳",
+      "intro": "按任务选择抽屉、对话框或临时提示；打开与关闭都要保持锚点、焦点和空间关系。"
+    },
+    {
+      "id": "c2",
+      "title": "布局与排列",
+      "intro": "按内容关系选择网格、列表或滚动结构；推荐布局可以用于真实项目，不能只照搬外观。"
+    },
+    {
+      "id": "c3",
+      "title": "材质与光影",
+      "intro": "比较边界、接触阴影、环境光与透明度；效果需要服务于层次和辨识。"
+    },
+    {
+      "id": "c4",
+      "title": "动效与物理",
+      "intro": "分别观察曲线、顺序、对象连续性与收尾；保留原参考的运动特点。"
+    },
+    {
+      "id": "c5",
+      "title": "状态与反馈",
+      "intro": "操作前后都能识别状态；反馈清楚，输入及时，减少动效后仍能理解结果。"
+    },
+    {
+      "id": "c6",
+      "title": "控件与输入",
+      "intro": "检查选中、输入、错误、键盘和恢复；外框、底板与内部零件共同保持一致。"
+    },
+    {
+      "id": "c7",
+      "title": "界面细节",
+      "intro": "观察图像、滚动和固定操作区的细节；根据任务决定是否采用。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "effect-01",
+      "number": 1,
+      "chapter": "c1",
+      "name": "抽屉",
+      "english": "Drawer / Off-canvas",
+      "request": "从右侧展开筛选抽屉，背景压暗；完成后沿原方向收起。",
+      "implementation": "位移与遮罩分别过渡，面板打开后启用内部控件，关闭后不参与键盘顺序。 共用overlay实例负责开合、焦点、连续退出与清理，local仅限定预览边界。",
+      "keywords": [
+        "translateX → 0",
+        "独立遮罩",
+        "焦点返回"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#01",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。勾选复用53号同源结构，功能面板沿用中性承载面。",
+      "stageHTML": "<div class=\"stage d-drawer\" id=\"d-drawer\">\n          <div class=\"page\"><i class=\"ln w80\"></i><i class=\"ln w60\"></i><i class=\"ln w90\"></i><i class=\"ln w40\"></i><i class=\"ln w70\"></i></div>\n          <div class=\"scrim\" data-close></div>\n          <aside class=\"drawer pds-overlay-panel\"><b>筛选条件</b><i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w40\"></i></aside>\n          <button class=\"btn trig js-drawer\">打开抽屉</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease",
+          "disclosure",
+          "feedback",
+          "indicator"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.drawer",
+        "css": [
+          "overlay.css"
+        ],
+        "js": [
+          "runtime.js",
+          "overlay.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "reversing",
+          "keyboard",
+          "busy",
+          "error",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#功能浮层"
+      },
+      "scenes": [
+        "查看详情",
+        "查找与筛选"
+      ],
+      "intents": [
+        "查看详细资料",
+        "侧栏筛选",
+        "打开详情",
+        "工单详情",
+        "侧边栏",
+        "侧滑面板",
+        "高级筛选",
+        "侧拉",
+        "右侧抽屉",
+        "查看资料",
+        "打开筛选",
+        "详情侧栏",
+        "查看订单详情"
+      ],
+      "applications": {
+        "间页": "在专注模式打开目录，换篇后回到正文。",
+        "工务": "打开筛选，同时指定优先级和负责人。"
+      }
+    },
+    {
+      "id": "effect-02",
+      "number": 2,
+      "chapter": "c1",
+      "name": "模态框",
+      "english": "Modal / Dialog",
+      "request": "「弹一个居中的对话框，背景暗下去，卡片从 0.94 放大到 1。」",
+      "implementation": "背景先淡入，卡片从 scale(.94) 弹回 1，关闭时反向播一遍。 共用overlay实例负责开合、焦点、连续退出与清理，local仅限定预览边界。",
+      "keywords": [
+        "scale(.94 → 1)",
+        "backdrop fade",
+        ".45s"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#02",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。确认动作连接真实处理程序；未连接时保持打开，不能假称删除成功。",
+      "stageHTML": "<div class=\"stage d-modal\" id=\"d-modal\">\n          <div class=\"page\" style=\"position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px\">\n            <i class=\"ln w70\"></i><i class=\"ln w90\"></i><i class=\"ln w50\"></i></div>\n          <div class=\"scrim\" data-close></div>\n          <div class=\"card\" data-pds-danger-confirm><b>确认删除？</b><i class=\"ln w90\"></i><i class=\"ln w60\"></i>\n            <div style=\"display:flex;gap:8px;margin-top:6px\">\n              <button class=\"btn ghost\" style=\"flex:1;padding:6px\" data-close>取消</button>\n              <button class=\"btn btn--danger\" style=\"flex:1;padding:6px\" data-close>删除</button>\n            </div>\n          </div>\n          <button class=\"btn trig js-modal\">打开对话框</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.dialog",
+        "css": [
+          "overlay.css"
+        ],
+        "js": [
+          "runtime.js",
+          "overlay.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "reversing",
+          "keyboard",
+          "busy",
+          "error",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#功能浮层"
+      },
+      "scenes": [
+        "查看详情",
+        "选择与编辑"
+      ],
+      "intents": [
+        "确认删除",
+        "二次确认",
+        "操作确认",
+        "弹窗",
+        "确认框",
+        "弹出对话框",
+        "编辑工单",
+        "确认操作",
+        "确认弹窗",
+        "删除确认"
+      ],
+      "applications": {
+        "工务": "选择待分派工单，点分派，查看确认窗口。"
+      }
+    },
+    {
+      "id": "effect-03",
+      "number": 3,
+      "chapter": "c1",
+      "name": "底部浮层",
+      "english": "Bottom Sheet",
+      "request": "从底部拉起一个带手柄的面板，背景轻微收缩；按钮和遮罩都可收起。",
+      "implementation": "面板 translateY(101%) 藏在底部，打开时背景整体缩到 .94 制造景深。 共用overlay实例负责开合、焦点、连续退出与清理，local仅限定预览边界。",
+      "keywords": [
+        "translateY → 0",
+        "背景 scale(.94)",
+        "点击展开 / 收起"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#03",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。勾选复用53号同源结构，功能面板沿用中性承载面。",
+      "stageHTML": "<div class=\"stage d-sheet\" id=\"d-sheet\">\n          <div class=\"page\"><i class=\"ln w80\"></i><i class=\"ln w60\"></i><i class=\"ln w90\"></i><i class=\"ln w40\"></i></div>\n          <div class=\"scrim\" data-close></div>\n          <div class=\"sheet pds-overlay-panel pds-overlay-panel--edge-bottom\"><div class=\"handle\"></div><b>分享到</b>\n            <i class=\"ln w80\" style=\"margin-bottom:8px\"></i><i class=\"ln w60\"></i></div>\n          <button class=\"btn trig js-sheet\">拉起面板</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease",
+          "disclosure",
+          "feedback",
+          "indicator"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.sheet",
+        "css": [
+          "overlay.css"
+        ],
+        "js": [
+          "runtime.js",
+          "overlay.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "reversing",
+          "keyboard",
+          "busy",
+          "error",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#功能浮层"
+      },
+      "scenes": [
+        "查看详情",
+        "选择与编辑"
+      ],
+      "intents": [
+        "分享内容",
+        "底部面板",
+        "底部弹出",
+        "分享面板",
+        "拉起分享",
+        "操作面板"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-04",
+      "number": 4,
+      "chapter": "c1",
+      "name": "手风琴",
+      "english": "Accordion / Collapsible",
+      "request": "「点标题向下展开内容，把下面的元素推开；箭头转 180 度，再点收起。」",
+      "implementation": "共用 pds-reveal-body 将 grid-template-rows 从 0fr 过渡到 1fr，按内容高度连续展开。",
+      "keywords": [
+        "grid-rows 0fr→1fr",
+        "chevron rotate",
+        ".45s"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#04",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同组资料可按需展开，打开一项可同步收起其他项。单独一段说明使用同源的 disclosure，正文按实际高度展开。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"acc open\" id=\"acc1\">\n            <button class=\"acc-h\">这个展开会把下面推开\n              <svg width=\"10\" height=\"6\" viewbox=\"0 0 10 6\" fill=\"none\"><path d=\"M1 1l4 4 4-4\" stroke=\"#16150F\" stroke-width=\"1.2\"></path></svg>\n            </button>\n            <div class=\"acc-b\"><div><p>用 <b>grid-template-rows: 0fr → 1fr</b> 过渡，高度是自动算出来的，不需要写死像素。</p></div></div>\n          </div>\n          <div class=\"acc\">\n            <button class=\"acc-h\">第二项\n              <svg width=\"10\" height=\"6\" viewbox=\"0 0 10 6\" fill=\"none\"><path d=\"M1 1l4 4 4-4\" stroke=\"#16150F\" stroke-width=\"1.2\"></path></svg>\n            </button>\n            <div class=\"acc-b\"><div><p>点击时箭头旋转 180°，是 iOS 与大多数设计系统的默认反馈。</p></div></div>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease",
+          "disclosure"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.accordion",
+        "css": [
+          "choice.css"
+        ],
+        "js": [
+          "runtime.js"
+        ],
+        "states": [
+          "default",
+          "disabled",
+          "keyboard",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#选择与展开"
+      },
+      "scenes": [
+        "查看详情",
+        "组织内容"
+      ],
+      "intents": [
+        "展开详细资料",
+        "查看详细资料",
+        "查看详情",
+        "折叠内容",
+        "展开说明",
+        "展开记录",
+        "手风琴列表",
+        "查看更多",
+        "收起内容",
+        "展开详情",
+        "折叠面板",
+        "查看资料"
+      ],
+      "applications": {
+        "工务": "在详情中展开和收起处理记录。",
+        "动效库": "展开左栏的素材分类，或收起这里的实现参数。"
+      }
+    },
+    {
+      "id": "effect-05",
+      "number": 5,
+      "chapter": "c1",
+      "name": "气泡卡片",
+      "english": "Popover",
+      "request": "「点击按钮在旁边弹一个小浮层，从按钮的位置向外放大。」",
+      "implementation": "anchored实例按真实触发器、8px间距、可用边界及翻转原点展开。",
+      "keywords": [
+        "origin-aware scale",
+        ".94 → 1",
+        "Floating UI"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#05",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage d-pop\" id=\"d-pop\">\n          <div class=\"page\"><i class=\"ln w80\"></i><i class=\"ln w60\"></i><i class=\"ln w90\"></i><i class=\"ln w40\"></i></div>\n          <div class=\"pop\"><b>从触发点长出来</b><p>与按钮相邻，从同一个触发点连续展开。</p></div>\n          <button class=\"btn trig js-pop\">点我弹出</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.popover",
+        "css": [
+          "anchored.css"
+        ],
+        "js": [
+          "runtime.js",
+          "anchored.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "查看详情",
+        "选择与编辑"
+      ],
+      "intents": [
+        "调整显示设置",
+        "弹出设置",
+        "查看选项",
+        "阅读偏好",
+        "浮出卡片",
+        "点击提示",
+        "浮窗"
+      ],
+      "applications": {
+        "间页": "点 Aa 调整行宽和字号，观察浮层的起点。",
+        "工务": "打开显示选项，调整列表密度。",
+        "动效库": "点“工具”，查看浮层如何跟随按钮展开。"
+      }
+    },
+    {
+      "id": "effect-06",
+      "number": 6,
+      "chapter": "c1",
+      "name": "提示气泡",
+      "english": "Tooltip",
+      "request": "悬停约 280ms 后显示短说明，键盘聚焦也可以阅读。",
+      "implementation": "anchored提示悬停280ms，焦点可读；语义关联、Esc与退出由实例管理。",
+      "keywords": [
+        "280ms 延迟",
+        "键盘焦点",
+        "局部提示"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#06",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-tip\">\n            <div class=\"t\">悬停看提示<i>复制链接</i></div>\n            <div class=\"t\">延迟 280ms<i>再等一下就出来</i></div>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.tooltip",
+        "css": [
+          "anchored.css"
+        ],
+        "js": [
+          "runtime.js",
+          "anchored.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "查看详情"
+      ],
+      "intents": [
+        "解释图标含义",
+        "解释按钮",
+        "文字提示",
+        "鼠标悬停提示",
+        "悬浮提示",
+        "快捷键说明",
+        "工具提示",
+        "鼠标移入提示",
+        "悬停文字提示"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-07",
+      "number": 7,
+      "chapter": "c1",
+      "name": "命令面板",
+      "english": "Command Palette",
+      "request": "用按钮或 ⌘K 呼出命令面板，输入过滤，上下键选择。",
+      "implementation": "真实命令、查询/输入法与键盘由command实例管理；隔离、异步结果与返回复用overlay。",
+      "keywords": [
+        "glass overlay",
+        "keyboard-first",
+        "Esc 关闭"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#07",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage d-cmd\" id=\"d-cmd\">\n          <div class=\"page\" style=\"position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px\">\n            <i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i><i class=\"ln w60\"></i></div>\n          <div class=\"pal\">\n            <div class=\"srch\">⌘K <b>搜索命令…</b></div>\n            <ul><li>新建文件 <span>↵</span></li><li>切换主题 <span>⌘T</span></li><li>导出 <span>⌘E</span></li></ul>\n          </div>\n          <button class=\"btn trig tr js-cmd\">⌘K 呼出</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.command_palette",
+        "css": [
+          "actions.css",
+          "overlay.css"
+        ],
+        "js": [
+          "runtime.js",
+          "actions.js",
+          "overlay.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "查找与筛选",
+        "切换与导航"
+      ],
+      "intents": [
+        "查找并执行命令",
+        "快捷搜索",
+        "命令搜索",
+        "快捷操作",
+        "快捷键",
+        "搜索工单",
+        "全局搜索",
+        "命令栏",
+        "快速搜索",
+        "查找工单"
+      ],
+      "applications": {
+        "工务": "用快捷操作查找逾期工单。"
+      }
+    },
+    {
+      "id": "effect-08",
+      "number": 8,
+      "chapter": "c1",
+      "name": "下拉菜单",
+      "english": "Dropdown Menu",
+      "request": "点击更多，菜单从触发器旁展开；按实际边界调整方向。",
+      "implementation": "锚点定位与方向翻转，真实动作、键盘/退出及异步结果由同一实例管理。",
+      "keywords": [
+        "translateY(-4px)",
+        "anchored",
+        "点击外部关闭"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#08",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。 菜单危险项常态中性，风险确认由项目明确安排。",
+      "stageHTML": "<div class=\"stage d-dd\" id=\"d-dd\">\n          <div class=\"page\"><i class=\"ln w80\"></i><i class=\"ln w60\"></i><i class=\"ln w90\"></i><i class=\"ln w40\"></i></div>\n          <button class=\"btn trig js-dd\">更多操作</button>\n          <div class=\"menu\">\n            <button type=\"button\" data-close>重命名</button><button type=\"button\" data-close>复制链接</button><button type=\"button\" data-close>移动到…</button><button class=\"danger\" type=\"button\" data-close>删除</button>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.dropdown",
+        "css": [
+          "anchored.css"
+        ],
+        "js": [
+          "runtime.js",
+          "anchored.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "查找与筛选",
+        "选择与编辑"
+      ],
+      "intents": [
+        "选择更多操作",
+        "排序菜单",
+        "更多选项",
+        "菜单选择",
+        "操作列表",
+        "展开菜单",
+        "切换排序"
+      ],
+      "applications": {
+        "工务": "打开排序，改用另一种顺序。"
+      }
+    },
+    {
+      "id": "effect-09",
+      "number": 9,
+      "chapter": "c1",
+      "name": "轻提示",
+      "english": "Toast / Snackbar",
+      "request": "「操作成功后从底部浮出一条提示，3 秒后自动消失，不挡操作。」",
+      "implementation": "toast实例统一内容、持续时间、进度与退出；重复触发取消旧任务。",
+      "keywords": [
+        "translateY(140%)",
+        "3s auto-dismiss",
+        "不阻挡操作"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#09",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage d-toast\" id=\"d-toast\">\n          <div class=\"page\"><i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i></div>\n          <div class=\"tst\">已保存到「我的收藏」<div class=\"bar\"></div></div>\n          <button class=\"btn trig js-toast\">触发提示</button>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.toast",
+        "css": [
+          "actions.css"
+        ],
+        "js": [
+          "runtime.js",
+          "actions.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "反馈与进度"
+      ],
+      "intents": [
+        "收藏成功",
+        "操作完成",
+        "操作成功",
+        "保存成功",
+        "已保存",
+        "收藏提示",
+        "成功提示",
+        "取消收藏",
+        "操作反馈",
+        "消息通知",
+        "保存反馈",
+        "保存后提示",
+        "收藏反馈",
+        "保存提示",
+        "操作完成提示",
+        "保存成功提示",
+        "提交成功提示",
+        "操作成功提示",
+        "点收藏",
+        "弹出提醒",
+        "提示消息"
+      ],
+      "applications": {
+        "间页": "点书签收藏文章，查看页底提示。",
+        "工务": "关注一条工单，查看操作结果。",
+        "动效库": "点星标收藏动效，查看页底的结果提示。"
+      }
+    },
+    {
+      "id": "effect-10",
+      "number": 10,
+      "chapter": "c1",
+      "name": "灯箱",
+      "english": "Lightbox / Zoom",
+      "request": "点击缩略图放大查看图片，背景压暗；关闭后回到原对象。",
+      "implementation": "真实图片、缩略图、加载失败与重试；媒体遮罩和退出复用overlay。",
+      "keywords": [
+        "scale(.9 → 1)",
+        "dim 78%",
+        "点任意处关闭"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#10",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage d-lb\" id=\"d-lb\">\n          <div class=\"th\" data-lb></div><div class=\"th\" data-lb></div><div class=\"th\" data-lb></div>\n          <div class=\"big\" data-close>\n            <figure class=\"frame\">\n              <div class=\"img\"></div>\n              <figcaption><b>预览 02 / 03</b><span>点击空白关闭</span></figcaption>\n            </figure>\n            <button class=\"x\" data-close aria-label=\"关闭\">\n              <svg width=\"11\" height=\"11\" viewbox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M2 2l8 8M10 2l-8 8\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></svg>\n            </button>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.lightbox",
+        "css": [
+          "actions.css",
+          "overlay.css"
+        ],
+        "js": [
+          "runtime.js",
+          "actions.js",
+          "overlay.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "image-loading",
+          "image-error"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "浏览图片",
+        "查看详情"
+      ],
+      "intents": [
+        "放大查看原图",
+        "点击图片",
+        "图片预览",
+        "放大图片",
+        "看大图",
+        "全屏看图",
+        "查看照片",
+        "照片预览",
+        "图片查看",
+        "查看大图",
+        "放大照片"
+      ],
+      "applications": {
+        "间页": "点正文照片放大，按 Esc 回到原图。"
+      }
+    },
+    {
+      "id": "effect-11",
+      "number": 11,
+      "chapter": "c1",
+      "name": "长按菜单",
+      "english": "Long Press Menu",
+      "request": "长按图片约半秒弹出操作菜单，按住过程有轻微缩放反馈。",
+      "implementation": "anchored长按复用550ms、移动取消和释放保护，返回真实动作并清理实例。",
+      "keywords": [
+        "pointerdown + 550ms",
+        "scale(.96)",
+        "长按试试"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#11",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。 保留550ms、420ms与释放后320ms保护；键盘不受指针保护阻塞。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-press\" id=\"d-press\">\n            <div class=\"thumb2\"></div>\n            <div class=\"ctx\"><a>保存图片</a><a>复制链接</a><a>举报</a></div>\n            <div class=\"hint2\">按住 0.55 秒</div>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.press_menu",
+        "css": [
+          "anchored.css"
+        ],
+        "js": [
+          "runtime.js",
+          "anchored.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "浏览图片",
+        "选择与编辑"
+      ],
+      "intents": [
+        "长按图片操作",
+        "长按打开",
+        "右键菜单",
+        "图片菜单",
+        "保存图片",
+        "上下文菜单"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-12",
+      "number": 12,
+      "chapter": "c2",
+      "name": "便当盒网格",
+      "english": "Bento Grid",
+      "request": "「用 4 列网格拼不同大小的卡片，一大两小错落排，间距和圆角统一。」",
+      "implementation": "grid-template-areas 排非对称格子，悬停单格放大并提亮。",
+      "keywords": [
+        "grid-template-areas",
+        "span 2",
+        "悬停放大单格"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#12",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-bento\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "bento_grid",
+        "css": [
+          "compositions.css"
+        ],
+        "js": [],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "组织内容"
+      ],
+      "intents": [
+        "排列主次卡片",
+        "仪表盘",
+        "数据概览",
+        "不等宽卡片",
+        "网格布局",
+        "卡片布局"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-13",
+      "number": 13,
+      "chapter": "c2",
+      "name": "外露网格",
+      "english": "Swiss / Hairline Grid",
+      "request": "「像建筑图纸那样把 1px 的网格线画出来，文字严格贴格子。」",
+      "implementation": "原有1px中性辅助线按实际行列间隙定位，随内容和容器更新。",
+      "keywords": [
+        "1px 辅助线",
+        "实测网格间隙",
+        "ResizeObserver"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#13",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage d-swiss\" id=\"d-swiss\">\n          <div class=\"blocks\"><i></i><i></i><i></i><i></i><i></i><i></i></div>\n          <div class=\"gline gv\" style=\"left:33.3%\"></div>\n          <div class=\"gline gv\" style=\"left:66.6%\"></div>\n          <div class=\"gline gh\" style=\"top:50%\"></div>\n          <button class=\"btn trig tr js-swiss\">显示网格线</button>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "hairline_grid",
+        "css": [
+          "compositions.css"
+        ],
+        "js": [
+          "compositions.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "组织内容"
+      ],
+      "intents": [
+        "对齐多列数据",
+        "网格对齐",
+        "细线网格",
+        "栅格线",
+        "表格布局"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-14",
+      "number": 14,
+      "chapter": "c2",
+      "name": "黏性滚屏",
+      "english": "Sticky Scrollytelling",
+      "request": "「左边标题固定不动，右边内容滚动时左边跟着切换。」",
+      "implementation": "pds_markup.scroll_story；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "position: sticky",
+        "scroll progress",
+        "在框内滚动试试"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#14",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-scrolly\" id=\"d-scrolly\">\n            <div class=\"inner\">\n              <div class=\"left\"><span class=\"sc-label\">01</span></div>\n              <div class=\"right\">\n                <section><h4>第一步 · 滚动</h4><p>左侧 sticky 钉住视口，只有右边在动。</p></section>\n                <section><h4>第二步 · 切换</h4><p>滚到下一段，左侧状态随之变化。</p></section>\n                <section><h4>第三步 · 收束</h4><p>滚动进度驱动视觉，而不是时间轴。</p></section>\n              </div>\n            </div>\n          </div>\n        </div>",
+      "trigger": "在真实章节区域滚动，或用PageDown/Home/End阅读。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "章节按真实位置切换；默认左栏90px、窄屏64px，默认章节高度230px，色面500ms连续变化。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.scroll_story",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航",
+        "组织内容"
+      ],
+      "intents": [
+        "跟随章节切换目录",
+        "滚动目录",
+        "章节导航",
+        "左侧固定",
+        "滚动叙事"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-15",
+      "number": 15,
+      "chapter": "c2",
+      "name": "瀑布流",
+      "english": "Masonry",
+      "request": "「卡片按列排，高度不一样也能自动填满，不要留空隙。」",
+      "implementation": "columns 加 break-inside:avoid，高度不齐也能自动平衡列高。",
+      "keywords": [
+        "columns",
+        "break-inside: avoid",
+        "CSS 原生方案"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#15",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-mas\">\n            <i style=\"height:30px\"></i><i style=\"height:42px\"></i><i style=\"height:26px\"></i><i style=\"height:38px\"></i>\n            <i style=\"height:34px\"></i><i style=\"height:48px\"></i><i style=\"height:28px\"></i><i style=\"height:40px\"></i>\n            <i style=\"height:24px\"></i><i style=\"height:36px\"></i><i style=\"height:32px\"></i><i style=\"height:44px\"></i>\n          </div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "masonry_layout",
+        "css": [
+          "compositions.css"
+        ],
+        "js": [],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "组织内容",
+        "浏览图片"
+      ],
+      "intents": [
+        "排列不同高度的卡片",
+        "图片墙",
+        "图库布局",
+        "多列卡片",
+        "自动填空",
+        "卡片布局"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-16",
+      "number": 16,
+      "chapter": "c2",
+      "name": "无缝滚动",
+      "english": "Marquee",
+      "request": "「一排 logo 匀速向左滚，首尾相接，鼠标移上去暂停。」",
+      "implementation": "pds_markup.continuous_rows；source/continuous.css/js；真实容器测量、按需依赖和生命周期。 32px连接间距进入测量周期，16/20s反向，短内容重复补足视口。",
+      "keywords": [
+        "translateX(-50%)",
+        "duplicate content",
+        "悬停暂停"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#16",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "paused",
+        "loop-seam"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-mq\">\n            <div class=\"row\"><div class=\"track\"><span>DESIGN LEXICON · DRAWER · ACCORDION · POPOVER · BOTTOM SHEET ·</span><span>DESIGN LEXICON · DRAWER · ACCORDION · POPOVER · BOTTOM SHEET ·</span></div></div>\n            <div class=\"row\"><div class=\"track\"><span>SPRING · STAGGER · FLIP · ELEVATION · GLASSMORPHISM · HAIRLINE ·</span><span>SPRING · STAGGER · FLIP · ELEVATION · GLASSMORPHISM · HAIRLINE ·</span></div></div>\n          </div>\n        </div>",
+      "trigger": "悬停或聚焦暂停；空格切换，明确resume可继续。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "32px连接间距；默认两行16s/20s反向，短内容补足可见范围，减少动效保留完整静态文字。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.continuous_rows",
+        "css": [
+          "continuous.css"
+        ],
+        "js": [
+          "runtime.js",
+          "continuous.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "paused",
+          "loop-seam"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "组织内容",
+        "视觉表现"
+      ],
+      "intents": [
+        "循环展示标志",
+        "横向滚动",
+        "跑马灯",
+        "品牌墙",
+        "循环滚动",
+        "标志墙"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-17",
+      "number": 17,
+      "chapter": "c2",
+      "name": "吸附轮播",
+      "english": "Scroll Snap Carousel",
+      "request": "「横向卡片一次滑一张，停在正中间，左右有箭头。」",
+      "implementation": "pds_markup.snap_carousel；source/carousel.css/js；真实容器测量、按需依赖和生命周期。 按真实滚动目标移动，起止按钮及计数随实际位置变化。",
+      "keywords": [
+        "scroll-snap-type: x",
+        "scrollBy",
+        "可横向拖动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#17",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "no-scroll-range"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage d-car\" id=\"d-car\">\n          <div class=\"track\"><div class=\"slide\">01</div><div class=\"slide\">02</div><div class=\"slide\">03</div><div class=\"slide\">04</div><div class=\"slide\">05</div></div>\n          <div class=\"count2\">01 / 05</div>\n          <div class=\"nav\"><button class=\"btn ghost js-prev\" style=\"padding:5px 8px\">←</button><button class=\"btn ghost js-next\" style=\"padding:5px 8px\">→</button></div>\n        </div>",
+      "trigger": "使用箭头按钮、原生横向滚动或轨道左右/Home/End键。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "150px卡片、10px间距，按真实中心吸附位置移动；首尾及无可滚范围禁用对应按钮，计数随实际位置变化。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.snap_carousel",
+        "css": [
+          "carousel.css"
+        ],
+        "js": [
+          "runtime.js",
+          "carousel.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "no-scroll-range"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航",
+        "浏览图片"
+      ],
+      "intents": [
+        "横向浏览卡片",
+        "切换图片",
+        "左右切换",
+        "图片轮播",
+        "画廊",
+        "轮播图",
+        "卡片滑动"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-18",
+      "number": 18,
+      "chapter": "c2",
+      "name": "标签页",
+      "english": "Tabs + Sliding Indicator",
+      "request": "「切换时底部指示条平滑滑过去，不要闪一下。」",
+      "implementation": "指示线移动到所选标签下方，宽度跟随标签实测值。正文在选中后切换，快速反向时从当前位置继续。",
+      "keywords": [
+        "translateX + width",
+        "FLIP",
+        "切换试试"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#18",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "用于同层内容切换。保留选中项、键盘方向键与各自面板的关联。切换互斥的显示设置可选 62。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-tabs\" id=\"d-tabs\">\n            <div class=\"bar\">\n              <button class=\"on\">设计</button><button>开发</button><button>动效</button>\n              <div class=\"ind\"></div>\n            </div>\n            <div class=\"panes\">红色指示条用 transform 平移，而不是重排布局——所以它滑动时不会抖动。</div>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "indicator"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.tabs",
+        "css": [
+          "choice.css"
+        ],
+        "js": [
+          "runtime.js"
+        ],
+        "states": [
+          "default",
+          "disabled",
+          "keyboard",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#选择与展开"
+      },
+      "scenes": [
+        "切换与导航",
+        "查找与筛选"
+      ],
+      "intents": [
+        "切换工单状态",
+        "切换状态",
+        "状态筛选",
+        "切换分类",
+        "切换标签",
+        "切换列表",
+        "内容切换",
+        "侧栏筛选",
+        "切换视图",
+        "分类导航",
+        "底部指示线",
+        "切换工单",
+        "状态切换",
+        "标签切换",
+        "切换选项卡",
+        "选项卡",
+        "标签栏",
+        "选中下划线"
+      ],
+      "applications": {
+        "间页": "在目录切换全部文章和已收藏。",
+        "工务": "切换待分派、处理中和待验收。",
+        "动效库": "切换通用、按需和专题，观察指示线。"
+      }
+    },
+    {
+      "id": "effect-19",
+      "number": 19,
+      "chapter": "c2",
+      "name": "吸顶收缩",
+      "english": "Sticky Header Shrink",
+      "request": "「往下滚时导航栏变矮并加阴影，往上滚恢复。」",
+      "implementation": "pds_markup.scroll_header；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "height 56 → 38",
+        "shadow on scroll",
+        "框内滚动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#19",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-hdr\" id=\"d-hdr\">\n            <div class=\"head\"><b>产品文档</b></div>\n            <div class=\"body\">\n              <i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i>\n              <i class=\"ln w90\"></i><i class=\"ln w60\"></i><i class=\"ln w80\"></i><i class=\"ln w40\"></i>\n              <i class=\"ln w70\"></i><i class=\"ln w90\"></i>\n            </div>\n          </div>\n        </div>",
+      "trigger": "在容器内向下滚动收缩，回到顶部恢复。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "12px阈值、56→38px、350ms高度/阴影和300ms字号变化；默认内缩16px，防滚动锚定反馈。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.scroll_header",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航"
+      ],
+      "intents": [
+        "滚动收起页头",
+        "吸顶导航",
+        "固定导航",
+        "导航栏收缩",
+        "缩小标题栏"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-20",
+      "number": 20,
+      "chapter": "c2",
+      "name": "滚动隐藏",
+      "english": "Hide on Scroll",
+      "request": "「向下滚动时隐藏顶部导航，向上滚动时立刻回来。」",
+      "implementation": "pds_markup.scroll_hiding_header；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "translateY(-100%)",
+        "scroll direction",
+        "向下藏 向上回"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#20",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "no-scroll-range"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-hide\" id=\"d-hide\">\n            <div class=\"nv\"><b>产品文档</b></div>\n            <div class=\"body\">\n              <i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i>\n              <i class=\"ln w90\"></i><i class=\"ln w60\"></i><i class=\"ln w80\"></i><i class=\"ln w40\"></i>\n              <i class=\"ln w70\"></i><i class=\"ln w90\"></i><i class=\"ln w60\"></i>\n            </div>\n          </div>\n        </div>",
+      "trigger": "向下滚动隐藏，向上滚动恢复；顶部保持显示。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "顶部24px内显示，超过1px才按方向切换；40px导航、14px内缩、350ms位移，边界夹在真实范围。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.scroll_hiding_header",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "no-scroll-range"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航"
+      ],
+      "intents": [
+        "为阅读隐藏导航",
+        "上滑显示",
+        "导航栏隐藏",
+        "滚动收起导航",
+        "隐藏工具栏"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-21",
+      "number": 21,
+      "chapter": "c2",
+      "name": "悬浮展开",
+      "english": "FAB Expand",
+      "request": "「右下角一个圆形按钮，点开后旋转 45 度，三个操作依次弹出。」",
+      "implementation": "真实动作沿用45度主按钮和60ms分层，隐藏状态、异步与退出统一管理。",
+      "keywords": [
+        "rotate(45deg)",
+        "stagger 60ms",
+        "点加号"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#21",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-fab\" id=\"d-fab\">\n            <div class=\"acts\"><i>分享</i><i>收藏</i><i>编辑</i></div>\n            <button class=\"fab\" aria-label=\"展开\"><svg width=\"14\" height=\"14\" viewbox=\"0 0 14 14\" fill=\"none\"><path d=\"M7 1v12M1 7h12\" stroke=\"#F3F0E8\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></svg></button>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.fab",
+        "css": [
+          "actions.css"
+        ],
+        "js": [
+          "runtime.js",
+          "actions.js"
+        ],
+        "states": [
+          "default",
+          "open",
+          "closing",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error"
+        ],
+        "contract": "材料采用.md#锚点与动作入口"
+      },
+      "scenes": [
+        "切换与导航",
+        "选择与编辑"
+      ],
+      "intents": [
+        "展开快捷操作",
+        "新增按钮",
+        "悬浮按钮",
+        "浮动操作",
+        "快速操作"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-22",
+      "number": 22,
+      "chapter": "c3",
+      "name": "分层海拔",
+      "english": "Surface Elevation",
+      "request": "「卡片要分三层，越靠上越亮、阴影越散，让我能看出前后关系。」",
+      "implementation": "越靠前越亮、阴影越大，悬停再抬一层拉开 Z 轴。",
+      "keywords": [
+        "hover to raise",
+        "shadow scale",
+        "越近越亮"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#22",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-el\"><div class=\"stack\"><div class=\"s s1\"></div><div class=\"s s2\"></div><div class=\"s s3\"></div></div></div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.surface_elevation",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "组织内容",
+        "视觉表现"
+      ],
+      "intents": [
+        "区分前后层级",
+        "浮层层次",
+        "卡片层次",
+        "叠放层级",
+        "空间层次"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-23",
+      "number": 23,
+      "chapter": "c3",
+      "name": "微光内描边",
+      "english": "Inner Border Highlight",
+      "request": "「卡片不要实色边框，用 1px 内高光提亮上边缘，下面补一道暗边。」",
+      "implementation": "inset 0 1px 0 #fff 打亮上边缘，底部加暗边补厚度。",
+      "keywords": [
+        "inset 0 1px 0 #fff",
+        "inset 0 -1px 0 dark",
+        "上下边缘不对称"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#23",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-in\" id=\"d-in\">\n          <div class=\"box\"></div>\n          <button class=\"btn trig js-in\">切换内高光</button>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.inner_highlight",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "提亮卡片内沿",
+        "边缘高光",
+        "内边框",
+        "细描边",
+        "浅色卡片"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-24",
+      "number": 24,
+      "chapter": "c3",
+      "name": "多级阴影",
+      "english": "Ambient Shadow",
+      "request": "「阴影别用一团黑，用一层贴身的接触阴影加一层大范围的环境光。」",
+      "implementation": "接触阴影加环境光阴影叠加，比单层柔和得多。",
+      "keywords": [
+        "contact + ambient",
+        "3 layers",
+        "对比看看"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#24",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-sh\" id=\"d-sh\">\n          <div class=\"b\"></div>\n          <button class=\"btn trig js-sh\">切换为一层阴影</button>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.ambient_shadow",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "区分浮层与背景",
+        "面板阴影",
+        "接触阴影",
+        "卡片阴影",
+        "弹窗阴影"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-25",
+      "number": 25,
+      "chapter": "c3",
+      "name": "毛玻璃",
+      "english": "Glassmorphism",
+      "request": "「导航栏做成毛玻璃，背后内容模糊并稍微提高饱和度。」",
+      "implementation": "backdrop-filter 模糊背景并提饱和度，底图越花效果越明显。",
+      "keywords": [
+        "backdrop-filter",
+        "saturate(1.3)",
+        "底色才是关键"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#25",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-glass\" id=\"d-glass\">\n          <i style=\"background:#16150F\"></i><i style=\"background:#C6C0AF\"></i><i style=\"background:#D33A1E\"></i><i style=\"background:#8E8878\"></i>\n          <div class=\"p\"><b>BACKDROP BLUR 14px</b></div>\n          <button class=\"btn trig js-glass\">关掉模糊</button>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.glass_panel",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "透出导航背后的内容",
+        "透明导航",
+        "背景模糊",
+        "玻璃效果",
+        "磨砂玻璃"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-26",
+      "number": 26,
+      "chapter": "c3",
+      "name": "噪点肌理",
+      "english": "Film Grain",
+      "request": "「在渐变背景上叠一层很淡的噪点，去掉塑料感。」",
+      "implementation": "feTurbulence 生成噪点，overlay 混合压到 3–5%。",
+      "keywords": [
+        "feTurbulence",
+        "mix-blend-mode: overlay",
+        "3–5% 足够"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#26",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-grain\" id=\"d-grain\">\n          <button class=\"btn trig js-grain\">叠加噪点</button>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.grain_surface",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "添加细微颗粒",
+        "纸张质感",
+        "颗粒感",
+        "噪点纹理",
+        "渐变背景"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-27",
+      "number": 27,
+      "chapter": "c3",
+      "name": "极光渐变",
+      "english": "Aurora / Mesh Gradient",
+      "request": "「背景用几个大色团缓慢漂浮，模糊得很开，像极光。」",
+      "implementation": "三个大半径模糊色团各自位移，互相叠加。",
+      "keywords": [
+        "filter: blur(46px)",
+        "3 blobs",
+        "9–13s 循环"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#27",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-aur\"><i></i><i></i><i></i><span>ANIMATED BLUR BLOBS</span></div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.aurora_surface",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "展示流动背景",
+        "光晕背景",
+        "动态背景",
+        "渐变背景",
+        "极光背景"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-28",
+      "number": 28,
+      "chapter": "c3",
+      "name": "渐变描边",
+      "english": "Gradient Border",
+      "request": "「卡片边框做成流动的渐变，只有 1px 宽。」",
+      "implementation": "padding-box 与 border-box 双层背景，边框只留 1px。",
+      "keywords": [
+        "padding-box / border-box",
+        "@property --pds-effect-angle",
+        "1px 就够"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#28",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-gb\"><div class=\"b\">CONIC-GRADIENT BORDER</div></div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.gradient_border",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "突出专题卡片",
+        "发光边框",
+        "流光边框",
+        "渐变边框"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-29",
+      "number": 29,
+      "chapter": "c3",
+      "name": "聚光跟随",
+      "english": "Spotlight / Cursor Glow",
+      "request": "「鼠标在卡片上移动时，有一团光跟着走，像手电筒。」",
+      "implementation": "鼠标坐标写进 CSS 变量，径向渐变跟着移动。",
+      "keywords": [
+        "--x / --y",
+        "radial-gradient",
+        "鼠标移上去"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#29",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-spot\" id=\"d-spot\">\n          <div class=\"c\">MOVE YOUR CURSOR</div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.spotlight",
+        "css": [
+          "pointer.css"
+        ],
+        "js": [
+          "runtime.js",
+          "pointer.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "跟随指针照亮局部",
+        "光标跟随",
+        "鼠标跟随",
+        "鼠标聚光",
+        "卡片高光"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-30",
+      "number": 30,
+      "chapter": "c3",
+      "name": "3D 倾斜",
+      "english": "Card Tilt / Parallax",
+      "request": "「鼠标移动时卡片轻微倾斜，幅度别超过 8 度。」",
+      "implementation": "用指针位置算 rotateX/rotateY，父级给 perspective。",
+      "keywords": [
+        "rotateX / rotateY",
+        "perspective",
+        "幅度别超过 8°"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#30",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-tilt\" id=\"d-tilt\">\n          <div class=\"c\">PERSPECTIVE 700</div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.tilt_card",
+        "css": [
+          "pointer.css"
+        ],
+        "js": [
+          "runtime.js",
+          "pointer.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "随指针倾斜卡片",
+        "卡片倾斜",
+        "立体卡片",
+        "鼠标跟随",
+        "视角变化"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-31",
+      "number": 31,
+      "chapter": "c3",
+      "name": "新拟态",
+      "english": "Neumorphism",
+      "request": "「按钮做成同色系的凸起，按下去变成凹进去。」",
+      "implementation": "同色系亮暗双阴影做凸起，按下切成 inset 变凹陷。",
+      "keywords": [
+        "双阴影",
+        "同色凸起/凹陷",
+        "按住看凹陷"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#31",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-neu\"><div class=\"pad\">PRESS ME</div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.neumorphic_button",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "表现按键凹凸",
+        "按压反馈",
+        "凸起按钮",
+        "立体按钮"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-32",
+      "number": 32,
+      "chapter": "c3",
+      "name": "渐变文字",
+      "english": "Gradient Text",
+      "request": "「大标题用渐变填充，渐变缓慢流动。」",
+      "implementation": "保留原280%纹理尺度及原匀速推进；按完整纹理闭合接点，周期35/9秒，首尾连续，不借改色或整体放慢修复硬切。",
+      "keywords": [
+        "background-clip: text",
+        "280% 位移",
+        "注意对比度"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#32",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-gt\"><b>Gradient</b></div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。",
+        "textureSize": "280% 100%",
+        "duration": "35/9s",
+        "distance": "155.555555556%",
+        "speed": "0.72 container-width/s"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.gradient_text",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "展示专题字样",
+        "渐变标题",
+        "流动文字",
+        "文字渐变",
+        "字体渐变"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-33",
+      "number": 33,
+      "chapter": "c3",
+      "name": "光泽扫过",
+      "english": "Shine Sweep",
+      "request": "「卡片表面每隔几秒扫过一道高光，像金属反光。」",
+      "implementation": "一条斜向高光在卡片里循环平移，速度要慢。",
+      "keywords": [
+        "linear-gradient sweep",
+        "3s loop",
+        "再慢一点更像"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#33",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-shine\"><div class=\"b\">PREMIUM</div></div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.shine_surface",
+        "css": [
+          "surfaces.css"
+        ],
+        "js": [
+          "runtime.js",
+          "surfaces.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "表现金属光泽",
+        "高光扫过",
+        "扫光",
+        "金属质感",
+        "流光"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-34",
+      "number": 34,
+      "chapter": "c3",
+      "name": "擦除揭示",
+      "english": "Clip-path Reveal",
+      "request": "「鼠标移上去，一层画面从左往右被擦掉，露出下面那张。」",
+      "implementation": "clip-path inset 从 100% 收到 0，像擦掉一层。",
+      "keywords": [
+        "clip-path: inset(0 100% 0 0)",
+        ".7s",
+        "悬停擦掉一层"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#34",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-clip\">\n            <div class=\"w\"><div class=\"base\"></div><div class=\"rev\"></div><div class=\"tag2\">HOVER TO REVEAL</div></div>\n          </div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.clip_reveal",
+        "css": [
+          "reveals.css"
+        ],
+        "js": [
+          "runtime.js",
+          "reveals.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "浏览图片",
+        "视觉表现"
+      ],
+      "intents": [
+        "悬停切换画面",
+        "图片切换",
+        "图片揭示",
+        "擦除效果",
+        "叠图"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-35",
+      "number": 35,
+      "chapter": "c3",
+      "name": "自定义光标",
+      "english": "Custom Cursor",
+      "request": "「进这块区域换成自定义光标，一个反色圆点跟着鼠标走。」",
+      "implementation": "custom-cursor共用实例：恢复深灰混合源产生的浅灰反色圆点；局部透明原生指针、按帧坐标、捕获/释放/取消及边界状态共同维护，不以计算样式冒充原生指针验证。",
+      "keywords": [
+        "mix-blend-mode: difference",
+        "lerp 跟随",
+        "移入试试"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#35",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。35控制器原样保留；网页截图不证明原生指针是否闪现，沿用用户确认的原实现。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-cursor\" id=\"d-cursor\">\n            <div class=\"cur\"></div>\n            <span class=\"hint3\">把鼠标移到这块区域</span>\n          </div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本cursor.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。",
+        "blendSource": "var(--pds-cursor-blend-source)",
+        "diameters": [
+          46,
+          30
+        ],
+        "transition": "200ms",
+        "nativeCursor": "existing transparent PNG path"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.cursor_surface",
+        "css": [
+          "cursor.css"
+        ],
+        "js": [
+          "runtime.js",
+          "cursor.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "更换局部指针",
+        "鼠标指针",
+        "光标跟随",
+        "反色圆点"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-36",
+      "number": 36,
+      "chapter": "c4",
+      "name": "缓动对比",
+      "english": "Easing Race",
+      "request": "「四条一样的距离、一样的时长，只换缓动曲线，我想看出差别。」",
+      "implementation": "同样 1.5s，只换 timing-function，落点观感完全不同。",
+      "keywords": [
+        "1.5s 同时长",
+        "cubic-bezier(.22,1,.36,1)",
+        "看结尾谁先停"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#36",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-race\" id=\"d-race\">\n            <div class=\"lane l1\"><div class=\"nm\">linear</div><div class=\"rail\"><div class=\"ball\"></div></div></div>\n            <div class=\"lane l2\"><div class=\"nm\">ease-in-out</div><div class=\"rail\"><div class=\"ball\"></div></div></div>\n            <div class=\"lane l3\"><div class=\"nm\">quintic-out ★</div><div class=\"rail\"><div class=\"ball\"></div></div></div>\n            <div class=\"lane l4\"><div class=\"nm\">back-out</div><div class=\"rail\"><div class=\"ball\"></div></div></div>\n            <button class=\"btn go js-race\">开跑</button>\n          </div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "easing_compare",
+        "css": [
+          "timing.css"
+        ],
+        "js": [
+          "timing.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "比较运动曲线",
+        "动画曲线",
+        "缓动函数",
+        "运动速度",
+        "加速减速"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-37",
+      "number": 37,
+      "chapter": "c4",
+      "name": "弹簧回弹",
+      "english": "Spring Physics",
+      "request": "「元素落下时要有回弹，冲过头一点再回来。」",
+      "implementation": "cubic-bezier 的 y 值超过 1 就会过冲，形成回弹。",
+      "keywords": [
+        "1.15s 回弹",
+        "overshoot",
+        "终点归零"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#37",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-spring\" id=\"d-spring\"><div class=\"ball\"></div>\n            <button class=\"btn trig js-spring\">落下</button></div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "spring_drop",
+        "css": [
+          "timing.css"
+        ],
+        "js": [
+          "timing.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "表现落下的弹性",
+        "弹性回弹",
+        "弹跳",
+        "弹性动画",
+        "落地"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-38",
+      "number": 38,
+      "chapter": "c4",
+      "name": "交错入场",
+      "english": "Staggered Reveal",
+      "request": "按顺序温和展开同组内容，每项错开80ms；可显式重播。",
+      "implementation": "900ms单项入场，80ms逐项交错，末项延迟720ms；保留8px位移和正常速度下的连续过程。",
+      "keywords": [
+        "900ms",
+        "80ms逐项交错",
+        "末项延迟≤720ms",
+        "8px连续进入"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#38",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-stag run\" id=\"d-stag\">\n            <i style=\"--i:0;--o:.22;height:30%\"></i><i style=\"--i:1;--o:.3;height:42%\"></i>\n            <i style=\"--i:2;--o:.38;height:34%\"></i><i style=\"--i:3;--o:.46;height:56%\"></i>\n            <i style=\"--i:4;--o:.54;height:44%\"></i><i style=\"--i:5;--o:.62;height:66%\"></i>\n            <i style=\"--i:6;--o:.7;height:52%\"></i><i style=\"--i:7;--o:.78;height:74%\"></i>\n            <i style=\"--i:8;--o:.86;height:62%\"></i><i style=\"--i:9;--o:.94;height:84%\"></i>\n          </div>\n          <button class=\"btn trig tr js-stag\">重播</button>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "stagger",
+          "staggerGap",
+          "staggerCap",
+          "staggerOffset"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "stagger_reveal",
+        "css": [
+          "timing.css"
+        ],
+        "js": [
+          "timing.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "组织内容"
+      ],
+      "intents": [
+        "依次显示列表",
+        "列表入场",
+        "逐项出现",
+        "处理记录",
+        "内容入场",
+        "卡片入场"
+      ],
+      "applications": {
+        "工务": "查看详情中依次出现的处理记录。"
+      }
+    },
+    {
+      "id": "effect-39",
+      "number": 39,
+      "chapter": "c4",
+      "name": "共享元素",
+      "english": "Shared Element / FLIP",
+      "request": "「点缩略图，让它长大成详情页，中间的位移要连续。」",
+      "implementation": "同一缩略对象连续改变位置与尺寸，变成顶部题图；180ms 后接入下方详情，不缩放正文。",
+      "keywords": [
+        "同一对象身份",
+        "600ms",
+        "详情延后 180ms"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#39",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage d-share\" id=\"d-share\">\n          <div class=\"detail\"><b style=\"font-size:13px\">变成整页</b><i class=\"ln w80\"></i><i class=\"ln w60\"></i></div>\n          <div class=\"thumb\" data-share></div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "shared",
+          "sharedDelay"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "shared_object",
+        "css": [
+          "shared-object.css"
+        ],
+        "js": [
+          "shared-object.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "查看详情",
+        "浏览图片"
+      ],
+      "intents": [
+        "从缩略图展开详情",
+        "图片转场",
+        "卡片转场",
+        "详情页转场",
+        "查看图片详情",
+        "缩略图放大"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-40",
+      "number": 40,
+      "chapter": "c4",
+      "name": "磁吸按钮",
+      "english": "Magnetic Button",
+      "request": "「鼠标靠近按钮时它被吸过去一点，离开时弹回原位。」",
+      "implementation": "指针进入半径后按距离位移，离开时归位。",
+      "keywords": [
+        "pointer distance",
+        "lerp",
+        "位移 ≤ 12px"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#40",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage d-mag\" id=\"d-mag\"><div class=\"m\">HOVER ME</div></div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.magnetic_button",
+        "css": [
+          "pointer.css"
+        ],
+        "js": [
+          "runtime.js",
+          "pointer.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "让按钮靠近指针",
+        "磁性按钮",
+        "鼠标吸附",
+        "按钮跟随"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-41",
+      "number": 41,
+      "chapter": "c4",
+      "name": "数字滚动",
+      "english": "Count Up",
+      "request": "「数字从 0 滚到目标值，滚动时宽度不能抖。」",
+      "implementation": "rAF 逐帧插值，tabular-nums 防止数字宽度跳动。",
+      "keywords": [
+        "requestAnimationFrame",
+        "tabular-nums",
+        "别做太长"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#41",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-count\"><div><b id=\"d-count-num\">18,420</b><span>USERS / MONTH</span></div></div></div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.count_up",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度"
+      ],
+      "intents": [
+        "数量发生变化",
+        "数量变化",
+        "数字变化",
+        "数值变化",
+        "更新数量",
+        "计数变化",
+        "统计数字",
+        "数字增长",
+        "数字跳动",
+        "工单数量",
+        "计数器",
+        "更新数字",
+        "数量改变",
+        "数量更新",
+        "数字滚动变化"
+      ],
+      "applications": {
+        "工务": "推进工单，观察今日完成数量。"
+      }
+    },
+    {
+      "id": "effect-42",
+      "number": 42,
+      "chapter": "c4",
+      "name": "文字扰动",
+      "english": "Text Scramble",
+      "request": "「标题像解密一样，字符乱跳一会儿再定格。」",
+      "implementation": "整句未解码字符持续扰动，真实文字从左至右逐步确定；固定字形位置、同类字符和毫秒时钟，保留既定解码感，避免换行跳动与重入闪断。",
+      "keywords": [
+        "random chars",
+        "逐字解锁",
+        "悬停重播"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#42",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-scr\" id=\"d-scr\">DESIGN IS A VERB</div></div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "真实文字、固定字形位置、整句后缀扰动与前缀逐步解码、80ms最低刷新间隔、900—1600ms过程与110ms收尾；重复触发不重置，颜色/字体及其他材料不变。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "text_scramble",
+        "css": [
+          "text-effects.css"
+        ],
+        "js": [
+          "text-effects.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "揭开专题文字",
+        "乱码文字",
+        "字符扰动",
+        "文字解密"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-43",
+      "number": 43,
+      "chapter": "c4",
+      "name": "骨架屏",
+      "english": "Skeleton Shimmer",
+      "request": "「内容加载前先显示灰色占位块，带一道扫光。」",
+      "implementation": "灰度条加渐变高光扫过，形状要贴最终内容。",
+      "keywords": [
+        "linear-gradient sweep",
+        "1.4s loop",
+        "形状要贴真实内容"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#43",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-sk\" id=\"d-sk\">\n            <div class=\"av shim\"></div>\n            <div class=\"lines\">\n              <i class=\"ln shim w70\"></i><i class=\"ln shim s w90\"></i><i class=\"ln shim s w50\"></i>\n            </div>\n            <div class=\"real\" style=\"position:absolute;inset:20px;font-size:12px;color:var(--ink2);line-height:1.9\">\n              <b style=\"display:block;font-size:13px;color:var(--ink)\">内容已就位</b>\n              骨架屏的价值是让布局先稳定，避免内容到达时整页跳动。\n            </div>\n          </div>\n          <button class=\"btn trig js-sk\">加载</button>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.skeleton_card",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度",
+        "组织内容"
+      ],
+      "intents": [
+        "等待内容加载",
+        "加载占位",
+        "灰色占位",
+        "列表加载",
+        "骨架加载",
+        "加载状态"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-44",
+      "number": 44,
+      "chapter": "c4",
+      "name": "点按波纹",
+      "english": "Ripple",
+      "request": "「点击按钮从手指位置扩散一圈波纹。」",
+      "implementation": "波纹从按钮内部触点扩散并淡出，裁切在按钮轮廓内；键盘操作从中心触发。",
+      "keywords": [
+        "scale(0 → 2.6)",
+        "600ms fade",
+        "Material 默认"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#44",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage d-ripple\" id=\"d-ripple\">\n          <div class=\"r\">CLICK ANYWHERE</div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "ripple_button",
+        "css": [
+          "timing.css"
+        ],
+        "js": [
+          "timing.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "反馈与进度",
+        "视觉表现"
+      ],
+      "intents": [
+        "显示点击位置",
+        "按钮点击",
+        "点击反馈",
+        "点击涟漪",
+        "水波纹"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-45",
+      "number": 45,
+      "chapter": "c4",
+      "name": "滚动进度",
+      "english": "Scroll Progress",
+      "request": "「页面顶部一条进度条，随滚动长度增长。」",
+      "implementation": "pds_markup.scroll_progress；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "transform: scaleX()",
+        "scroll ratio",
+        "框内滚动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#45",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "no-scroll-range"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-prog\" id=\"d-prog\">\n            <div class=\"body\">\n              <i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i>\n              <i class=\"ln w90\"></i><i class=\"ln w60\"></i><i class=\"ln w80\"></i><i class=\"ln w40\"></i>\n              <i class=\"ln w70\"></i><i class=\"ln w90\"></i><i class=\"ln w60\"></i><i class=\"ln w80\"></i>\n            </div>\n          </div>\n          <div class=\"pbar\"><i></i></div>\n        </div>",
+      "trigger": "滚动实际正文区域，进度同步反映当前比例。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "3px进度条，0至1只映射scaleX，范围变化重测，无可滚内容为0。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.scroll_progress",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "no-scroll-range"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航",
+        "反馈与进度"
+      ],
+      "intents": [
+        "显示阅读进度",
+        "滚动进度条",
+        "文章阅读",
+        "读到哪里了",
+        "页面进度",
+        "阅读进度条",
+        "文章滚动进度"
+      ],
+      "applications": {
+        "间页": "滚动正文，观察页首的阅读进度。"
+      }
+    },
+    {
+      "id": "effect-46",
+      "number": 46,
+      "chapter": "c4",
+      "name": "文字蒙版",
+      "english": "Line Reveal",
+      "request": "「标题每一行从一个遮罩里向上推出来，逐行错开。」",
+      "implementation": "每行套一个 overflow:hidden，内层从 110% 推到 0。",
+      "keywords": [
+        "overflow: hidden",
+        "translateY(110% → 0)",
+        "点一下重播"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#46",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-rev\" id=\"d-rev\">\n            <span><b style=\"--i:0\">每一行文字</b></span>\n            <span><b style=\"--i:1\">都从遮罩下面</b></span>\n            <span><b style=\"--i:2\">推上来</b></span>\n          </div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "masked_lines",
+        "css": [
+          "text-effects.css"
+        ],
+        "js": [
+          "text-effects.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "逐行揭开文案",
+        "文字入场",
+        "逐行出现",
+        "逐行文字",
+        "文字遮罩"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-47",
+      "number": 47,
+      "chapter": "c4",
+      "name": "下划线扫过",
+      "english": "Link Underline",
+      "request": "进入时下划线从左展开，离开时向右收束；键盘焦点同样可见。",
+      "implementation": "::after 用 scaleX 生长，换 origin 就能左右换向。",
+      "keywords": [
+        "::after scaleX",
+        "transform-origin",
+        "悬停看"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#47",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-link\">\n            <a class=\"lk\">查看完整案例</a>\n            <a class=\"lk\">阅读更多文档</a>\n          </div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "underline_links",
+        "css": [
+          "text-effects.css"
+        ],
+        "js": [],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "切换与导航"
+      ],
+      "intents": [
+        "跳转下一篇",
+        "下一篇",
+        "上一篇",
+        "文章链接",
+        "链接",
+        "链接悬停",
+        "悬停链接",
+        "工单标题",
+        "工单链接",
+        "跳转详情",
+        "标题链接",
+        "文字下划线",
+        "从左往右",
+        "下一条",
+        "下一章",
+        "下篇",
+        "下一篇文章",
+        "链接下划线",
+        "悬停下划线",
+        "鼠标移入链接",
+        "文字链接",
+        "链接划线",
+        "底部划线"
+      ],
+      "applications": {
+        "间页": "在文末悬停或聚焦“下一篇”的篇名。",
+        "工务": "悬停工单标题，点击切换右侧详情。",
+        "动效库": "悬停动效名称，或用 Tab 键聚焦。"
+      }
+    },
+    {
+      "id": "effect-48",
+      "number": 48,
+      "chapter": "c4",
+      "name": "成功撒花",
+      "english": "Confetti Burst",
+      "request": "「点了成功按钮，从按钮位置炸出一把彩色纸片。」",
+      "implementation": "点击瞬间生成十几个小块，随机方向加旋转加下坠。",
+      "keywords": [
+        "随机方向 + 旋转",
+        "重力下坠",
+        "点按钮"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#48",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-conf\" id=\"d-conf\"><button class=\"btn js-conf\">提交成功</button></div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.confetti_action",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度",
+        "视觉表现"
+      ],
+      "intents": [
+        "庆祝任务达成",
+        "庆祝成功",
+        "里程碑",
+        "彩纸",
+        "礼花",
+        "任务庆祝"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-49",
+      "number": 49,
+      "chapter": "c4",
+      "name": "滚动驱动",
+      "english": "Scroll-driven Animation",
+      "request": "内容随实际滚动进度变化；支持原生滚动驱动，并为不支持的环境提供回退。",
+      "implementation": "pds_markup.scroll_reveal；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "animation-timeline: view()",
+        "animation-range",
+        "框内滚动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#49",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <span class=\"sa-hint\">↕ 滚动试试</span>\n          <div class=\"d-sa\" id=\"d-sa\">\n            <div class=\"sa-in\">\n              <p class=\"rb\" style=\"--i:0\">滚动就是时间轴</p>\n              <p class=\"rb\" style=\"--i:1\">不写一行 JS 监听</p>\n              <p class=\"rb\" style=\"--i:2\">元素进场由滚动进度驱动</p>\n              <p class=\"rb\" style=\"--i:3\">停在哪，动画就停在哪</p>\n            </div>\n          </div>\n        </div>",
+      "trigger": "在容器内滚动，内容随view timeline变化；降级路径仍可读。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "19px文字、22px位移，entry 5%至cover 45%；默认18px间距和150px尾留白，小视口尾部自适应。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.scroll_reveal",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "组织内容",
+        "视觉表现"
+      ],
+      "intents": [
+        "滚动时逐项显示",
+        "滚动入场",
+        "滚动出现",
+        "滚动动画",
+        "滚动揭示"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-50",
+      "number": 50,
+      "chapter": "c4",
+      "name": "卡片翻转",
+      "english": "3D Card Flip",
+      "request": "「鼠标移上去卡片翻面，背面是另一张内容。」",
+      "implementation": "父级 preserve-3d，两面 backface-visibility:hidden，rotateY 翻过去。",
+      "keywords": [
+        "rotateY(180deg)",
+        "backface-visibility",
+        "悬停翻面"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#50",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-flip\">\n            <div class=\"fc\"><div class=\"face f\"><span>正面</span></div><div class=\"face b\"><span>背面</span></div></div>\n          </div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.flip_card",
+        "css": [
+          "reveals.css"
+        ],
+        "js": [
+          "runtime.js",
+          "reveals.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "查看详情",
+        "视觉表现"
+      ],
+      "intents": [
+        "查看卡片背面",
+        "卡片正反面",
+        "翻面",
+        "翻牌"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-51",
+      "number": 51,
+      "chapter": "c4",
+      "name": "卡片堆叠",
+      "english": "Swipe Stack",
+      "request": "「三张卡叠在一起，可以把最上面那张拖走，下面的自动补位。」",
+      "implementation": "pds_markup.card_stack；source/list-gestures.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "translate + rotate",
+        "阈值 80px 飞出",
+        "拖走最上面那张"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#51",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "独立卡片容器内裁切，传入唯一value与真实content；order按从底到顶返回，顶部卡片为最后一项。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-stack\" id=\"d-stack\">\n            <div class=\"cd\" data-i=\"2\"><span>03</span></div>\n            <div class=\"cd\" data-i=\"1\"><span>02</span></div>\n            <div class=\"cd\" data-i=\"0\"><span>01</span></div>\n          </div>\n        </div>",
+      "trigger": "拖动顶部卡片或用方向键/Enter翻卡。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "9px层距、0.045层级缩放、80px阈值、250ms退出、450ms落位。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.card_stack",
+        "css": [
+          "list-gestures.css"
+        ],
+        "js": [
+          "runtime.js",
+          "list-gestures.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "浏览图片",
+        "组织内容"
+      ],
+      "intents": [
+        "逐张浏览卡片",
+        "滑动卡片",
+        "堆叠卡片",
+        "拖走卡片"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-52",
+      "number": 52,
+      "chapter": "c5",
+      "name": "开关",
+      "english": "Toggle Switch",
+      "request": "「开关打开时滑块要有轻微回弹，轨道颜色跟着变。」",
+      "implementation": "滑块用带回弹的贝塞尔曲线，轨道颜色同步过渡。",
+      "keywords": [
+        "spring knob",
+        "translateX(28)",
+        "点一下"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#52",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "用于立即生效的开关，保留原生表单值和禁用状态。多条记录独立选择用 53。",
+      "stageHTML": "<div class=\"stage d-tg\"><div class=\"sw\" id=\"d-tg\"><i></i></div></div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.switch",
+        "css": [
+          "choice.css"
+        ],
+        "js": [
+          "runtime.js"
+        ],
+        "states": [
+          "default",
+          "disabled",
+          "keyboard",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#选择与展开"
+      },
+      "scenes": [
+        "选择与编辑"
+      ],
+      "intents": [
+        "开启或关闭设置",
+        "切换设置",
+        "开启功能",
+        "关闭功能",
+        "显示摘要",
+        "启用",
+        "停用"
+      ],
+      "applications": {
+        "工务": "在显示选项中开关工单摘要。",
+        "动效库": "切换左下角的“减少动效”。"
+      }
+    },
+    {
+      "id": "effect-53",
+      "number": 53,
+      "chapter": "c5",
+      "name": "勾选描边",
+      "english": "Checkbox Draw",
+      "request": "「勾不是直接出现，是像手写一样画出来的。」",
+      "implementation": "共用checkbox保留原生选择语义；check路径归一化为pathLength=1，stroke-dashoffset从1到0画出勾，状态立即生效。",
+      "keywords": [
+        "原生 checkbox",
+        "共用 check 路径",
+        "stroke-dashoffset 1 → 0"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#53",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "用于多选和独立勾选，保留原生表单值和键盘操作。初始勾选静态显示，减少动效时直接显示终态。",
+      "stageHTML": "<div class=\"stage\"><div class=\"d-cb\" data-shared-checkbox=\"remember-device\"></div></div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease",
+          "feedback",
+          "indicator"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.checkbox",
+        "css": [],
+        "js": [
+          "runtime.js"
+        ],
+        "states": [
+          "default",
+          "disabled",
+          "keyboard",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#选择与展开"
+      },
+      "scenes": [
+        "选择与编辑",
+        "查找与筛选"
+      ],
+      "intents": [
+        "批量选择记录",
+        "批量选择",
+        "多选",
+        "全选",
+        "批量操作",
+        "勾选工单",
+        "批量分派",
+        "复选框",
+        "选择多条",
+        "勾选记录",
+        "多选记录",
+        "选择多项",
+        "批量勾选",
+        "批量选中",
+        "选中记录",
+        "选择记录"
+      ],
+      "applications": {
+        "工务": "勾选两条待分派工单，批量分派。",
+        "动效库": "勾选“有整页实例”，只看已用于样板的动效。"
+      }
+    },
+    {
+      "id": "effect-54",
+      "number": 54,
+      "chapter": "c5",
+      "name": "环形进度",
+      "english": "Progress Ring",
+      "request": "「环形进度条走到 72%，从 12 点方向顺时针填。」",
+      "implementation": "dasharray 等于周长，改 offset 就是改进度。",
+      "keywords": [
+        "stroke-dasharray 264",
+        "offset 74",
+        "1.3s"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#54",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-ring\" id=\"d-ring\">\n            <svg width=\"96\" height=\"96\" viewbox=\"0 0 96 96\">\n              <circle class=\"bg\" cx=\"48\" cy=\"48\" r=\"42\"></circle>\n              <circle class=\"fg\" cx=\"48\" cy=\"48\" r=\"42\"></circle>\n            </svg>\n            <b>0%</b>\n          </div>\n          <button class=\"btn trig js-ring\">跑一次</button>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.progress_ring",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度"
+      ],
+      "intents": [
+        "任务进度变化",
+        "处理进度",
+        "完成率",
+        "完成进度",
+        "任务进度",
+        "进度变化",
+        "上传进度",
+        "百分比",
+        "圆形进度",
+        "加载进度",
+        "完成百分比",
+        "显示进度",
+        "工作进度",
+        "进度条"
+      ],
+      "applications": {
+        "工务": "对待验收工单确认通过，查看今日完成率。"
+      }
+    },
+    {
+      "id": "effect-55",
+      "number": 55,
+      "chapter": "c5",
+      "name": "拖动排序",
+      "english": "Drag to Reorder",
+      "request": "「按住列表项拖动，其它项自动让位，松手就落到虚线标出的那个位置。」",
+      "implementation": "pds_markup.reorder_list；source/list-gestures.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "虚线槽 = 落点",
+        "FLIP 让位",
+        "按住拖动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#55",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "同一列表中的真实value排序；取消回到起始顺序，业务保存失败可setOrder回退。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-sort\" id=\"d-sort\">\n            <div class=\"it\"><span>01</span>交互结构</div>\n            <div class=\"it\"><span>02</span>视觉层级</div>\n            <div class=\"it\"><span>03</span>排版细节</div>\n            <div class=\"it\"><span>04</span>动效质感</div>\n          </div>\n        </div>",
+      "trigger": "拖动条目或Alt加上下键调整顺序。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "5px启动、300ms让位、340ms落位；取消/失去指针/滚屏不提交。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.reorder_list",
+        "css": [
+          "list-gestures.css"
+        ],
+        "js": [
+          "runtime.js",
+          "list-gestures.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "选择与编辑",
+        "组织内容"
+      ],
+      "intents": [
+        "拖动调整顺序",
+        "拖拽排序",
+        "列表排序",
+        "移动列表项",
+        "拖动换位",
+        "改变顺序"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-56",
+      "number": 56,
+      "chapter": "c5",
+      "name": "左滑删除",
+      "english": "Swipe to Delete",
+      "request": "「列表项向左滑露出删除按钮，滑不够就弹回去。」",
+      "implementation": "pds_markup.swipe_list；source/list-gestures.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "translateX 跟手",
+        "阈值 46px 吸附",
+        "向左拖"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#56",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "busy",
+        "error",
+        "restore"
+      ],
+      "boundary": "仅主动展开后执行删除，pds:action接真实结果；syncRemoved同步持久数据，restore恢复原对象。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-swipe\" id=\"d-swipe\">\n            <div class=\"sw\"><div class=\"content\"><b>订单 #1042</b><span>已发货</span></div><button class=\"del\" type=\"button\" hidden>删除</button></div>\n            <div class=\"sw\"><div class=\"content\"><b>订单 #1043</b><span>待付款</span></div><button class=\"del\" type=\"button\" hidden>删除</button></div>\n            <div class=\"sw\"><div class=\"content\"><b>订单 #1044</b><span>已完成</span></div><button class=\"del\" type=\"button\" hidden>删除</button></div>\n          </div>\n        </div>",
+      "trigger": "向左滑或回车/向左键展开；Esc收起。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "92px动作宽、132px上限、380ms开合、350ms拖后点击保护。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.swipe_list",
+        "css": [
+          "list-gestures.css"
+        ],
+        "js": [
+          "runtime.js",
+          "list-gestures.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error",
+          "restore"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "选择与编辑"
+      ],
+      "intents": [
+        "移除列表项",
+        "删除记录",
+        "滑动删除",
+        "左滑操作",
+        "删除订单"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-57",
+      "number": 57,
+      "chapter": "c5",
+      "name": "双击点赞",
+      "english": "Double Tap Like",
+      "request": "双击图片，爱心在舞台中心出现后淡出；减少动效时保留点赞结果。",
+      "implementation": "pds_markup.double_like；source/media-gestures.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "scale 0 → 1.2 → 1",
+        "600ms fade",
+        "双击"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#57",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "真实liked状态与value回传；业务保存由采用项目处理，可setLiked回退。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-like\" id=\"d-like\">\n            <div class=\"post\"><span>双击这块区域</span></div>\n            <div class=\"heart\"><svg viewbox=\"0 0 24 24\" width=\"86\" height=\"86\"><path d=\"M12 21s-7.5-4.6-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12c-1.8 4.4-9.3 9-9.3 9z\" fill=\"#fff\"></path></svg></div>\n          </div>\n        </div>",
+      "trigger": "双击/双轻点或Enter/空格点赞；单击不触发。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "800ms原中心浮心；减少动效仅保留实际状态。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.double_like",
+        "css": [
+          "media-gestures.css"
+        ],
+        "js": [
+          "runtime.js",
+          "media-gestures.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "浏览图片",
+        "反馈与进度"
+      ],
+      "intents": [
+        "双击喜欢的图片",
+        "点赞反馈",
+        "爱心",
+        "喜欢照片"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-58",
+      "number": 58,
+      "chapter": "c5",
+      "name": "校验抖动",
+      "english": "Error Shake",
+      "request": "「提交失败时输入框左右抖一下，边框变红并提示原因。」",
+      "implementation": "输入框左右抖 0.42s，边框转红并显示错误文案。",
+      "keywords": [
+        "keyframes ±6px",
+        ".4s",
+        "点提交"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#58",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-shake\" id=\"d-shake\">\n            <div class=\"field\"><input value=\"abc@\" readonly aria-label=\"邮箱\"><span class=\"err\">邮箱格式不正确</span></div>\n            <button class=\"btn js-shake\">提交</button>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.validation_field",
+        "css": [
+          "forms.css"
+        ],
+        "js": [
+          "runtime.js",
+          "forms.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "选择与编辑",
+        "反馈与进度"
+      ],
+      "intents": [
+        "提示输入错误",
+        "表单验证",
+        "表单报错",
+        "提交失败",
+        "输入校验",
+        "错误提示",
+        "无效输入"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-59",
+      "number": 59,
+      "chapter": "c5",
+      "name": "按钮加载",
+      "english": "Loading Button",
+      "request": "「点提交后按钮文字变成转圈，宽度不变，防止重复点。」",
+      "implementation": "文案淡出、锁定宽度，用旋转描边代替进度。",
+      "keywords": [
+        "锁定宽度",
+        "描边旋转",
+        "点按钮"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#59",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-load\"><button class=\"btn js-load\"><span>提交订单</span><i class=\"spin\"></i></button></div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.loading_button",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "选择与编辑",
+        "反馈与进度"
+      ],
+      "intents": [
+        "等待提交",
+        "防止重复提交",
+        "保存中",
+        "加载状态",
+        "按钮转圈",
+        "等待保存"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-60",
+      "number": 60,
+      "chapter": "c5",
+      "name": "复制反馈",
+      "english": "Copy Feedback",
+      "request": "复制动作保持不变，结果在固定状态行显示；按钮和相邻内容不跳动。",
+      "implementation": "复制复用PersonalDesign.copy，共用固定状态行显示结果；按钮文案与宽度保持。",
+      "keywords": [
+        "文案替换",
+        "dashoffset 画勾",
+        "点按钮"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#60",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-copy\"><button class=\"btn js-copy\"><span data-copy-check></span><span>复制链接</span></button></div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.copy_button",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度"
+      ],
+      "intents": [
+        "复制成功",
+        "复制链接",
+        "复制内容",
+        "复制编号",
+        "剪贴板",
+        "复制失败",
+        "复制工单",
+        "复制到剪贴板",
+        "一键复制"
+      ],
+      "applications": {
+        "工务": "在详情中复制工单信息，查看反馈。",
+        "动效库": "复制取用资料，观察按钮下方的结果。"
+      }
+    },
+    {
+      "id": "effect-61",
+      "number": 61,
+      "chapter": "c5",
+      "name": "无限加载",
+      "english": "Infinite Load",
+      "request": "「滚到底部自动加载下一页，加载时底部有三个点。」",
+      "implementation": "pds_markup.infinite_list；source/infinite.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "距底 80px 触发",
+        "append + 三点动画",
+        "滚到底"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#61",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "busy",
+        "error",
+        "retry",
+        "done",
+        "no-scroll-range"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。 加载使用pds:action(action=load-more)响应{items,cursor,done}，不是定时制造数据。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-inf\" id=\"d-inf\">\n            <div class=\"list2\">\n              <div class=\"it2\"><i>01</i><span>设计稿评审</span></div>\n              <div class=\"it2\"><i>02</i><span>组件库更新</span></div>\n              <div class=\"it2\"><i>03</i><span>动效走查</span></div>\n              <div class=\"it2\"><i>04</i><span>埋点核对</span></div>\n              <div class=\"it2\"><i>05</i><span>灰度发布</span></div>\n            </div>\n            <div class=\"ldr\"><i></i><i></i><i></i></div>\n          </div>\n        </div>",
+      "trigger": "进入底部80px范围自动请求；也可按加载更多或容器Enter。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "真实{items,cursor,done}；忙碌保持反馈区尺寸，失败可重试，结束停止；空内容自动补齐，reset/destroy取消Signal。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.infinite_list",
+        "css": [
+          "infinite.css"
+        ],
+        "js": [
+          "runtime.js",
+          "infinite.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error",
+          "retry",
+          "done",
+          "no-scroll-range"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "切换与导航",
+        "组织内容"
+      ],
+      "intents": [
+        "滚到底部加载更多",
+        "翻页加载",
+        "下一页",
+        "无限滚动",
+        "列表加载",
+        "滚动加载"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-62",
+      "number": 62,
+      "chapter": "c6",
+      "name": "分段控件",
+      "english": "Segmented Control",
+      "request": "在互斥选项之间切换，选中底板连续移动，内圆角由外半径减去留白计算。",
+      "implementation": "根据所选按钮的实际宽度和位置移动底板。内圆角等于外圆角减去内侧留白。",
+      "keywords": [
+        "实测底板",
+        "300ms",
+        "14−4=10px"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#62",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "用于互斥的视图或设置，保留选中值和键盘操作。切换整组内容可选 18。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-seg\" id=\"d-seg\">\n            <span class=\"thumb\"></span>\n            <button class=\"on\">日</button><button>周</button><button>月</button>\n          </div>\n        </div>",
+      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "segment"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.segment",
+        "css": [
+          "choice.css"
+        ],
+        "js": [
+          "runtime.js"
+        ],
+        "states": [
+          "default",
+          "disabled",
+          "keyboard",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#选择与展开"
+      },
+      "scenes": [
+        "切换与导航",
+        "选择与编辑"
+      ],
+      "intents": [
+        "切换显示模式",
+        "切换工单状态",
+        "切换视图",
+        "切换模式",
+        "切换状态",
+        "选择时间范围",
+        "切换日期",
+        "显示密度",
+        "互斥选择",
+        "切换布局",
+        "切换选项"
+      ],
+      "applications": {
+        "间页": "在页首切换查阅和专注模式。",
+        "工务": "在显示选项中切换列表密度。",
+        "动效库": "在“工具”中切换浏览顺序。"
+      }
+    },
+    {
+      "id": "effect-63",
+      "number": 63,
+      "chapter": "c6",
+      "name": "步骤条",
+      "english": "Stepper / Progress Steps",
+      "request": "「三步的表单，完成后连接线填充，当前步骤高亮。」",
+      "implementation": "连接线宽度按进度撑开，节点用状态类切换填充与描边。",
+      "keywords": [
+        "进度线 width",
+        "节点状态",
+        "连接线位于节点下方"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#63",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-step\" id=\"d-step\">\n            <div class=\"track\"><i></i></div>\n            <div class=\"nodes\">\n              <div class=\"st on\"><b>1</b><span>填写</span></div>\n              <div class=\"st\"><b>2</b><span>验证</span></div>\n              <div class=\"st\"><b>3</b><span>完成</span></div>\n            </div>\n            <button class=\"btn js-step\">下一步</button>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自steps.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.stepper",
+        "css": [
+          "steps.css"
+        ],
+        "js": [
+          "runtime.js",
+          "steps.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度",
+        "选择与编辑"
+      ],
+      "intents": [
+        "推进工单流程",
+        "任务进度变化",
+        "处理进度",
+        "任务进度",
+        "进度变化",
+        "工单进度",
+        "步骤进度",
+        "多步表单",
+        "流程进度",
+        "下一步",
+        "流程状态",
+        "处理流程",
+        "任务流程",
+        "步骤切换",
+        "进度条",
+        "流程步骤",
+        "表单步骤"
+      ],
+      "applications": {
+        "工务": "推进当前工单，观察处理步骤。"
+      }
+    },
+    {
+      "id": "effect-64",
+      "number": 64,
+      "chapter": "c6",
+      "name": "自动补全",
+      "english": "Autocomplete / Typeahead",
+      "request": "「输入两个字母就弹出候选，匹配的部分高亮，上下键选。」",
+      "implementation": "输入框下挂候选列表，匹配段用  染色，↑↓ 移动高亮。",
+      "keywords": [
+        "高亮匹配段",
+        "↑↓ 选择",
+        "输入即过滤"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#64",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion",
+        "query-incomplete",
+        "focused",
+        "no-results",
+        "dismissed",
+        "selected",
+        "outside-focus"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-auto\" id=\"d-auto\" data-query-min-length=\"2\">\n            <div class=\"ip\"><span>de</span><i></i></div>\n            <ul hidden>\n              <li class=\"on\"><b>de</b>sign system<em>12</em></li>\n              <li><b>de</b>sign tokens<em>8</em></li>\n              <li><b>de</b>sign lexicon<em>5</em></li>\n            </ul>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。",
+        "queryMinLength": 2
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.autocomplete_field",
+        "css": [
+          "forms.css"
+        ],
+        "js": [
+          "runtime.js",
+          "forms.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "查找与筛选",
+        "选择与编辑"
+      ],
+      "intents": [
+        "输入时查找候选",
+        "搜索建议",
+        "模糊搜索",
+        "搜索补全",
+        "联想输入",
+        "搜索框",
+        "输入提示",
+        "搜索候选"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-65",
+      "number": 65,
+      "chapter": "c6",
+      "name": "浮动标签",
+      "english": "Floating Label",
+      "request": "「输入框的标签在聚焦时缩小上浮，贴在边框上。」",
+      "implementation": "用 :focus 与 :not(:placeholder-shown) 判断，标签缩小上浮。",
+      "keywords": [
+        ":focus + :not(:placeholder-shown)",
+        "translateY(-18px)",
+        "点输入框"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#65",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-float\">\n            <div class=\"fw\">\n              <input id=\"fl-input\" placeholder=\" \" aria-label=\"邮箱地址\">\n              <label for=\"fl-input\">邮箱地址</label>\n              <i class=\"ln-rule\"></i>\n            </div>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.floating_field",
+        "css": [
+          "forms.css"
+        ],
+        "js": [
+          "runtime.js",
+          "forms.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "选择与编辑"
+      ],
+      "intents": [
+        "填写表单",
+        "输入框标签",
+        "标签上浮",
+        "输入框聚焦",
+        "表单输入"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-66",
+      "number": 66,
+      "chapter": "c6",
+      "name": "密码强度",
+      "english": "Password Strength",
+      "request": "点击切换演示强度，四段状态条与文字同步；此案例不包含真实密码安全评估。",
+      "implementation": "四段 bar 按等级点亮，颜色与文案同步切换。",
+      "keywords": [
+        "四段 bar 依次点亮",
+        "颜色 + 文案同步",
+        "点按钮"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#66",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-pass\" id=\"d-pass\">\n            <div class=\"bars\"><i></i><i></i><i></i><i></i></div>\n            <div class=\"plabel\"><b>弱</b><span>再加 1 位就能到「中」</span></div>\n            <button class=\"btn js-pass\">变强一档</button>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.password_strength",
+        "css": [
+          "forms.css"
+        ],
+        "js": [
+          "runtime.js",
+          "forms.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "选择与编辑",
+        "反馈与进度"
+      ],
+      "intents": [
+        "展示密码强度",
+        "强度提示",
+        "强度条",
+        "输入密码"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-67",
+      "number": 67,
+      "chapter": "c6",
+      "name": "通知角标",
+      "english": "Notification Badge",
+      "request": "点击铃铛增加计数，数字持续可见；不播放循环脉冲。",
+      "implementation": "数量变化时数字短暂放大再归位。计数为零时隐藏，超过上限时显示上限与加号。",
+      "keywords": [
+        "持续计数",
+        "轻微尺寸反馈",
+        "无循环脉冲"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#67",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-badge\">\n            <button class=\"bell\" id=\"d-bell\" aria-label=\"通知\">\n              <svg width=\"22\" height=\"22\" viewbox=\"0 0 24 24\" fill=\"none\"><path d=\"M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z\" stroke=\"#16150F\" stroke-width=\"1.4\" stroke-linejoin=\"round\"></path><path d=\"M10 19a2 2 0 0 0 4 0\" stroke=\"#16150F\" stroke-width=\"1.4\" stroke-linecap=\"round\"></path></svg>\n              <i class=\"bd\">3</i>\n            </button>\n          </div>\n        </div>",
+      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.notification_badge",
+        "css": [
+          "results.css"
+        ],
+        "js": [
+          "runtime.js",
+          "results.js"
+        ],
+        "states": [
+          "default",
+          "actual-value-result",
+          "failure-or-empty",
+          "cancel-or-reset",
+          "disabled-or-busy",
+          "keyboard",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#结果与输入"
+      },
+      "scenes": [
+        "反馈与进度"
+      ],
+      "intents": [
+        "标记未读消息",
+        "未读数量",
+        "消息提醒",
+        "消息数量",
+        "通知数量",
+        "未读角标"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-68",
+      "number": 68,
+      "chapter": "c7",
+      "name": "图片悬停放大",
+      "english": "Image Hover Zoom",
+      "request": "「鼠标移到图片上，图片缓慢放大一点，标题从底部滑上来。」",
+      "implementation": "图片放大到 1.09，容器 overflow:hidden 裁掉溢出。",
+      "keywords": [
+        "scale(1.09)",
+        "overflow hidden",
+        ".6s quintic-out"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#68",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-zoom\">\n            <div class=\"ph\"><i></i><span>VIEW DETAIL</span></div>\n          </div>\n        </div>",
+      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.hover_zoom",
+        "css": [
+          "reveals.css"
+        ],
+        "js": [
+          "runtime.js",
+          "reveals.js"
+        ],
+        "states": [
+          "default",
+          "active",
+          "return",
+          "keyboard-or-static-fallback",
+          "reduced-motion",
+          "multiple-instances",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#材质指针与悬停内容"
+      },
+      "scenes": [
+        "浏览图片",
+        "视觉表现"
+      ],
+      "intents": [
+        "悬停预览图片",
+        "图片放大",
+        "图片悬停",
+        "照片标题",
+        "预览大图"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-69",
+      "number": 69,
+      "chapter": "c7",
+      "name": "前后对比",
+      "english": "Before / After Slider",
+      "request": "「一条可拖动的分割线，左右露出修图前后的两张图。」",
+      "implementation": "pds_markup.compare_images；source/media-gestures.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "clip-path: inset()",
+        "range input",
+        "拖动滑杆"
+      ],
+      "layout": "split-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#69",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "输入真实before/after图片src与alt，两层相同裁切；原生range参与表单、reset与disabled。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-ba\">\n            <div class=\"w\" id=\"d-ba\">\n              <div class=\"aft\"></div>\n              <div class=\"bef\"></div>\n              <div class=\"line\"></div>\n              <input type=\"range\" min=\"0\" max=\"100\" value=\"50\" aria-label=\"对比滑杆\">\n              <div class=\"tag\" style=\"left:8px\">BEFORE</div>\n              <div class=\"tag\" style=\"right:8px\">AFTER</div>\n            </div>\n          </div>\n        </div>",
+      "trigger": "拖动滑杆或方向键/Home/End调整0至100位置。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "默认232×128，可在窄容器缩小；位置0至100，默认50。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
+      ],
+      "portable": {
+        "factory": "pds_markup.compare_images",
+        "css": [
+          "media-gestures.css"
+        ],
+        "js": [
+          "runtime.js",
+          "media-gestures.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "浏览图片"
+      ],
+      "intents": [
+        "对照修改前后",
+        "图片对比",
+        "图片前后对比",
+        "修图对比",
+        "左右对比",
+        "滑动对比",
+        "拖动分割线"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-70",
+      "number": 70,
+      "chapter": "c7",
+      "name": "下拉刷新",
+      "english": "Pull to Refresh",
+      "request": "「列表下拉到一定距离松手，触发刷新转圈。」",
+      "implementation": "pds_markup.pull_refresh；source/refresh.css/js；业务结果与生命周期按手册B3接入。",
+      "keywords": [
+        "pointer drag",
+        "threshold 60px",
+        "向下拖"
+      ],
+      "layout": "split-preview",
+      "adoption": "conditional",
+      "source": "../../demos.html#70",
+      "states": [
+        "default",
+        "pointer",
+        "keyboard",
+        "cancel",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "busy",
+        "error",
+        "restore"
+      ],
+      "boundary": "真实可滚动内容，仅顶部下拉接管；pds:action(action=refresh)等待实际结果，destroy取消Signal。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-ptr\" id=\"d-ptr\">\n            <div class=\"sp\"></div>\n            <div class=\"list\"><i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i><i class=\"ln w90\"></i></div>\n          </div>\n        </div>",
+      "trigger": "顶部向下拖动释放，或聚焦容器按Enter/空格刷新。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "60px触发阈值、90px拖动上限、0.6阻尼、54px忙碌位移；实际结束后回弹。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "pds_markup.pull_refresh",
+        "css": [
+          "refresh.css"
+        ],
+        "js": [
+          "runtime.js",
+          "refresh.js"
+        ],
+        "states": [
+          "default",
+          "pointer",
+          "keyboard",
+          "cancel",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error",
+          "restore"
+        ],
+        "contract": "材料采用.md#手势与列表"
+      },
+      "scenes": [
+        "切换与导航",
+        "反馈与进度"
+      ],
+      "intents": [
+        "刷新列表",
+        "拉取更新",
+        "下拉更新",
+        "重新加载"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-71",
+      "number": 71,
+      "chapter": "c7",
+      "name": "视差滚动",
+      "english": "Parallax",
+      "request": "「背景、中景、前景用不同速度滚动，做出纵深。」",
+      "implementation": "pds_markup.parallax_scene；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "translateY(scroll × .45)",
+        "will-change",
+        "框内滚动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#71",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-px\" id=\"d-px\">\n            <div class=\"bg\"></div><div class=\"mid\"></div>\n            <div class=\"content\">\n              <div class=\"card\">背景层移动 0.45×，中景 0.75×</div>\n              <div class=\"card\">前景保持 1×，于是产生纵深</div>\n              <div class=\"card\">数值越大，画面越「飘」</div>\n            </div>\n          </div>\n        </div>",
+      "trigger": "滚动真实卡片内容，背景/中景保持相对层速。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "0.45/0.75/1层速；背景按实际范围覆盖，图层裁切不反向增加滚动范围；默认120px内容起点、8px卡片间距。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.parallax_scene",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "分层展示场景",
+        "滚动视差",
+        "滚动背景",
+        "背景移动"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-72",
+      "number": 72,
+      "chapter": "c7",
+      "name": "吸底操作条",
+      "english": "Sticky Action Bar",
+      "request": "「底部操作条固定在屏幕底部，内容滚它也贴着。」",
+      "implementation": "pds_markup.sticky_actions；source/scroll.css/js；真实容器测量、按需依赖和生命周期。",
+      "keywords": [
+        "position: sticky",
+        "bottom: 0",
+        "框内滚动"
+      ],
+      "layout": "wide-preview",
+      "adoption": "default-candidate",
+      "source": "../../demos.html#72",
+      "states": [
+        "default",
+        "scroll",
+        "boundaries",
+        "resize",
+        "keyboard",
+        "reversing",
+        "reduced-motion",
+        "destroy-remount",
+        "busy",
+        "error",
+        "no-scroll-range"
+      ],
+      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-bar\">\n            <div class=\"inner\">\n              <i class=\"ln w90\"></i><i class=\"ln w70\"></i><i class=\"ln w80\"></i><i class=\"ln w50\"></i>\n              <i class=\"ln w90\"></i><i class=\"ln w60\"></i><i class=\"ln w80\"></i><i class=\"ln w40\"></i>\n              <i class=\"ln w70\"></i><i class=\"ln w90\"></i><i class=\"ln w60\"></i>\n            </div>\n            <div class=\"act\">\n              <button class=\"btn ghost\" style=\"flex:1;padding:9px\">加入收藏</button>\n              <button class=\"btn btn--primary\" style=\"flex:1;padding:9px\">立即购买</button>\n            </div>\n          </div>\n        </div>",
+      "trigger": "在固定视口内滚动并选择实际业务按钮。",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "底部22px/12px内缩、8px按钮间距；短内容也贴底，实际异步结果、失败与取消由实例管理。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [
+        "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。",
+        "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
+      ],
+      "portable": {
+        "factory": "pds_markup.sticky_actions",
+        "css": [
+          "scroll.css"
+        ],
+        "js": [
+          "runtime.js",
+          "scroll.js"
+        ],
+        "states": [
+          "default",
+          "scroll",
+          "boundaries",
+          "resize",
+          "keyboard",
+          "reversing",
+          "reduced-motion",
+          "destroy-remount",
+          "busy",
+          "error",
+          "no-scroll-range"
+        ],
+        "contract": "材料采用.md#滚动与动态内容"
+      },
+      "scenes": [
+        "选择与编辑"
+      ],
+      "intents": [
+        "固定主要操作",
+        "固定底部",
+        "按钮吸底",
+        "底部工具栏",
+        "常驻操作"
+      ],
+      "applications": {}
+    },
+    {
+      "id": "effect-73",
+      "number": 73,
+      "chapter": "c7",
+      "name": "打字机",
+      "english": "Typewriter",
+      "request": "「文字一个字一个字打出来，末尾有闪烁的光标。」",
+      "implementation": "按真实文本宽度与字素步数保留4s打字周期；减少动效或长句溢出时显示完整可读结果。",
+      "keywords": [
+        "steps(16)",
+        "border-right caret",
+        "4s 循环"
+      ],
+      "layout": "split-preview",
+      "adoption": "topic",
+      "source": "../../demos.html#73",
+      "states": [
+        "default",
+        "active",
+        "return-or-replay",
+        "reduced-motion"
+      ],
+      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
+      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-type\"><div class=\"tw\">DESIGN IS A VERB</div></div>\n        </div>",
+      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "parameters": {
+        "motionTokens": [
+          "ease"
+        ],
+        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+      },
+      "verification": {
+        "required": [
+          "实际触发与可见结果",
+          "默认和打开/变化态",
+          "实际容器边界",
+          "正常速度或专题循环",
+          "减少动效"
+        ]
+      },
+      "exceptions": [],
+      "portable": {
+        "factory": "typewriter",
+        "css": [
+          "text-effects.css"
+        ],
+        "js": [
+          "text-effects.js"
+        ],
+        "contract": "材料采用.md#布局与时间关系"
+      },
+      "scenes": [
+        "视觉表现"
+      ],
+      "intents": [
+        "逐字显示文字",
+        "打字效果",
+        "打字动画",
+        "逐字出现",
+        "闪烁光标"
+      ],
+      "applications": {}
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.pds-demo .stage{position:relative;height:230px}
+.pds-demo .pds-demo-controls .trig,.pds-demo .pds-demo-controls .go{position:static;inset:auto;transform:none;margin:0}
+.pds-demo .stage:has(.acc){height:auto;min-height:230px;padding:8px 0}
+.pds-demo .demo-choice{margin-block:8px 12px}
+.pds-demo .pds-checkbox{font-size:13px}
+.pds-demo .pds-demo-controls:empty{display:none}
+.pds-demo .pds-demo-status:empty:not([data-reserved]){display:none}
+.pds-demo .d-tabs{padding:28px 22px}
