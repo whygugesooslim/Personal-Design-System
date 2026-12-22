@@ -105,10 +105,10 @@ Find and compare patterns by task.
 
 ![Motion catalog](整页样板/03_动效素材库/桌面.jpg)
 
-#### 中性灰 · Neutral
+#### 陶土 · Clay
 
-标签页切换内容，分段控件更改设置。
+标签页切换内容，数字滚动，分段控件切换时段。
 
-Tabs switch views. Segments change settings.
+Tabs switch views, numbers roll up, and segments set the time range.
 
 ![Tabs, counter and segments](整页样板/展示/motion.gif)
