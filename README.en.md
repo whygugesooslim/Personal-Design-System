@@ -178,11 +178,17 @@ Python 3.10+ is used only for querying, initializing, compiling, and checking. *
 
 ### Option 1: Hand Directly to Your AI Agent (Recommended)
 
-This repository ships with a concise agent entrypoint ([AGENTS.md](AGENTS.md)) and native skill definitions for both [Agent Skill](.agents/skills/personal-frontend/SKILL.md) and [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). Try sending this prompt directly:
+This repository ships with a concise agent entrypoint ([AGENTS.md](AGENTS.md)) and native skill definitions for both [Agent Skill](.agents/skills/personal-frontend/SKILL.md) and [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). Paste one of the prompts below into your own agent to pull, migrate, and apply this baseline directly to your project:
 
-> Read [AGENTS.md](AGENTS.md). Build a document library with a resizable sidebar, search, and bulk archiving. Distinguish hovered, active, and checked rows. Copy the required components into a standalone project that runs independently even after removing this library.
+**New Project (Migrate the baseline and build)**
 
-Your agent will run `brief` to pull relevant rules, patterns, and checks, then use `init` to scaffold a clean standalone copy.
+> Clone the `Personal-Design-System` repository locally (keeping hidden folders like `.agents`) and read its [AGENTS.md](AGENTS.md) first. Run `pds.py brief` for my requirements to select the applicable rules and materials, then run `pds.py init` to copy the standalone baseline bundle into `<target-directory>` so the project runs independently even after removing the downloaded repo. Build the frontend on top of that local copy, and verify with `pds.py check` and `PersonalDesign.checkGeometry()` before finishing.
+>
+> My project requirements: `<Describe your app or page here, e.g., a desktop operations console with a resizable sidebar, search filtering, and bulk actions>`
+
+**Existing Project (Adopt the aesthetic rules or merge components)**
+
+> Clone the `Personal-Design-System` repository locally and read [AGENTS.md](AGENTS.md). Run `pds.py brief` to pull the typography, theme, 42px control geometry, and interaction rules for my current project. If reusing the bundled components, run `pds.py init` into a clean directory first and review overlapping files before merging; otherwise apply the rules directly to refactor my existing UI and verify against the checklist.
 
 ### Option 2: CLI Query & Standalone Setup
 

@@ -178,11 +178,17 @@ flowchart LR
 
 ### 方式一：直接交给 AI Agent（推荐）
 
-本项目内置了总入口 [AGENTS.md](AGENTS.md) 以及双宿主技能定义（[Agent Skill](.agents/skills/personal-frontend/SKILL.md) / [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)）。把下面的提示直接发给你的 Agent：
+本项目内置了总入口 [AGENTS.md](AGENTS.md) 以及双宿主技能定义（[Agent Skill](.agents/skills/personal-frontend/SKILL.md) / [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)）。第三方开发者可以直接把下面对应的提示词发给自己的 Agent，让它自动拉取、迁移并应用到你自己的项目中：
 
-> 先读 [AGENTS.md](AGENTS.md)。设计一个资料库，左侧目录可调宽，右侧支持搜索和批量归档。区分悬停、当前项和勾选项。把所需实现复制进新项目，移走原库后仍可独立运行。
+**新建项目（迁移基准并开始开发）**
 
-Agent 会自动运行 `brief` 获取适用规则、推荐材料与复查重点，再通过 `init` 在你的目标目录生成完全独立的项目副本。
+> 请把 `Personal-Design-System` 仓库克隆到本地（保留 `.agents` 等隐藏目录），先阅读其中的 [AGENTS.md](AGENTS.md)。然后按我的项目需求运行 `pds.py brief` 匹配规则与材料，再用 `pds.py init` 把所需实现迁移复制到新项目目录 `<目标目录>`，确保移走原基准库后新项目仍可独立运行。之后基于这套本地副本完成界面开发，并在交付前用 `pds.py check` 与 `PersonalDesign.checkGeometry()` 自检。
+>
+> 我的项目需求：`<在这里填写你的页面或产品需求，例如：一个桌面端工作台，支持左侧可调宽导航、搜索筛选与批量处理>`
+
+**已有项目（引入审美规范或按需合入组件）**
+
+> 请把 `Personal-Design-System` 仓库克隆到本地并阅读 [AGENTS.md](AGENTS.md)。针对我当前项目，先运行 `pds.py brief` 提取排版、配色、42px 控件几何与交互规则；如需直接复用组件实现，先用 `pds.py init` 在临时空目录生成副本、核对同名文件后再合入本项目，最后按基准规则重构并自检页面。
 
 ### 方式二：命令行取用与项目接入
 
