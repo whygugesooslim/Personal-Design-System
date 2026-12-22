@@ -1,12 +1,17 @@
 /* Generated from source/system.json. */
 :root{
-  --pds-canvas:#f6efe9;
+  --pds-canvas:#f8f4ef;
   --pds-paper:#fffdf9;
   --pds-ink:#362a25;
   --pds-muted:#735f55;
   --pds-accent:#94492e;
   --pds-primary:#91492f;
   --pds-soft:#f1dfd3;
+  --pds-stage:#f8f7f4;
+  --pds-stage-line:#e8e4de;
+  --pds-hover:rgb(70 50 34 / .035);
+  --pds-checked:#f5efe9;
+  --pds-switch-off:#cabdb3;
   --pds-line:#e2d4ca;
   --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -27,7 +32,7 @@
   --pds-work-min:880px;
   --pds-gutter:32px;
   --pds-gutter-small:20px;
-  --pds-radius-control:14px;
+  --pds-radius-control:12.12371px;
   --pds-radius-surface:24px;
   --pds-radius-nested:18px;
   --pds-space-1:4px;
@@ -51,7 +56,7 @@
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
-  --pds-control-track:#edded5;
+  --pds-control-track:#eadfd7;
   --pds-button-line:#00000000;
   --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
@@ -73,20 +78,19 @@
   --pds-button-height:42px;
   --pds-button-pad-y:9px;
   --pds-button-pad-x:18px;
-  --pds-field-height:44px;
-  --pds-field-shell-height:46px;
+  --pds-field-height:42px;
+  --pds-field-shell-height:42px;
   --pds-field-pad-y:10px;
   --pds-field-pad-x:12px;
   --pds-choice-height:32px;
   --pds-choice-size:24px;
   --pds-choice-gap:10px;
-  --pds-tabs-height:44px;
+  --pds-tabs-height:42px;
   --pds-tabs-pad-y:8px;
   --pds-tabs-pad-x:16px;
-  --pds-segment-height:36px;
-  --pds-segment-pad-y:7px;
+  --pds-segment-height:35px;
   --pds-segment-pad-x:18px;
-  --pds-selection-inset:4px;
+  --pds-selection-inset:3.5px;
   --pds-table-pad-y:12px;
   --pds-table-pad-x:16px;
   --pds-field-leading:1.4;
@@ -112,7 +116,7 @@
   --pds-press:150ms;
   --pds-feedback:180ms;
   --pds-indicator:450ms;
-  --pds-segment:300ms;
+  --pds-segment:400ms;
   --pds-stagger:900ms;
   --pds-stagger-gap:80ms;
   --pds-stagger-offset:8px;

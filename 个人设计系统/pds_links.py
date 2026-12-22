@@ -33,11 +33,15 @@ class Document(HTMLParser):
     def __init__(self):
         super().__init__()
         self.urls, self.ids, self.refs = [], [], []
+        self.css_blocks = []
+        self.control_ids = set()
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
         self.inline = None
 
-    def css(self, text):
-        for match in CSS.finditer(re.sub(r'/\*.*?\*/', '', text, flags=re.S)):
+    def css(self, text, selector=''):
+        text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+        self.css_blocks.append(selector+'{'+text+'}' if selector else text)
+        for match in CSS.finditer(text):
             self.urls.append(('css', match[1] or match[3] or match[4]))
 
     def js(self, text):
@@ -49,6 +53,11 @@ class Document(HTMLParser):
         a = {key: val or '' for key, val in attrs}
         if 'id' in a:
             self.ids.append(a['id'])
+            if (set(a.get('class','').split()) & {'pds-button','pds-field','pds-search','pds-segment',
+                                                  'pds-input','pds-select','pds-switch-track','pds-content-segment'}
+                or any(key in a for key in ('data-pds-selection','data-indicator','data-search-clear'))
+                or (tag == 'input' and a.get('type') == 'search')):
+                self.control_ids.add(a['id'])
         if 'data-pds-project' in a:
             self.scopes.add(a['data-pds-project'])
         for key in ('for','aria-controls','aria-labelledby','aria-describedby','aria-owns','list'):
@@ -69,7 +78,8 @@ class Document(HTMLParser):
         if tag == 'base' or (tag == 'meta' and a.get('http-equiv','').lower() == 'refresh'):
             raise ValueError('不允许覆盖地址基准或自动跳转')
         if 'style' in a:
-            self.css(a['style'])
+            selector = tag+('#'+a['id'] if a.get('id') else '')+''.join('.'+c for c in a.get('class','').split())
+            self.css(a['style'], selector+('[data-indicator]' if 'data-indicator' in a else ''))
         if tag in {'script', 'style'} and a.get('type') != 'application/json':
             self.inline = tag
 

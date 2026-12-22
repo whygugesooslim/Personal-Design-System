@@ -1,6 +1,6 @@
 .pds-refresh{position:relative;overflow:auto;overscroll-behavior:contain;min-height:230px;max-height:360px;cursor:grab}
 .pds-refresh-content{position:relative;padding:16px 18px;display:flex;flex-direction:column;gap:9px;min-height:230px;transition:transform .45s var(--pds-ease);background:transparent}
-.pds-refresh-spinner{position:absolute;left:50%;top:16px;width:20px;height:20px;margin-left:-10px;border:2px solid var(--pds-line);border-top-color:var(--pds-accent);border-radius:50%;transform:translateY(-42px);transition:transform .25s var(--pds-ease);pointer-events:none}
+.pds-refresh-spinner{position:absolute;left:50%;top:16px;width:20px;height:20px;margin-left:-10px;border:2px solid var(--pds-line);border-top-color:var(--pds-accent);border-radius:50%;corner-shape:round;transform:translateY(-42px);transition:transform .25s var(--pds-ease);pointer-events:none}
 .pds-refresh[aria-busy=true] .pds-refresh-spinner{transform:translateY(0);animation:pds-refresh-spin .8s linear infinite}
 .pds-refresh[data-pulling] .pds-refresh-content{transition:none}
 .pds-refresh>.pds-gesture-status{position:relative;padding:0 18px 12px;margin:0;font-size:13px;color:var(--pds-muted)}

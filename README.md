@@ -1,34 +1,34 @@
-# Personal Design System · 0.10.1
+# Personal Design System · 0.12.0
 
 [中文](#中文) · [English](#english) · MIT
 
 ## 中文
 
-这套个人前端审美基准库让不同 AI Agent 沿用相同的排版、配色和交互习惯。14 项基础材料和 73 项动效按操作检索，默认面向桌面与宽屏。
+这是一套给 AI Agent 使用的个人前端审美基准库。换模型或项目时，沿用排版、控件和动效规则，按任务重新布局。默认面向桌面与宽屏，收录 14 项基础材料和 73 项动效。
 
-可以把库目录和下面的任务一起交给 Agent。
+**试着把这个任务交给 Agent**
 
-> 先读 [AGENTS.md](AGENTS.md)。做一个能批量归档的资料库，左侧放可调宽度的目录，右侧保留列表和详情。按操作查材料，把所需实现复制进新项目。移走基准库后，页面仍能运行和修改。
+> 先读 [AGENTS.md](AGENTS.md)。设计一个资料库，左侧目录可调宽，右侧支持搜索和批量归档。区分悬停、当前项和勾选项。把所需实现复制进新项目，移走原库后仍可独立运行。
 
 ## English
 
-A personal design reference for consistent desktop interfaces across AI agents. Search 14 foundations and 73 motion patterns by task. Clay is the default theme. Use `--theme neutral` for gray.
+A personal UI reference for AI agents. Keep typography, controls and motion consistent across desktop projects while adapting the layout to each task. Choose from 14 foundations and 73 motion patterns.
 
-> Read [AGENTS.md](AGENTS.md). Build a document library with a resizable sidebar, list, detail view and bulk archiving. Copy the selected components into the project so it runs independently.
+> Read [AGENTS.md](AGENTS.md). Build a document library with a resizable sidebar, search and bulk archiving. Distinguish hovered, active and checked rows. Copy the components into a standalone project.
 
 <details>
 <summary>取用与项目接入 · Mac / Windows setup</summary>
 
-在库根目录用 Python 3.10+ 运行。保留隐藏目录。先查材料，再复制到新目录。
+在库根目录运行，保留隐藏目录。`brief` 按任务查材料，`init` 复制到新目录。
 
-Run from the library root with Python 3.10+. Keep hidden folders. Use `brief` to find patterns and `init` to create a separate project.
+Use Python 3.10+ at the library root. Keep hidden folders. Run `brief` to find patterns and `init` to copy them.
 
 <!-- pds:Mac -->
 Mac 终端
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏和批量选择"
-python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button,field,effect-53 --purpose "批量整理资料"
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "搜索和批量选择"
+python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button,field,table,effect-53 --purpose "批量整理资料"
 ```
 <!-- /pds:Mac -->
 
@@ -36,20 +36,28 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --
 Windows PowerShell
 
 ```powershell
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏和批量选择"
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button,field,effect-53 --purpose "批量整理资料"
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "搜索和批量选择"
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button,field,table,effect-53 --purpose "批量整理资料"
 ```
 <!-- /pds:Windows -->
 
-支持技能的工具也可以直接调用 [personal-frontend](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy 入口](.workbuddy/skills/personal-frontend/SKILL.md)。
+[Agent](.agents/skills/personal-frontend/SKILL.md) · [WorkBuddy](.workbuddy/skills/personal-frontend/SKILL.md) · [设计手册](个人设计系统/手册.md)
 
-设计取舍见[手册](个人设计系统/手册.md)。用 `search 批量选择` 查操作，`describe effect-53 --example` 看参数。默认陶土，加 `--theme neutral` 改用中性灰。`--tokens` 接受 JSON 对象或参数文件。已有工程先在空目录生成，核对同名文件再合入。
+默认陶土，加 `--theme neutral` 改用中性灰。已有工程先在空目录生成，核对同名文件再合入。
 
-### 在新项目中继续
+Clay is the default. Use `--theme neutral` for gray. For existing apps, generate separately and review before merging.
 
-改用新项目的 `pds.py`。`brief` 读取项目选择，`inspect` 列出配置，`render effect-53 --props props.json` 生成结构。配置改动后运行 `build`，用 `preview` 生成 `design/reference.html`，通过项目 HTTP 服务查看。`check` 只做静态检查。
+### 项目内使用 · In your project
 
-示例放项目根目录，替换项目 ID。固定配色可移除选择器。动态视图退出前调用 `destroy(root)`。
+用项目内的脚本生成白底搜索框，Windows 用 `py -3` 替换 `python3`。
+
+Use the project’s own script to render a search field with a clear button.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py render field --props '{}'
+```
+
+配置改动后运行 `build`。`preview` 生成 `design/reference.html`，`check` 做静态检查。示例放项目根目录，替换项目 ID。动态视图退出前调用 `destroy(root)`。
 
 ```html
 <!doctype html>
@@ -68,9 +76,9 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id
 </html>
 ```
 
-迁移时保留隐藏工具目录。页面运行无需 Python，材料按需另行复制。
+运行页面无需 Python 或原库服务。
 
-Use the project’s own tools for future changes. The UI needs neither Python nor a running copy of this library.
+Serve the project over HTTP. The UI runs without Python or the original library.
 
 </details>
 
@@ -79,17 +87,17 @@ Use the project’s own tools for future changes. The UI needs neither Python no
 
 ### 01　间页 · Reader
 
-拖动目录边界调整阅读空间。切换主题时，照片保持原色。
+拖动目录边界调整行长，切换主题保留照片原色。
 
-Resize the index to adjust reading space. Photos retain their colors across themes.
+Drag the sidebar edge to adjust line length. Photos keep their colors.
 
 ![Reading view](整页样板/01_阅读与整理/查阅.jpg)
 
 ### 02　工务 · Work orders
 
-列表与详情并排，切换主题保留当前选择和状态色。
+切换工单状态时，结果数即时更新。列表与详情并排，方便核对。
 
-Review tickets side by side with the queue. Theme changes preserve selection and status colors.
+Filter counts update immediately. Review details alongside the queue.
 
 ![Work orders](整页样板/02_维修工单/桌面.jpg)
 
@@ -99,16 +107,16 @@ Review tickets side by side with the queue. Theme changes preserve selection and
 
 ### 03　动效库 · Motion library
 
-按操作检索，在同一页试用和比较。
+按操作检索，在同一页比较动效。
 
-Find and compare patterns by task.
+Search by task and compare patterns side by side.
 
 ![Motion catalog](整页样板/03_动效素材库/桌面.jpg)
 
 #### 陶土 · Clay
 
-标签页切换内容，数字滚动，分段控件切换时段。
+标签页切换内容，分段控件选择时段。数字滚动用于统计，搜索和勾选数量直接显示。
 
-Tabs switch views, numbers roll up, and segments set the time range.
+Tabs switch views. Segments set the period. Animate totals, but show search and selection counts immediately.
 
 ![Tabs, counter and segments](整页样板/展示/motion.gif)

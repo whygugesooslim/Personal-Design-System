@@ -461,8 +461,7 @@ function listen(){
       e.preventDefault();search.focus();search.select();
     }
     if(e.key!=='Escape'||e.target.closest('[data-pds-anchor][data-open=true],[role=dialog]'))return;
-    if(e.target===search&&search.value){e.preventDefault();search.value='';refresh();}
-    else if(comparing)back();
+    if(comparing)back();
     else if(detail)close();
   });
 }

@@ -63,7 +63,7 @@ def sidebar(data):
     cases=data['cases']
     def row(key, name, glyph, count):
         active=str(key=='all').lower()
-        return (f'<button class="pds-button pds-button--quiet lab-row" id="{key}" data-filter="{key}" aria-pressed="{active}">'
+        return (f'<button class="pds-button pds-button--quiet lab-row" id="{key}" data-pds-option data-filter="{key}" aria-pressed="{active}">'
                 f'{icon(glyph)}<span>{e(name)}</span><span class="lab-count">{count}</span></button>')
     top=(row('all','全部动效','library',len(cases))+row('stars','我的收藏','star',0)+
          row('samples','整页实例','page',sum(bool(c['applications']) for c in cases)))
@@ -72,7 +72,7 @@ def sidebar(data):
     labels=dict.fromkeys(s for c in cases for s in c['scenes'])
     if len(CHAPTER_ICONS)!=len(data['chapters']):
         raise ValueError('同步动效目录的场景或分类入口')
-    scenes=''.join(f'<button class="pds-button pds-button--compact" data-scene="{s}" aria-pressed="false">{s}</button>' for s in labels)
+    scenes=''.join(f'<button class="pds-button pds-button--quiet" data-pds-option data-scene="{s}" aria-pressed="false">{s}</button>' for s in labels)
     switch=ui.switch('减少动效',name='reduce-motion').replace('<input ', '<input id="reduce-motion" ',1)
     return f'''<aside class="lab-side" data-pds-sidebar="catalog" aria-label="素材筛选">
     <div class="lab-rail pds-scroll-region">
@@ -220,9 +220,8 @@ def main():
     site=read('source/site-navigation.json')
     chapters={s['id']:s['title'] for s in data['chapters']}
     version=release['version']
-    search=f'''<label class="pds-field lab-search">{icon("search")}
-        <input id="lab-search" type="search" maxlength="128" autocomplete="off" aria-keyshortcuts="/"
-        aria-label="搜索动效" placeholder="搜索操作、名称或编号，如「下一篇」"><kbd>/</kbd></label>'''
+    search=ui.search_field('搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',
+                           ident='lab-search',maxlength=128,shortcut='/',keys='/',extra_class='lab-search')
     header=ui.site_header(site,prefix='../',current='动效库').replace('<nav ',search+'<nav ',1)
     # Start with representative live applications, then keep number order within each group.
     first=(18,41,62,47,53,63,54,10,38)

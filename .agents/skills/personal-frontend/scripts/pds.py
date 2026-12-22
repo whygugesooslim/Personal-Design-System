@@ -198,7 +198,8 @@ def brief(query):
     result['theme'] = config.get('theme',system['project']['theme']) if LOCAL else system['project']['theme']
     items = task_materials(query, system['foundations']+catalog['cases'])
     materials = []
-    params = {k:values[k] for k in ('canvas','paper','ink','accent','radius-control','radius-surface','radius-nested')}
+    params = {k:values[k] for k in ('canvas','paper','ink','accent','button-height','radius-control',
+                                    'selection-inset','radius-surface','radius-nested')}
     for item in items[:5]:
         ident = item['id']
         material = {'id':ident, 'name':item['name']}
@@ -214,11 +215,17 @@ def brief(query):
         if ident=='semantic-tokens':
             material['themes'] = {k:t['label'] for k,t in system['themes'].items()}
             params.update(primary=values['primary'],soft=values['soft'],muted=values['muted'])
+        if ident in {'semantic-tokens','selection','effect-62'}:
+            params.update({k:values[k] for k in ('stage','control-track','muted')})
+        if ident in {'semantic-tokens','table','field'}:
+            params.update({k:values[k] for k in ('hover','soft','checked')})
+        if ident=='field':
+            material['example']='render field --props \'{"label":"搜索资料","ident":"search"}\''
         if ident=='page-layouts':
             params.update({k:values[k] for k in ('rail','rail-min','rail-max','work-min','gutter','measure')})
             material['example'] = item['example']
         if ident=='button':
-            params.update({k:values[k] for k in ('button-height','button-press-offset')})
+            params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         materials.append(material)
     result.update(parameters=params,materials=materials)
@@ -254,7 +261,7 @@ def brief(query):
         if any(not m['selected'] for m in materials):
             result['next']='只使用本地副本。selected 为 false 的材料须先在本项目配置中启用并 build。'
         else:
-            result['next']='用 describe ID --example 查看单项参数，render 可生成已选动效。'
+            result['next']='用 describe ID --example 查看单项参数，render 可生成已选搜索框和动效。'
     else:
         result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
     if len(items)>5 or len(relevant)>3:
@@ -300,6 +307,12 @@ def describe(ident, example=False):
     data = {'id':ident, 'status':status, 'version':release['version'], 'contract':entry}
     if sample and example:
         data['example'] = sample
+    if ident=='field':
+        field = module(SOURCE/'pds_markup.py').search_field
+        data.update(signature='search_field'+str(inspect.signature(field)),
+                    props='只传业务文案和属性。监听 input 更新结果，清空和 Esc 由控件处理。')
+        if example:
+            data['example'] = field('搜索资料',ident='search')
     if portable:
         factory, args = signature(portable, SOURCE)
         data.update(portable=portable, signature=factory+args,
@@ -397,6 +410,27 @@ def init_project(args):
         install_entries(staging)
     return inspect_project(target)
 
+def geometry_review(site, base, entry):
+    """Point out possible local overrides. Only the browser knows which rules win."""
+    token = re.compile(r'--pds-(?:(?:button|field|field-shell|tabs|segment)-height|radius-control|selection-inset|corner-(?:profile|factor|inner|control)|control-track|stage|soft|hover|checked)\s*:')
+    control = re.compile(r'\.pds-(?:content-segment|segment|switch-track|button|field|search|input|select|tabs)(?![\w-])|\[data-(?:indicator|pds-theme-picker|pds-selection|pds-search|search-clear|pds-option)\b')
+    prop = re.compile(r'(?:^|;)\s*((?:min-|max-)?height|border(?:-[\w-]+)?-radius|corner-shape|padding(?:-[\w-]+)?|translate|top|bottom|left|inset|background(?:-color)?)\s*:', re.I)
+    ids = set().union(*(doc.control_ids for doc in site.docs.values()))
+    review = []
+    for path, doc in site.docs.items():
+        if path == entry or base in path.parents or path.suffix.lower() not in {'.css','.html','.htm'}:
+            continue
+        for text in doc.css_blocks:
+            for block in text.split('}'):
+                selector, _, body = block.rpartition('{')
+                names = {m[0][:-1].strip() for m in token.finditer(body)}
+                if control.search(selector) or ids.intersection(re.findall(r'#([\w-]+)',selector)):
+                    names.update(prop.findall(body))
+                if names:
+                    review.append({'file':path.relative_to(site.root).as_posix(),
+                                   'selector':selector.strip()[:120], 'properties':sorted(names)})
+    return review
+
 def check_project(path):
     root, config_path, config, base, release = resolve_project(path)
     entry = module(SOURCE/'project.py').project_entries(config_path)
@@ -429,16 +463,17 @@ def check_project(path):
     business=[p for p in pages if p!='design/reference.html']
     return {'ok':True,'level':'static-only','version':release['version'],
             'pages':pages,'businessPages':business,
+            'geometryReview':geometry_review(site,base,config_path.parent/'index.css'),
             'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
-            'remaining':'按本次改动实际操作受影响的交互，并观察画面。'}
+            'remaining':'复核 geometryReview 的局部覆盖。两套主题下分别输入和清空，切到分段两端，停稳后运行 PersonalDesign.checkGeometry()，目检留白与层次。'}
 
 def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)
     entry = module(SOURCE/'project.py').project_entries(config_path)
     portable = entry['portable']
-    if args.material not in config['materials'] or args.material not in portable:
-        raise Failure('not-adopted', '该动效未被本项目固定采用：'+args.material)
-    factory = portable[args.material]['factory'].split('.')[-1]
+    if args.material not in config['materials'] or (args.material != 'field' and args.material not in portable):
+        raise Failure('not-adopted', '该材料未被本项目固定采用：'+args.material)
+    factory = 'search_field' if args.material=='field' else portable[args.material]['factory'].split('.')[-1]
     props = json_object(args.props, '--props')
     factory_root = SOURCE if base == (SOURCE/'dist').resolve() else base
     return getattr(module(factory_root/'pds_markup.py'), factory)(**props)

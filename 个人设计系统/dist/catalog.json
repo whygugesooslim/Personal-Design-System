@@ -1,5 +1,5 @@
 {
-  "version": "0.10.1",
+  "version": "0.12.0",
   "chapters": [
     {
       "id": "c1",
@@ -2939,7 +2939,7 @@
       "chapter": "c4",
       "name": "数字滚动",
       "english": "Count Up",
-      "request": "「数字从 0 滚到目标值，滚动时宽度不能抖。」",
+      "request": "汇总统计可从 0 滚到目标值。搜索、筛选和批量选择的数量直接显示，避免滚动中读到旧值。",
       "implementation": "rAF 逐帧插值，tabular-nums 防止数字宽度跳动。",
       "keywords": [
         "requestAnimationFrame",
@@ -2955,7 +2955,7 @@
         "reduced-motion"
       ],
       "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "trigger": "展示统计可重播已确定的目标值。即时计数用 auto=False 和 setValue(n,{animate:false})。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -3013,7 +3013,7 @@
         "数字滚动变化"
       ],
       "applications": {
-        "工务": "推进工单，观察今日完成数量。"
+        "工务": "搜索或筛选工单，结果数量随列表即时更新。"
       }
     },
     {
@@ -4500,12 +4500,12 @@
       "chapter": "c6",
       "name": "分段控件",
       "english": "Segmented Control",
-      "request": "在互斥选项之间切换，选中底板连续移动，内圆角由外半径减去留白计算。",
-      "implementation": "根据所选按钮的实际宽度和位置移动底板。内圆角等于外圆角减去内侧留白。",
+      "request": "切换互斥设置时，选中底板平滑滑动，略微越过目标后回弹一次。",
+      "implementation": "底板按实际位置和宽度对齐，内轮廓等距内缩。回弹不超过行程的 2% 和单侧留白的一半。快速反向从当前位置继续，初次显示、重排和减少动效时直接定位。",
       "keywords": [
         "实测底板",
-        "300ms",
-        "14−4=10px"
+        "轻微回弹",
+        "连续圆角"
       ],
       "layout": "split-preview",
       "adoption": "default-candidate",

@@ -1,6 +1,6 @@
 /* Generated project entry. */
 import "../dist/runtime.js";
-export const project = Object.freeze({"id": "handbook", "version": "0.10.1", "release": "0.10.1", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "table", "specimen", "panel-notice", "context-actions", "checkbox", "disclosure", "overlay-panel", "page-layouts", "switch"], "assets": {}});
+export const project = Object.freeze({"id": "handbook", "version": "0.12.0", "release": "0.12.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "table", "specimen", "panel-notice", "context-actions", "checkbox", "disclosure", "overlay-panel", "page-layouts", "switch"], "assets": {}});
 export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}
 function roots(root){return [...(root.matches?.('.pds[data-pds-project="handbook"]')?[root]:[]),...root.querySelectorAll('.pds[data-pds-project="handbook"]')];}
 const picker = "<div class=\"pds-content-segment\" data-pds-selection=\"segment\" aria-label=\"配色主题\"><input type=\"hidden\" data-selection-value data-default-value=\"clay\" value=\"clay\"><span class=\"thumb\" data-indicator aria-hidden=\"true\"></span><button type=\"button\" data-value=\"clay\" aria-checked=\"true\">陶土</button><button type=\"button\" data-value=\"neutral\" aria-checked=\"false\">中性灰</button></div>";

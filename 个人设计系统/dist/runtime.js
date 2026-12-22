@@ -1,6 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 (() => {
-  const release = '0.10.1';
+  const release = '0.12.0';
   document.documentElement.dataset.pdsRelease = release;
   // Escape alone never switches a pointer interaction into keyboard focus styling.
   document.documentElement.dataset.pdsFocus='quiet';
@@ -114,6 +114,27 @@
     ctx.cleanup(() => { if (native) { element.open = desired; delete element.dataset.disclosureReady; } });
     return {setOpen, toggle: () => setOpen(!desired), getOpen: () => desired};
   });
+  register('search', '[data-pds-search]', (field, ctx) => {
+    const input = field.querySelector(':scope>input[type=search]');
+    const button = field.querySelector(':scope>[data-search-clear]');
+    if (!input || !button) throw new Error('搜索框需要输入和清空按钮');
+    function clear() {
+      if (input.disabled || input.readOnly || !input.value) return;
+      input.focus({preventScroll:true});
+      input.value = '';
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    ctx.on(button, 'click', clear);
+    ctx.on(input, 'keydown', e => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.isComposing) { e.stopPropagation(); return; }
+      if (!input.value || input.readOnly) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clear();
+    });
+    return {clear};
+  });
   register('selection', '[data-pds-selection]', (group, ctx) => {
     const navigation = group.dataset.pdsSelection === 'navigation';
     const buttons = [...group.querySelectorAll(navigation ? ':scope > a' : ':scope > button')], indicator = group.querySelector('[data-indicator]');
@@ -167,11 +188,47 @@
       if (shown) { shown.inert = true; shown.setAttribute('aria-hidden', 'true'); }
       fade(opacity, 0, () => { showPanel(desiredPanel); fade(0, 1, () => {}); });
     }
-    if (content) {
+    // 62 的底板按小数像素对齐。反向时从屏幕上的位置接续，重排与首次挂载直接定位。
+    let slide = null, slideTarget = '';
+    function stopSlide() {
+      if (slide) { slide.onfinish = null; slide.cancel(); slide = null; }
+    }
+    function placeSegment(button, animate) {
+      const box = group.getBoundingClientRect(), target = button.getBoundingClientRect();
+      const style = getComputedStyle(group), inset = parseFloat(style.paddingLeft);
+      const scale = box.width / parseFloat(style.width) || 1;
+      // 弹层缩放期间去掉父级变换，并消除浮点误差引起的重复定位。
+      const snap = value => Math.round(value * 64) / 64;
+      const x = snap((target.left - box.left) / scale + group.scrollLeft - group.clientLeft - inset);
+      const transform = 'translateX(' + x + 'px)', width = snap(target.width / scale) + 'px';
+      if (slideTarget === transform + width) return;
+      slideTarget = transform + width;
+      const time = style.getPropertyValue('--pds-segment').trim();
+      const duration = parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+      const ready = !group.closest('[data-pds-theme-picker]:not([data-theme-ready])');
+      const moving = animate && ready && indicator.style.width && duration > 0 && !reduced() && indicator.animate;
+      const live = moving && getComputedStyle(indicator);
+      const start = live && {transform:live.transform, width:live.width};
+      stopSlide();
+      Object.assign(indicator.style, {transform, width});
+      if (!start) return;
+      const distance = x - new DOMMatrixReadOnly(start.transform).m41;
+      if (Math.abs(distance) < .5) return;
+      // 短行程按比例回弹，跨多项时最多用掉半侧留白。宽度只跟随目标，不反复伸缩。
+      const over = Math.sign(distance) * Math.min(Math.abs(distance) * .02, inset / 2);
+      slide = indicator.animate([
+        {...start, easing:'cubic-bezier(.24,.55,.26,1)'},
+        {transform:'translateX(' + (x + over) + 'px)', width, offset:.66, easing:'cubic-bezier(.35,0,.25,1)'},
+        {transform, width}
+      ], {duration});
+      slide.onfinish = () => { slide = null; };
+    }
+    if (content || segmented) {
+      const settle = segmented ? stopSlide : settleContent;
       const preference = matchMedia('(prefers-reduced-motion: reduce)');
-      ctx.on(preference, 'change', () => { if (reduced()) settleContent(); });
-      ctx.observe(new MutationObserver(() => { if (reduced()) settleContent(); }), document.documentElement, {attributes:true, attributeFilter:['data-motion']});
-      ctx.cleanup(settleContent);
+      ctx.on(preference, 'change', () => { if (reduced()) settle(); });
+      ctx.observe(new MutationObserver(() => { if (reduced()) settle(); }), document.documentElement, {attributes:true, attributeFilter:['data-motion']});
+      ctx.cleanup(settle);
     }
     if (!navigation) group.setAttribute('role', segmented ? 'radiogroup' : 'tablist');
     /* scroll-cue:start */
@@ -183,16 +240,16 @@
       group.style.setProperty('--pds-edge-end', String(1 - Math.min(1, Math.max(0, max - x) / fade)));
     }
     /* scroll-cue:end */
-    function measure() {
+    function measure(animate = false) {
       if (!ctx.alive) return;
       syncScrollFade(); /* scroll-cue:measure */
       const current = buttons.find(b => isCurrent(b));
       indicator.hidden = !current;
-      if (!current) return;
+      if (!current) { stopSlide(); return; }
       if (!group.getClientRects().length) return;
-      const inset = segmented ? parseFloat(getComputedStyle(group).paddingLeft) : 0;
+      if (segmented) return placeSegment(current, animate === true);
       indicator.style.width = current.offsetWidth + 'px';
-      indicator.style.transform = 'translateX(' + (current.offsetLeft - inset) + 'px)';
+      indicator.style.transform = 'translateX(' + current.offsetLeft + 'px)';
     }
     function select(target, focus = false, notify = true) {
       const button = typeof target === 'string' ? buttons.find(b => b.dataset.value === target) : target;
@@ -203,7 +260,7 @@
       if (changed || !shown) changeContent(panels.get(button) || null, !shown);
       if (field) { field.value = button.dataset.value; field.disabled = false; }
       if (focus) { button.focus({preventScroll:true}); if (group.scrollWidth > group.clientWidth) group.scrollLeft = Math.max(0,Math.min(button.offsetLeft,group.scrollWidth-group.clientWidth)); }
-      measure();
+      measure(changed);
       if (changed && notify) group.dispatchEvent(new CustomEvent('pds:select', {bubbles: true, detail: {value: button.dataset.value}}));
       return true;
     }
@@ -500,5 +557,111 @@
     ctx.cleanup(()=>{for(const [node,entry] of active)restore(node,entry);if(owner){if(initialEdge===null)html.removeAttribute('data-pds-scroll-edge');else html.setAttribute('data-pds-scroll-edge',initialEdge);if(initialInk)html.style.setProperty('--pds-scrollbar-thumb',initialInk);else html.style.removeProperty('--pds-scrollbar-thumb');}});
     return {getActive:()=>active.size};
   });
-  window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, reduced, copy, replay, setVisible};
+  // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
+  function checkGeometry(root = document) {
+    const issues = [], pending = [], profiles = CSS.supports('corner-shape:superellipse(1.375)');
+    const near = (a,b) => Math.abs(a - b) < .08;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const px = v => parseFloat(v) * (v.endsWith('rem') ? rem : v.endsWith('vw') ? innerWidth / 100 : 1);
+    const radius = ['TopLeft','TopRight','BottomLeft','BottomRight'];
+    const rounded = (style, height) => (!profiles || style.cornerShape === 'round') &&
+      radius.every(key => {
+        const r = style['border' + key + 'Radius'];
+        return parseFloat(r) >= (r.endsWith('%') ? 50 : height / 2);
+      });
+    // 普通分段控件用实际遮盖关系复核。图片、渐变等复杂底图留给目检。
+    const luminance = color => {
+      const rgb = /^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/.exec(color);
+      if (!rgb) return null;
+      return rgb.slice(1).reduce((sum,n,i) => {
+        const c = n / 255;
+        return sum + [.2126,.7152,.0722][i] * (c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+      },0);
+    };
+    const contrast = (a,b) => a == null || b == null ? null : (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    function surface(node) {
+      for (; node; node = node.parentElement) {
+        const s = getComputedStyle(node);
+        if (s.backgroundImage !== 'none') return null;
+        if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') return luminance(s.backgroundColor);
+      }
+      return 1;
+    }
+    const controls = '.pds-button,.pds-demo .btn,.pds-field,input[type=search]:not(.pds-field>input),.pds-input:not(textarea),.pds-select,.pds-tabs>button,.pds-content-tabs>.bar>button,[data-pds-selection="segment"],.pds-switch-track';
+    let checked = 0;
+    for (const el of matches(root, controls)) {
+      const scope = el.closest('.pds');
+      if (!scope || !el.getClientRects().length || el.closest('.pds-field>*') ||
+          el.checkVisibility?.({visibilityProperty:true}) === false) continue;
+      const label = el.closest('label')?.querySelector('input');
+      const search = el.querySelector(':scope>input[type=search]');
+      const name = el.id || el.getAttribute('aria-label') || search?.getAttribute('aria-label') || label?.id || label?.getAttribute('aria-label') || el.textContent.trim().slice(0,30) || el.className;
+      const fail = reason => issues.push({control:name, reason});
+      const style = getComputedStyle(el), box = el.getBoundingClientRect();
+      const track = el.matches('.pds-switch-track'), picker = !!el.closest('[data-pds-theme-picker]');
+      const base = getComputedStyle(scope), token = key => base.getPropertyValue('--pds-'+key).trim();
+      const height = token('button-height');
+      checked++;
+      if (el.matches('input[type=search]')) { fail('搜索须复用完整的白底搜索框'); continue; }
+      const concentric = (other,gap) => style.cornerShape === other.cornerShape && radius.every(key => {
+        const prop = 'border' + key + 'Radius';
+        return near(parseFloat(style[prop]) - parseFloat(other[prop]), gap);
+      });
+      if (el.matches('.pds-field')) {
+        const button = el.querySelector(':scope > .pds-button:last-child');
+        const visible = !!button?.getClientRects().length && button.checkVisibility?.({visibilityProperty:true}) !== false;
+        if (search) {
+          if (!el.matches('.pds-search[data-pds-search]') || !button?.matches('button[data-search-clear]') ||
+              !el.querySelector(':scope>.pds-icon')) fail('搜索框缺少共用结构、图标或清空按钮');
+          if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search) !== 1) fail('搜索框在两套主题和聚焦时都应为纯白底');
+          if (visible !== (!!search.value && !search.matches(':disabled,[readonly]'))) fail('清空按钮应随搜索内容显隐');
+        }
+        if (visible) {
+          checked++;
+          const r = button.getBoundingClientRect(), gap = px(token('selection-inset'));
+          if (![r.top-box.top,box.bottom-r.bottom,style.direction === 'rtl' ? r.left-box.left : box.right-r.right].every(v=>near(v,gap)) ||
+              !near(r.width,r.height) || !concentric(getComputedStyle(button),gap)) fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩');
+        }
+      }
+      if (!track && !near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
+      if (!track && !picker && !el.matches('.pds-tabs>button,.pds-content-tabs>.bar>button')) {
+        const axis = px(token('radius-control')) * Number(token('corner-factor') || 1);
+        if ((profiles && style.cornerShape !== token('corner-profile')) ||
+            !radius.every(key => near(parseFloat(style['border' + key + 'Radius']),axis))) fail('控件轮廓与项目圆角不一致');
+      }
+      if (!track && el.dataset.pdsSelection !== 'segment') continue;
+      const face = el.querySelector(track ? ':scope>i' : ':scope>[data-indicator]');
+      if (!face) { fail('缺少滑块或底板'); continue; }
+      if (face.hidden) continue;
+      if (face.getAnimations().some(a => a.playState === 'running')) { pending.push(name); continue; }
+      const inner = getComputedStyle(face), rect = face.getBoundingClientRect(), gap = rect.top - box.top;
+      if (gap <= 0 || !near(gap, box.bottom - rect.bottom)) fail('上下留白不等或底板越界');
+      if (track || picker) {
+        if (!rounded(style,box.height) || !rounded(inner,rect.height) || !near(rect.width,rect.height) ||
+            !near(gap,Math.min(rect.left - box.left,box.right - rect.right))) fail('圆形滑块须与胶囊端部同心');
+        if (track) continue;
+      } else {
+        if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量');
+        const rail = surface(el), white = surface(face);
+        const layers = [contrast(surface(el.parentElement),rail),contrast(rail,white)];
+        if (layers.some(r => r != null && r < 1.15)) fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
+        if (layers.includes(null)) pending.push(name+'（复杂底色需目检）');
+        for (const option of el.querySelectorAll(':scope>button:not(:disabled,[aria-disabled=true])')) {
+          const ratio = contrast(luminance(getComputedStyle(option).color),option.getAttribute('aria-checked')==='true' ? white : rail);
+          if (ratio != null && ratio < 4.5) { fail('分段文字与所在底色的明暗比低于 4.5'); break; }
+        }
+      }
+      const active = el.querySelector(':scope>button[aria-checked=true]');
+      if (!active) { fail('底板没有对应选项'); continue; }
+      const target = active.getBoundingClientRect(), selected = getComputedStyle(active);
+      if (selected.cornerShape !== inner.cornerShape || selected.borderRadius !== inner.borderRadius) fail('选项与底板的圆角不一致');
+      if (el.scrollWidth <= el.clientWidth && active.matches(':first-of-type,:last-of-type') &&
+          !near(gap,Math.min(rect.left - box.left,box.right - rect.right))) fail('端部留白与上下不等');
+      if (!near(rect.x,target.x) || !near(rect.width,target.width) || !near(rect.y,target.y) ||
+          !near(rect.height,target.height) || !near(gap,px(token('selection-inset'))) || !near(gap,parseFloat(style.paddingLeft)) ||
+          !near(gap,parseFloat(style.paddingRight))) fail('底板与选项或轨道未对齐');
+    }
+    return {checked, continuousCorners:profiles, pending, issues};
+  }
+  window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, reduced, copy, replay, setVisible, checkGeometry};
 })();

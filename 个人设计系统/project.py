@@ -40,17 +40,35 @@ def project_root(config_path):
     return root
 
 
+def control_geometry(system, height):
+    """Derive outer boxes and the inset of a segmented control from one project height."""
+    match = isinstance(height, str) and re.fullmatch(r'(\d+(?:\.\d+)?)(px|rem|vw)', height)
+    if not match or float(match[1]) <= 0:
+        raise ValueError('button-height 须为正长度，单位为 px、rem 或 vw。')
+    result = {}
+    for key, token in system['tokens'].items():
+        if 'heightRatio' in token:
+            numerator, denominator = token['heightRatio']
+            number = float(match[1]) * numerator / denominator
+            result[key] = f'{number:.5f}'.rstrip('0').rstrip('.') + match[2]
+    return result
+
+
 def theme_values(system, theme, density, overrides):
     palettes = system['themes']
     if not isinstance(theme, str) or theme not in palettes:
         raise ValueError('未知主题：' + str(theme))
-    values = {k: v['value'] for k, v in system['tokens'].items()}
+    values = {k: v['value'] for k, v in system['tokens'].items() if 'heightRatio' not in v}
     changes = palettes[theme]['tokens']
     if set(changes) - values.keys() or any(system['tokens'][k]['kind'] not in ('color', 'surface') for k in changes):
         raise ValueError('主题只接受已登记的颜色与表面参数。')
     values.update(changes)
     values.update(system['project']['densities'][density])
     values.update(overrides)
+    for key, value in control_geometry(system, values['button-height']).items():
+        if key in overrides and overrides[key] != value:
+            raise ValueError(f'{key} 随 button-height 自动计算，请统一调整项目控件高度。')
+        values[key] = value
     for key, value in values.items():
         if not isinstance(value, str) or not value.strip() or re.search(r'[;{}<>@\n\r]|/\*|url\(', value, re.I):
             raise ValueError('无效参数值：' + key)

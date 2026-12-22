@@ -25,6 +25,25 @@ def icon(name, css='pds-icon', *, check_frame=False):
         svg.append(node)
     return ET.tostring(svg, encoding='unicode')
 
+def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut='', keys='',
+                 maxlength=None, value='', listbox='', extra_class=''):
+    """One search shell for content, toolbars and command lists. The caller owns filtering."""
+    if not isinstance(label,str) or not label.strip():
+        raise ValueError('搜索框需要可识别的名称')
+    if maxlength is not None and (type(maxlength) is not int or maxlength < 1):
+        raise ValueError('maxlength 须为正整数')
+    attrs = {'id':ident, 'name':name, 'aria-label':label, 'placeholder':placeholder or label,
+             'aria-keyshortcuts':keys, 'maxlength':maxlength, 'value':value}
+    if listbox:
+        attrs.update({'role':'combobox','aria-controls':listbox,'aria-expanded':'true','aria-autocomplete':'list'})
+    extra = ''.join(f' {k}="{escape(str(v),quote=True)}"' for k,v in attrs.items() if v or v == 0)
+    hint = '<kbd>'+escape(shortcut)+'</kbd>' if shortcut else ''
+    cls = 'pds-field pds-search'+(' '+escape(extra_class,quote=True) if extra_class else '')
+    return ('<div class="'+cls+'" data-pds-search'+('' if listbox else ' role="search"')+'>'+icon('search')+
+            '<input type="search" autocomplete="off" spellcheck="false"'+extra+(' autofocus' if listbox else '')+'>'+
+            hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="清空搜索">'+
+            icon('close')+'</button></div>')
+
 def checkbox(label, *, ident='', name='', value='on', checked=False, disabled=False, extra_class=''):
     attrs = (' id="'+escape(ident, quote=True)+'"') if ident else ''
     if name:attrs += ' name="'+escape(name,quote=True)+'" value="'+escape(value,quote=True)+'"'
@@ -150,7 +169,7 @@ def command_palette(label, items, *, trigger='打开命令', shortcut='k', ident
         value=str(item['value']);values.append(value)
         rows.append('<li role="presentation"><button type="button" role="option" tabindex="-1" id="'+key+'-option-'+str(i)+'" data-command="'+escape(value,quote=True)+'" data-keywords="'+escape(' '.join(item.get('keywords',[])),quote=True)+'"'+(' disabled' if item.get('disabled') else '')+'><span>'+escape(item['label'])+'</span><small>'+escape(item.get('shortcut',''))+'</small></button></li>')
     if len(values)!=len(set(values)):raise ValueError('同一命令面板的value不可重复')
-    inner='<div class="pds-command-search"><input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="'+key+'-list" aria-label="'+escape(label,quote=True)+'" placeholder="搜索命令…" autofocus></div><ul role="listbox" id="'+key+'-list" aria-label="'+escape(label,quote=True)+'">'+''.join(rows)+'</ul><p class="pds-command-empty" data-command-empty hidden>没有匹配的命令</p>'
+    inner=search_field(label,placeholder='搜索命令…',listbox=key+'-list')+'<ul role="listbox" id="'+key+'-list" aria-label="'+escape(label,quote=True)+'">'+''.join(rows)+'</ul><p class="pds-command-empty" data-command-empty hidden>没有匹配的命令</p>'
     markup=_special_overlay('command',label,inner,'<button class="pds-button" type="button" data-overlay-trigger>'+escape(trigger)+'</button>',ident=key,local=local)
     return markup.replace('data-pds-overlay="command"','data-pds-overlay="command" data-pds-command data-shortcut="'+escape(shortcut.lower(),quote=True)+'"',1)
 

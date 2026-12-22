@@ -1,14 +1,14 @@
 {
-  "version": "0.10.1",
+  "version": "0.12.0",
   "tokens": {
     "canvas": {
-      "value": "#f6efe9",
-      "role": "页面底色",
+      "value": "#f8f4ef",
+      "role": "侧栏与次级区域",
       "kind": "color"
     },
     "paper": {
       "value": "#fffdf9",
-      "role": "独立任务与示例表面",
+      "role": "内容纸面",
       "kind": "color"
     },
     "ink": {
@@ -33,7 +33,32 @@
     },
     "soft": {
       "value": "#f1dfd3",
-      "role": "选中与安静提示底",
+      "role": "当前项与选中强调",
+      "kind": "color"
+    },
+    "stage": {
+      "value": "#f8f7f4",
+      "role": "中性演示底色",
+      "kind": "color"
+    },
+    "stage-line": {
+      "value": "#e8e4de",
+      "role": "演示区分隔",
+      "kind": "color"
+    },
+    "hover": {
+      "value": "rgb(70 50 34 / .035)",
+      "role": "悬停薄层",
+      "kind": "color"
+    },
+    "checked": {
+      "value": "#f5efe9",
+      "role": "多选底色",
+      "kind": "color"
+    },
+    "switch-off": {
+      "value": "#cabdb3",
+      "role": "关闭的开关",
       "kind": "color"
     },
     "line": {
@@ -137,8 +162,8 @@
       "kind": "layout"
     },
     "radius-control": {
-      "value": "14px",
-      "role": "控件圆角",
+      "heightRatio": [14, 48.5],
+      "role": "连续圆角的基准半径，随统一外高缩放",
       "kind": "shape"
     },
     "radius-surface": {
@@ -257,7 +282,7 @@
       "kind": "color"
     },
     "control-track": {
-      "value": "#edded5",
+      "value": "#eadfd7",
       "role": "分段控件等内部轨道，与外部表面保持可辨层次",
       "kind": "color"
     },
@@ -353,7 +378,7 @@
     },
     "button-height": {
       "value": "42px",
-      "role": "按钮最小高度",
+      "role": "项目控件统一外高，含边框和内边距",
       "kind": "layout"
     },
     "button-pad-y": {
@@ -367,13 +392,13 @@
       "kind": "space"
     },
     "field-height": {
-      "value": "44px",
-      "role": "输入最小高度",
+      "heightRatio": [1, 1],
+      "role": "单行输入与下拉框外高",
       "kind": "layout"
     },
     "field-shell-height": {
-      "value": "46px",
-      "role": "输入外壳最小高度",
+      "heightRatio": [1, 1],
+      "role": "搜索框整体外高",
       "kind": "layout"
     },
     "field-pad-y": {
@@ -402,8 +427,8 @@
       "kind": "space"
     },
     "tabs-height": {
-      "value": "44px",
-      "role": "标签最小高度",
+      "heightRatio": [1, 1],
+      "role": "标签按钮高度",
       "kind": "layout"
     },
     "tabs-pad-y": {
@@ -417,14 +442,9 @@
       "kind": "space"
     },
     "segment-height": {
-      "value": "36px",
-      "role": "分段最小高度",
+      "heightRatio": [5, 6],
+      "role": "分段底板高度，扣除上下内缩",
       "kind": "layout"
-    },
-    "segment-pad-y": {
-      "value": "7px",
-      "role": "分段纵向内缩",
-      "kind": "space"
     },
     "segment-pad-x": {
       "value": "18px",
@@ -432,8 +452,8 @@
       "kind": "space"
     },
     "selection-inset": {
-      "value": "4px",
-      "role": "分段底板内缩",
+      "heightRatio": [1, 12],
+      "role": "分段底板四边等距内缩",
       "kind": "space"
     },
     "table-pad-y": {
@@ -528,7 +548,7 @@
     },
     "switch-height": {
       "value": "34px",
-      "role": "开关轨道高度",
+      "role": "胶囊轨道高度，两端半径取其一半",
       "kind": "layout"
     },
     "overlay-drawer-width": {
@@ -547,7 +567,7 @@
     "press": 150,
     "feedback": 180,
     "indicator": 450,
-    "segment": 300,
+    "segment": 400,
     "stagger": 900,
     "staggerGap": 80,
     "staggerOffset": 8,
@@ -567,7 +587,7 @@
       "id": "semantic-tokens",
       "name": "语义参数与主题",
       "implementation": "design/project.json 的 theme 选择初始配色，项目内放置 [data-pds-theme-picker] 并 mount 即可切换。",
-      "boundary": "主题只调表面、文字和控件。图片保留自然色，业务状态与专题动效独立用色。项目 tokens 的明确覆盖优先。",
+      "boundary": "主题只调界面。大面积预览用 stage，轨道用 control-track，底板用白色。soft 只强调当前项。图片保留自然色，业务状态与专题动效独立用色。项目 tokens 的明确覆盖优先。",
       "intents": [
         "配色",
         "颜色",
@@ -576,6 +596,8 @@
         "色板",
         "字体",
         "字号",
+        "控件高度",
+        "组件高度",
         "圆角",
         "换色",
         "陶土",
@@ -642,13 +664,17 @@
     {
       "id": "field",
       "name": "输入与搜索外框",
-      "implementation": "pds-field / pds-input / pds-label",
-      "boundary": "一套边界，内部输入无第二个框",
+      "implementation": "搜索用 pds_markup.search_field + mount，普通输入用 pds-input / pds-label",
+      "boundary": "两套主题的搜索框始终纯白，与按钮等高。复用整框，包含图标、输入、清空和键盘焦点。清空回焦并触发 input。",
+      "verification": "输入后查尾钮三边等距，按 Esc 清空。结果数与列表同帧更新。",
       "intents": [
         "输入框",
         "搜索框",
         "搜索字段",
         "搜索栏",
+        "检索框",
+        "检索",
+        "清空按钮",
         "输入边框"
       ]
     },
@@ -656,23 +682,28 @@
       "id": "selection",
       "name": "标签与分段",
       "implementation": "pds-tabs / pds-segment + PersonalDesign.mount；pds_markup.tabs / segment；内容型采用choice.css",
-      "boundary": "标签页切换同级内容，分段控件改变互斥设置。按真实宽度定位，紧凑导航以边缘淡化提示溢出，保留滚动与键盘访问。",
+      "boundary": "标签页切同级内容，分段控件改互斥设置。背景、轨道、白底板分层，底板按实际宽度滑动并轻微回弹一次。紧凑导航用边缘淡化提示溢出，支持键盘和滚动。",
+      "verification": "两种主题下看首尾和中间项，检查轨道与背景、白底板的明暗差。",
       "intents": [
         "选中指示",
-        "选择器"
+        "选择器",
+        "分段轨道"
       ]
     },
     {
       "id": "table",
       "name": "数据表格",
       "implementation": "pds-table-wrap / pds-table",
-      "boundary": "内容限于局部滚动，页面不横向溢出",
+      "boundary": "当前行用 aria-current 或 data-active 加侧标，勾选用复选框和 checked 底色。悬停仅改变普通行底色。表格局部滚动，紧凑时保留编号或位置。",
+      "verification": "同名行在各密度仍可区分。勾选后悬停、切换当前行、筛选，检查当前项与数量。",
       "intents": [
         "表格",
         "数据表格",
         "工单列表",
         "维修工单",
         "高信息密度",
+        "紧凑列表",
+        "当前行",
         "数据列表",
         "列宽"
       ]
@@ -835,18 +866,13 @@
         "button-height": "36px",
         "button-pad-y": "6px",
         "button-pad-x": "12px",
-        "field-height": "38px",
-        "field-shell-height": "40px",
         "field-pad-y": "7px",
         "field-pad-x": "10px",
         "choice-height": "28px",
         "choice-size": "22px",
         "choice-gap": "8px",
-        "tabs-height": "38px",
         "tabs-pad-y": "6px",
         "tabs-pad-x": "12px",
-        "segment-height": "32px",
-        "segment-pad-y": "5px",
         "segment-pad-x": "12px",
         "table-pad-y": "8px",
         "table-pad-x": "12px"
@@ -866,10 +892,15 @@
         "canvas": "#f7f7f7",
         "paper": "#fefefe",
         "ink": "#292929",
-        "muted": "#666666",
+        "muted": "#636363",
         "accent": "#484848",
         "primary": "var(--pds-ink)",
         "soft": "#ececec",
+        "stage": "#f7f7f7",
+        "stage-line": "#e6e6e6",
+        "hover": "rgb(30 30 30 / .035)",
+        "checked": "#f1f1f1",
+        "switch-off": "#c2c2c2",
         "line": "#dadada",
         "control-line": "#858585",
         "control-track": "#e2e2e2",

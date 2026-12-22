@@ -1,17 +1,17 @@
-.pds-feedback{position:relative;min-width:0;width:100%;height:var(--pds-feedback-height,230px);isolation:isolate;background:var(--pds-soft);border:1px solid var(--pds-line);border-radius:var(--pds-radius-nested);overflow:hidden;--paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);--line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
+.pds-feedback{position:relative;min-width:0;width:100%;height:var(--pds-feedback-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);--line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
 .pds-feedback .d-step{position:absolute;inset:0;padding:40px 30px 0}
 .pds-feedback .d-step .track{position:relative;height:2px;background:var(--pds-line);margin:0 26px}
 .pds-feedback .d-step .track i{display:block;height:100%;width:0;background:var(--red);transition:width .5s var(--ease)}
 .pds-feedback .d-step .nodes{position:relative;z-index:1;display:flex;justify-content:space-between;margin-top:-9px}
 .pds-feedback .d-step .st{display:flex;flex-direction:column;align-items:center;gap:6px;width:54px}
-.pds-feedback .d-step .st b{width:18px;height:18px;border-radius:50%;background:var(--card);border:1px solid var(--pds-line);
+.pds-feedback .d-step .st b{width:18px;height:18px;border-radius:50%;corner-shape:round;background:var(--card);border:1px solid var(--pds-line);
     display:grid;place-items:center;font-size:9px;font-family:var(--mono);color:var(--ink3);
     transition:background .35s var(--ease),border-color .35s,color .35s}
 .pds-feedback .d-step .st span{font-size:10px;color:var(--ink3);transition:color .3s}
 .pds-feedback .d-step .st.on b{background:var(--red);border-color:var(--red);color:#fff}
 .pds-feedback .d-step .st.on span{color:var(--ink)}
 .pds-feedback .d-step .btn{position:absolute;left:30px;bottom:20px}
-.pds-feedback .d-step .track,.pds-feedback .d-step .track i{border-radius:999px}
+.pds-feedback .d-step .track,.pds-feedback .d-step .track i{border-radius:999px;corner-shape:round}
 .pds-feedback .d-step{padding:62px 20px 0}
 .pds-feedback .d-step .track{margin:0 26px}
 .pds-feedback .d-step .nodes{margin-top:-13px}

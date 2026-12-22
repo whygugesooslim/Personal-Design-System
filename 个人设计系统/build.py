@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
-from project import CORE_FILES, material_files, project_entries
+from project import CORE_FILES, control_geometry, material_files, project_entries
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header
 from foundation_examples import (render as foundation_examples, portable_examples, reference_media,
@@ -245,6 +245,8 @@ def catalog_entries(catalog):
 def release_files():
     """Render the portable files in memory, also used to detect stale sources on entry."""
     system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
+    for name, value in control_geometry(system, system['tokens']['button-height']['value']).items():
+        system['tokens'][name]['value'] = value
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]

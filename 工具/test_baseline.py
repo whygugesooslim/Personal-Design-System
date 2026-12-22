@@ -59,9 +59,12 @@ def isolated_copy(folder, platform, archive):
         if f.is_symlink() or f.is_file() and any(str(base).encode() in f.read_bytes() for base in (ROOT,kit)):
             raise AssertionError(f'含源库路径或链接：{f}')
     markup=command(dest,'render','effect-01','--props','{"label":"筛选资料","content":"仅显示已收藏"}')
+    field=command(dest,'render','field','--props','{"label":"搜索资料","ident":"search"}')
+    if field.strip()!=json.loads(command(dest,'describe','field','--example'))['example']:
+        raise AssertionError('搜索框与取用示例不同')
     html='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>资料</title>
 <link rel="stylesheet" href="design/index.css"><body class="pds" data-pds-project="docs">
-<main><h1>项目资料</h1><div data-pds-theme-picker></div>'''+markup+'''</main>
+<main><h1>项目资料</h1><div data-pds-theme-picker></div>'''+field+markup+'''</main>
 <script type="module">import {mount} from "./design/index.js";mount(document);</script></body></html>'''
     write(dest,dest/'index.html',html)
     return dest
@@ -95,6 +98,13 @@ class Baseline(unittest.TestCase):
                 self.assertEqual({m['id'] for m in data['materials']}, expected)
                 self.assertIn(rule, data['review'])
         self.assertEqual(command(ROOT,'brief','按钮'),command(ROOT,'brief','按钮',script=OTHER))
+        field=json.loads(command(ROOT,'brief','搜索框'))
+        self.assertIn('render field',field['materials'][0]['example'])
+        self.assertIn('纯白底',''.join(field['rules']))
+        segment=json.loads(command(ROOT,'brief','分段控件'))
+        self.assertIn('G04',segment['review'])
+        self.assertNotEqual(segment['parameters']['stage'],segment['parameters']['control-track'])
+        self.assertIn('与结果同步',json.loads(command(ROOT,'brief','数字滚动'))['review']['C06'])
         self.assertFalse(json.loads(command(ROOT,'brief','不存在的材料'))['materials'])
         self.assertIn('标题',json.loads(command(ROOT,'brief','U30'))['feedback'])
         command(ROOT,'brief','U999',success=False)
@@ -168,6 +178,10 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(list(system['themes']),['clay','neutral'])
                 self.assertEqual(data['theme'],system['project']['theme'])
                 self.assertEqual(color_info['parameters']['accent'],system['tokens']['accent']['value'])
+                self.assertEqual(color_info['parameters']['button-height'],'42px')
+                self.assertIn('圆形滑块配胶囊轨道',''.join(color_info['rules']))
+                self.assertEqual(color_info['parameters']['radius-control'],'12.12371px')
+                self.assertEqual(color_info['parameters']['selection-inset'],'3.5px')
                 self.assertEqual(list(color_info['materials'][0]['themes']),list(system['themes']))
                 self.assertIn('[data-pds-theme="neutral"]',(dest/'design/index.css').read_text(encoding='utf-8'))
                 data['theme']='missing'
@@ -199,7 +213,43 @@ class Baseline(unittest.TestCase):
                 self.assertIn('--pds-accent:#465363;',styles)
                 self.assertEqual(styles.count('--pds-accent:'),1)
                 self.assertIn('data-pds-theme-picker',(dest/'design/reference.html').read_text(encoding='utf-8'))
-                self.assertEqual(json.loads(command(dest,'check'))['businessPages'],['index.html'])
+                report=json.loads(command(dest,'check'))
+                self.assertEqual(report['businessPages'],['index.html'])
+                self.assertEqual(report['geometryReview'],[])
+                self.assertIn('PersonalDesign.checkGeometry()',report['remaining'])
+                self.assertIn('checkGeometry',runtime)
+                page=dest/'index.html'
+                original=page.read_text(encoding='utf-8')
+                self.assertIn('data-pds-search',original)
+                self.assertIn('data-search-clear',original)
+                bad=original.replace('data-search-clear','data-search-clear id="clear"',1)
+                write(dest,page,bad+'''<style>#clear{height:20px;border-radius:0} #search{background:#eee}
+                    .stage{--pds-stage:var(--pds-control-track)}</style>''')
+                self.assertEqual([r['properties'] for r in json.loads(command(dest,'check'))['geometryReview']],
+                                 [['border-radius','height'],['background'],['--pds-stage']])
+                write(dest,page,original+'''<style>.pds-segment .thumb{border-radius:2px}
+                    .main{--pds-selection-inset:2px}.other{height:15px}</style>
+                    <i class="pds-switch-track" style="corner-shape:squircle"></i>''')
+                self.assertEqual([r['properties'] for r in json.loads(command(dest,'check'))['geometryReview']],
+                                 [['border-radius'],['--pds-selection-inset'],['corner-shape']])
+                write(dest,page,original)
+                # Different sizes apply to the whole copy, including the always-available theme picker.
+                for density,custom,height,inner,inset,radius in (
+                    ('compact',{},36,30,3,'10.39175px'),
+                    ('comfortable',{'button-height':'48px'},48,40,4,'13.85567px')):
+                    data.update(density=density,tokens=custom)
+                    write(dest,config,json.dumps(data))
+                    command(dest,'build')
+                    css=(dest/'design/index.css').read_text(encoding='utf-8')
+                    for key in ('button-height','field-height','field-shell-height','tabs-height'):
+                        self.assertIn(f'--pds-{key}:{height}px;',css)
+                    self.assertIn(f'--pds-segment-height:{inner}px;',css)
+                    self.assertIn(f'--pds-selection-inset:{inset}px;',css)
+                    self.assertEqual(json.loads(command(dest,'brief','控件高度'))['parameters']['radius-control'],radius)
+                data['tokens']['field-height']='44px'
+                write(dest,config,json.dumps(data))
+                self.assertIn('button-height',command(dest,'build',success=False))
+                del data['tokens']['field-height']
                 site=Site(dest)
                 for file in dest.rglob('*.md'):
                     site.inspect(file)

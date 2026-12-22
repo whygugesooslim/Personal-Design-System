@@ -18,6 +18,9 @@ DIST = SYSTEM/'dist'
 DELIVERY = ROOT/'output/delivery'
 BUTTON_TRIAL = ROOT/'output/试样/按钮.html'
 TRIAL_FILES = {BUTTON_TRIAL, BUTTON_TRIAL.with_name('按钮对照.png'), BUTTON_TRIAL.with_name('动效库.png')}
+CORNER_TRIAL = BUTTON_TRIAL.with_name('圆角.html')
+if CORNER_TRIAL.exists():
+    TRIAL_FILES.update({CORNER_TRIAL, CORNER_TRIAL.with_name('圆角对照.png')})
 LIVE_SAMPLE = ROOT/'整页样板/03_动效素材库'
 SAMPLES = {
     LIVE_SAMPLE: ('DESIGN.md','桌面.jpg','宽屏.jpg','场景检索.jpg','操作演示.webm'),
@@ -404,8 +407,10 @@ def check_documents(files, shipped=False, overrides=None):
                 require((directory/f'design/index.{ext}').read_text(encoding='utf-8')==entry[ext], f'{directory.name} 的 {ext} 需重建')
         web=site.reachable([SYSTEM/'index.html'])
         if BUTTON_TRIAL in files:
-            require(site.reachable([BUTTON_TRIAL])=={BUTTON_TRIAL} and not web.intersection(TRIAL_FILES),
-                    '按钮试样须能独立打开，与正式预览隔离')
+            require(not web.intersection(TRIAL_FILES),'试样须与正式预览隔离')
+            for trial in TRIAL_FILES:
+                if trial.suffix=='.html':
+                    require(site.reachable([trial])=={trial},f'试样须能独立打开：{trial.name}')
             require(sum(p.stat().st_size for p in TRIAL_FILES)<=SAMPLE_MIB*1024**2, '按钮试样超限')
         for folder,names in SAMPLES.items():
             group={folder/name for name in names}
@@ -424,7 +429,7 @@ def check_documents(files, shipped=False, overrides=None):
                     f'演示台仅可链接样板原页和桌面预览：{folder.name}')
         for path in files:
             if path.suffix=='.html' or path.parent==DIST and path.suffix in {'.svg','.css','.js'}:
-                require(path in web or path==BUTTON_TRIAL, f'页面或资源没有入口：{path.relative_to(ROOT)}')
+                require(path in web or path in TRIAL_FILES, f'页面或资源没有入口：{path.relative_to(ROOT)}')
         for path in web:
             url='/'+path.relative_to(ROOT).as_posix()
             require(public_file(url)==path,f'预览未开放页面所需文件：{url}')
