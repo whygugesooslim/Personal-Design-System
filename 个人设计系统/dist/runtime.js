@@ -1,6 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 (() => {
-  const release = '0.12.0';
+  const release = '0.13.0';
   document.documentElement.dataset.pdsRelease = release;
   // Escape alone never switches a pointer interaction into keyboard focus styling.
   document.documentElement.dataset.pdsFocus='quiet';
@@ -623,7 +623,11 @@
               !near(r.width,r.height) || !concentric(getComputedStyle(button),gap)) fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩');
         }
       }
-      if (!track && !near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
+      if (track) {
+        if (!near(box.width,px(token('switch-width'))) || !near(box.height,px(token('switch-height')))) fail('开关轨道尺寸须跟随项目基准');
+        const hit = label?.getBoundingClientRect();
+        if (!hit || Math.min(hit.width,hit.height) + .5 < px(height)) fail('开关点击区宽高不得小于控件基准高度');
+      } else if (!near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
       if (!track && !picker && !el.matches('.pds-tabs>button,.pds-content-tabs>.bar>button')) {
         const axis = px(token('radius-control')) * Number(token('corner-factor') || 1);
         if ((profiles && style.cornerShape !== token('corner-profile')) ||
@@ -639,7 +643,10 @@
       if (track || picker) {
         if (!rounded(style,box.height) || !rounded(inner,rect.height) || !near(rect.width,rect.height) ||
             !near(gap,Math.min(rect.left - box.left,box.right - rect.right))) fail('圆形滑块须与胶囊端部同心');
-        if (track) continue;
+        if (track) {
+          if (!near(gap,px(token('switch-inset')))) fail('开关圆钮内缩须跟随项目基准');
+          continue;
+        }
       } else {
         if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量');
         const rail = surface(el), white = surface(face);

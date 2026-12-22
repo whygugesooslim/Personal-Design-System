@@ -217,6 +217,8 @@ def brief(query):
             params.update(primary=values['primary'],soft=values['soft'],muted=values['muted'])
         if ident in {'semantic-tokens','selection','effect-62'}:
             params.update({k:values[k] for k in ('stage','control-track','muted')})
+        if ident in {'semantic-tokens','switch','effect-52'}:
+            params.update({k:values[k] for k in ('switch-width','switch-height','switch-inset')})
         if ident in {'semantic-tokens','table','field'}:
             params.update({k:values[k] for k in ('hover','soft','checked')})
         if ident=='field':
@@ -412,8 +414,8 @@ def init_project(args):
 
 def geometry_review(site, base, entry):
     """Point out possible local overrides. Only the browser knows which rules win."""
-    token = re.compile(r'--pds-(?:(?:button|field|field-shell|tabs|segment)-height|radius-control|selection-inset|corner-(?:profile|factor|inner|control)|control-track|stage|soft|hover|checked)\s*:')
-    control = re.compile(r'\.pds-(?:content-segment|segment|switch-track|button|field|search|input|select|tabs)(?![\w-])|\[data-(?:indicator|pds-theme-picker|pds-selection|pds-search|search-clear|pds-option)\b')
+    token = re.compile(r'--pds-(?:(?:button|field|field-shell|tabs|segment)-height|switch-(?:width|height|inset)|radius-control|selection-inset|corner-(?:profile|factor|inner|control)|control-track|stage|soft|hover|checked)\s*:')
+    control = re.compile(r'\.pds-(?:content-segment|segment|switch(?:-track)?|button|field|search|input|select|tabs)(?![\w-])|\[data-(?:indicator|pds-theme-picker|pds-selection|pds-search|search-clear|pds-option)\b')
     prop = re.compile(r'(?:^|;)\s*((?:min-|max-)?height|border(?:-[\w-]+)?-radius|corner-shape|padding(?:-[\w-]+)?|translate|top|bottom|left|inset|background(?:-color)?)\s*:', re.I)
     ids = set().union(*(doc.control_ids for doc in site.docs.values()))
     review = []
@@ -426,6 +428,8 @@ def geometry_review(site, base, entry):
                 names = {m[0][:-1].strip() for m in token.finditer(body)}
                 if control.search(selector) or ids.intersection(re.findall(r'#([\w-]+)',selector)):
                     names.update(prop.findall(body))
+                if '.pds-switch-track' in selector:
+                    names.update(re.findall(r'(?:^|;)\s*((?:min-|max-)?width|inline-size|block-size|scale|transform)\s*:',body,re.I))
                 if names:
                     review.append({'file':path.relative_to(site.root).as_posix(),
                                    'selector':selector.strip()[:120], 'properties':sorted(names)})
@@ -465,7 +469,7 @@ def check_project(path):
             'pages':pages,'businessPages':business,
             'geometryReview':geometry_review(site,base,config_path.parent/'index.css'),
             'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
-            'remaining':'复核 geometryReview 的局部覆盖。两套主题下分别输入和清空，切到分段两端，停稳后运行 PersonalDesign.checkGeometry()，目检留白与层次。'}
+            'remaining':'复核 geometryReview 的局部覆盖。两套主题下输入和清空，分段与开关切到两端，停稳后运行 PersonalDesign.checkGeometry()，目检留白与层次。'}
 
 def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)

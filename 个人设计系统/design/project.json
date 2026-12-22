@@ -3,7 +3,7 @@
   "id": "handbook",
   "baseline": {
     "path": "../dist",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "density": "comfortable",
   "tokens": {
@@ -27,7 +27,12 @@
     "disclosure",
     "overlay-panel",
     "page-layouts",
-    "switch"
+    "switch",
+    "effect-04",
+    "effect-18",
+    "effect-47",
+    "effect-60",
+    "effect-62"
   ],
   "assets": {},
   "navigation": {

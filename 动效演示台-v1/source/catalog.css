@@ -1,22 +1,9 @@
 /* Page 03. All .pds-demo content, inputs, layers and motion are supplied by the project. */
 body.pds-catalog{
-  --page-inset:clamp(24px,2.1vw,56px);
   --info-width:clamp(338px,25.5vw,484px);
   --column-gap:clamp(20px,1.55vw,40px);
-  --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
   --tile:clamp(316px,17cqw,378px);
-  height:100dvh;min-width:1180px;display:grid;grid-template-rows:auto minmax(0,1fr);
-  background:var(--pds-paper);
 }
-.pds-catalog .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
-.pds-catalog .pds-site-header-inner{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,32%) minmax(0,1fr);
-  max-width:none;padding:14px var(--page-inset);min-height:70px;
-}
-.pds-catalog .pds-site-brand{font:650 20px/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.04em;justify-self:start}
-.pds-catalog .pds-site-brand .pds-icon{width:26px;height:26px;stroke-width:1.7}
-.pds-catalog .pds-site-header .pds-page-nav{justify-self:end;font-size:14px}
-.pds-catalog .lab-search{width:min(100%,620px);justify-self:center}
 .lab-shell{min-height:0;display:flex;align-items:stretch}
 .lab-shell:has(#inspector:not([hidden])){--tile:clamp(314px,19cqw,375px)}
 .lab-side,#inspector,#lab-main{display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -38,9 +25,8 @@ body.pds-catalog{
 .lab-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;padding:2px}
 .pds .lab-scenes button{font-size:13px;justify-content:flex-start;white-space:nowrap;padding-inline:12px}
 .lab-scenes button:not([aria-pressed=true]){font-weight:400}
-.lab-preference{padding:16px var(--page-inset);border-top:1px solid var(--rule);display:flex}
+.lab-preference{padding:12px var(--page-inset);border-top:1px solid var(--rule);display:flex}
 .lab-preference label{width:100%;flex-direction:row-reverse;justify-content:space-between;font-size:13px}
-.lab-preference label input{left:auto;right:0}
 @container (max-width:265px){
   .lab-rail{padding-inline:10px}
   .pds .lab-rail .lab-row{gap:8px;padding-inline:9px}
@@ -94,17 +80,21 @@ body.pds-catalog{
 .lab-scroll:focus-visible,.lab-rail:focus-visible,.lab-info-body:focus-visible{outline:1px solid var(--pds-muted);outline-offset:-2px;box-shadow:none}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--tile),100%),1fr));gap:0 var(--column-gap);align-items:start}
 .lab-card{min-width:0;position:relative;padding:18px 0 16px}
-/* 仅目录里的小型示例收紧留白，比较和业务组件保持自身尺寸。 */
+/* 标题、演示区、动作、说明各占一行。小示例只跟演示区等高，不能吞掉相邻的操作区。 */
 @supports(grid-template-rows:subgrid){
-  .pds-catalog:not(.is-comparing,.pds-catalog-embed) #cards>.lab-card{
-    display:grid;grid-row:span 3;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-self:stretch
+  .pds-catalog:not(.is-comparing) #cards>.lab-card{
+    display:grid;grid-row:span 4;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-self:stretch;
+    &>.pds-demo{grid-row:2 / 4}
+    &>.lab-card-caption{grid-row:4}
+    &>.pds-demo:has(.d-tabs,.d-seg,.d-count,.d-link,.d-cb){
+      grid-row:2;min-height:196px;
+      &>.stage,&>.pds-feedback-block,&>.pds-feedback-block>.pds-feedback,&>.pds-sequence-block,&>.pds-sequence-block>.stage{height:100%}
+    }
+    &>.pds-demo:has(> :is(.pds-feedback-block,.pds-sequence-block)>.pds-demo-controls:not(:empty)){
+      display:grid;grid-template-rows:subgrid;
+      &>:is(.pds-feedback-block,.pds-sequence-block){display:grid;grid-row:span 2;grid-template-rows:subgrid}
+    }
   }
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo:has(.d-tabs,.d-seg,.d-count,.d-link,.d-cb,.d-step){min-height:196px}
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo>.stage:has(>.d-tabs,>.d-seg,>.d-cb),
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo>.pds-feedback-block:has(.d-count,.d-step),
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo>.pds-feedback-block>.pds-feedback:has(>.d-count,>.d-step),
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo>.pds-sequence-block:has(.d-link),
-  :where(.pds-catalog:not(.is-comparing,.pds-catalog-embed)) #cards>.lab-card>.pds-demo>.pds-sequence-block>.stage:has(>.d-link){height:100%}
 }
 .lab-card-head{margin:0 0 10px;padding:0 2px 0 4px}
 .lab-card-head h2{gap:11px;line-height:1.5;font-size:16px;margin:0}
@@ -183,13 +173,6 @@ body.pds-catalog{
 .is-comparing .lab-info-foot .pds-button{flex:none}
 .is-comparing .lab-info-lead h2{display:none}
 .is-comparing .lab-info-lead .lab-meta,.is-comparing .lab-info-lead .lab-english{display:inline}
-.pds-catalog.pds-catalog-embed{display:block;min-width:0;height:auto;background:var(--pds-canvas)}
-.pds-catalog-embed :is(.pds-catalog-skip,.lab-side,.lab-toolbar,.lab-card-actions,.lab-footer,.lab-card-caption button){display:none}
-.pds-catalog-embed :is(.lab-shell,#lab-main,.lab-scroll,#cards){display:block;overflow:visible}
-.pds-catalog-embed .lab-scroll{padding:0 16px}
-.pds-catalog-embed .lab-card{padding:18px;background:var(--pds-paper);border:1px solid var(--pds-line);margin:16px 0;border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile)}
-.pds-catalog-embed .lab-card-head .lab-link{display:none}
-.pds-catalog-embed .lab-card-caption{padding-top:16px}
 
 
 @media(min-width:1180px) and (max-height:894px){
@@ -199,15 +182,11 @@ body.pds-catalog{
   .pds .lab-rail .lab-row{padding-block:5px}
   .lab-scenes{row-gap:0}
   .pds .lab-scenes button{--pds-button-pad-y:5px}
-  .lab-preference{padding-block:12px}
   .lab-toolbar,#pair-tools{padding-top:16px}
   .lab-modes{margin-top:6px}
 }
 .lab-card > .lab-info{--info-inset:0px}
 .lab-card > .lab-info .lab-info-body{overflow:visible}
-.pds-catalog-embed .lab-info-lead h2{display:none}
-.pds-catalog-embed .lab-card-head h2{font-weight:600}
-.pds-catalog-embed .lab-info-foot{padding-block:12px}
 
 /* A single match can also be inspected in the actual standalone pages. */
 #page-examples{padding:20px 0 0;border-top:1px solid var(--rule);margin-top:16px}
@@ -229,3 +208,33 @@ body.pds-catalog{
   .lab-info:not([hidden]) .lab-info-body,#page-examples:not([hidden]){animation:pds-catalog-enter var(--pds-page-transition) var(--pds-ease) both}
 }
 
+
+/* The three studies run in the same-origin desktop viewport, never as screenshots. */
+.sample-main{padding-bottom:16px}
+.studio-sample{display:flex;flex-direction:column;min-height:606px;height:100%}
+.studio-sample .studio-bar{margin-bottom:18px}
+.studio-sample .studio-actions{gap:18px}
+.studio-sample .pds-content-segment{--pds-content-segment-pad:20px}
+.sample-brief{margin-bottom:20px}
+.sample-instruction:not([hidden]),.sample-instruction-title,.sample-caption{display:flex;align-items:center;gap:14px}
+.sample-instruction-title{gap:10px;flex:none;font-size:14px}
+.sample-instruction-title span,.sample-uses a>.pds-mono{font-size:12px;color:var(--pds-muted)}
+.sample-instruction strong{font-weight:600}
+.sample-instruction p{font-size:14px;line-height:1.65;color:var(--pds-muted);padding-left:14px;border-left:1px solid var(--rule)}
+.sample-instruction .studio-action{margin-left:auto;white-space:nowrap;flex:none}
+.sample-uses a[aria-current]>.pds-mono{color:inherit}
+.sample-uses a[aria-current]{font-weight:550}
+.sample-uses a[aria-current]::after{content:"";margin-left:auto;width:6px;height:6px;background:currentColor;border-radius:50%;corner-shape:round}
+.sample-mat{
+  padding:clamp(18px,2.2cqw,48px);flex:1;display:flex;min-height:0;
+  background:color-mix(in srgb,var(--pds-stage) 70%,var(--pds-control-track));
+  border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);overflow:hidden
+}
+.sample-stage{flex:1;display:grid;place-items:center;min-width:0;min-height:0;contain:size layout}
+.sample-browser{
+  position:relative;overflow:hidden;background:var(--pds-paper);
+  box-shadow:0 1px 3px color-mix(in srgb,var(--pds-ink) 9%,transparent),0 8px 26px color-mix(in srgb,var(--pds-ink) 10%,transparent);
+  border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)
+}
+.sample-browser iframe{position:absolute;top:0;left:0;transform-origin:top left;background:var(--pds-paper);border:0}
+.sample-caption{justify-content:space-between;color:var(--pds-muted);font-size:12px;line-height:1.5;padding-top:14px;font-variant-numeric:tabular-nums}

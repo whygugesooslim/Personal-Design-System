@@ -86,6 +86,7 @@ class Baseline(unittest.TestCase):
             ('普通按钮的按压反馈', {'button'}, 'G03'),
             ('侧边栏宽度', {'page-layouts'}, 'G02'),
             ('搜索框', {'field'}, 'G03'),
+            ('开关尺寸', {'switch','effect-52'}, 'G03'),
             ('陶土', {'semantic-tokens'}, 'G04'),
             ('切换工单状态', {'effect-18','effect-62'}, 'C02'),
             ('工单列表，侧栏、批量选择和状态切换', {'table','page-layouts','effect-18','effect-53'}, 'G02'),
@@ -183,6 +184,9 @@ class Baseline(unittest.TestCase):
                 self.assertIn('圆形滑块配胶囊轨道',''.join(color_info['rules']))
                 self.assertEqual(color_info['parameters']['radius-control'],'12.12371px')
                 self.assertEqual(color_info['parameters']['selection-inset'],'3.5px')
+                for key, value in [('switch-width',36),('switch-height',20),('switch-inset',2)]:
+                    self.assertEqual(color_info['parameters'][key],f'{value}px')
+                    self.assertEqual(system['tokens'][key]['heightRatio'],[value,42])
                 self.assertEqual(list(color_info['materials'][0]['themes']),list(system['themes']))
                 self.assertIn('[data-pds-theme="neutral"]',(dest/'design/index.css').read_text(encoding='utf-8'))
                 data['theme']='missing'
@@ -229,10 +233,14 @@ class Baseline(unittest.TestCase):
                 self.assertEqual([r['properties'] for r in json.loads(command(dest,'check'))['geometryReview']],
                                  [['border-radius','height'],['background'],['--pds-stage']])
                 write(dest,page,original+'''<style>.pds-segment .thumb{border-radius:2px}
-                    .main{--pds-selection-inset:2px}.other{height:15px}</style>
+                    .main{--pds-selection-inset:2px}.other{height:15px}
+                    .rail{--pds-switch-width:62px;--pds-switch-height:34px;--pds-switch-inset:3px}
+                    .pds-switch-track{width:62px}.pds-switch>input{height:20px}</style>
                     <i class="pds-switch-track" style="corner-shape:squircle"></i>''')
                 self.assertEqual([r['properties'] for r in json.loads(command(dest,'check'))['geometryReview']],
-                                 [['border-radius'],['--pds-selection-inset'],['corner-shape']])
+                                 [['border-radius'],['--pds-selection-inset'],
+                                  ['--pds-switch-height','--pds-switch-inset','--pds-switch-width'],
+                                  ['width'],['height'],['corner-shape']])
                 write(dest,page,original)
                 # Different sizes apply to the whole copy, including the always-available theme picker.
                 for density,custom,height,inner,inset,radius in (
@@ -246,11 +254,14 @@ class Baseline(unittest.TestCase):
                         self.assertIn(f'--pds-{key}:{height}px;',css)
                     self.assertIn(f'--pds-segment-height:{inner}px;',css)
                     self.assertIn(f'--pds-selection-inset:{inset}px;',css)
+                    for key, size in [('switch-width',36),('switch-height',20),('switch-inset',2)]:
+                        self.assertIn(f'--pds-{key}:{height*size/42:.5f}px;',css)
                     self.assertEqual(json.loads(command(dest,'brief','控件高度'))['parameters']['radius-control'],radius)
-                data['tokens']['field-height']='44px'
-                write(dest,config,json.dumps(data))
-                self.assertIn('button-height',command(dest,'build',success=False))
-                del data['tokens']['field-height']
+                for key in ('field-height','switch-width'):
+                    data['tokens'][key]='44px'
+                    write(dest,config,json.dumps(data))
+                    self.assertIn('button-height',command(dest,'build',success=False))
+                    del data['tokens'][key]
                 site=Site(dest)
                 for file in dest.rglob('*.md'):
                     site.inspect(file)

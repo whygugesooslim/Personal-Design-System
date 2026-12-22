@@ -92,11 +92,10 @@ jobs:
               <p>正在跳转至 <a href="./动效演示台-v1/index.html">动效演示台</a>……</p>
               <ul>
                 <li><a href="./动效演示台-v1/index.html">动效演示台（73 项交互与检索）</a></li>
-                <li><a href="./动效演示台-v1/comparison.html">原版与重设计对照</a></li>
+                <li><a href="./动效演示台-v1/comparison.html">整页样板与动效实例</a></li>
                 <li><a href="./整页样板/01_阅读与整理/index.html">整页样板：间页 · 阅读与整理</a></li>
                 <li><a href="./整页样板/02_维修工单/index.html">整页样板：工务 · 维修工单</a></li>
                 <li><a href="./个人设计系统/index.html">设计手册与规范</a></li>
-                <li><a href="./demos.html">离线原版 demos.html</a></li>
               </ul>
             </body>
           </html>

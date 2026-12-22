@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 
 CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
 CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json', 'portable.json',
-              'foundation-preview.js', 'feedback-preview.js')
+              'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 
 
 def load_json(path):
@@ -207,7 +207,7 @@ def reference_page(entry, folder):
     density = config.get('density', 'comfortable')
     navigation, navigation_bytes = entry['navigation'], entry['navigation_bytes']
     relative = Path(os.path.relpath(entry['base'], folder)).as_posix()
-    for file in ('foundation-preview.js', 'feedback-preview.js'):
+    for file in ('foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js'):
         if not inside(entry['base'], entry['base']/file).is_file():
             raise ValueError('缺少预览文件：'+file)
 
@@ -221,15 +221,29 @@ def reference_page(entry, folder):
     links=[{'label':'基础材料','href':'#foundations'},{'label':'页面与阅读','href':'#page-baseline'}]
     if selected_effects:links.append({'label':'采用效果','href':'#project-materials'})
     links.append({'label':'版本与来源','href':'#project-source'})
-    nav=preview._markup.site_header(json.loads(navigation_bytes),prefix=navigation['prefix'],current='项目基准') if navigation else preview._markup.page_header(links,brand='项目设计基准')
-    has_controls=bool(set(materials)&{'button','field','selection','table','panel-notice','context-actions','checkbox','disclosure','overlay-panel','switch'})
-    toc='<aside class="pds-page-toc"><p>本项目基准</p><a href="#foundation-group-language">视觉语言</a>'+('<a href="#foundation-group-controls">控件与状态</a>' if has_controls else '')+'<a href="#foundation-group-composition">页面组合</a><a href="#page-baseline">阅读与布局原则</a>'+('<a href="#project-materials">采用的 '+str(selected_effects)+' 项效果</a>' if selected_effects else '')+'<a href="#project-source">版本与来源</a></aside>'
-    intro=preview._markup.page_intro('从同一份基准，组合这个项目。','这里展示本项目正在使用的视觉语言与控件。先看真实效果，再查看实现与边界。',eyebrow=name+' / 项目设计基准',meta='固定版本 '+release['version']+' · '+str(selected_effects)+' 项动效材料' if selected_effects else '固定版本 '+release['version']+' · 基础控件与页面组合')
-    baseline_preview='<section id="page-baseline" class="pds-page-section"><header class="pds-section-title"><h2>页面与阅读</h2><p>先安排内容关系，再选择控件和效果。标题静态，辅助操作在有用时出现。</p></header><div class="pds-start-grid"><div class="pds-start-item"><h3>同层对齐，留白成组</h3><p>正文有合适的行宽；工具围绕主要任务安排，收起次要内容后不留下空列。</p></div><div class="pds-start-item"><h3>细节来自同一个来源</h3><p>字形、轮廓、交互与反馈共同复用。展开、退出和空状态也保持完整。</p></div></div></section>'
-    provenance=preview._markup.disclosure('版本与来源','<p>项目 '+html.escape(name)+'，固定版本 '+html.escape(release['version'])+'，密度 '+html.escape(density)+'。</p><p>配置控制本项目的颜色、字体、间距和材料选择。修改后重新生成统一入口。</p><p><a href="project.json">查看项目配置</a></p>',ident='project-source')
     catalog = load_json(entry['base']/'catalog.json') if selected_effects else None
-    reference='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html.escape(name)+' · 项目设计基准</title><link rel="icon" href="data:,"><link rel="stylesheet" href="index.css"><body class="pds pds-reference-page pds-page-root" data-pds-project="'+name+'">'+nav+'<main class="pds-page pds-designed-page">'+intro+'<div class="pds-document-grid">'+toc+'<div class="pds-document-main">'+preview.render(effective,catalog=catalog,materials=materials)+baseline_preview+provenance+'</div></div></main><script type="module">import {mount} from "./index.js"; import '+url('foundation-preview.js')+'; mount(document);</script></body></html>'
-    return reference
+    ui=preview._markup
+    search=ui.studio_search('搜索项目基准','搜索颜色、尺寸或控件，如「按钮」')
+    if navigation:
+        nav=ui.site_header(json.loads(navigation_bytes),prefix=navigation['prefix'],current='项目基准',search=search)
+    else:
+        nav=ui.page_header(links,home='#foundations',brand='项目设计基准',search=search)
+    rail,content=preview.render(effective,catalog=catalog,materials=materials)
+    version=html.escape(release['version'])
+    metadata=[('项目标识',name),('固定版本',release['version']),('界面密度',density),('采用动效',str(selected_effects)+' 项')]
+    rows=''.join(f'<dt>{key}</dt><dd><code>{html.escape(value)}</code></dd>' for key,value in metadata)
+    provenance=f'''<section data-studio-view hidden id="project-source">{preview.reference_bar("版本与来源")}
+     <dl class="reference-meta">{rows}</dl>
+     <a class="studio-inline" href="project.json">查看项目配置{ui.icon("external")}</a></section>'''
+    return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>项目基准 · {html.escape(name)}</title>
+      <link rel="icon" href="data:,"><link rel="stylesheet" href="index.css?v={version}">
+      <link rel="stylesheet" href="{html.escape(relative,quote=True)}/foundation-preview.css?v={version}"></head>
+      <body class="pds pds-reference-page pds-studio" data-pds-project="{html.escape(name)}">{nav}
+       <div class="studio-shell">{rail}<main class="studio-main pds-scroll-region" tabindex="-1">{content}{provenance}</main></div>
+       <script type="module">import {{mount}} from "./index.js?v={version}"; import {url('foundation-preview.js')}; mount(document);</script>
+      </body></html>'''
+
 
 
 def build(config_path, *, preview=False):

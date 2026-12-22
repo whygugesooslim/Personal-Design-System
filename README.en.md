@@ -1,4 +1,4 @@
-# Personal Design System · 0.12.0
+# Personal Design System · 0.13.0
 
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
 
@@ -266,7 +266,7 @@ Place this file at your new project root, match `data-pds-project` to your proje
 <!-- pds:source -->
 ### Local Interactive Workbench
 
-From the source repository root, launch the local preview server to browse the live **Design Handbook, all 73 interactive motion cards, side-by-side comparison, and original references** offline:
+Launch the local preview from the repository root to browse the **Design Handbook, Motion Library, Project Reference, and Full-Page Examples** offline. Compare any two effects or try a live page at desktop and widescreen sizes.
 
 - macOS: run [Launch Preview (`打开动效预览.command`)](打开动效预览.command) (stop with [Stop Preview](关闭设计服务.command))
 - Windows: run [Launch Preview (`打开动效预览.cmd`)](打开动效预览.cmd) (stop with [Stop Preview](关闭设计服务.cmd))

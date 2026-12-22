@@ -1,47 +1,70 @@
-import {mount} from '../design/index.js';
-
-const cases=JSON.parse(document.getElementById('comparison-data').textContent);
-const select=document.getElementById('case'),original=document.getElementById('original'),redesign=document.getElementById('redesign');
-const grid=document.querySelector('.pds-compare-grid'),views=document.querySelector('[aria-label="对照视图"]');
-const params=new URLSearchParams(location.search),positions=new Map(),narrow=matchMedia('(max-width:760px)');
-let chosen=cases.some(c=>c.number===Number(params.get('case')))?String(Number(params.get('case'))).padStart(2,'0'):'01';
-let currentReady=false;
-let explicitView=['original','redesign','both'].includes(params.get('view')),view=explicitView?params.get('view'):(narrow.matches?'redesign':'both');
-for(const item of cases){const option=document.createElement('option');option.value=String(item.number).padStart(2,'0');option.textContent=option.value+' '+item.name;select.append(option);}
-function url(){const value=new URL(location.href);value.searchParams.set('case',chosen);if(explicitView)value.searchParams.set('view',view);else value.searchParams.delete('view');history.replaceState(null,'',value);}
-function remember(){
- const current=positions.get(chosen)||{};
- for(const [key,frame] of [['original',original],['redesign',redesign]])if(frame.dataset.case===chosen&&!frame.closest('[hidden]')){
-  const w=frame.contentWindow;if(key==='redesign'&&frame.dataset.loadedCase!==chosen)continue;if(w?.document.readyState==='complete')current[key]={x:w.scrollX,y:w.scrollY};
- }
- positions.set(chosen,current);
-}
-function locateOriginal(){
- const doc=original.contentDocument;if(!doc||original.closest('[hidden]'))return;
- const cell=[...doc.querySelectorAll('.cell')].find(el=>el.querySelector('.idx')?.textContent.trim()===chosen);if(!cell)return;
- cell.classList.remove('pre');const saved=positions.get(chosen)?.original;
- const top=cell.getBoundingClientRect().top+original.contentWindow.scrollY-80;
- original.contentWindow.scrollTo({left:saved?.x||0,top:saved?.y??Math.max(0,top),behavior:'instant'});original.dataset.case=chosen;
-}
-function restoreCurrent(){
- if(redesign.dataset.loadedCase!==chosen||redesign.closest('[hidden]'))return;
- const saved=positions.get(chosen)?.redesign;redesign.contentWindow.scrollTo({left:saved?.x||0,top:saved?.y||0,behavior:'instant'});
-}
-function size(){document.documentElement.style.setProperty('--pds-compare-top',Math.ceil(document.querySelector('.pds-comparison-header').getBoundingClientRect().bottom+48)+'px');}
-function paintView(){
- for(const pane of document.querySelectorAll('[data-compare-pane]'))pane.hidden=view!=='both'&&pane.dataset.comparePane!==view;
- grid.toggleAttribute('data-single',view!=='both');document.body.dataset.view=view;
- locateOriginal();requestAnimationFrame(()=>{restoreCurrent();size();});url();
-}
-function requestCurrent(){if(currentReady)redesign.contentWindow.postMessage({type:'pds:compare-case',case:chosen},location.origin);}
-function show(){select.value=chosen;url();locateOriginal();redesign.dataset.case=chosen;if(!redesign.hasAttribute('src'))redesign.src='index.html?embed=1&case='+chosen;else requestCurrent();}
-for(const b of views.querySelectorAll('button'))b.setAttribute('aria-checked',String(b.dataset.value===view));
+// Load each real page on first selection. Keep its state when the viewport changes.
+import {mount} from '../../个人设计系统/design/index.js';
+import '../../个人设计系统/dist/foundation-preview.js';
 mount(document);
-views.addEventListener('pds:select',e=>{remember();view=e.detail.value;explicitView=true;paintView();});
-select.addEventListener('change',()=>{remember();chosen=select.value;show();});
-original.addEventListener('load',locateOriginal);redesign.addEventListener('load',()=>{currentReady=true;requestCurrent();});
-addEventListener('message',event=>{if(event.source===redesign.contentWindow&&event.origin===location.origin&&event.data?.type==='pds:compare-ready'&&event.data.case===chosen){redesign.dataset.loadedCase=chosen;restoreCurrent();}});
-narrow.addEventListener('change',()=>{if(!explicitView){remember();view=narrow.matches?'redesign':'both';PersonalDesign.get(views,'selection').select(view,false,false);paintView();}size();});
-const observer=new ResizeObserver(size);observer.observe(document.querySelector('.pds-comparison-header'));addEventListener('pagehide',()=>observer.disconnect(),{once:true});
-addEventListener('pageshow',()=>{observer.observe(document.querySelector('.pds-comparison-header'));size();});
-original.src='../demos.html';paintView();show();
+
+const main=document.querySelector('.sample-main');
+const sizes={desktop:[1512,982],wide:[2560,1440]};
+let mode='desktop', current;
+function fit(){
+  if(!current)return;
+  const stage=current.querySelector('.sample-stage'), frame=stage.querySelector('iframe');
+  const [width,height]=sizes[mode];
+  const scale=Math.min(stage.clientWidth/width,stage.clientHeight/height);
+  frame.style.width=width+'px';
+  frame.style.height=height+'px';
+  frame.style.transform='scale('+scale+')';
+  frame.parentElement.style.width=width*scale+'px';
+  frame.parentElement.style.height=height*scale+'px';
+  current.querySelector('.sample-size').textContent=width+' × '+height+'　·　'+Math.round(scale*100)+'%';
+}
+
+// Show the library's theme in the preview, without overwriting a standalone project's preference.
+function matchTheme(frame){
+  const doc=frame.contentDocument,theme=document.body.dataset.pdsTheme;
+  const page=doc?.querySelector('.pds[data-pds-project]');
+  if(!theme||!page||page.dataset.pdsTheme===theme)return;
+  page.dataset.pdsTheme=theme;
+  page.dispatchEvent(new frame.contentWindow.CustomEvent('pds:theme',{detail:{value:theme}}));
+}
+
+function openSample(view){
+  const changed=current!==view;
+  current=view;
+  for(const group of document.querySelectorAll('[data-sample-uses]')){
+    group.hidden=group.dataset.sampleUses!==view.id;
+    if(group.hidden)continue;
+    const options=[...group.querySelectorAll('a')];
+    const choice=options.find(row=>row.hash===location.hash)||options[0];
+    for(const link of options){
+      if(link===choice)link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+    for(const note of view.querySelectorAll('.sample-instruction'))note.hidden='#'+note.id!==choice.hash;
+    const rail=group.closest('.studio-index');
+    if(changed)rail.scrollTop=0;
+    if(location.hash===choice.hash)choice.scrollIntoView({block:'nearest'});
+  }
+  PersonalDesign.get(view.querySelector('[data-pds-selection]'),'selection').select(mode,false,false);
+  fit();
+  const frame=view.querySelector('iframe');
+  if(frame.hasAttribute('src'))return;
+  frame.addEventListener('load',()=>{
+    matchTheme(frame);
+    // Cross-page navigation in the catalog must never nest another gallery.
+    frame.contentDocument?.addEventListener('click',event=>{
+      const link=event.target.closest('a[href]');
+      if(!link||link.target||link.getAttribute('href').startsWith('#'))return;
+      link.target='_top';
+    },true);
+  },{once:true});
+  frame.src=frame.dataset.src;
+}
+main.addEventListener('studio:view',event=>openSample(event.detail.view));
+main.addEventListener('pds:select',event=>{
+  if(event.detail.value in sizes){mode=event.detail.value;fit();}
+});
+document.body.addEventListener('pds:theme',()=>document.querySelectorAll('.sample-browser iframe[src]').forEach(matchTheme));
+openSample(main.querySelector('.studio-sample:not([hidden])'));
+const sizing=new ResizeObserver(fit);
+for(const stage of main.querySelectorAll('.sample-stage'))sizing.observe(stage);

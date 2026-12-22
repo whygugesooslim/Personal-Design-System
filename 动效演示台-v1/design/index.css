@@ -127,8 +127,6 @@
   --pds-accordion-inset:18px;
   --pds-content-tab-pad:18px;
   --pds-content-segment-pad:24px;
-  --pds-switch-width:62px;
-  --pds-switch-height:34px;
   --pds-overlay-drawer-width:220px;
   --pds-overlay-dialog-width:270px;
   --pds-radius-control:12.12371px;
@@ -137,6 +135,9 @@
   --pds-tabs-height:42px;
   --pds-segment-height:35px;
   --pds-selection-inset:3.5px;
+  --pds-switch-width:36px;
+  --pds-switch-height:20px;
+  --pds-switch-inset:2px;
 }
 .pds[data-pds-project="motion-lab"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
 .pds[data-pds-project="motion-lab"][data-pds-theme="neutral"]{

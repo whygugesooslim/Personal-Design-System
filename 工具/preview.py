@@ -22,12 +22,11 @@ def public_file(url):
     path=inside(ROOT, ROOT/name)
     parent=path.parent.relative_to(ROOT).as_posix()
     public=(
-        name in {'demos.html',
-                  '动效演示台-v1/index.html','动效演示台-v1/comparison.html',
+        name in {'动效演示台-v1/index.html','动效演示台-v1/comparison.html',
                   '动效演示台-v1/source/app.js','动效演示台-v1/source/catalog.css','动效演示台-v1/source/comparison.js',
                   '整页样板/01_阅读与整理/index.html','整页样板/01_阅读与整理/查阅.jpg',
                   '整页样板/02_维修工单/index.html','整页样板/02_维修工单/桌面.jpg',
-                  '个人设计系统/index.html'}
+                  '个人设计系统/index.html','个人设计系统/source/handbook-cover.jpg'}
         or parent in {'个人设计系统/design','动效演示台-v1/design'}
            and path.name in {'index.css','index.js','reference.html','project.json'}
         or parent=='个人设计系统' and path.name in {'手册.md','经验与纠错.md','材料采用.md'}

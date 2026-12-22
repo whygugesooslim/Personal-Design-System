@@ -1,5 +1,5 @@
 {
-  "version": "0.12.0",
+  "version": "0.13.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -542,14 +542,19 @@
       "kind": "space"
     },
     "switch-width": {
-      "value": "62px",
+      "heightRatio": [36, 42],
       "role": "开关轨道宽度",
       "kind": "layout"
     },
     "switch-height": {
-      "value": "34px",
-      "role": "胶囊轨道高度，两端半径取其一半",
+      "heightRatio": [20, 42],
+      "role": "开关轨道高度，点击区至少为控件基准高度",
       "kind": "layout"
+    },
+    "switch-inset": {
+      "heightRatio": [2, 42],
+      "role": "开关圆钮与轨道端部的等距内缩",
+      "kind": "space"
     },
     "overlay-drawer-width": {
       "value": "220px",
@@ -849,9 +854,11 @@
       "id": "switch",
       "name": "开关",
       "implementation": "pds_markup.switch；choice.css；原生checkbox role=switch",
-      "boundary": "沿用52轨道与滑块回弹；原生选择、表单与禁用，标签可见性由场景决定。",
+      "boundary": "沿用 52 的回弹，轨道与圆钮按基准缩放。标签整行可点击，隐藏文字也要保留完整点击区。使用原生选择、表单与禁用状态。",
       "intents": [
-        "开关控件"
+        "开关控件",
+        "设置开关",
+        "开关尺寸"
       ]
     }
   ],

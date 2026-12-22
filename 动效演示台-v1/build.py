@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the motion catalog and the original comparison from the same release."""
+"""Compose the motion catalog and the full-page gallery from the same release."""
 from collections import Counter
 from html import escape as e
 from pathlib import Path
@@ -189,7 +189,7 @@ def details(c, chapters, motion, version):
     usage=f'''<p>{e(c["boundary"])}</p><dl class="lab-deps"><dt>结构工厂</dt><dd>{e(portable['factory'])}</dd>
        <dt>配套文件</dt><dd>{e(files)}</dd></dl>
        <p>用个人设计系统 {version} 取用 {key}，把实现复制进目标项目，再接入实际内容和操作结果。</p>
-       {link('项目基准中的示例','design/reference.html#reference-material-'+key,'adopt-'+key,True)}'''
+'''
     return f'''<section class="lab-info" data-info="{key}" hidden>
       <div class="lab-info-body pds-scroll-region">
        <div class="lab-info-lead">
@@ -204,9 +204,58 @@ def details(c, chapters, motion, version):
       </div>
       <div class="lab-info-foot" data-pds-copy-group>
         <button class="pds-button pds-button--primary" data-pds-copy data-copy-case="{key}">复制取用资料</button>
-        <a href="comparison.html?case={number:02}" target="_blank" rel="noopener">与原版对照{icon("external")}</a>
+        <a href="design/reference.html#reference-material-{key}" target="_blank" rel="noopener">查看项目示例{icon("external")}</a>
       </div>
     </section>'''
+
+
+def sample_gallery(site, cases, version):
+    """Keep the published fourth URL. Each view runs the real page at a known viewport."""
+    header=ui.site_header(site,prefix='../',current='整页样板',
+                          search=ui.studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
+    samples=[
+        ('reading','间页','阅读与整理','book',SAMPLES['间页'],[62,18,45,47,5,10,9,1]),
+        ('orders','工务','维修工单','orders',SAMPLES['工务'],[63,18,53,54,1,7]),
+        ('catalog','动效库','素材检索','grid','index.html',[18,5,52,53,60])]
+    pages=[];entries=[];groups=[]
+    for order,(code,project,title,symbol,url,priority) in enumerate(samples):
+        actions=[item for item in cases if project in item['applications']]
+        actions.sort(key=lambda c: priority.index(c['number']) if c['number'] in priority else 100+c['number'])
+        entries.append((code,f'{project} · {title}',symbol,None))
+        rows=[];instructions=[]
+        for i,case in enumerate(actions):
+            num=f"{case['number']:02}"
+            label=e(case['name']);action=e(case['applications'][project])
+            loc=code+'-'+num
+            rows.append(f'''<a href="#{loc}" data-find="{num} {label}" data-group="{project}" data-keywords="{action}">
+              <span class="pds-mono">{num}</span><span class="pds-title"><span>{label}</span></span></a>''')
+            instructions.append(f'''<div class="sample-instruction" id="{loc}"{'' if i==0 else ' hidden'}>
+              <div class="sample-instruction-title"><span class="pds-mono">{num}</span><strong>{label}</strong></div>
+              <p>{action}</p>{ui.studio_action("查看动效","index.html#"+case["id"],loc+"-more")}</div>''')
+        groups.append(f'''<nav aria-label="{project}的动效" data-sample-uses="{code}" class="studio-group sample-uses"{' hidden' if order else ''}>
+           <h2>页面中的动效<small>{len(actions)}</small></h2>{"".join(rows)}</nav>''')
+        mode=ui.segment([{'label':'桌面','value':'desktop'},{'label':'宽屏','value':'wide'}],label=project+'预览尺寸')
+        pages.append(f'''<section class="studio-sample" id="{code}" data-studio-view{' hidden' if order else ''}>
+         <header class="studio-bar"><div class="studio-heading"><h1>{project}</h1><span>{title}</span></div>
+          <div class="studio-actions">{mode}<a class="pds-button pds-button--primary" href="{url}" target="_blank" rel="noopener">打开样板{ui.icon("external")}</a></div></header>
+         <div class="sample-brief">{"".join(instructions)}</div>
+         <div class="sample-mat"><div class="sample-stage"><div class="sample-browser">
+           <iframe title="{project} · {title}" data-src="{url}" allow="clipboard-write"></iframe>
+         </div></div></div>
+         <footer class="sample-caption"><span>{order+1:02}　/　{len(samples):02}</span>
+           <span class="sample-size pds-mono"></span></footer>
+        </section>''')
+    rail=ui.studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups))
+    return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 个人设计系统</title>
+      <link rel="icon" href="data:,"><link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
+      <link rel="stylesheet" href="../个人设计系统/dist/foundation-preview.css?v={version}">
+      <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
+      <body class="pds pds-studio" data-pds-project="handbook">{header}
+       <div class="studio-shell">{rail}<main class="studio-main sample-main pds-scroll-region" tabindex="-1">{"".join(pages)}</main></div>
+       <script type="module" src="source/comparison.js?v={version}"></script>
+      </body></html>'''
+
 
 
 def main():
@@ -220,9 +269,9 @@ def main():
     site=read('source/site-navigation.json')
     chapters={s['id']:s['title'] for s in data['chapters']}
     version=release['version']
-    search=ui.search_field('搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',
+    search=dict(label='搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',
                            ident='lab-search',maxlength=128,shortcut='/',keys='/',extra_class='lab-search')
-    header=ui.site_header(site,prefix='../',current='动效库').replace('<nav ',search+'<nav ',1)
+    header=ui.site_header(site,prefix='../',current='动效库',search=search)
     # Start with representative live applications, then keep number order within each group.
     first=(18,41,62,47,53,63,54,10,38)
     def placement(c):
@@ -239,8 +288,7 @@ def main():
     <link rel="icon" href="data:,"><link rel="stylesheet" href="design/index.css?v={version}">
     <link rel="stylesheet" href="../个人设计系统/dist/effects.css?v={version}">
     <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
-    <body class="pds pds-catalog" data-pds-project="motion-lab">
-    <script>if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('pds-catalog-embed')</script>
+    <body class="pds pds-studio pds-catalog" data-pds-project="motion-lab">
     <a class="pds-button pds-catalog-skip" href="#lab-main">跳到案例</a>
     {header}<div class="lab-shell">{sidebar(data)}
       <main id="lab-main" tabindex="-1">
@@ -252,7 +300,7 @@ def main():
          </section>
          <footer class="lab-footer"><span>个人设计系统　{version}</span>
          {link('查看设计手册','../个人设计系统/index.html','guide-link')}
-         {link('独立打开原版','../demos.html','original-link',True)}</footer>
+         {link('浏览整页样板','comparison.html','sample-link')}</footer>
         </div>
       </main>
       <aside id="inspector" aria-label="取用资料" hidden>
@@ -266,9 +314,6 @@ def main():
     <script id="lab-data" type="application/json">{payload}</script>
     <script type="module" src="source/app.js?v={version}"></script></body></html>'''
     write(ROOT,ROOT/'index.html',page)
-    comparison_links=ui.site_header(site,prefix='../',current='原版对照')
-    views='<div class="pds-segment" data-pds-selection="segment" aria-label="对照视图"><i data-indicator></i><button type="button" data-value="redesign" aria-checked="true">当前版</button><button type="button" data-value="original" aria-checked="false">原版</button><button type="button" data-value="both" aria-checked="false">同时查看</button></div>'
-    comparison=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>原版与个人设计系统对照</title><link rel="icon" href="data:,"><link rel="stylesheet" href="design/index.css?v={release['version']}"><body class="pds pds-comparison" data-pds-project="motion-lab"><div class="pds-comparison-header">{comparison_links}<div class="pds-compare-tools"><label class="pds-label">案例{ui.select_control(label='选择对照案例',ident='case')}</label>{views}<a class="pds-caption" href="design/reference.html#foundation-page-layouts">查看项目基准</a></div></div><main class="pds-compare-grid"><section class="pds-compare-pane" data-compare-pane="original"><h2>原版</h2><iframe class="pds-compare-frame" id="original" title="原版演示"></iframe></section><section class="pds-compare-pane" data-compare-pane="redesign"><h2>个人设计系统</h2><iframe class="pds-compare-frame" id="redesign" title="个人设计系统演示"></iframe></section></main><script id="comparison-data" type="application/json">{json.dumps([{'number':c['number'],'name':c['name']} for c in data['cases']],ensure_ascii=False)}</script><script type="module" src="source/comparison.js?v={release["version"]}"></script></body></html>'''
-    write(ROOT, ROOT/'comparison.html', comparison)
+    write(ROOT,ROOT/'comparison.html',sample_gallery(site,cases,version))
     print('Built Motion Lab: 73 cases;',release["version"])
 if __name__=='__main__':main()

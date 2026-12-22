@@ -316,5 +316,21 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-corner-surface);c
 .pds-site-header .pds-page-nav:not([data-navigation-ready=true]) [data-indicator]{transition:none}
 @media(max-width:980px){.pds-site-header-inner{display:block}.pds-site-brand{margin-bottom:14px}.pds-site-header .pds-page-nav{gap:20px}}
 
-.pds-catalog-embed>.pds-site-header{display:none}
 @media(max-width:680px){.pds-site-header-inner{padding-inline:18px}}
+
+/* One desktop header for the library, its handbook and exported reference views. */
+body.pds-studio{
+  --page-inset:clamp(24px,2.1vw,56px);
+  --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
+  height:100dvh;min-width:1180px;display:grid;grid-template-rows:auto minmax(0,1fr);
+  margin:0;background:var(--pds-paper);
+}
+.pds-studio .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
+.pds-studio .pds-site-header-inner{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,32%) minmax(0,1fr);
+  max-width:none;padding:14px var(--page-inset);min-height:70px;
+}
+.pds-studio .pds-site-brand{font:650 20px/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.04em;justify-self:start}
+.pds-studio .pds-site-brand .pds-icon{width:26px;height:26px;stroke-width:1.7}
+.pds-studio .pds-site-header .pds-page-nav{justify-self:end;font-size:14px}
+.pds-studio .pds-site-header-inner>.pds-search{width:min(100%,620px);justify-self:center}

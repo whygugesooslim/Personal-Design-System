@@ -12,15 +12,15 @@ const tabs=byId('adoption'), sample=byId('sample-picker').firstElementChild, ord
 const pairFields=[byId('pair-0'),byId('pair-1')];
 const filters=[...document.querySelectorAll('[data-filter]')];
 const scenes=[...document.querySelectorAll('[data-scene]')];
-const embed=params.has('embed');
 const key='personal-motion-lab-v1';
+const inGallery=window.frameElement?.matches('iframe[data-src]');
 const num=c=>String(c.number).padStart(2,'0');
 const selection=el=>PersonalDesign.get(el,'selection');
 const toast=text=>PersonalDesign.get(byId('lab-notice'),'toast').show(text);
 const tag=(el,name,on)=>el.setAttribute('aria-'+name,String(on));
 
 let saved={};
-try{saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
+try{if(!inGallery)saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
 const stars=new Set(Array.isArray(saved.stars)?saved.stars.filter(id=>items.has(id)):[]);
 const valid=(group,value,attr,otherwise)=>[...group].some(b=>b.dataset[attr]===value)?value:otherwise;
 let scope=valid(filters,saved.chapter,'filter','all');
@@ -35,7 +35,8 @@ motion.checked=saved.motion===true;
 document.documentElement.dataset.motion=motion.checked?'reduced':'system';
 
 function save(){
-  if(embed)return;
+  // Trying a filter or a star in an example must not change the real catalog.
+  if(inGallery)return false;
   try{
     localStorage.setItem(key,JSON.stringify({chapter:scope,scene,category,project,sorting,term:search.value,
       applied:applied.checked,motion:motion.checked,stars:[...stars]}));
@@ -466,22 +467,6 @@ function listen(){
   });
 }
 
-function embeddedCase(value){
-  const number=String(value).padStart(2,'0'),id='effect-'+number;
-  if(!items.has(id))return;
-  const card=byId(id);
-  if(!card.hasAttribute('data-embedded')){
-    card.dataset.embedded='true';
-    card.querySelector('.lab-card-head h2').append(items.get(id).name);
-    card.append(infos.get(id));infos.get(id).hidden=false;
-  }
-  showCards([id],false);
-  const url=new URL(location.href);
-  url.searchParams.set('case',number);
-  history.replaceState(null,'',url);
-  requestAnimationFrame(()=>parent.postMessage({type:'pds:compare-ready',case:number},location.origin));
-}
-
 // Preserve the original demo actions and outcomes, separate from catalog controls.
   root.addEventListener('pds:action',event=>{
     const demo=event.target.closest('[data-material="effect-02"]');
@@ -497,15 +482,6 @@ function embeddedCase(value){
 
 mount(document);
 document.addEventListener('click',copyCase);
-if(embed){
-  addEventListener('message',event=>{
-    if(event.source===parent&&event.origin===location.origin&&event.data?.type==='pds:compare-case'&&/^\d{1,2}$/.test(String(event.data.case))){
-      embeddedCase(event.data.case);
-    }
-  });
-  embeddedCase(params.get('case')||'01');
-}else{
-  for(const id of items.keys())updateStar(id);
-  listen();
-  if(!navigate())paint({animate:false,persist:false});
-}
+for(const id of items.keys())updateStar(id);
+listen();
+if(!navigate())paint({animate:false,persist:false});

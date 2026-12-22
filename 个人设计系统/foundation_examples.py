@@ -22,78 +22,109 @@ def reference_media():
     return result
 
 
-def visual_language(tokens):
-    colors = {key: token for key, token in tokens.items() if token['kind'] == 'color' and token['value'] != '#00000000'}
-    feedback = ('danger', 'danger-soft', 'success', 'warning')
-    special = tuple(key for key in colors if key.startswith('celebration-') or key == 'cursor-blend-source')
-    ordinary = tuple(key for key in colors if key not in feedback and key not in special)
-    names = {
-        'ink': '正文', 'muted': '辅助文字',
-        'accent': '选中与焦点', 'line': '分隔线', 'control-line': '输入边界',
-        'control-track': '控件轨道', 'button-line': '透明占位', 'button-fill': '浅色按钮', 'danger': '危险与错误',
-        'danger-soft': '错误背景', 'success': '成功结果', 'warning': '警示状态',
-        'celebration-coral': '珊瑚红纸片', 'celebration-gold': '金色纸片',
-        'celebration-blue': '蓝色纸片', 'celebration-violet': '紫色纸片',
-        'celebration-rose': '玫瑰色纸片', 'cursor-blend-source': '反色圆点底色',
-    }
-    palette = ['<div class="pds-reference-language"><h4>颜色角色</h4>']
-    for group, label, keys in [
-        ('base', '基础与控件', ordinary), ('feedback', '结果与警示', feedback), ('special', '专题效果', special)
-    ]:
-        swatches = []
-        for key in keys:
-            token = colors[key]
-            label_text = escape(names.get(key, token['role']))
-            detail = escape(key + ' · ' + token['role'], quote=True)
-            swatches.append(
-                f'<li class="pds-reference-swatch" data-color-token="{key}" title="{detail}">'
-                f'<i aria-hidden="true" style="background:var(--pds-{key})"></i>'
-                f'<span>{label_text}</span><code data-pds-token-value="{key}">{escape(token["value"])}</code></li>'
-            )
-        palette.append(f'<h5>{label}</h5><ul class="pds-reference-swatches pds-reference-swatches--{group}">{"".join(swatches)}</ul>')
+def reference_bar(title, meta='', source=''):
+    actions=''
+    if source:
+        actions=f'''<div class="studio-actions"><div data-pds-copy-group>
+          <button type="button" class="pds-button pds-button--primary" data-pds-copy data-studio-copy="{source}">{icon("copy")}复制 CSS</button>
+        </div></div>'''
+    return f'''<header class="studio-bar"><div class="studio-heading"><h1>{escape(title)}</h1>
+           <span>{escape(meta)}</span></div>{actions}</header>'''
 
-    hierarchy = {
-        'display': '项目资料',
-        'display-small': '项目资料',
-        'heading': '本周更新',
-        'subheading': '资料与来源',
-        'body': '已整理三份资料，按更新时间排列。',
-        'small': '可以在资料列表里查看来源。',
-        'caption': '更新于今天',
-    }
-    controls = {
-        'ui-body': '已显示全部资料',
-        'control-font': '查看资料',
-        'field-font': '搜索名称或编号',
-        'choice-font': '使用说明',
-        'choice-body-font': '资料保存在本项目内。',
-    }
-    palette.append('</div><div class="pds-reference-language"><h4>中文排版</h4>')
-    for label, texts in [('阅读层级', hierarchy), ('工具与控件', controls)]:
-        rows = []
-        for key, sample in texts.items():
-            token = tokens[key]
-            rows.append(
-                f'<li data-type-token="{key}"><span class="pds-reference-type-label">'
-                f'{escape(token["role"])} <code>{escape(token["value"])}</code></span>'
-                f'<span class="pds-reference-type-text" style="font-size:var(--pds-{key})">{sample}</span></li>'
-            )
-        palette.append(f'<h5>{label}</h5><ul class="pds-reference-type-scale">{"".join(rows)}</ul>')
-    palette.append('</div>')
-    return ''.join(palette)
+
+def palette(tokens):
+    names={
+        'ink':'正文','muted':'辅助文字','accent':'强调色','control-line':'输入边界','soft':'当前项',
+        'canvas':'侧栏','paper':'内容纸面','primary':'主按钮','button-fill':'浅色按钮','control-track':'分段轨道',
+        'checked':'多选底色','hover':'悬停薄层','switch-off':'开关关闭','line':'内容分隔','stage':'展示底色','stage-line':'展示边界',
+        'danger':'危险与错误','danger-soft':'错误背景','success':'成功结果','warning':'警示状态',
+        'celebration-coral':'珊瑚红','celebration-gold':'金黄','celebration-blue':'雾蓝',
+        'celebration-violet':'浅紫','celebration-rose':'玫瑰','cursor-blend-source':'反色圆点'}
+    roles={key for key,t in tokens.items() if t['kind']=='color' and key!='button-line'}
+    groups=[
+        ('base','界面配色',['ink','muted','accent','control-line','soft','canvas','paper']),
+        ('controls','控件与表面',['primary','button-fill','control-track','checked','hover','switch-off','line','stage','stage-line']),
+        ('feedback','状态反馈',['danger','danger-soft','success','warning']),
+        ('special','专题动效',[k for k in names if k.startswith('celebration-')]+['cursor-blend-source'])]
+    listed={key for _,_,keys in groups for key in keys}
+    groups[1][2].extend(sorted(roles-listed))
+    parts=[]
+    for group,title,keys in groups:
+        items=[]
+        for key in keys:
+            token=tokens[key]
+            label=escape(names.get(key,token['role']))
+            detail=escape(token['role'],quote=True)
+            items.append(f'''<button type="button" class="color-sample" id="color-{key}" data-color-token="{key}"
+             title="{detail} · 点击复制色值" data-find="{label}" data-group="{title}" data-keywords="{key} {detail}">
+             <i aria-hidden="true" style="background:var(--pds-{key})"></i>
+             <span>{label}</span><code data-pds-token-value="{key}">{escape(token['value'])}</code>{icon('copy')}</button>''')
+        status='<span role="status" id="color-status"></span>' if group=='base' else ''
+        parts.append(f'''<section class="color-group"><header><h2>{title}</h2>{status}</header>
+                    <div class="color-list color-{group}">{"".join(items)}</div></section>''')
+    return '<div id="palette">'+''.join(parts)+'</div>'
+
+
+def typography(tokens):
+    output=[]
+    for title,examples in [
+        ('阅读层级',[('display','海边的候船室'),('display-small','退潮以后，路从海里露出来'),('heading','沿岸手记'),
+                     ('subheading','窗边的位置'),('body','船还在两道窗框之间，白得像一块刚从信封上揭下来的邮票。'),
+                     ('small','下一班船还有四十分钟。'),('caption','六月十二日　·　626 字')]),
+        ('工具与控件',[('ui-body','三层会议室空调送风异常'),('control-font','新建工单'),('field-font','搜索工单、位置或负责人'),
+                       ('choice-font','待分派'),('choice-body-font','提交验收后，通知负责人。')])]:
+        rows=[]
+        for key,sample in examples:
+            token=tokens[key];label=escape(token['role'])
+            rows.append(f'''<li id="type-{key}" data-type-token="{key}" data-find="{label}" data-group="中文排版">
+             <span class="pds-reference-type-label">{label}<code>{key}</code></span>
+             <span class="pds-reference-type-text" style="font-size:var(--pds-{key})">{sample}</span>
+             <code data-pds-token-value="{key}">{escape(token['value'])}</code></li>''')
+        output.append(f'<h2>{title}</h2><ul class="pds-reference-type-scale">{"".join(rows)}</ul>')
+    return '<div class="ref-type" id="type-scale">'+''.join(output)+'</div>'
+
+
+def dimensions(tokens):
+    def spec(key):
+        return f'<code data-pds-token-value="{key}">{escape(tokens[key]["value"])}</code>'
+    rows=[]
+    for key in sorted((k for k in tokens if k.startswith('space-')),key=lambda k:int(k[6:])):
+        rows.append(f'''<li id="size-{key}" data-find="{key}" data-group="间距"><code>{key}</code>
+          <span><i style="width:var(--pds-{key})"></i></span>{spec(key)}</li>''')
+    units=[]
+    for key,name,shape in [('button-height','控件高度','control'),('radius-control','控件圆角','control'),
+                           ('radius-surface','容器圆角','surface'),('radius-nested','嵌套圆角','nested')]:
+        units.append(f'''<div id="size-{key}" data-find="{name}" data-group="尺寸"><div class="size-sample">
+          <i style="border-radius:var(--pds-corner-{shape})"></i></div><h3>{name}{spec(key)}</h3></div>''')
+    return f'''<div id="dimensions"><div class="size-list">{"".join(units)}</div>
+     <div class="size-rule"><h2>内外轮廓</h2><p>同一项目的控件共用基准高度。连续圆角的内半径按外半径减去等距内缩计算。圆形滑块配胶囊轨道。</p></div>
+     <h2>间距</h2><ul class="size-scale">{"".join(rows)}</ul></div>'''
+
+
+def icon_sheet():
+    labels={'search':'搜索','check':'勾选','copy':'复制','chevron':'展开','layers':'层级','book':'阅读',
+            'arrow':'前往','external':'打开','close':'关闭','motion':'动效','grid':'目录','window':'布局',
+            'palette':'配色','type':'排版','measure':'间距','sliders':'调节','list':'检查','code':'代码',
+            'orders':'工单','info':'信息'}
+    return '<div class="ref-icons">'+''.join(
+        f'<div id="icon-{key}" data-find="{label}" data-group="图标">{icon(key)}<span>{label}</span><code>{key}</code></div>'
+        for key,label in labels.items())+'</div>'
+
 
 
 def render(system, *, catalog=None, materials=()):
     allowed={f['id'] for f in system['foundations']} if not materials else set(materials)|{'semantic-tokens','linear-icons','page-layouts'}
-    icons = ''.join('<span class="pds-reference-icon">'+icon(key)+'<span>'+name+'</span></span>' for key,name in [('search','搜索'),('check','勾选'),('copy','复制'),('chevron','展开'),('layers','层级'),('book','阅读')])
-    segment = '<div class="pds-segment" data-pds-selection="segment" aria-label="样例查看范围"><i data-indicator aria-hidden="true"></i><button type="button" data-value="week" aria-checked="true">本周事项</button><button type="button" data-value="all" aria-checked="false">全部记录</button></div>'
-    tabs = '<div data-pds-tabs><div class="pds-tabs" data-pds-selection="tabs" aria-label="样例材料说明"><i data-indicator aria-hidden="true"></i><button type="button" id="reference-tab-a" data-value="overview" aria-selected="true" aria-controls="reference-tab-panel-a">材料用途</button><button type="button" id="reference-tab-b" data-value="states" aria-selected="false" aria-controls="reference-tab-panel-b">交互状态</button></div><p id="reference-tab-panel-a" role="tabpanel" aria-labelledby="reference-tab-a">从已有材料选择用途，页面采用同一份实现。</p><p id="reference-tab-panel-b" role="tabpanel" aria-labelledby="reference-tab-b" hidden>选中线连续移动，键盘焦点与面板状态同步。</p></div>'
+    segment=_markup.segment([{'label':'本周事项','value':'week'},{'label':'全部记录','value':'all'}],
+                            label='查看范围',name='reference-range')
+    tabs=_markup.tabs([{'label':'待处理','value':'inbox','content':'<p>三层会议室空调送风异常</p>'},
+                       {'label':'已完成','value':'done','content':'<p>屋面新风机组滤网更换</p>'}],
+                      label='工单状态',ident='reference-content-tabs')
     samples = {
-        'semantic-tokens': (visual_language(system['tokens'])+'<div class="pds-reference-spacing">'+''.join('<span><i style="width:var(--pds-space-'+str(n)+')"></i>'+escape(system['tokens']['space-'+str(n)]['value'])+'</span>' for n in [1,2,3,4,6,8])+'</div>', '在页头切换主题可对照界面色值。照片、状态反馈与专题动效保留自己的颜色。'),
-        'linear-icons': ('<div class="pds-reference-icons">'+icons+'</div>', '实际图标采用24网格、1.5笔画，与页面调用同一源。'),
+        'semantic-tokens': (palette(system['tokens']), ''),
+        'linear-icons': (icon_sheet(),''),
         'button': ('<div class="pds-reference-actions"><button type="button" class="pds-button pds-button--primary" data-reference-copy>复制示例说明</button><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><button type="button" class="pds-button" disabled>暂不可用</button><p class="pds-copy-status" data-reference-result role="status"></p></div>', '按住深浅按钮观察内凹，松开或移出复原。也可用 Tab 聚焦，再按住空格。'),
         'field': ('<div class="pds-label"><label for="reference-search">搜索设计材料</label>'+_markup.search_field('搜索设计材料',ident='reference-search',placeholder='输入名称或用途')+'</div>', '输入后试试清空按钮和 Esc。清空后可以继续输入。'),
-        'selection': (segment+tabs, '点击或用方向键切换，底板和指示线依真实宽度连续移动。标签导航与分段共用选择控制核心。'),
+        'selection': ('<div class="ref-switches"><section><h3>分段控件</h3>'+segment+'</section><section><h3>内容标签</h3>'+tabs+'</section></div>', '分段控件用于切换互斥设置，标签页用于切换同层内容。可点击或用方向键切换。'),
         'table': ('<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>任务</th><th>当前状态</th></tr></thead><tbody>'
                   '<tr data-id="01" aria-current="true"><td>'+_markup.checkbox('整理项目基准')+'</td><td>进行中</td></tr>'
                   '<tr data-id="02"><td>'+_markup.checkbox('核对材料来源',checked=True)+'</td><td>已完成</td></tr>'
@@ -109,12 +140,10 @@ def render(system, *, catalog=None, materials=()):
     scroll_rows=''.join('<tr><td>'+title+'</td><td>按实际内容核对</td></tr>' for title in ['真实资料来源','字体与中文换行','颜色角色','内缩和轮廓','默认与焦点','展开与退出','滚动及恢复','问题回修来源'])
     samples['table']=(samples['table'][0]+'<div class="pds-table-wrap pds-scroll-region" tabindex="0" role="region" aria-label="滚动条静默与操作示例" style="max-height:140px"><table class="pds-table"><thead><tr><th>检查对象</th><th>处理依据</th></tr></thead><tbody>'+scroll_rows+'</tbody></table></div>',samples['table'][1]+'悬停与勾选不改变当前项。表格局部滚动，指向、键盘定位或滚动时显示滚动条，轨道透明，内容宽度不跳动。')
     samples['disclosure'] = (samples['disclosure'][0]+_markup.accordion([{'label':'项目材料说明','content':'<p>这是与04号同源的手风琴结构，实际内容由项目提供。</p>','open':True},{'label':'采用与维护','content':'<p>打开另一项时连续收起前一项；同一核心也服务原生资料展开。</p>'}],ident='reference-accordion'), '资料展开与手风琴分别采用对应结构，共用disclosure核心；可操作、可快速反向。')
-    samples['selection'] = (samples['selection'][0]+_markup.tabs([{'label':'内容概览','value':'overview','content':'<p>与18号同源的内容标签。</p>'},{'label':'状态记录','value':'states','content':'<p>长中文内容与项目参数共同作用。</p>'}],label='内容型标签',ident='reference-content-tabs')+_markup.segment([{'label':'本周事项','value':'week'},{'label':'全部记录','value':'all'}],label='内容型分段',name='reference-range'), '目录导航与内容选择按用途采用版式，共同使用selection核心；内容型结构和18/62来自同一工厂。')
     samples['page-layouts'] = ('<div class="pds-layout-sample"><div class="pds-reading"><h3>阅读：内容有主次</h3><p>资料按用途分为项目说明、采用记录和归档来源。阅读时，中文正文保持舒适行长，读者可以沿章节找到需要的资料。</p></div></div><div class="pds-layout-sample"><h3>工作台：列表与表单协作</h3><div class="pds-task-grid"><div class="pds-table-wrap"><table class="pds-table"><tbody><tr><td>资料整理</td><td>进行中</td></tr><tr><td>设计接入</td><td>已完成</td></tr></tbody></table></div><div class="pds-task-form"><label class="pds-label">下一步<input class="pds-input" value="补充来源" readonly></label></div></div></div>', '阅读与工作台分别用于内容阅读和任务操作。两者取用 layouts.css，按可用空间分配各栏宽度。')
     catalog_sample = '<div class="pds-layout-sample pds-catalog"><header class="pds-catalog-top"><div class="pds-catalog-top-inner"><strong class="pds-catalog-brand">材料目录</strong><span class="pds-caption">同源布局样例</span></div></header><div class="pds-catalog-tools">'+_markup.search_field('目录布局样例搜索',placeholder='输入材料名称')+''+disclosure('目录工具',checkbox('附带使用说明',name='layout-usage-demo'),ident='reference-catalog-tools',hint='查看设置',extra_class='pds-disclosure--panel')+'</div><div class="pds-catalog-category"><div class="pds-tabs" data-pds-selection="tabs" aria-label="目录布局样例分类"><i data-indicator aria-hidden="true"></i><button type="button" data-value="all" aria-selected="true">全部材料</button><button type="button" data-value="panels" aria-selected="false">浮层与面板</button><button type="button" data-value="controls" aria-selected="false">常用控件</button></div></div><div class="pds-catalog-result"><p>按内容组织目录，分类保持可访问。</p></div></div>'
-    comparison_sample = '<div class="pds-layout-sample pds-comparison"><div class="pds-compare-tools"><label class="pds-label">对照内容'+_markup.select_control(['面板与控件','布局与排版'],label='对照布局样例')+'</label></div><div class="pds-compare-grid"><section class="pds-compare-pane"><h2>参考内容</h2><div class="pds-compare-frame">'+checkbox('保持原有材料',checked=True)+'</div></section><section class="pds-compare-pane"><h2>采用后的内容</h2><div class="pds-compare-frame">'+checkbox('从共用源取用',checked=True)+'</div></section></div></div>'
-    samples['switch'] = ('<div class="pds-reference-actions">'+_markup.switch('接收项目更新',name='reference-switch')+_markup.switch('禁用开关',disabled=True,checked=True)+'</div>', '与52同源的原生开关；沿用轨道、圆角和回弹，支持键盘及表单。')
-    samples['page-layouts'] = (samples['page-layouts'][0]+catalog_sample+comparison_sample, '阅读、工作台、目录与对照外壳均来自layouts.css；输入、勾选、选择及展开使用真实共用控件。这里展示外壳组合，搜索与对照数据由采用项目连接。')
+    samples['switch'] = ('<div class="pds-reference-actions">'+_markup.switch('接收项目更新',name='reference-switch')+_markup.switch('禁用开关',disabled=True,checked=True)+'</div>', '轨道与圆钮随基准高度缩放。整行可点击，支持键盘切换。')
+    samples['page-layouts'] = (samples['page-layouts'][0]+catalog_sample, '阅读页优先保证正文行宽，工作台并置列表和当前任务，目录把分类与检索放在内容之前。')
     effect_samples={}
     overlays=[]
     if 'effect-01' in materials:effect_samples['effect-01']=_markup.drawer('筛选资料',checkbox('仅显示已收藏资料',name='reference-favorites'),background='<p>资料列表与当前筛选条件</p>',ident='reference-drawer',local=True)
@@ -139,21 +168,52 @@ def render(system, *, catalog=None, materials=()):
     assert set(samples) == {f['id'] for f in system['foundations']}
     content,hint=samples['page-layouts']
     samples['page-layouts']=(_markup.page_navigation([item for item in [{'label':'布局基准','href':'#foundation-page-layouts','current':True},{'label':'按钮','href':'#foundation-button'},{'label':'展开','href':'#foundation-disclosure'}] if item['href'].split('#foundation-')[1] in allowed])+content,hint)
-    # Foundations are selected by the project; identity and page composition remain visible.
-    selected=set(materials)
-    allowed={f['id'] for f in system['foundations']} if not materials else selected|{'semantic-tokens','linear-icons','page-layouts'}
-    groups=[('language','01','视觉语言',['semantic-tokens','linear-icons']),('controls','02','控件与状态',['button','field','selection','checkbox','switch','context-actions','table','disclosure','panel-notice','overlay-panel']),('composition','03','页面组合',['specimen','page-layouts'])]
     lookup={f['id']:f for f in system['foundations']}
-    sections=[]
-    for group,num,title,ids in groups:
+    controls=[
+        ('foundation-group-controls','按钮与输入','sliders',['button','field','context-actions']),
+        ('ref-select','选择与切换','list',['selection','checkbox','switch']),
+        ('ref-table','数据表格','grid',['table']),
+        ('ref-layers','展开与反馈','layers',['disclosure','panel-notice','overlay-panel'])]
+    pages=[('foundation-group-composition','页面组合','window',['page-layouts','specimen'])]
+    def menu(group):
+        return [(code,title,symbol,None) for code,title,symbol,ids in group if allowed.intersection(ids)]
+    tail=menu(pages)
+    if effect_samples:tail.append(('project-materials','采用的动效','motion',len(effect_samples)))
+    nav=_markup.studio_sidebar('reference','项目基准目录',[
+        ('视觉语言',[('foundations','主题配色','palette',None),('reference-type','中文排版','type',None),
+                    ('reference-sizes','间距与圆角','measure',None),('foundation-linear-icons','线性图标','grid',None)]),
+        ('控件与状态',menu(controls)),('页面与动效' if effect_samples else '页面',tail)],
+        footer=f'<a data-studio-link href="#project-source">{icon("info")}版本与来源{icon("arrow")}</a>')
+    def source(ident):
+        item=lookup[ident]
+        return disclosure('实现与使用边界','<p><code>'+escape(item['implementation'])+'</code></p><p>'+escape(item['boundary'])+'</p>',ident='reference-source-'+ident)
+    tokens=system['tokens']
+    version='v'+system['version']
+    sections=[f'''<section data-studio-view id="foundations">
+      <div id="foundation-group-language"><article id="foundation-semantic-tokens" data-foundation="semantic-tokens">
+        {reference_bar('项目基准',version,'palette')}{samples['semantic-tokens'][0]}{source('semantic-tokens')}
+      </article></div></section>
+      <section data-studio-view hidden id="reference-type">{reference_bar('中文排版',version,'type-scale')}{typography(tokens)}</section>
+      <section data-studio-view hidden id="reference-sizes">{reference_bar('间距与圆角',version,'dimensions')}{dimensions(tokens)}</section>
+      <section data-studio-view hidden id="foundation-linear-icons" data-foundation="linear-icons">
+        {reference_bar('线性图标','24 × 24　/　1.5 px')}{samples['linear-icons'][0]}{source('linear-icons')}</section>''']
+    for group,title,symbol,ids in controls+pages:
         cards=[]
         for ident in ids:
             if ident not in allowed:continue
-            f=lookup[ident];sample,hint=samples[ident]
-            wide=' pds-reference--wide' if ident in ['semantic-tokens','selection','table','page-layouts','specimen'] else ''
-            cards.append('<section class="pds-reference'+wide+'" data-foundation="'+ident+'" id="foundation-'+ident+'"><h3>'+escape(f['name'])+'</h3><div class="pds-reference-preview">'+sample+'</div><p class="pds-caption">'+hint+'</p>'+disclosure('实现与使用边界','<p><code>'+escape(f['implementation'])+'</code></p><p>'+escape(f['boundary'])+'</p>',ident='reference-source-'+ident)+'</section>')
-        if cards:sections.append('<section class="pds-foundation-group" id="foundation-group-'+group+'"><header class="pds-section-heading"><span>'+num+'</span><div><h2>'+title+'</h2></div></header><div class="pds-foundation-grid">'+''.join(cards)+'</div></section>')
-    result='<section id="foundations" class="pds-page-section"><header class="pds-section-title"><h2>基础材料</h2><p>看真实的颜色、字形与状态，再组合页面。</p></header>'+''.join(sections)+'</section>'
+            item=lookup[ident];sample,hint=samples[ident]
+            label=escape(item['name'])
+            cards.append(f'''<section class="ref-component" data-foundation="{ident}" id="foundation-{ident}"
+                data-find="{label}" data-keywords="{escape(' '.join(item['intents']))}" data-group="{title}">
+              <header><h2>{label}</h2><p>{hint}</p></header>
+              <div class="pds-reference-preview">{sample}</div>
+              {source(ident)}</section>''')
+        if not cards:continue
+        content=''.join(cards)
+        if group=='foundation-group-composition':content=f'<div id="page-baseline">{content}</div>'
+        sections.append(f'<section data-studio-view hidden id="{group}">{reference_bar(title,version)}{content}</section>')
+    result=''.join(sections)
+
     if effect_samples:
         chapters=[]
         for chapter in catalog['chapters']:
@@ -161,10 +221,10 @@ def render(system, *, catalog=None, materials=()):
             for c in catalog['cases']:
                 if c['chapter']!=chapter['id'] or c['id'] not in effect_samples:continue
                 out='<p class="pds-copy-status" '+('data-reference-scroll-result' if c['id']=='effect-72' else 'data-reference-action-result')+' role="status"></p>' if c['id'] in ['effect-05','effect-06','effect-07','effect-08','effect-09','effect-10','effect-11','effect-21','effect-72'] else ''
-                cards.append('<article class="pds-material-reference" id="reference-material-'+c['id']+'"><header><span class="pds-eyebrow">'+str(c['number']).zfill(2)+'</span><h3>'+escape(c['name'])+'</h3><p>'+escape(c['request'])+'</p></header><div class="pds-reference-preview">'+re.sub(r'href="#foundation-([^"]+)"',lambda m:m[0] if m[1] in allowed else 'href="#foundation-page-layouts"',effect_samples[c['id']])+out+'</div></article>')
+                cards.append('<article class="pds-material-reference" id="reference-material-'+c['id']+'" data-find="'+str(c['number']).zfill(2)+' '+escape(c['name'])+'" data-group="采用的动效"><header><span class="pds-eyebrow">'+str(c['number']).zfill(2)+'</span><h3>'+escape(c['name'])+'</h3><p>'+escape(c['request'])+'</p></header><div class="pds-reference-preview">'+re.sub(r'href="#foundation-([^"]+)"',lambda m:m[0] if m[1] in allowed else 'href="#foundation-page-layouts"',effect_samples[c['id']])+out+'</div></article>')
             if cards:chapters.append(disclosure(chapter['title'], '<div class="pds-material-reference-list">'+''.join(cards)+'</div>',ident='reference-chapter-'+chapter['id'],hint=str(len(cards))+' 项',extra_class='pds-material-chapter'))
-        result+='<section id="project-materials" class="pds-page-section"><header class="pds-section-title"><h2>本项目采用的效果</h2><p>按用途展开，直接体验同一份结构与动效。</p></header>'+''.join(chapters)+'</section>'
-    return result
+        result+='<section data-studio-view hidden id="project-materials">'+reference_bar('采用的动效',str(len(effect_samples))+' 项')+''.join(chapters)+'</section>'
+    return nav,result
 
 
 def gesture_examples(*, demo=False):
@@ -251,7 +311,7 @@ def sequence_examples(*, demo=False):
       'effect-42':_markup.text_scramble('DESIGN IS A VERB' if demo else '设计落实在每一次真实使用中',ident='reference-scramble'),
       'effect-44':_markup.ripple_button('CLICK ANYWHERE' if demo else '标记这项资料',value='review-record',ident='reference-ripple'),
       'effect-46':_markup.masked_lines(['每一行文字','都从遮罩下面','推上来'] if demo else ['从既有基准开始','把问题修回来源','让项目保持一致'],ident='reference-mask'),
-      'effect-47':_markup.underline_links([{'label':'查看完整案例','href':'#effect-47'},{'label':'阅读更多文档','href':'comparison.html?case=47'}] if demo else [{'label':'阅读项目采用说明','href':'#foundation-specimen'},{'label':'查看同源控件','href':'#foundation-button'}],height=230,ident='reference-links'),
+      'effect-47':_markup.underline_links([{'label':'查看完整案例','href':'#effect-47'},{'label':'阅读设计手册','href':'../个人设计系统/index.html#guide-motion'}] if demo else [{'label':'阅读项目采用说明','href':'#foundation-specimen'},{'label':'查看同源控件','href':'#foundation-button'}],height=230,ident='reference-links'),
       'effect-73':_markup.typewriter('DESIGN IS A VERB' if demo else '从共同基准开始',width=158 if demo else None,steps=16 if demo else None,ident='reference-typewriter')
     }
 

@@ -83,7 +83,7 @@ def source_files(kit):
     files.update(LAB/name for name in ('comparison.html','source/app.js','source/comparison.js','source/catalog.css'))
     files.update(DIST/name for name in ('effects.css','fragments.json','portable-fragments.json'))
     files.update(SYSTEM/'materials'/name for name in ('catalog.json','effects.css','harmony.css'))
-    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','system.json'))
+    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','system.json','handbook-cover.jpg'))
     files.update(SYSTEM/'source'/p.name for p in kit if p.parent==DIST and p.suffix in {'.js','.css','.svg'} and p.name!='tokens.css')
     return files
 
@@ -381,9 +381,14 @@ def check_materials(site, shipped):
     embedded=json.loads(raw[1])
     snippets=embedded.pop('adoptionFragments',None)
     require(embedded==catalog and snippets==load_json(DIST/'portable-fragments.json'), '检索或取用资料已变化，须重建动效库')
-    routes=re.findall(r'data-copy-case="(effect-\d+)"[^<]*>[^<]*</button>\s*<a href="comparison.html\?case=(\d+)"',lab)
-    expected=[(c['id'],f"{c['number']:02}") for c in cases]
-    require(routes==expected,'对照链接有缺失、错号或重复')
+    routes=re.findall(r'data-copy-case="(effect-\d+)"[^<]*>[^<]*</button>\s*<a href="design/reference.html#reference-material-(effect-\d+)"',lab)
+    require(routes==[(c['id'],c['id']) for c in cases],'动效与项目示例的链接有缺失、错号或重复')
+    from runpy import run_path
+    gallery=run_path(str(LAB/'build.py'))['sample_gallery']
+    nav=load_json(SYSTEM/'source/site-navigation.json')
+    require((LAB/'comparison.html').read_text(encoding='utf-8')==gallery(nav,cases,version),'整页样板或动效入口过期，请重建')
+    require(SYSTEM/'source/handbook-cover.jpg' in site.docs[SYSTEM/'index.html'].links, '手册封面未引用')
+    require((SYSTEM/'source/handbook-cover.jpg').stat().st_size<=1024**2, '手册封面超过 1 MiB')
     for c,case in zip(src['cases'],cases):
         ident=case['id']
         require(ident==c['id']==f"effect-{c['number']:02}" and c['portable']==portable[ident],f'登记不一致：{ident}')
@@ -455,7 +460,9 @@ def check_documents(files, shipped=False, overrides=None):
             preview={page,folder/('查阅.jpg' if '查阅.jpg' in names else '桌面.jpg')}
             require(web.intersection(group)==preview and preview<=site.docs[LAB/'index.html'].links,
                     f'演示台仅可链接样板原页和桌面预览：{folder.name}')
-        for path in files:
+        source=ROOT/'demos.html'
+        require(source not in web and source in site.docs[ROOT/'工具/维护.md'].links, '离线原始材料只保留维护入口')
+        for path in files-{source}:
             if path.suffix=='.html' or path.parent==DIST and path.suffix in {'.svg','.css','.js'}:
                 require(path in web or path in TRIAL_FILES, f'页面或资源没有入口：{path.relative_to(ROOT)}')
         for path in web:

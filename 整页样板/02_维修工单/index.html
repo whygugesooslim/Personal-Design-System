@@ -498,8 +498,9 @@ html[data-motion=reduced] .pds-sequence :is(.d-race .ball,.d-spring .ball,.d-sta
   --pds-accordion-inset:18px;
   --pds-content-tab-pad:18px;
   --pds-content-segment-pad:24px;
-  --pds-switch-width:62px;
-  --pds-switch-height:34px;
+  --pds-switch-width:36px;
+  --pds-switch-height:20px;
+  --pds-switch-inset:2px;
   --pds-overlay-drawer-width:220px;
   --pds-overlay-dialog-width:270px;
   --pds-ease:cubic-bezier(0.22,1,0.36,1);
@@ -1166,10 +1167,10 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-corner-surface);c
 .pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
 .pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
 .pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
-.pds-switch{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
-.pds-switch>input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--pds-switch-width);height:var(--pds-switch-height);margin:0;opacity:0;cursor:inherit}
+.pds-switch{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-choice-gap);min-width:var(--pds-button-height);min-height:var(--pds-button-height);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
+.pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 .pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
-.pds-switch-track>i{position:absolute;left:3px;top:3px;width:calc(var(--pds-switch-height) - 6px);height:calc(var(--pds-switch-height) - 6px);border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 2px 6px rgba(22,21,15,.25);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(22,21,15,.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 .pds-switch>input:checked+.pds-switch-track{background:var(--pds-accent)}
 .pds-switch>input:checked+.pds-switch-track>i{transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
 .pds-switch>input:focus-visible+.pds-switch-track{box-shadow:var(--pds-focus-ring)}
@@ -1282,8 +1283,9 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-corner-surface);c
   --pds-accordion-inset:18px;
   --pds-content-tab-pad:18px;
   --pds-content-segment-pad:15px;
-  --pds-switch-width:62px;
-  --pds-switch-height:34px;
+  --pds-switch-width:36px;
+  --pds-switch-height:20px;
+  --pds-switch-inset:2px;
   --pds-overlay-drawer-width:416px;
   --pds-overlay-dialog-width:540px;
   --pds-radius-control:12.12371px;
@@ -1541,8 +1543,7 @@ tr[data-active=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 #display-panel>b{font-size:14px;margin-bottom:12px}
 #density{display:flex;width:100%;margin-bottom:10px}
 #density button{padding-inline:10px;flex:1}
-#display .pds-switch{width:100%;padding:10px 0;justify-content:space-between;flex-direction:row-reverse;--pds-switch-width:48px;--pds-switch-height:27px}
-#display .pds-switch input{left:auto;right:0}
+#display .pds-switch{width:100%;justify-content:space-between;flex-direction:row-reverse}
 #sort [data-pds-action]{display:flex;justify-content:space-between}
 #sort [aria-checked=true]::after{content:"";display:block;margin:0 3px 4px 8px;width:9px;height:5px;transform:rotate(-45deg);border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
 #filters-panel{width:min(370px,calc(100% - 22px));gap:18px}
@@ -2922,7 +2923,11 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
               !near(r.width,r.height) || !concentric(getComputedStyle(button),gap)) fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩');
         }
       }
-      if (!track && !near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
+      if (track) {
+        if (!near(box.width,px(token('switch-width'))) || !near(box.height,px(token('switch-height')))) fail('开关轨道尺寸须跟随项目基准');
+        const hit = label?.getBoundingClientRect();
+        if (!hit || Math.min(hit.width,hit.height) + .5 < px(height)) fail('开关点击区宽高不得小于控件基准高度');
+      } else if (!near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height);
       if (!track && !picker && !el.matches('.pds-tabs>button,.pds-content-tabs>.bar>button')) {
         const axis = px(token('radius-control')) * Number(token('corner-factor') || 1);
         if ((profiles && style.cornerShape !== token('corner-profile')) ||
@@ -2938,7 +2943,10 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       if (track || picker) {
         if (!rounded(style,box.height) || !rounded(inner,rect.height) || !near(rect.width,rect.height) ||
             !near(gap,Math.min(rect.left - box.left,box.right - rect.right))) fail('圆形滑块须与胶囊端部同心');
-        if (track) continue;
+        if (track) {
+          if (!near(gap,px(token('switch-inset')))) fail('开关圆钮内缩须跟随项目基准');
+          continue;
+        }
       } else {
         if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量');
         const rail = surface(el), white = surface(face);

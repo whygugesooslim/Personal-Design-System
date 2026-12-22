@@ -108,8 +108,9 @@
   --pds-accordion-inset:18px;
   --pds-content-tab-pad:18px;
   --pds-content-segment-pad:24px;
-  --pds-switch-width:62px;
-  --pds-switch-height:34px;
+  --pds-switch-width:36px;
+  --pds-switch-height:20px;
+  --pds-switch-inset:2px;
   --pds-overlay-drawer-width:220px;
   --pds-overlay-dialog-width:270px;
   --pds-ease:cubic-bezier(0.22,1,0.36,1);

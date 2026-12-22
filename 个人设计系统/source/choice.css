@@ -16,10 +16,10 @@
 .pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
 .pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
 .pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
-.pds-switch{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
-.pds-switch>input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--pds-switch-width);height:var(--pds-switch-height);margin:0;opacity:0;cursor:inherit}
+.pds-switch{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-choice-gap);min-width:var(--pds-button-height);min-height:var(--pds-button-height);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
+.pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 .pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
-.pds-switch-track>i{position:absolute;left:3px;top:3px;width:calc(var(--pds-switch-height) - 6px);height:calc(var(--pds-switch-height) - 6px);border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 2px 6px rgba(22,21,15,.25);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(22,21,15,.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 .pds-switch>input:checked+.pds-switch-track{background:var(--pds-accent)}
 .pds-switch>input:checked+.pds-switch-track>i{transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
 .pds-switch>input:focus-visible+.pds-switch-track{box-shadow:var(--pds-focus-ring)}

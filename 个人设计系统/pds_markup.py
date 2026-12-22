@@ -414,8 +414,8 @@ def stepper(items, *, index=0, name='step', label='办理步骤', previous_label
     rows=_records(items)
     if not rows or isinstance(index,bool) or not isinstance(index,int) or not 0<=index<len(rows):raise ValueError('步骤或index无效')
     nodes=''.join('<div class="st'+(' on' if i<=index else '')+'" data-value="'+escape(value,quote=True)+'"'+(' aria-current="step"' if i==index else '')+'><b>'+str(i+1)+'</b><span>'+escape(item['label'])+'</span></div>' for i,(value,item) in enumerate(rows))
-    actions=('<div class="pds-step-actions">'+(_feedback_button(previous_label,'data-step-previous') if previous_label else '')+_feedback_button(next_label,'data-step-next')+'</div>') if _boolean(controls) else ''
-    return _feedback('<div class="d-step"><div class="track" aria-hidden="true"><i></i></div><div class="nodes">'+nodes+'</div>'+actions+'<input type="hidden" name="'+escape(name,quote=True)+'" value="'+escape(rows[index][0],quote=True)+'" data-step-value></div>','stepper',label,height,ident,data={'index':index})
+    actions=((_feedback_button(previous_label,'data-step-previous') if previous_label else '')+_feedback_button(next_label,'data-step-next')) if _boolean(controls) else ''
+    return _feedback('<div class="d-step"><div class="track" aria-hidden="true"><i></i></div><div class="nodes">'+nodes+'</div><input type="hidden" name="'+escape(name,quote=True)+'" value="'+escape(rows[index][0],quote=True)+'" data-step-value></div>','stepper',label,height,ident,data={'index':index},controls=actions)
 
 def autocomplete_field(label, items, *, name='selection', value='', selected_value='', minimum=2, disabled=False, height=230, ident=None):
     import json
@@ -551,10 +551,10 @@ def page_navigation(items, *, label='项目导航', extra_class='', sliding=Fals
     return '<nav class="pds-page-nav'+(' pds-tabs' if sliding else '')+(' '+escape(extra_class,quote=True) if extra_class else '')+'"'+(' data-pds-selection="navigation"' if sliding else '')+' aria-label="'+escape(label,quote=True)+'">'+('<i data-indicator aria-hidden="true"></i>' if sliding else '')+''.join(links)+'</nav>'
 
 
-def page_header(items, *, home='#pds-home', brand='个人设计系统', theme_group=''):
+def page_header(items, *, home='#pds-home', brand='个人设计系统', theme_group='', search=None):
     """Quiet site chrome; native navigation stays shared and task content remains local."""
     picker = '<div data-pds-theme-picker="'+escape(theme_group,quote=True)+'"></div>'
-    return '<header class="pds-site-header"'+(' id="pds-home"' if home=='#pds-home' else '')+'><div class="pds-site-header-inner"><div class="pds-site-identity"><a class="pds-site-brand" href="'+escape(_sequence_url(home),quote=True)+'">'+icon('layers')+'<span>'+escape(brand)+'</span></a>'+picker+'</div>'+page_navigation(items,sliding=True)+'</div></header>'
+    return '<header class="pds-site-header"'+(' id="pds-home"' if home=='#pds-home' else '')+'><div class="pds-site-header-inner"><div class="pds-site-identity"><a class="pds-site-brand" href="'+escape(_sequence_url(home),quote=True)+'">'+icon('layers')+'<span>'+escape(brand)+'</span></a>'+picker+'</div>'+(search_field(**search) if search else '')+page_navigation(items,sliding=True)+'</div></header>'
 
 
 def page_intro(title, description, *, eyebrow='', meta=''):
@@ -562,10 +562,36 @@ def page_intro(title, description, *, eyebrow='', meta=''):
     return '<header class="pds-page-intro">'+('<p class="pds-eyebrow">'+escape(eyebrow)+'</p>' if eyebrow else '')+'<h1>'+escape(title)+'</h1><p class="pds-page-lead">'+escape(description)+'</p>'+('<p class="pds-page-meta">'+escape(meta)+'</p>' if meta else '')+'</header>'
 
 
-def site_header(manifest, *, prefix='', current=None):
+def site_header(manifest, *, prefix='', current=None, search=None):
     """Compose a stable site's header from its own shared navigation manifest."""
     items=[{**item,'href':prefix+item['href'],'current':item['label']==current} for item in manifest['items']]
-    return page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library')
+    return page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library',search=search)
+
+
+def studio_action(label, href, ident, symbol='arrow'):
+    """Inline 47 link with its original motion, plus a direction glyph."""
+    link=underline_links([{'label':label,'href':href}],label=label,ident=ident)
+    return '<div class="studio-action">'+link.replace('</a>',icon(symbol)+'</a>')+'</div>'
+
+
+def studio_sidebar(key, label, groups, *, footer='', extra=''):
+    """Native links support direct URLs, history and the same resizable rail on each page."""
+    parts=[]
+    for title, entries in groups:
+        if not entries: continue
+        group=['<h2>'+escape(title)+'</h2>'] if title else []
+        for ident, name, symbol, count in entries:
+            number='' if count is None else '<small>'+escape(str(count))+'</small>'
+            group.append(f'<a href="#{escape(ident)}" data-studio-link>{icon(symbol)}'
+                         f'<span class="pds-title"><span>{escape(name)}</span></span>{number}</a>')
+        parts.append('<div class="studio-group">'+''.join(group)+'</div>')
+    return (f'<aside class="studio-side" data-pds-sidebar="{escape(key)}" aria-label="{escape(label)}">'
+            f'<div class="studio-index pds-scroll-region" data-pds-title-list><nav>{"".join(parts)}</nav>{extra}</div>'
+            + ('<footer>'+footer+'</footer>' if footer else '')+'</aside>')
+
+
+def studio_search(label, placeholder):
+    return dict(label=label,placeholder=placeholder,ident='studio-search',maxlength=128,shortcut='/',keys='/')
 
 
 def select_control(options=(), *, label, ident='', name='', selected=None, disabled=False):

@@ -6,8 +6,8 @@ sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
 from project import CORE_FILES, control_geometry, material_files, project_entries
 import argparse, json, re, html as esc
-from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header
-from foundation_examples import (render as foundation_examples, portable_examples, reference_media,
+from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
+from foundation_examples import (portable_examples, reference_media,
                                  gesture_examples, scroll_examples, material_examples, feedback_examples, sequence_examples)
 
 ROOT = Path(__file__).resolve().parent
@@ -314,29 +314,88 @@ def handbook_page():
             lines.append('<li>'+handbook_inline(line[2:])+'</li>')
         elif line:lines.append('<p>'+handbook_inline(line)+'</p>')
     if inlist:lines.append('</ul>')
-    tokenrows=''.join('<tr><td>'+esc.escape(k)+'</td><td data-pds-token-value="'+esc.escape(k)+'">'+esc.escape(t['value'])+'</td><td>'+esc.escape(t['role'])+'</td></tr>' for k,t in system['tokens'].items())
-    # The first section explains adoption. Keep the rest behind the existing disclosure.
-    adopt, guidance = [], []
-    current = None
-    for line in lines:
-        if line.startswith('<h2>'):
-            current = adopt if current is None else guidance
-        if current is not None:
-            current.append(line)
+    # The Markdown chapters supply the full text; the overview only routes to them.
     site=json.loads((ROOT/'source/site-navigation.json').read_text())
-    nav=site_header(site,prefix='../',current='设计手册')
-    tasknav='<aside class="pds-page-toc"><p>本页内容</p><a href="#handbook-adopt">开始使用</a><a href="#foundations">基础材料</a><a href="#materials">选择动效</a><a href="#handbook-guidance">规则与维护</a></aside>'
-    values = project_entries(ROOT/'design/project.json')['values']
-    effective = {**system, 'tokens': {key: {**token, 'value': values[key]} for key, token in system['tokens'].items()}}
-    foundationrows=foundation_examples(effective,materials=())
-    categorylinks=''.join('<a href="../动效演示台-v1/index.html#'+ch['id']+'"><span>'+str(i).zfill(2)+'</span><strong>'+esc.escape(ch['title'])+'</strong><small>'+str(sum(c['chapter']==ch['id'] for c in catalog['cases']))+' 项</small></a>' for i,ch in enumerate(catalog['chapters'],1))
-    inventory='<section id="materials" class="pds-page-section"><header class="pds-section-title"><h2>选择动效</h2><p>从用途进入73项真实效果。说明、体验与项目取用保持同源。</p></header><div class="pds-category-index">'+categorylinks+'</div></section>'
-    params=disclosure('查看全部参数','<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>角色</th><th>值</th><th>用途</th></tr></thead><tbody>'+tokenrows+'</tbody></table></div>',ident='handbook-parameters')
-    guide='<section id="handbook-guidance" class="pds-page-section"><header class="pds-section-title"><h2>规则与维护</h2><p>先复用已有材料。遇到问题，修回对应来源，再明确采用。</p></header>'+disclosure('设计原则与具体边界','<div class="pds-reading-copy">'+''.join(guidance)+'</div>',ident='handbook-guide-details')+params+'</section>'
-    adoption='<section id="handbook-adopt" class="pds-page-section"><header class="pds-section-title"><h2>从这里开始</h2><p>先固定项目基准，再组合页面。</p></header><div class="pds-start-grid"><div class="pds-start-item"><h3>看材料，找感觉</h3><p>先看字体、颜色和控件的真实状态，再按用途选择需要的效果。</p><a href="#foundations">查看基础材料</a></div><div class="pds-start-item"><h3>把基准用进项目</h3><p>模型通过本地入口检索和采用；项目保留自己的选择与版本。</p><a href="手册.md#采用与接入">查看项目接入说明</a></div></div>'+disclosure('接入方式与材料取用','<div class="pds-reading-copy">'+''.join(adopt)+'</div>',ident='handbook-native-adopt')+'</section>'
-    intro=page_intro('个人前端设计系统','把熟悉的颜色、控件与动效，组合成清楚、自然的页面。每次打磨都回到同一份设计语言。',eyebrow='手册 / 开始与取用',meta='当前版本 '+system['version']+' · '+str(len(system['themes']))+' 套界面配色')
-    footer='<footer class="pds-page-footer"><a href="经验与纠错.md">按问题查经验</a><a href="经验与纠错.md#按影响复查">按影响复查</a><a href="手册.md">完整手册</a></footer>'
-    return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>个人设计系统 · 手册</title><link rel="stylesheet" href="design/index.css"><body class="pds pds-page-root" data-pds-project="handbook">'+nav+'<main class="pds-page pds-reading pds-designed-page">'+intro+'<div class="pds-document-grid">'+tasknav+'<div class="pds-document-main">'+adoption+foundationrows+inventory+guide+footer+'</div></div></main><script type="module">import {mount} from "./design/index.js"; import "./dist/foundation-preview.js"; mount(document);</script></body></html>'
+    nav=site_header(site,prefix='../',current='设计手册',
+                    search=studio_search('搜索手册','搜索原则、组件或参数，如「圆角」'))
+    chapters=[
+        ('handbook-adopt','接入项目','code'),('handbook-guidance','页面布局','window'),
+        ('guide-visual','文字与配色','type'),('guide-motion','交互动效','motion'),
+        ('guide-details','细节检查','list')]
+    content=''.join(lines).split('<h2>')[1:]
+    if len(chapters)!=len(content):raise ValueError("手册目录与章节数量不符")
+    chapter_text={key:part.partition('</h2>') for (key,*_),part in zip(chapters,content)}
+    counts=[len(system['foundations']),len(catalog['cases']),len(system['tokens'])]
+    resources=[('foundations','基础材料','layers',counts[0]),('materials','动效索引','motion',counts[1]),
+               ('handbook-parameters','参数速查','sliders',counts[2])]
+    rail=studio_sidebar('handbook','手册目录',[
+        ('',[('overview','手册概览','book',None),(*chapters[0],None)]),
+        ('设计原则',[(*entry,None) for entry in chapters[1:]]),('材料与参数',resources)],
+        footer=f'<a href="经验与纠错.md">{icon("list")}经验与纠错{icon("external")}</a>')
+    cover='<img class="guide-cover-art" src="source/handbook-cover.jpg" alt="" width="2002" height="786" fetchpriority="high">'
+    version=system['version']
+    diagrams=[
+        '<div class="guide-wire"><i></i><i></i><i></i><i></i></div>',
+        '<div class="guide-type">Aa<span>字</span></div><div class="guide-colors"><i></i><i></i><i></i><i></i></div>',
+        '<svg class="guide-curve" viewBox="0 0 180 84" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path opacity=".34" stroke-dasharray="3 4" d="M16 12v58h149M16 70l39-54M165 15H55"/><path d="M16 70C55 16 55 15 165 15" stroke-width="2.4"/><circle cx="55" cy="16" r="3"/><circle cx="16" cy="70" r="4.5" fill="currentColor"/><circle cx="165" cy="15" r="4.5" fill="currentColor"/></svg>',
+        '<div class="guide-corner"><b></b><i></i><span></span></div>']
+    keys=['侧栏、行宽与信息层级','字号、色彩与连续圆角','切换、反馈与减少动效','焦点、边界与异常状态']
+    tiles=''.join(f'<a href="#{ident}"><div class="guide-sketch">{graphic}</div>'
+                  f'<h3>{title}{icon("arrow")}</h3><p>{subtitle}</p></a>'
+                  for (ident,title,_),graphic,subtitle in zip(chapters[1:],diagrams,keys))
+    shortcuts=''.join(f'<a href="#{loc}">{icon(symbol)}<strong>{title}</strong><small>{count} 项</small>{icon("arrow")}</a>'
+                       for loc,title,symbol,count in resources)
+    home=f'''<section id="overview" data-studio-view>
+      <div class="guide-cover">{cover}<div class="guide-cover-content">
+       <div class="guide-edition">个人设计系统 <i></i> <span>v{version}</span></div>
+       <h1>设计手册</h1>
+       <p>查阅布局、配色与交互规则，<br>为新项目选取合适的组件和动效。</p>
+       <div class="studio-actions"><a class="pds-button pds-button--primary" href="#handbook-adopt">接入项目{icon("arrow")}</a>
+       {studio_action("浏览整页样板","../动效演示台-v1/comparison.html","guide-showcase","external")}</div>
+      </div></div>
+      <header class="studio-section-head"><h2>设计原则</h2></header><div class="guide-tiles">{tiles}</div>
+      <header class="studio-section-head"><h2>材料与参数</h2>{studio_action("查看项目基准","design/reference.html","guide-reference")}</header>
+      <div class="guide-shortcuts">{shortcuts}</div></section>'''
+    command='python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表与批量选择"'
+    scenes=[('design/reference.html','项目基准'),('../动效演示台-v1/comparison.html','整页样板'),
+            ('design/reference.html#foundation-semantic-tokens','主题与排版'),('../动效演示台-v1/index.html','动效库'),('经验与纠错.md','经验与纠错')]
+    articles=[]
+    for i,((ident,name,symbol),(url,link_label)) in enumerate(zip(chapters,scenes)):
+        title,_,text=chapter_text[ident]
+        more=''
+        if i==0:
+            more=f'''<div class="guide-command" id="handbook-native-adopt">
+            <div class="studio-bar"><h3>在库根目录检索材料</h3><div class="studio-actions"><div data-pds-copy-group>
+             <button class="pds-button" data-studio-copy="guide-brief" data-pds-copy>{icon('copy')}复制命令</button>
+            </div></div></div><pre id="guide-brief">{esc.escape(command)}</pre></div>'''
+        if i==1:text='<div id="handbook-guide-details">'+text+'</div>'
+        next_id,next_label,*_=chapters[i+1] if i+1<len(chapters) else resources[0]
+        articles.append(f'''<article data-studio-view hidden id="{ident}" class="guide-article">
+          <header class="studio-bar"><div class="studio-heading"><h1>{title}</h1></div>
+           {studio_action(link_label,url,ident+"-related","external")}</header>
+          <div class="guide-text">{text}{more}</div>
+          <div class="guide-continue">{studio_action(next_label,"#"+next_id,ident+"-next")}</div></article>''')
+    basics=''.join(f'''<a id="foundation-{f["id"]}" href="design/reference.html#foundation-{f["id"]}"
+        data-find="{esc.escape(f['name'])}" data-keywords="{esc.escape(' '.join(f['intents']))}" data-group="基础材料">
+        <span>{i:02}</span><strong>{esc.escape(f['name'])}</strong>{icon("external")}</a>''' for i,f in enumerate(system['foundations'],1))
+    categories=''.join(f'''<a href="../动效演示台-v1/index.html#{ch["id"]}" data-find="{esc.escape(ch['title'])}" data-group="动效分类">
+        <span>{i:02}</span><strong>{esc.escape(ch['title'])}</strong>
+        <small>{sum(c['chapter']==ch['id'] for c in catalog['cases'])} 项</small>{icon("external")}</a>''' for i,ch in enumerate(catalog['chapters'],1))
+    params=''.join(f'''<tr data-find="{esc.escape(key)}" data-group="参数" id="token-{key}"><td><code>{esc.escape(key)}</code></td>
+        <td><code data-pds-token-value="{key}">{esc.escape(token["value"])}</code></td><td>{esc.escape(token["role"])}</td></tr>'''
+        for key,token in system['tokens'].items())
+    table='<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>参数</th><th>当前值</th><th>用途</th></tr></thead><tbody>'+params+'</tbody></table></div>'
+    indexes=''.join(f'''<section data-studio-view hidden id="{ident}"><header class="studio-bar">
+      <div class="studio-heading"><h1>{name}</h1><span>{count} 项</span></div></header>{items}</section>'''
+      for (ident,name,_,count),items in zip(resources,[f'<div class="studio-inventory">{basics}</div>',f'<div class="studio-inventory">{categories}</div>',table]))
+    return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+      <title>设计手册 · 个人设计系统</title><link rel="stylesheet" href="design/index.css?v={version}">
+      <link rel="stylesheet" href="dist/foundation-preview.css?v={version}"></head>
+      <body class="pds pds-studio" data-pds-project="handbook">{nav}<div class="studio-shell">{rail}
+      <main class="studio-main pds-scroll-region" tabindex="-1">{home}{"".join(articles)}{indexes}</main></div>
+      <script type="module">import {{mount}} from "./design/index.js?v={version}"; import "./dist/foundation-preview.js?v={version}"; mount(document);</script></body></html>'''
+
 
 
 if __name__=='__main__':
