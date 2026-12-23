@@ -368,6 +368,26 @@ class Baseline(unittest.TestCase):
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
 
+    def test_labelled_button(self):
+        dest=self.root/'比较'
+        command(ROOT,'init',str(dest),'--id','compare','--purpose','并排比较','--materials','button')
+        def verify(width,label='返回浏览'):
+            write(dest,dest/'index.html',f'''<!doctype html><link rel="stylesheet" href="design/index.css">
+<style>.pds .action{{{width}:var(--pds-button-height)}} .icons .action{{width:42px}}</style>
+<body class="pds" data-pds-project="compare"><main><header>
+<button id="back" class="pds-button action"><svg></svg>{label}</button><h1>并排比较</h1>
+<div class="icons"><button class="pds-button action" aria-label="收藏"><svg></svg></button></div>
+</header></main><script type="module">import {{mount}} from "./design/index.js";mount(document);</script>''')
+            return json.loads(command(dest,'check'))
+        self.assertEqual(verify('min-width')['warnings'],[])
+        old=verify('width')
+        self.assertTrue(old['ok'])
+        self.assertEqual(old['ran'],['U43'])
+        self.assertEqual([(w['id'],w['at']) for w in old['warnings']],[('U43','.pds .action')])
+        self.assertIn('checkGeometry(document, ["U43"])',old['remaining'])
+        self.assertEqual(verify('min-width','返回全部动效')['warnings'],[])
+        self.assertEqual(verify('min-width','返回全部动效')['ran'],[])
+
     def test_feedback_index(self):
         system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))
         guide=(SYSTEM/'经验与纠错.md').read_text(encoding='utf-8')

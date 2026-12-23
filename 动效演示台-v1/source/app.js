@@ -250,8 +250,10 @@ function togglePair(id){
   renderPair();
 }
 function drawComparison(){
+  const focused=document.activeElement;
   pairFields.forEach((field,i)=>{
-    byId(pair[i]).querySelector('.lab-card-head').prepend(field.parentElement);
+    const header=byId(pair[i]).querySelector('.lab-card-head');
+    if(field.parentElement.parentElement!==header)header.prepend(field.parentElement);
     field.value=pair[i];
     for(const opt of field.options)opt.disabled=opt.value===pair[1-i];
   });
@@ -263,6 +265,8 @@ function drawComparison(){
   }
   showCards(pair,false);
   gallery.scrollTop=0;
+  // Moving a native select between cards can drop keyboard focus.
+  if(pairFields.includes(focused)&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
 // Prefer the same task when one side is still free, then the same usage context.
 function related(id){

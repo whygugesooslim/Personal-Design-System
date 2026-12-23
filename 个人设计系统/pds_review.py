@@ -44,6 +44,7 @@ class Review:
         self.samples = defaultdict(list)
         self.manual = {}
         self.controls = defaultdict(set)
+        self.labelled_buttons = defaultdict(set)
         self.geometry = []
 
     def add(self, code, path, at, value, probe, *, observe=False):
@@ -168,6 +169,12 @@ class Node:
     def label(self):
         return ''.join(self.text)+''.join(n.label() for n in self.children if n.tag!='svg')
 
+    def selectors(self):
+        names={self.tag,*('.'+c for c in self.classes)}
+        if self.a.get('id'):
+            names.add('#'+self.a['id'])
+        return frozenset(names)
+
     def where(self):
         if self.a.get('id'):
             return '#'+self.a['id'][:90]
@@ -185,6 +192,16 @@ def attributes(review, path, doc, navigation, business):
         tag,a,at = n.tag,n.a,n.where()
         def sample(code,value,test,watch=False):
             review.add(code,path,at,value,test,observe=business and watch)
+        if tag=='button' or n.has('pds-button') or a.get('role')=='button':
+            label=n.label().strip()
+            if label and (len(label)>1 or any(c.tag=='svg' for c in n.children)):
+                chain=[]
+                parent=n
+                while parent:
+                    chain.append(parent.selectors())
+                    parent=parent.parent
+                review.labelled_buttons[path].add(tuple(chain))
+                sample('U43',[sorted(chain[0]),stamp(label)],lambda _: '')
         if a.get('id'):
             # Reuse the component type when a stylesheet addresses it only by ID.
             kinds={'.'+c for c in n.classes if c.startswith('pds-')}
@@ -356,6 +373,29 @@ TOKEN_CASE = { '--pds-'+k:code for code,keys in {
 }.items() for k in keys.split() }
 
 
+def button_width(review,path,selector,props):
+    # Only infer a square constraint for a matching text button. The browser
+    # resolves the cascade, complex selectors and actual glyph widths.
+    widths=('width','inline-size','max-width','max-inline-size','flex-basis')
+    sizes={k:v for k,v in props.items() if k in (*widths,'min-width','padding-inline','gap')}
+    if not sizes or not review.labelled_buttons:
+        return
+    groups=review.labelled_buttons
+    candidates=[groups[path]] if path.suffix in ('.html','.htm') else groups.values()
+    def matches(chain,parts):
+        parents=iter(chain[1:])
+        return parts[0]<=chain[0] and all(any(p<=ancestor for ancestor in parents) for p in parts[1:])
+    for part in selector.split(','):
+        if not part.strip() or not re.fullmatch(r'[\s\w.#-]+',part):
+            continue
+        parts=[set(re.findall(r'^[\w-]+|[.#][\w-]+',item)) for item in reversed(part.split())]
+        if any(matches(chain,parts) for group in candidates for chain in group):
+            review.add('U43',path,selector.strip()[:120],sizes,lambda v,keys=widths:problem(
+                any(v.get(k) in ('var(--pds-button-height)','42px') for k in keys),
+                '带文字的按钮使用图标按钮的固定宽度，检查图文是否超出点击区'))
+            break
+
+
 def css(review,path,blocks):
     for text in blocks:
         for match in re.finditer(r'([^{}]+)\{([^{}]*)\}',text):
@@ -368,6 +408,7 @@ def css(review,path,blocks):
                     selector+=' '+''.join(sorted(review.controls[ident]))
             props={k.lower():v.strip().replace('!important','').strip() for k,v in
                    re.findall(r'(?:^|;)\s*([\w-]+)\s*:\s*([^;]*)',body)}
+            button_width(review,path,match[1],props)
             paint(review,path,at,props)
             names=props.keys() & TOKEN_CASE.keys()
             for key in sorted(names):

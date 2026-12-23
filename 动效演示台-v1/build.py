@@ -29,6 +29,7 @@ SYMBOLS = {
     'close':'<path d="m6 6 12 12M6 18 18 6"/>',
     'external':'<path d="M6 18 18 6M7 6h11v11"/>',
     'back':'<path d="M19 12H5l6-6m-6 6 6 6"/>',
+    'swap':'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
 }
 ADOPTIONS = {'all':'全部', 'default-candidate':'通用', 'conditional':'按需', 'topic':'专题'}
 CHAPTER_ICONS = ('window','layout','light','motion','pulse','input','pointer')
@@ -42,9 +43,10 @@ def icon(name):
     return f'<svg class="pds-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">{SYMBOLS[name]}</svg>'
 
 
-def control(name, label, attrs='', text=''):
+def control(name, label, attrs='', *, show_label=False):
+    hint='' if show_label else f'title="{e(label)}" aria-label="{e(label)}" '
     return (f'<button type="button" class="pds-button pds-button--quiet lab-action" '
-            f'title="{e(label)}" aria-label="{e(label)}" {attrs}>{icon(name)}{e(text)}</button>')
+            f'{hint}{attrs}>{icon(name)}{e(label) if show_label else ""}</button>')
 
 
 def link(label, href, key, blank=False):
@@ -116,9 +118,9 @@ def comparison_tools(cases):
     options=[dict(label=f"{c['number']:02}　{c['name']}",value=c['id']) for c in cases]
     selects=''.join(ui.select_control(options,label=side+'侧动效',ident='pair-'+str(i)) for i,side in enumerate('左右'))
     return f'''<header id="pair-tools" hidden>
-    <div class="lab-line"><div class="lab-title">{control('back','返回浏览','id="compare-close"','返回浏览')}
+    <div class="lab-line"><div class="lab-title">{control('back','返回浏览','id="compare-close"',show_label=True)}
      </div>
-     <div class="lab-tools"><button class="pds-button pds-button--compact" id="swap-pair">交换位置</button></div>
+     <div class="lab-tools"><button type="button" class="pds-button" id="swap-pair">{icon('swap')}交换位置</button></div>
     </div><div id="select-store" class="pair-selects">{selects}</div></header>'''
 
 

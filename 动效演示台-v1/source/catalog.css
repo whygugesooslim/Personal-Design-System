@@ -101,7 +101,7 @@ body.pds-catalog{
 .lab-card-head .pds-mono{font-weight:400;font-size:12px;color:var(--pds-muted)}
 .lab-card-head h2{font-weight:600;overflow:visible}
 .lab-card-head .lab-link{display:contents}
-.pds .lab-action{color:var(--pds-muted);padding:5px;width:var(--pds-button-height);flex:none;box-shadow:none}
+.pds .lab-action{color:var(--pds-muted);padding:5px;min-width:var(--pds-button-height);flex:none;box-shadow:none}
 .pds .lab-action:hover:not(:disabled):not([aria-disabled=true]){background:var(--pds-hover);text-decoration:none;color:var(--pds-ink)}
 .pds .lab-card-actions .lab-action[aria-pressed=true]{color:var(--pds-ink);border-color:transparent;background:transparent}
 .pds .lab-card-actions .lab-action[aria-pressed=true] svg{fill:currentColor}
@@ -165,14 +165,18 @@ body.pds-catalog{
 .is-comparing .lab-card-head h2{display:none}
 .is-comparing .lab-card-head{padding:0;margin-bottom:16px}
 .is-comparing .lab-card-head .pds-select-wrap{flex:1;--pds-control-line:var(--pds-line)}
-#compare-close{white-space:nowrap;padding-inline:4px}
+#compare-close{padding-inline:var(--pds-space-3)}
+#pair-tools .lab-title{gap:var(--pds-space-3)}
+#pair-tools .lab-title h1{display:flex;align-items:center;gap:var(--pds-space-5)}
+#pair-tools .lab-title h1::before{content:"";width:1px;height:18px;background:var(--pds-line)}
 .is-comparing .lab-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-self:stretch;align-items:start;gap:0}
 .is-comparing .lab-info{margin:10px 0;display:flex;flex-direction:column;--info-inset:0px}
 .is-comparing .lab-info-body{overflow:visible;padding-bottom:0}
-.is-comparing .lab-info-foot{order:-1;border-top:0;margin-bottom:6px}
+.is-comparing .lab-info-foot{order:-1;border-top:0;padding-block:var(--pds-space-2) var(--pds-space-4)}
 .is-comparing .lab-info-foot .pds-button{flex:none}
 .is-comparing .lab-info-lead h2{display:none}
 .is-comparing .lab-info-lead .lab-meta,.is-comparing .lab-info-lead .lab-english{display:inline}
+.is-comparing .lab-info-lead .lab-english::before{content:"·";margin-inline:var(--pds-space-2)}
 
 
 @media(min-width:1180px) and (max-height:894px){

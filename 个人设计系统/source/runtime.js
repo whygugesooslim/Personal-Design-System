@@ -820,6 +820,22 @@
       if (el.complete && !el.naturalWidth) return '主图加载失败';
       if (/grayscale\(1\)/.test(s.filter)) return '主图被强制去色';
     });
+    observe('U43','button,.pds-button,[role=button]',(el,r)=>{
+      if (!el.textContent.trim() || el.closest('[data-pds-title-list]')) return;
+      const range=document.createRange();
+      for (const node of el.childNodes) {
+        if (node.nodeType===Node.TEXT_NODE) {
+          if (!node.textContent.trim()) continue;
+        } else if (node.nodeType!==Node.ELEMENT_NODE || !visible(node) ||
+                   ['absolute','fixed'].includes(getComputedStyle(node).position)) continue;
+        // Floating badges are outside the label. Measure in-flow text and icons only.
+        range.selectNode(node);
+        for (const box of range.getClientRects()) {
+          if (box.width && (box.left<r.left-1 || box.right>r.right+1))
+            return '按钮图文超出点击区，请按内容留宽并检查相邻标题';
+        }
+      }
+    });
     return {checked, continuousCorners:profiles, pending, issues};
   }
   window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, reduced, copy, replay, setVisible, checkGeometry};
