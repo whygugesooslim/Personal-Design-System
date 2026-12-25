@@ -166,6 +166,9 @@ class Node:
     def find(self,name):
         return next((n for n in self.children if n.has(name)),None)
 
+    def contains(self,name):
+        return self.has(name) or any(c.contains(name) for c in self.children)
+
     def label(self):
         return ''.join(self.text)+''.join(n.label() for n in self.children if n.tag!='svg')
 
@@ -188,6 +191,10 @@ class Node:
 
 
 def attributes(review, path, doc, navigation, business):
+    # 间接反馈只检查可观察的入口与承载位置，真实触发留给浏览器复核。
+    page = business or path.parent.parent==review.root/'整页样板'
+    notice = any(v.has('data-pds-toast') or v.a.get('role')=='status' or v.a.get('aria-live') in ('polite','assertive')
+                 for v in doc.nodes)
     for n in doc.nodes:
         tag,a,at = n.tag,n.a,n.where()
         def sample(code,value,test,watch=False):
@@ -202,11 +209,34 @@ def attributes(review, path, doc, navigation, business):
                     parent=parent.parent
                 review.labelled_buttons[path].add(tuple(chain))
                 sample('U43',[sorted(chain[0]),stamp(label)],lambda _: '')
+        if page and (tag=='button' or a.get('role')=='button' or tag=='a' and 'download' in a):
+            action=(n.label().strip() or a.get('aria-label','')).strip()
+            if 'download' in a or re.match(r'^(?:导出|下载|export\b|download\b)',action,re.I):
+                sample('U17',['export',notice],lambda v:problem(not v[1],'导出入口未发现结果提示，请核对 09 或已有状态反馈'),True)
+            if re.match(r'^(?:复制|copy\b)',action,re.I) and not n.has('data-pds-option'):
+                ready=n.has('data-pds-copy') or n.has('data-feedback-run') or notice
+                sample('U17',['copy',ready],lambda v:problem(not v[1],'复制操作未发现结果反馈，请核对 60 或 09'),True)
+        if page and a.get('role')=='tablist':
+            sample('U17',n.contains('data-indicator'),lambda v:problem(not v,'标签切换未发现滑动指示条，请核对 18'),True)
+        if n.has('data-pds-photo-grid'):
+            sample('U25','photo-grid',lambda _: '',True)
+        if n.has('data-pds-toast'):
+            holder=n.find('pds-toast-viewport') or n
+            face=holder.find('data-toast-surface')
+            bar=face and face.find('pds-toast-progress')
+            sample('U44',[a.get('data-duration'),bool(face and face.find('data-toast-message') and bar)],
+                   lambda v:problem(not v[1],'09 缺少提示面、消息或倒计时线，请复用 toast 结构'),True)
+        if n.has('pds-button--quiet') and n.label().strip() and not any(n.has(k) for k in
+                ('aria-pressed','data-pds-option','data-pds-copy','data-feedback-run','disabled')) and a.get('aria-disabled')!='true':
+            sample('U31',not n.children or n.contains('data-pds-sweep') or n.contains('lk'),
+                   lambda v:problem(not v,'图文轻按钮未标记 47 扫线文字，请只标记标签，避开图标和快捷键'),True)
+        if n.has('data-pds-sweep'):
+            sample('U31','sweep',lambda _: '',True)
         if a.get('id'):
             # Reuse the component type when a stylesheet addresses it only by ID.
             kinds={'.'+c for c in n.classes if c.startswith('pds-')}
             kinds.update('['+k+']' for k in ('data-indicator','data-pds-selection','data-search-clear',
-                         'data-step-next','data-step-previous','data-pds-sidebar') if k in a)
+                         'data-step-next','data-step-previous','data-pds-sidebar','data-pds-photo-row','data-pds-photo-grid') if k in a)
             if tag=='textarea':
                 kinds.discard('.pds-input')
             if tag=='input' and a.get('type')=='search':
@@ -278,7 +308,7 @@ def attributes(review, path, doc, navigation, business):
         if tag=='a' and (set(a.get('rel','').split()) & {'next','prev'} or
                          (not n.ancestor('data-pds-title-list') and any(
                              re.match(r'^\s*[上下]一(?:篇|文章)',label) for label in (n.label(),a.get('aria-label',''))))):
-            sample('U31',n.has('lk') or bool(n.find('lk')) or bool(n.ancestor('d-link')),
+            sample('U31',n.contains('lk') or n.contains('data-pds-sweep') or bool(n.ancestor('d-link')),
                    lambda v:problem(not v,'篇章链接未发现 47 的扫线结构'))
         if n.has('data-pds-selection') and a['data-pds-selection']=='segment':
             sample('U35',bool(n.find('data-indicator')),lambda v:problem(not v,'分段未使用滑动底板'))
@@ -477,7 +507,7 @@ def css_rules(text):
         i+=1
 
 
-def css(review,path,blocks):
+def css(review,path,blocks,*,motion_only=False):
     for text in blocks:
         for raw_selector,props,at_stack in css_rules(text):
             # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
@@ -489,6 +519,26 @@ def css(review,path,blocks):
             for ident in re.findall(r'#([\w-]+)(?=(?:[.:\w-]+)?\s*(?:,|$))',re.sub(r'::[\w-]+',' *',selector)):
                 if ident in review.controls:
                     selector+=' '+''.join(sorted(review.controls[ident]))
+            def check(code,keys,probe):
+                relevant={k:v for k,v in props.items() if k in keys}
+                if relevant:
+                    review.add(code,path,at,relevant,probe)
+            if '[data-pds-photo-row]' in selector or '[data-pds-photo-grid]' in selector:
+                check('U25',('flex-wrap','flex-flow','display','gap','row-gap','column-gap','grid-template-columns'),
+                      lambda d,row='[data-pds-photo-row]' in selector:problem(
+                          row and 'wrap' in (d.get('flex-wrap','')+' '+d.get('flex-flow','')).split(),
+                          '照片已分行，排内再自动换行可能导致错位，请在相邻窗口宽度复查'))
+            if re.search(r'\.lk\b|\.d-link\b|\[data-pds-sweep\b|\.pds-button--quiet\b|\[rel=.?(?:next|prev)\b|[.#][\w-]*(?:next|continue)[\w-]*:hover',selector):
+                check('U31',('text-decoration','text-decoration-line'),lambda d:problem(
+                    any('underline' in v for v in d.values()),'普通下划线会覆盖或叠加链接扫线'))
+            if '.pds-toast-progress' in selector and 'reduced' not in selector and not any('reduced-motion' in a for a in at_stack):
+                check('U44',('height','display','opacity','visibility','background','background-color'),lambda d:problem(
+                    d.get('display')=='none' or d.get('visibility')=='hidden' or d.get('opacity')=='0' or
+                    re.fullmatch(r'(?:0|1)px|0',d.get('height','')) or
+                    d.get('background-color',d.get('background')) in ('transparent','var(--pds-ink)','var(--pds-accent)'),
+                    '倒计时线可能过细、隐藏或对比不足，请在真实提示打开时检查'))
+            if motion_only:
+                continue
             button_width(review,path,raw_selector,props)
             paint(review,path,at,props)
             names=props.keys() & TOKEN_CASE.keys()
@@ -500,10 +550,6 @@ def css(review,path,blocks):
                 names.update(k for k in props if TRACK.fullmatch(k))
             if names:
                 review.geometry.append(dict(file=path.relative_to(review.root).as_posix(),selector=at,properties=sorted(names)))
-            def check(code,keys,probe):
-                relevant={k:v for k,v in props.items() if k in keys}
-                if relevant:
-                    review.add(code,path,at,relevant,probe)
             if re.search(r'\.pds-switch(?:-track)?(?![\w-])',selector):
                 check('U33',('width','height','min-width','max-width','max-height','inline-size','block-size','border-radius','corner-shape','transform','scale','min-height','inset'),
                       lambda d:problem(any('px' in v or 'scale(' in v or v=='squircle' for v in d.values()),'局部改写开关几何，核对可见尺寸与实际点击区'))
@@ -537,9 +583,6 @@ def css(review,path,blocks):
                       lambda d:problem(d.get('white-space') in ('normal','pre-wrap','break-spaces') or
                         d.get('text-wrap') in ('wrap','balance','pretty') or d.get('-webkit-line-clamp','1')!='1',
                         '标题样式允许多行'))
-            if re.search(r'\.lk\b|\.d-link\b|\[rel=.?(?:next)\b|[.#][\w-]*(?:next|continue)[\w-]*:hover',selector):
-                check('U31',('text-decoration','text-decoration-line'),lambda d:problem(
-                    any('underline' in v for v in d.values()),'普通下划线会覆盖或叠加链接扫线'))
             if re.search(r'\.(?:pds-scroll-heading|pds-scroll-header)\b',selector):
                 check('U05',('scrollbar-gutter','padding-right'),lambda d:problem('stable' in d.get('scrollbar-gutter',''),'滚动头部预留了固定槽位'))
             if 'pds-overlay-surface' in selector or 'pds-overlay-panel' in selector:
@@ -597,7 +640,12 @@ def shared(review,base,system):
             ('U33',r'\.pds-switch',('min-width:var(--pds-button-height)','min-height:var(--pds-button-height)',
                 'width:var(--pds-switch-width)','height:var(--pds-switch-height)','corner-shape:round',
                 'top:var(--pds-switch-inset)','border-radius:50%','background:var(--pds-switch-off)'),'核对开关轨道、圆钮和独立点击区')],
+        'actions.css': [
+            ('U44',r'\.pds-toast-progress\b',('transform-origin:left','background:','height:'),
+                '限时提示缺少可见倒计时线的样式')],
         'primitives.css': [
+            ('U31',r'data-pds-sweep|\.d-link \.lk',('transform:scaleX(0)','transform:scaleX(1)','transform-origin:left',
+                'transition:transform','focus-visible','hover'),'核对 47 的文字扫线和键盘触发'),
             ('U32',r'--pds-corner-(?:profile|inner):|\.pds-(?:button|field|input|select)\b[^{}]*\{[^}]*\bheight:',
                 ('--pds-corner-profile:superellipse(','var(--pds-corner-control)-var(--pds-selection-inset)',
                  'height:var(--pds-button-height)'),'连续圆角、内缩或外高关系发生变化'),
@@ -743,6 +791,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False):
             continue
         if library and path.parent.parent==site.root/'整页样板':
             sample_baseline(review,path,system)
+            css(review,path,doc.css_blocks,motion_only=True)
             continue
         if not library or path in pages or path.name=='catalog.css':
             css(review,path,doc.css_blocks)

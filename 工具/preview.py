@@ -14,6 +14,12 @@ from pds_local import inside, write
 SERVICE='personal-design-preview'
 STATE=ROOT/'tmp/preview/active-port'
 
+# The catalog is the live third sample. Publish only each standalone page and its cover.
+SAMPLES=json.loads((ROOT/'个人设计系统/source/site-navigation.json').read_text(encoding='utf-8'))['samples']
+SAMPLE_FILES={f"整页样板/{p['folder']}/{filename}" for p in SAMPLES.values() if 'folder' in p
+              for filename in ('index.html',p.get('cover','桌面.jpg'))}
+LOCAL_IMAGES={str(ROOT/'整页样板'/p['folder']/'index.html') for p in SAMPLES.values() if p.get('localImages')}
+
 def public_file(url):
     # No directory indexes, archived documents, scratch data, source code or packages.
     name=unquote(urlsplit(url).path).lstrip('/') or '动效演示台-v1/index.html'
@@ -24,9 +30,8 @@ def public_file(url):
     public=(
         name in {'动效演示台-v1/index.html','动效演示台-v1/comparison.html',
                   '动效演示台-v1/source/app.js','动效演示台-v1/source/catalog.css','动效演示台-v1/source/comparison.js',
-                  '整页样板/01_阅读与整理/index.html','整页样板/01_阅读与整理/查阅.jpg',
-                  '整页样板/02_维修工单/index.html','整页样板/02_维修工单/桌面.jpg',
                   '个人设计系统/index.html','个人设计系统/source/handbook-cover.jpg'}
+        or name in SAMPLE_FILES
         or parent in {'个人设计系统/design','动效演示台-v1/design'}
            and path.name in {'index.css','index.js','reference.html','project.json'}
         or parent=='个人设计系统' and path.name in {'手册.md','经验与纠错.md','材料采用.md'}
@@ -119,7 +124,9 @@ def serve(port):
             if self.control():self.server.shutdown()
         def end_headers(self):
             self.send_header('Cache-Control','no-store')
-            self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
+            # Only pages that open local files display object URLs. Never allow them for scripts or frames.
+            pictures="'self' data: blob:" if getattr(self,'target',None) in LOCAL_IMAGES else "'self' data:"
+            self.send_header('Content-Security-Policy', f"default-src 'none'; img-src {pictures}; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
             self.send_header('X-Content-Type-Options','nosniff')
             super().end_headers()
     with ThreadingHTTPServer(('127.0.0.1',port),Handler) as server:server.serve_forever()

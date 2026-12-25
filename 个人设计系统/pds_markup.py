@@ -407,9 +407,13 @@ def validation_field(label, *, name='email', value='', input_type='email', requi
     body='<form class="d-shake" novalidate><div class="field">'+('<label class="pds-label" for="'+field+'">'+escape(label)+'</label>' if _boolean(visible_label) else '')+'<input id="'+field+'" type="'+input_type+'" name="'+escape(name,quote=True)+'" value="'+escape(value,quote=True)+'" aria-label="'+escape(label,quote=True)+'"'+(' required' if _boolean(required) else '')+(' disabled' if _boolean(disabled) else '')+'><span class="err" id="'+error+'" data-field-error aria-live="polite"></span></div>'+_feedback_button(action_label,'data-field-submit',disabled=disabled).replace('type="button"','type="submit"')+'</form>'
     return _feedback(body,'validation-field',label,height,key,data={'message':message})
 
-def loading_button(label, *, value='submit', disabled=False, height=230, ident=None):
+def loading_button(label, *, value='submit', disabled=False, height=230, ident=None, inline=False):
     button=_feedback_button(label,'data-feedback-run',disabled=disabled).replace('>'+escape(label)+'</button>',' aria-label="'+escape(label,quote=True)+'"><span>'+escape(label)+'</span><i class="spin" aria-hidden="true"></i></button>')
-    return _feedback('<div class="d-load">'+button+'</div>','loading-button',label,height,ident,data={'value':value})
+    data={'value':value}
+    if _boolean(inline):
+        data['pds-inline']=True
+        button=button.replace('pds-button--compact ','',1)
+    return _feedback('<div class="d-load">'+button+'</div>','loading-button',label,height,ident,data=data)
 
 def copy_button(text, *, label='复制链接', disabled=False, height=230, ident=None):
     glyph=icon('check','ck pds-checkmark')

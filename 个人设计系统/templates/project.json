@@ -3,7 +3,7 @@
   "id": "my-project",
   "baseline": {
     "path": "../system",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "theme": "clay",
   "density": "comfortable",

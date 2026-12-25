@@ -17,12 +17,8 @@
 .pds-sequence .d-link{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-left:34px}
 .pds-sequence .d-link .lk{position:relative;width:max-content;font-size:17px;font-weight:500;color:var(--ink);
     cursor:pointer;padding-bottom:4px;text-decoration:none}
-.pds-sequence .d-link .lk::after{content:"";position:absolute;left:0;bottom:0;height:1.5px;width:100%;background:var(--red);
-    transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
-.pds-sequence .d-link .lk:hover::after{transform:scaleX(1);transform-origin:left}
 .pds-sequence .d-rev b{font-size:25px;letter-spacing:0}
 .pds-sequence .d-scr{font-size:17px;letter-spacing:.06em}
-.pds-sequence .d-link .lk:focus-visible::after{transform:scaleX(1);transform-origin:left}
 html[data-motion=reduced] .pds-sequence .d-rev b,html[data-motion=reduced] .pds-sequence .d-type .tw{opacity:1;transform:none;animation:none!important;width:auto}
 @media(prefers-reduced-motion:reduce){.pds-sequence .d-rev b{opacity:1;transform:none;animation:none!important}
 .pds-sequence .d-type .tw{animation:none!important;width:auto}

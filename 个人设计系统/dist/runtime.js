@@ -1,6 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 (() => {
-  const release = '0.15.0';
+  const release = '0.16.0';
   document.documentElement.dataset.pdsRelease = release;
   // Escape alone never switches a pointer interaction into keyboard focus styling.
   document.documentElement.dataset.pdsFocus='quiet';
@@ -590,17 +590,19 @@
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const px = v => parseFloat(v) * (v.endsWith('rem') ? rem : v.endsWith('vw') ? innerWidth / 100 : 1);
     const radius = ['TopLeft','TopRight','BottomLeft','BottomRight'];
-    const rounded = (style, height) => (!profiles || style.cornerShape === 'round') &&
+    // WebKit serializes the round keyword as superellipse(1). Keep the same radius and gap checks.
+    const rounded = (style, height) => (!profiles || style.cornerShape === 'round' || style.cornerShape === 'superellipse(1)') &&
       radius.every(key => {
         const r = style['border' + key + 'Radius'];
         return parseFloat(r) >= (r.endsWith('%') ? 50 : height / 2);
       });
     // 普通分段控件用实际遮盖关系复核。图片、渐变等复杂底图留给目检。
     const luminance = color => {
-      const rgb = /^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/.exec(color);
+      const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color);
+      const rgb = mixed || /^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/.exec(color);
       if (!rgb) return null;
       return rgb.slice(1).reduce((sum,n,i) => {
-        const c = n / 255;
+        const c = mixed ? Number(n) : n / 255;
         return sum + [.2126,.7152,.0722][i] * (c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
       },0);
     };
@@ -806,6 +808,19 @@
       const p=rect(prev);
       if (Math.abs(p.left-r.left)<2 && r.top-p.bottom>Math.max(120,p.height*.75)) return '相邻材料间存在异常大块空白';
     });
+    observe('U25','[data-pds-photo-grid]',el=>{
+      if (el.querySelector('img') && !el.querySelector('[data-pds-photo-row]'))
+        return '照片网格缺少行标记，无法核对分行和行宽';
+    });
+    observe('U25','[data-pds-photo-grid] [data-pds-photo-row]',(el,r)=>{
+      const frames=[...el.children].map(card=>card.querySelector('img')?.parentElement).filter(visible).map(rect);
+      if (!frames.length) return;
+      const top=frames[0].top, height=frames[0].height;
+      if (frames.some(f=>Math.abs(f.top-top)>1 || Math.abs(f.height-height)>1))
+        return '同排照片发生二次换行或高度不齐';
+      const used=Math.max(...frames.map(f=>f.right))-Math.min(...frames.map(f=>f.left));
+      if (Math.abs(used-r.width)>2) return '照片没有对齐预定行宽，检查比例分配与间隙';
+    });
     observe('U28','select.pds-select:not([multiple])',(el,r,s)=>{
       const icon=el.parentElement.querySelector('.pds-select-chevron');
       if (!visible(icon)) return '下拉缺少独立箭头';
@@ -824,10 +839,21 @@
       if (el.querySelector('br') || rows.some(box=>Math.abs(box.top-rows[0].top)>.65*line))
         return '标题实际换行，请保持单行并复核溢出';
     });
-    observe('U31','.d-link .lk,a[rel~=next]',(el,r,s)=>{
+    observe('U31','.d-link .lk,a[rel~=next],a[rel~=prev],[data-pds-sweep],.pds-button--quiet',(el,r,s)=>{
+      const quiet=el.matches('.pds-button--quiet');
+      if (quiet && (!el.textContent.trim() || el.matches('[aria-pressed],[data-pds-option],[data-feedback-run],[data-pds-copy],:disabled,[aria-disabled=true]'))) return;
+      if (s.textDecorationLine.includes('underline')) return '文字操作叠加了原生下划线';
+      if (!el.matches('.lk,[data-pds-sweep]') && el.querySelector('.lk,[data-pds-sweep]')) return;
       const line=getComputedStyle(el,'::after');
-      if (s.textDecorationLine.includes('underline') || line.content==='none' && !el.querySelector('.lk'))
-        return '链接缺少独立扫线或叠加了原生下划线';
+      if (line.content==='none' || line.display==='none' || line.visibility==='hidden' ||
+          !parseFloat(line.height) || parseFloat(line.width)<1)
+        return '文字操作缺少 47 扫线，图文混排时只标记文字';
+      const trigger=el.closest('button,a,[role=button]');
+      if (trigger?.matches(':is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true])') &&
+          (!Number(line.opacity) || line.transform!=='none' && new DOMMatrixReadOnly(line.transform).a<.98))
+        return '悬停或聚焦后 47 扫线未展开';
+      if (!reduced() && !line.transitionDuration.split(',').some(t=>parseFloat(t)>0))
+        return '扫线缺少过渡，请核对悬停和键盘聚焦';
     });
     observe('U36','[data-step-next],[data-step-previous]',(el,r)=>{
       const face=el.closest('[data-pds-feedback=stepper]')?.querySelector('.pds-feedback');
@@ -871,6 +897,19 @@
             return '按钮图文超出点击区，请按内容留宽并检查相邻标题';
         }
       }
+    });
+    observe('U44','[data-pds-toast][data-open=true] [data-toast-surface]',(el,r,s)=>{
+      const toast=el.closest('[data-pds-toast]');
+      const duration=get(toast,'toast')?.getDuration?.() ?? Number(toast.dataset.duration);
+      if (!duration || reduced()) return;
+      const bar=el.querySelector('.pds-toast-progress');
+      if (!visible(bar) || !bar.offsetWidth || bar.offsetHeight<2) return '限时提示未显示底部倒计时线';
+      const style=getComputedStyle(bar);
+      const ratio=contrast(luminance(style.backgroundColor),luminance(s.backgroundColor));
+      if (Number(style.opacity)===0 || style.backgroundColor==='rgba(0, 0, 0, 0)' || (!forced && ratio!=null && ratio<3))
+        return '倒计时线与提示底色难以分辨，请在两套主题下复查';
+      if (!bar.getAnimations().some(a=>a.playState==='running' || a.playState==='finished'))
+        return '倒计时线未随提示剩余时间变化';
     });
     return {checked, continuousCorners:profiles, pending, issues};
   }

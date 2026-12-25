@@ -97,6 +97,9 @@ class Baseline(unittest.TestCase):
             ('陶土', {'semantic-tokens'}, 'G04'),
             ('切换工单状态', {'effect-18','effect-62'}, 'C02'),
             ('工单列表，侧栏、批量选择和状态切换', {'table','page-layouts','effect-18','effect-53'}, 'G02'),
+            ('统计口径', {'effect-05','effect-47'}, 'G05'),
+            ('导出数据', {'effect-09'}, 'G05'),
+            ('照片网格', {'effect-38','effect-68'}, 'G02'),
             ('下一篇', {'effect-47'}, 'G05')]
         for phrase, expected, rule in cases:
             with self.subTest(phrase=phrase):
@@ -123,6 +126,7 @@ class Baseline(unittest.TestCase):
 
     def test_agent_queries(self):
         for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'switch','effect-52'}),
+                          ('export data',{'effect-09'}),('export PNG',{'effect-09','effect-59'}),
                           ('table',{'table'}),('search',{'field'})]:
             result=json.loads(command(ROOT,'brief',words))
             self.assertEqual({x['id'] for x in result['materials']},ids)
@@ -466,6 +470,44 @@ class Baseline(unittest.TestCase):
         # Ordinary infrastructure errors keep the established blocking behaviour.
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
+
+    def test_motion_usage(self):
+        dest=self.root/'照片'
+        command(ROOT,'init',str(dest),'--id','album','--purpose','选图','--materials','button,effect-09,effect-59')
+        inline=command(dest,'render','effect-59','--props','{"label":"导出 PNG","inline":true}')
+        self.assertIn('data-pds-inline="true"',inline)
+        self.assertNotIn('pds-button--compact',inline)
+        toast=command(dest,'render','effect-09','--props','{"ident":"saved"}')
+        def verify(label='统计口径',feedback=toast,css=''):
+            write(dest,dest/'index.html',f'''<!doctype html><link rel="stylesheet" href="design/index.css">
+<style>{css}</style><body class="pds" data-pds-project="album"><main>
+<button class="pds-button pds-button--quiet"><svg></svg>{label}</button>
+<button class="pds-button pds-button--quiet" aria-pressed="true">收藏</button>
+<button class="pds-button pds-button--quiet" aria-label="关闭"><svg></svg></button>
+<button class="pds-button pds-button--quiet">重置</button>
+<button>导出数据</button>{feedback}<section data-pds-photo-grid></section>
+</main><script type="module">import {{mount}} from "./design/index.js";mount(document);</script>''')
+            return json.loads(command(dest,'check'))
+        first=verify(feedback='')
+        self.assertTrue(first['ok'])
+        self.assertEqual({v['id'] for v in first['warnings']},{'U17','U31'})
+        self.assertIn('U25', [r['id'] for r in first['manual']])
+        label='<span data-pds-sweep>统计口径</span>'
+        self.assertEqual(verify(label)['warnings'],[])
+        self.assertEqual(verify(label)['ran'],[])
+        for defect in (dict(feedback=toast.replace('pds-toast-progress','missing')),
+                       dict(css='.pds-toast-progress{height:0}')):
+            check=verify(label,**defect)
+            self.assertEqual(check['ran'],['U44'])
+            self.assertEqual([w['id'] for w in check['warnings']],['U44'])
+        self.assertFalse(verify(label,css='@media(prefers-reduced-motion:reduce){.pds-toast-progress{display:none}}')['warnings'])
+        self.assertEqual(verify('统计口径')['ran'],['U31'])
+        self.assertFalse(verify(label)['warnings'])
+        wrapped=verify(label,css='[data-pds-photo-row]{display:flex;flex-wrap:wrap}')
+        self.assertEqual(wrapped['ran'],['U25'])
+        self.assertEqual([w['id'] for w in wrapped['warnings']],['U25'])
+        self.assertFalse(verify(label,css='[data-pds-photo-row]{display:flex;flex-wrap:nowrap}')['warnings'])
+        self.assertFalse(verify(label,feedback='<span role="status"></span>')['warnings'])
 
     def test_labelled_button(self):
         dest=self.root/'比较'

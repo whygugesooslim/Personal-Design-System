@@ -35,6 +35,16 @@
 .pds-feedback .d-load .btn.loading span{opacity:0}
 .pds-feedback .d-load .btn.loading .spin{opacity:1}
 @keyframes pds-effect-sp{to{transform:rotate(360deg)}}
+/* 59 嵌入实际工具栏时仅保留按钮，沿用原来的锁宽、旋转和恢复。 */
+.pds-feedback-block[data-pds-inline=true][data-pds-feedback=loading-button],
+[data-pds-inline=true][data-pds-feedback=loading-button] :is(.pds-feedback,.d-load){display:contents}
+[data-pds-inline=true] .d-load .btn{display:inline-flex;min-width:var(--pds-button-height);max-width:none}
+[data-pds-inline=true] .d-load .btn[aria-busy=true]{opacity:1;cursor:wait}
+[data-pds-inline=true] .d-load .btn>.pds-icon{transition:opacity .2s}
+[data-pds-inline=true] .d-load .btn.loading>.pds-icon{opacity:0}
+[data-pds-inline=true] .d-load .btn:not(.loading) .spin{animation-play-state:paused}
+[data-pds-inline=true] .d-load .btn .spin{border-color:color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor}
+@media(forced-colors:active){[data-pds-inline=true] .d-load .btn .spin{border-color:GrayText;border-top-color:Highlight}}
 .pds-feedback .d-copy{position:absolute;inset:0;display:grid;place-items:center}
 .pds-feedback .d-copy .btn{min-width:132px;height:var(--pds-button-height);display:flex;align-items:center;justify-content:center}
 .pds-feedback .d-copy .ck{display:none;flex:none;width:0;height:13px;margin-right:0;overflow:hidden;opacity:0;

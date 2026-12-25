@@ -63,14 +63,27 @@ jobs:
                                        "个人设计系统/source/system.json", "个人设计系统/build.py"),
               "agent_queries": (".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
                                 "个人设计系统/source/system.json", "个人设计系统/source/lessons.json"),
+              "brief": (".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
+                        "个人设计系统/source/system.json", "个人设计系统/source/lessons.json"),
+              "scenarios": (".agents/", ".workbuddy/", "个人设计系统/materials/catalog.json",
+                            "个人设计系统/source/system.json"),
+              "stale_sources": (".agents/", "个人设计系统/build.py", "个人设计系统/export.py", "个人设计系统/source/"),
               "host": (".agents/", "个人设计系统/pds_links.py", "个人设计系统/project.py"),
-              "links": ("个人设计系统/pds_links.py", "工具/preview.py", "工具/check_docs.py"),
+              "links": ("个人设计系统/pds_links.py", "工具/preview.py", "工具/check_docs.py",
+                        "个人设计系统/source/site-navigation.json", "整页样板/"),
               "text_content": ("个人设计系统/pds_markup.py", "个人设计系统/source/results.js", "个人设计系统/source/infinite.js"),
               "write_boundary": ("个人设计系统/pds_local.py", "个人设计系统/export.py", "个人设计系统/project.py"),
               "documents": ("工具/check_docs.py", "README", "AGENTS.md"),
               "cache_files": ("工具/check_docs.py",),
               "optional_exports": ("工具/check_docs.py", "工具/打包迁移库.py"),
+              "review_cache": ("个人设计系统/pds_review.py",),
               "case_scope": ("个人设计系统/pds_review.py",),
+              "labelled_button": ("个人设计系统/pds_review.py", "个人设计系统/source/primitives.css",
+                                  "个人设计系统/source/runtime.js"),
+              "scope_and_css_parser": ("个人设计系统/build.py", "个人设计系统/pds_review.py", "个人设计系统/source/"),
+              "motion_usage": ("个人设计系统/pds_review.py", "个人设计系统/pds_markup.py", "个人设计系统/source/lessons.json",
+                               "个人设计系统/source/primitives.css", "个人设计系统/source/actions.css",
+                               "个人设计系统/source/results.css", "个人设计系统/materials/catalog.json"),
               "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py"),
           }
           selected = ["Baseline.test_"+name for name,paths in tests.items()
@@ -116,6 +129,12 @@ jobs:
           sys.path.insert(0, str(root / "工具"))
           sys.path.insert(0, str(root / "个人设计系统"))
           import preview
+          from html import escape
+
+          sample_links = "".join(
+              f'<li><a href="./整页样板/{escape(p["folder"])}/index.html">{escape(name)} · {escape(p["title"])}</a></li>'
+              for name, p in preview.SAMPLES.items() if "folder" in p
+          )
 
           tracked = [
               p
@@ -164,8 +183,7 @@ jobs:
               <ul>
                 <li><a href="./动效演示台-v1/index.html">动效演示台（73 项交互与检索）</a></li>
                 <li><a href="./动效演示台-v1/comparison.html">整页样板与动效实例</a></li>
-                <li><a href="./整页样板/01_阅读与整理/index.html">整页样板：间页 · 阅读与整理</a></li>
-                <li><a href="./整页样板/02_维修工单/index.html">整页样板：工务 · 维修工单</a></li>
+                """ + sample_links + """
                 <li><a href="./个人设计系统/index.html">设计手册与规范</a></li>
               </ul>
             </body>

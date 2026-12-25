@@ -1,4 +1,4 @@
-# Personal Design System · 0.15.0
+# Personal Design System · 0.16.0
 
 <!-- pds:source -->
 **[Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [Latest release](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) · [Quick start](#quick-start) · [Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)
@@ -45,7 +45,7 @@ flowchart LR
 
 ## Reference Archetypes & Live Motion
 
-Three completely different desktop and widescreen reference apps demonstrate how one cohesive aesthetic adapts across editorial, operational, and catalog workflows.
+Six interactive examples show how the same controls and typography adapt to different kinds of work. The five standalone HTML files open offline. The motion library runs in the local preview.
 
 ### 01 · Jianye — Reading & Curation
 
@@ -108,6 +108,30 @@ Tabs (`#18`) switch peer views, rolling counters (`#41`) are reserved for summar
 ![Tabs, rolling counter, and segmented control demo](整页样板/展示/motion.gif)
 
 See [Widescreen capture](整页样板/03_动效素材库/宽屏.jpg) · [Design notes (ZH)](整页样板/03_动效素材库/DESIGN.md) · [Download recording (WebM)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
+
+### 04 · Guangce · Photography
+
+Browse ten photographs at their original proportions, zoom into a single frame, or open local images.
+
+![Guangce · Photography](整页样板/04_摄影作品与图像浏览/桌面.jpg)
+
+[Source HTML](整页样板/04_摄影作品与图像浏览/index.html) · [Widescreen grid](整页样板/04_摄影作品与图像浏览/宽屏.jpg) · [Design notes (ZH)](整页样板/04_摄影作品与图像浏览/DESIGN.md)
+
+### 05 · Kedu · Bookshop analytics
+
+Explore sales across five stores, compare daily or weekly trends and check the underlying demo data in a CSV.
+
+![Kedu · Bookshop analytics](整页样板/05_数据分析与可视化/桌面.jpg)
+
+[Source HTML](整页样板/05_数据分析与可视化/index.html) · [Widescreen](整页样板/05_数据分析与可视化/宽屏.jpg) · [Design notes (ZH)](整页样板/05_数据分析与可视化/DESIGN.md)
+
+### 06 · Dieyin · Poster editor
+
+Arrange Hokusai prints and type, edit the layer order, then export a 1080 × 1350 PNG without guides.
+
+![Dieyin · Poster editor](整页样板/06_编辑器与创作工具/桌面.jpg)
+
+[Source HTML](整页样板/06_编辑器与创作工具/index.html) · [Widescreen](整页样板/06_编辑器与创作工具/宽屏.jpg) · [Design notes (ZH)](整页样板/06_编辑器与创作工具/DESIGN.md)
 <!-- /pds:source -->
 
 ---
@@ -151,7 +175,7 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 | **Foundations** | **14 modules** | Semantic tokens & dual themes, page layouts & resizable rail, buttons, inputs & search field, tabs & segments, checkbox, switch, data tables, inline disclosure, overlay panels, context actions, notices, specimen layout, linear icons |
 | **Motion Patterns** | **73 patterns** | Shared markup factories and isolated runtime scripts: **32 default candidates**, **19 conditional**, **22 topic-specific** |
 | **Rules & Lessons** | By task | Use `brief` for relevant materials or `brief U33` for the switch example and its checks |
-| **Reference Pages** | **3 full apps** | Jianye (Reading), Gongwu (Work Orders), and Motion Library — interactive proofs of real-world composition |
+| **Reference Pages** | **6 in the source repository** | Reading, work orders, motion library, photography, analytics and poster editing |
 
 <details>
 <summary>Explore all 7 categories of the 73 motion patterns</summary>
@@ -254,7 +278,7 @@ Save this as `index.html` in the project root. Match `data-pds-project` to your 
 <!-- pds:source -->
 ### Local Interactive Workbench
 
-Launch the local preview from the repository root to browse the **Design Handbook, Motion Library, Project Reference, and Full-Page Examples** offline. Compare any two effects or try a live page at desktop and widescreen sizes.
+Launch the local preview from the repository root to browse the **Design Handbook, Motion Library, Project Reference, and Full-Page Examples** offline. Compare any two effects or try a live page in half-screen, desktop, widescreen or ultrawide view.
 
 - macOS: run [Launch Preview (`打开动效预览.command`)](打开动效预览.command) (stop with [Stop Preview](关闭设计服务.command))
 - Windows: run [Launch Preview (`打开动效预览.cmd`)](打开动效预览.cmd) (stop with [Stop Preview](关闭设计服务.cmd))

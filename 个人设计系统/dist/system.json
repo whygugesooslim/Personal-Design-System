@@ -1,5 +1,5 @@
 {
-  "version": "0.15.0",
+  "version": "0.16.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -1148,6 +1148,9 @@
         "下划线",
         "下一篇",
         "悬停",
+        "统计口径",
+        "导出",
+        "export",
         "反馈",
         "过渡",
         "渐变",
@@ -1158,7 +1161,7 @@
         "transition",
         "link"
       ],
-      "rule": "用运动说明对象关系和状态变化，保留原机制。高频输入即时生效，普通点击无多余脉冲，专题效果仅限明确用途。",
+      "rule": "逐项查入口、执行、结果和返回。按操作检索已有动效，保留原机制。普通点击无多余脉冲，高频输入即时生效。",
       "check": "按正常速度观察触发、方向、中段和终点。反向要接得上，输入不等动画，减少动效后结果仍清楚。"
     },
     {
@@ -1553,13 +1556,17 @@
       ]
     },
     "U17": {
-      "rule": "G01",
+      "rule": "G01, G05",
       "targets": [
-        "page-layouts"
+        "page-layouts",
+        "effect-09",
+        "effect-18",
+        "effect-59",
+        "effect-60"
       ],
-      "problem": "相同颜色却没有复用结构与行为",
-      "fix": "将所需实现复制到项目内，业务页和项目基准共用结构、行为与当前发布信息",
-      "check": "移走原库后检查入口与交互，分别核对业务页和基准页",
+      "problem": "复用了配色，却漏掉对应入口和操作反馈",
+      "fix": "复制实现到项目内。按实际动作找材料，如 18 切内容、59 等待、60 复制、09 导出结果。已有等效反馈无需叠加",
+      "check": "移走原库，依次试悬停、键盘聚焦、操作、中途反向与结果，核对业务页和基准页",
       "via": [
         "check"
       ]
@@ -1657,11 +1664,13 @@
     "U25": {
       "rule": "G02",
       "targets": [
-        "specimen"
+        "specimen",
+        "effect-38",
+        "effect-68"
       ],
-      "problem": "材料网格留下大片空位",
-      "fix": "按内容接续排版，必要时通栏，避免强行拉高或填装饰",
-      "check": "在资料展开和收起后检查连续卡片的实际空隙",
+      "problem": "网格右侧留空，下一排大小失衡",
+      "fix": "材料卡按内容接续。照片按原比例确定每排成员，排内分配余宽，避免二次折行",
+      "check": "收展资料，复查相邻宽度与缩放。照片用 data-pds-photo-grid 和 data-pds-photo-row 标记容器与行，检查等高、边沿和少量照片",
       "via": [
         "check",
         "checkGeometry"
@@ -1739,11 +1748,13 @@
     "U31": {
       "rule": "G01, G05",
       "targets": [
+        "button",
+        "effect-05",
         "effect-47"
       ],
-      "problem": "下一篇与可操作题名只有静态下划线",
-      "fix": "复用 47，悬停或键盘聚焦时下划线从左往右展开，保持正文位置",
-      "check": "观察进入、中途和离开，避免双下划线，减少动效时焦点仍可辨",
+      "problem": "下一篇、统计口径等文字入口漏了悬停反馈",
+      "fix": "复用 47。纯文字轻按钮自动扫线，图文混排用 span 的 data-pds-sweep 标记文字，图标、快捷键和开关不划线",
+      "check": "悬停、键盘聚焦时从左向右展开，移出复位。无双线，文字不跳，减少动效仍可辨",
       "via": [
         "check",
         "checkGeometry"
@@ -1801,7 +1812,7 @@
       ],
       "problem": "分段层次不清、滑块多余描边或滑动生硬",
       "fix": "分开展示底和轨道，白底板无描边。保留 62 轻弹，仅强制配色时标示选中项",
-      "check": "快速反向并核对层次、留白和落位。强制配色时选中与焦点各自可辨",
+      "check": "快速反向后核对层次、留白和落位。配色圆钮在两端都应同心，偏移 1px 应报警。强制配色时选中与焦点各自可辨",
       "via": [
         "check",
         "checkGeometry"
@@ -1910,12 +1921,25 @@
         "check",
         "checkGeometry"
       ]
+    },
+    "U44": {
+      "rule": "G04, G05",
+      "targets": [
+        "effect-09"
+      ],
+      "problem": "导出提示有倒计时线，实际看不清",
+      "fix": "复用 09，按内容收宽居中。底线表示提示剩余时间，和提示底色的对比度至少 3∶1",
+      "check": "触发导出或收藏，提示停稳时复查两套主题和重复触发。手动关闭或减少动效时不显示倒计时",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
     }
   },
   "fingerprints": {
     "tokens.css": "c89c5ae8faf192a9c37e2bc0",
-    "actions.css": "50c7fb4560d1a2ef21289ed4",
-    "actions.js": "122b62c07f0e416708c8419f",
+    "actions.css": "365b4c1cff16aa9652e38d4a",
+    "actions.js": "870551e1d33bd88709dddc9f",
     "anchored.css": "63be08985bc32db74ce76300",
     "anchored.js": "bd20c249607644f4994c3e62",
     "carousel.css": "be2d0ca5e6b97d0636b90f10",
@@ -1944,14 +1968,14 @@
     "overlay.js": "301f6e4a0f8a1be190fa0620",
     "pointer.css": "901cea4f7cea7721fad9a5f4",
     "pointer.js": "f9554bc7d9ae1041da841a09",
-    "primitives.css": "aacd6c3e175270010e6e70a9",
+    "primitives.css": "dc962388d151b1e8bbeebcb7",
     "refresh.css": "1bed3f62514308ee5b61356d",
     "refresh.js": "5ec43001cd39134e2d386798",
-    "results.css": "db8717b13407637bf593fd17",
+    "results.css": "c27af5ddefdc9f075010c6da",
     "results.js": "428e01c54d730ae6d0f343a4",
     "reveals.css": "bd3351aa28f132ab3ad94568",
     "reveals.js": "fce9fbe6f76b897e7488d8f6",
-    "runtime.js": "1f3531967f873524a17d51fb",
+    "runtime.js": "2bd7980f26faaaddc128aa2a",
     "scroll.css": "bd78d675530cc3d12bb46776",
     "scroll.js": "52a3efd4812e5f7d65c828bf",
     "shared-object.css": "4e75c07be794a7ac9ebe4330",
@@ -1960,7 +1984,7 @@
     "steps.js": "4e5631f3947a25aeb7b56521",
     "surfaces.css": "36de03b9e39f72a9d8e1525a",
     "surfaces.js": "98b78097d6fea9b5082ce99f",
-    "text-effects.css": "4cacff4a00694ab131b4f3e0",
+    "text-effects.css": "d585d6a0d9a3e28f67cdf8b5",
     "text-effects.js": "ee2e991c4919fa24abd9a291",
     "timing.css": "d4f4a6fc9ca1ea61f64c72d2",
     "timing.js": "10e7ee93221f27f86f5817da"

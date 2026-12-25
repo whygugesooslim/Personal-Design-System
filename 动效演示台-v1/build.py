@@ -33,8 +33,14 @@ SYMBOLS = {
 }
 ADOPTIONS = {'all':'全部', 'default-candidate':'通用', 'conditional':'按需', 'topic':'专题'}
 CHAPTER_ICONS = ('window','layout','light','motion','pulse','input','pointer')
-SAMPLES = {'间页': '../整页样板/01_阅读与整理/index.html', '工务': '../整页样板/02_维修工单/index.html'}
+SITE = json.loads((SYSTEM/'source/site-navigation.json').read_text(encoding='utf-8'))
+SAMPLES = SITE['samples']
+
 NOTES = {2:'此处只演示确认与关闭，数据保留。',7:'用按钮或 ⌘K 试用命令面板。',10:'深色遮罩只用于看图。',11:'也可用 Shift+F10 打开菜单。',48:'彩色纸片用于庆祝达成目标。',56:'展开后才能删除，也可用键盘操作。',64:'输入两个字母试试，例如 de。'}
+
+
+def sample_url(page):
+    return '../整页样板/'+page['folder']+'/index.html' if 'folder' in page else 'index.html'
 
 
 def icon(name):
@@ -45,8 +51,9 @@ def icon(name):
 
 def control(name, label, attrs='', *, show_label=False):
     hint='' if show_label else f'title="{e(label)}" aria-label="{e(label)}" '
+    caption=f'<span data-pds-sweep>{e(label)}</span>' if show_label else ''
     return (f'<button type="button" class="pds-button pds-button--quiet lab-action" '
-            f'{hint}{attrs}>{icon(name)}{e(label) if show_label else ""}</button>')
+            f'{hint}{attrs}>{icon(name)}{caption}</button>')
 
 
 def link(label, href, key, blank=False):
@@ -96,7 +103,7 @@ def toolbar(data):
       <button type="button" class="pds-button pds-button--compact" id="download-all">下载文档</button></div>
       <p>包含全部 {len(data["cases"])} 项的使用说明。</p>''',trigger='目录工具',ident='directory-tools',placement='bottom-end')
     settings=settings.replace('>目录工具</button>','>'+icon('sliders')+'工具</button>')
-    sample=ui.segment([dict(label=name,value=name) for name in ['全部样板',*SAMPLES,'动效库']],label='整页实例')
+    sample=ui.segment([dict(label=name,value=name) for name in ['全部样板',*SAMPLES]],label='整页实例')
     return f'''<header class="lab-toolbar" id="browse-tools">
      <div class="lab-line">
       <div class="lab-title"><h1 id="scope-title">全部动效</h1><span id="result-count" role="status"></span>
@@ -140,7 +147,7 @@ def card(c, fragment):
       </header>
       {fragment}
       <div class="lab-card-caption"><span>{e(c["intents"][0])}</span>
-        <button class="pds-button pds-button--quiet" data-detail aria-controls="inspector" aria-expanded="false" aria-label="查看{title}资料">资料{icon('chevron')}</button>
+        <button class="pds-button pds-button--quiet" data-detail aria-controls="inspector" aria-expanded="false" aria-label="查看{title}资料"><span data-pds-sweep>资料</span>{icon('chevron')}</button>
       </div>
     </article>'''
 
@@ -151,9 +158,11 @@ def application_links(c):
         if name=='动效库':
             entries.append(f'<div class="lab-example"><div>动效库</div><p>{e(action)}</p></div>')
             continue
-        href=SAMPLES[name]
+        href=sample_url(SAMPLES[name])
         if name=='间页':
             href+={1:'#focus',47:'#forward-link'}.get(c['number'],'')
+        if name=='光册' and c['number'] in (38,47,68):
+            href+='#grid'
         row=link(name,href,c['id']+'-'+name,True)
         entries.append(f'<div class="lab-example" data-project="{e(name)}"><div>{row}{icon("external")}</div><p>{e(action)}</p></div>')
     return '<section class="lab-examples"><h3>整页实例</h3>'+''.join(entries)+'</section>' if entries else ''
@@ -162,9 +171,13 @@ def application_links(c):
 def page_examples():
     # Only the original desktop images are offered, and only when a search narrows to one item.
     links=[]
-    for name,shot,task in [('间页','查阅.jpg','阅读与整理'),('工务','桌面.jpg','维修工单')]:
-        src=SAMPLES[name].rsplit('/',1)[0]+'/'+shot
-        links.append(f'''<a data-view="{name}" href="{SAMPLES[name]}" target="_blank" rel="noopener" hidden>
+    for name,page in SAMPLES.items():
+        if 'folder' not in page:
+            continue
+        task=e(page['title'])
+        url=sample_url(page)
+        src=url.rsplit('/',1)[0]+'/'+page.get('cover','桌面.jpg')
+        links.append(f'''<a data-view="{e(name)}" href="{url}" target="_blank" rel="noopener" hidden>
           <img alt="{task}样板" loading="lazy" src="{src}">
           <span><b>{name}</b>{task}{icon('external')}</span>
         </a>''')
@@ -206,7 +219,7 @@ def details(c, chapters, motion, version):
       </div>
       <div class="lab-info-foot" data-pds-copy-group>
         <button class="pds-button pds-button--primary" data-pds-copy data-copy-case="{key}">复制取用资料</button>
-        <a href="design/reference.html#reference-material-{key}" target="_blank" rel="noopener">查看项目示例{icon("external")}</a>
+        <a href="design/reference.html#reference-material-{key}" target="_blank" rel="noopener"><span data-pds-sweep>查看项目示例</span>{icon("external")}</a>
       </div>
     </section>'''
 
@@ -215,13 +228,14 @@ def sample_gallery(site, cases, version):
     """Keep the published fourth URL. Each view runs the real page at a known viewport."""
     header=ui.site_header(site,prefix='../',current='整页样板',
                           search=ui.studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
-    samples=[
-        ('reading','间页','阅读与整理','book',SAMPLES['间页'],[62,18,45,47,5,10,9,1]),
-        ('orders','工务','维修工单','orders',SAMPLES['工务'],[63,18,53,54,1,7]),
-        ('catalog','动效库','素材检索','grid','index.html',[18,5,52,53,60])]
+    samples=site['samples']
     pages=[];entries=[];groups=[]
-    for order,(code,project,title,symbol,url,priority) in enumerate(samples):
+    for order,(project,page) in enumerate(samples.items()):
+        code,title,symbol=page['id'],page['title'],page['icon']
+        url,priority=sample_url(page),page['priority']
         actions=[item for item in cases if project in item['applications']]
+        if not actions:
+            raise ValueError(f'{project} 未登记实际用到的动效')
         actions.sort(key=lambda c: priority.index(c['number']) if c['number'] in priority else 100+c['number'])
         entries.append((code,f'{project} · {title}',symbol,None))
         rows=[];instructions=[]
@@ -268,7 +282,7 @@ def main():
     release=read('dist/release.json')
     fragments=read('dist/fragments.json')
     motion=read('dist/system.json')['motion']
-    site=read('source/site-navigation.json')
+    site=SITE
     chapters={s['id']:s['title'] for s in data['chapters']}
     version=release['version']
     search=dict(label='搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',

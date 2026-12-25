@@ -21,13 +21,14 @@ TRIAL_FILES = {BUTTON_TRIAL, BUTTON_TRIAL.with_name('按钮对照.png'), BUTTON_
 CORNER_TRIAL = BUTTON_TRIAL.with_name('圆角.html')
 if CORNER_TRIAL.exists():
     TRIAL_FILES.update({CORNER_TRIAL, CORNER_TRIAL.with_name('圆角对照.png')})
+SITE_NAV = json.loads((SYSTEM/'source/site-navigation.json').read_text(encoding='utf-8'))
 ORDER_SAMPLE = ROOT/'整页样板/02_维修工单'
 LIVE_SAMPLE = ROOT/'整页样板/03_动效素材库'
-SAMPLES = {
-    LIVE_SAMPLE: ('DESIGN.md','桌面.jpg','宽屏.jpg','场景检索.jpg'),
-    ROOT/'整页样板/01_阅读与整理': ('DESIGN.md','index.html','查阅.jpg','宽屏.jpg','专注.jpg'),
-    ORDER_SAMPLE: ('DESIGN.md','index.html','桌面.jpg','宽屏.jpg'),
-}
+SAMPLE_COVERS = {ROOT/'整页样板'/p['folder']: p.get('cover','桌面.jpg')
+                 for p in SITE_NAV['samples'].values() if 'folder' in p}
+SAMPLES = {folder: ('DESIGN.md','index.html',cover,'宽屏.jpg') for folder,cover in SAMPLE_COVERS.items()}
+SAMPLES[ROOT/'整页样板/01_阅读与整理'] += ('专注.jpg',)
+SAMPLES[LIVE_SAMPLE] = ('DESIGN.md','桌面.jpg','宽屏.jpg','场景检索.jpg')
 SAMPLE_MIB = 2
 sys.path.insert(0, str(SYSTEM))
 from build import handbook_page, stale_files
@@ -423,8 +424,7 @@ def check_materials(site, shipped):
     require(routes==[(c['id'],c['id']) for c in cases],'动效与项目示例的链接有缺失、错号或重复')
     from runpy import run_path
     gallery=run_path(str(LAB/'build.py'))['sample_gallery']
-    nav=load_json(SYSTEM/'source/site-navigation.json')
-    require((LAB/'comparison.html').read_text(encoding='utf-8')==gallery(nav,cases,version),'整页样板或动效入口过期，请重建')
+    require((LAB/'comparison.html').read_text(encoding='utf-8')==gallery(SITE_NAV,cases,version),'整页样板或动效入口过期，请重建')
     require(SYSTEM/'source/handbook-cover.jpg' in site.docs[SYSTEM/'index.html'].links, '手册封面未引用')
     require((SYSTEM/'source/handbook-cover.jpg').stat().st_size<=1024**2, '手册封面超过 1 MiB')
     for c,case in zip(src['cases'],cases):
@@ -510,7 +510,9 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
                 continue
             require(site.reachable([guide])==group, f'样板说明有遗漏或跨区引用：{folder.name}')
             require(site.reachable([page])=={page}, f'样板页面必须能独立打开：{folder.name}')
-            preview={page,folder/('查阅.jpg' if '查阅.jpg' in names else '桌面.jpg')}
+            preview={page,folder/SAMPLE_COVERS[folder]}
+            require(all(public_file(p.relative_to(ROOT).as_posix()) is None for p in group-preview),
+                    f'样板说明和其他截图不对外开放：{folder.name}')
             require(web.intersection(group)==preview and preview<=site.docs[LAB/'index.html'].links,
                     f'演示台仅可链接样板原页和桌面预览：{folder.name}')
         source=ROOT/'demos.html'

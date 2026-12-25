@@ -141,7 +141,9 @@ function pageExamples(id){
     a.hidden=!link;
     if(link)a.href=link.href;
   }
-  section.hidden=!section.querySelector('[data-view]:not([hidden])');
+  const count=section.querySelectorAll('[data-view]:not([hidden])').length;
+  section.hidden=!count;
+  section.toggleAttribute('data-beside',count>0&&count<=2);
 }
 
 let renderedTerm;

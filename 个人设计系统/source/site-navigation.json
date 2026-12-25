@@ -18,5 +18,13 @@
       "label": "整页样板",
       "href": "动效演示台-v1/comparison.html"
     }
-  ]
+  ],
+  "samples": {
+    "间页": {"id": "reading", "title": "阅读与整理", "icon": "book", "folder": "01_阅读与整理", "cover": "查阅.jpg", "priority": [62, 18, 45, 47, 5, 10, 9, 1]},
+    "工务": {"id": "orders", "title": "维修工单", "icon": "orders", "folder": "02_维修工单", "priority": [63, 18, 53, 54, 1, 7]},
+    "动效库": {"id": "catalog", "title": "素材检索", "icon": "grid", "priority": [18, 5, 52, 53, 60]},
+    "光册": {"id": "photos", "title": "摄影作品与图像浏览", "icon": "window", "folder": "04_摄影作品与图像浏览", "localImages": true, "priority": [10, 38, 68, 62, 5, 9, 47, 59]},
+    "刻度": {"id": "analytics", "title": "数据分析与可视化", "icon": "measure", "folder": "05_数据分析与可视化", "priority": [41, 62, 1, 18, 47, 5, 9]},
+    "叠印": {"id": "editor", "title": "编辑器与创作工具", "icon": "layers", "folder": "06_编辑器与创作工具", "localImages": true, "priority": [55, 18, 52, 4, 62, 1, 2, 9, 47, 59]}
+  }
 }

@@ -107,7 +107,23 @@ html[data-motion=reduced] .pds :is(.pds-button,:where(.pds-demo) .btn){--pds-but
 .pds :is(.pds-button,:where(.pds-demo) .btn):is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default;box-shadow:none}
 .pds .pds-button--quiet{border-color:transparent;background:transparent;box-shadow:none;--pds-button-shadow:0 0 0 transparent;transition-property:box-shadow}
 .pds .pds-button--quiet.pds-button--danger{color:var(--pds-muted);border-color:transparent}
-.pds .pds-button--quiet:hover:not(:disabled):not([aria-disabled=true]){border-color:transparent;text-decoration:underline;text-underline-offset:5px}
+.pds .pds-button--quiet:hover:not(:disabled):not([aria-disabled=true]){border-color:transparent;text-decoration:none}
+/* 47 共用同一条扫线。纯文字轻按钮自动取用，混排时只标记文字。 */
+.pds [data-pds-sweep]{position:relative}
+.pds a:has([data-pds-sweep]){text-decoration:none}
+.pds .pds-button--quiet:where(:not(:empty,:has(*),[aria-pressed],[data-pds-option],[data-pds-copy],[data-feedback-run])){position:relative}
+.pds-sequence .d-link .lk::after,.pds [data-pds-sweep]::after,.pds .pds-button--quiet:where(:not(:empty,:has(*),[aria-pressed],[data-pds-option],[data-pds-copy],[data-feedback-run]))::after{
+  content:"";position:absolute;left:0;bottom:0;height:1.5px;width:100%;background:var(--pds-accent);pointer-events:none;
+  transform:scaleX(0);transform-origin:right;transition:transform .45s var(--pds-ease)}
+.pds [data-pds-sweep]::after{bottom:max(0px,calc(50% - .84em))}
+.pds .pds-button--quiet:where(:not(:empty,:has(*),[aria-pressed],[data-pds-option],[data-pds-copy],[data-feedback-run]))::after{
+  left:var(--pds-button-pad-x);right:var(--pds-button-pad-x);width:auto;bottom:calc(50% - .84em)}
+.pds-sequence .d-link .lk:is(:hover,:focus-visible)::after,.pds [data-pds-sweep-row]:hover:not(:has(:is(input,label,select,button:not(.lk)):hover)) .d-link .lk::after,
+.pds :is(a,button,[role=button]):not(:disabled,[aria-disabled=true],[aria-busy=true]):is(:hover,:focus-visible) [data-pds-sweep]::after,
+.pds .pds-button--quiet:where(:not(:empty,:has(*),[aria-pressed],[data-pds-option],[data-pds-copy],[data-feedback-run])):not(:disabled,[aria-disabled=true],[aria-busy=true]):is(:hover,:focus-visible)::after{
+  transform:scaleX(1);transform-origin:left}
+html[data-motion=reduced] .pds :is([data-pds-sweep],.pds-button--quiet,.d-link .lk)::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){.pds :is([data-pds-sweep],.pds-button--quiet,.d-link .lk)::after{transition:none!important}}
 .pds .pds-button[aria-busy=true]{cursor:wait}
 /* 导航和场景筛选使用相同的当前项与悬停反馈。 */
 .pds [data-pds-option]:is([aria-current=true],[aria-pressed=true]){
@@ -126,7 +142,7 @@ html[data-motion=reduced] .pds :is(.pds-button,:where(.pds-demo) .btn){--pds-but
 /* context-actions:start */
 .pds-field-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--pds-button-height)}
 .pds-field-actions{display:flex;align-items:center;gap:4px}
-.pds-field-actions .pds-button{--pds-button-pad-y:4px;padding-inline:8px;font-size:13px;font-weight:400;white-space:nowrap}
+.pds-field-actions .pds-button{--pds-button-pad-y:4px;--pds-button-pad-x:8px;font-size:13px;font-weight:400;white-space:nowrap}
 /* context-actions:end */
 /* choice-disclosure:start */
 .pds-checkbox{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);min-height:var(--pds-choice-height);max-width:100%;cursor:pointer;font-size:var(--pds-control-font);line-height:1.6}
@@ -279,7 +295,7 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
 .pds-demo-status{margin:8px 2px 0;min-height:21px;color:var(--pds-muted);font-size:12px;line-height:1.6}
 .pds-demo{position:relative;min-width:0;isolation:isolate;--paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-stage);--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);--line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
 .pds-demo .stage{position:relative;height:230px;min-width:0;background:var(--stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden}
-.pds-demo .btn,.pds .pds-button--compact{gap:6px;--pds-button-pad-y:7px;padding-inline:12px;font-size:12px;line-height:1.5}
+.pds-demo .btn,.pds .pds-button--compact{gap:6px;--pds-button-pad-y:7px;--pds-button-pad-x:12px;font-size:12px;line-height:1.5}
 .pds-demo .trig{position:absolute;left:16px;bottom:16px;z-index:6}
 .pds-demo .trig.tr{left:auto;right:16px}
 .pds-demo .ln{display:block;height:6px;background:var(--pds-line);border-radius:3px;corner-shape:round}
