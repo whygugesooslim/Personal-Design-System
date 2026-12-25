@@ -3,38 +3,103 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.ref }}"
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      rebuild: ${{ steps.checks.outputs.rebuild }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Restore incremental case review
+        uses: actions/cache@v4
+        with:
+          path: tmp/check/pds-library-review.json
+          key: pds-review-v1-${{ github.sha }}
+          restore-keys: pds-review-v1-
+
+      - name: Select checks for changed files
+        id: checks
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -B - <<'PY'
+          import os, subprocess
+          base = os.getenv("BASE")
+          known = base and subprocess.run(["git", "cat-file", "-e", base + "^{commit}"], stderr=subprocess.DEVNULL).returncode == 0
+          files = subprocess.check_output(["git","diff","--name-only","-z",base,"HEAD"]).decode().split("\0") if known else []
+          files = [f for f in files if f]
+          def touched(*paths):
+              return not known or any(f.startswith(paths) for f in files)
+          workflow = ".github/workflows/pages.yml"
+          rebuild = (touched(workflow, "工具/requirements-dev.txt") or any(
+              f.startswith(("个人设计系统/", "动效演示台-v1/")) and not f.endswith(".md") for f in files))
+          tests = {
+              "independent_projects": (".agents/", ".workbuddy/", "AGENTS.md", "工具/打包迁移库.py", "工具/check_docs.py",
+                                       "个人设计系统/project.py", "个人设计系统/export.py", "个人设计系统/templates/",
+                                       "个人设计系统/source/system.json", "个人设计系统/build.py"),
+              "agent_queries": (".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
+                                "个人设计系统/source/system.json", "个人设计系统/source/lessons.json"),
+              "host": (".agents/", "个人设计系统/pds_links.py", "个人设计系统/project.py"),
+              "links": ("个人设计系统/pds_links.py", "工具/preview.py", "工具/check_docs.py"),
+              "text_content": ("个人设计系统/pds_markup.py", "个人设计系统/source/results.js", "个人设计系统/source/infinite.js"),
+              "write_boundary": ("个人设计系统/pds_local.py", "个人设计系统/export.py", "个人设计系统/project.py"),
+              "documents": ("工具/check_docs.py", "README", "AGENTS.md"),
+              "cache_files": ("工具/check_docs.py",),
+              "case_scope": ("个人设计系统/pds_review.py",),
+              "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py"),
+          }
+          selected = ["Baseline.test_"+name for name,paths in tests.items()
+                      if touched(workflow, "工具/test_baseline.py", *paths)]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("rebuild="+str(rebuild).lower(),file=out)
+              print("tests="+" ".join(selected),file=out)
+          PY
+
+      - name: Check documents, sources and generated pages
+        env:
+          REBUILD: ${{ steps.checks.outputs.rebuild }}
+        run: |
+          if [ "$REBUILD" = true ]; then
+            python3 -m pip install -r 工具/requirements-dev.txt
+            python3 -B 工具/check_docs.py --rebuild
+            git diff --exit-code --stat
+          else
+            python3 -B 工具/check_docs.py
+          fi
+
+      - name: Check independent projects and CLI contracts
+        if: steps.checks.outputs.tests != ''
+        env:
+          TESTS: ${{ steps.checks.outputs.tests }}
+        run: python3 -B 工具/test_baseline.py $TESTS
+
       - name: Build static site from preview whitelist and check links
         run: |
           python3 -B - <<'PY'
           import pathlib
-          import re
           import shutil
           import subprocess
           import sys
-          from urllib.parse import unquote, urlsplit
 
           root = pathlib.Path.cwd()
           site = root / "_site"
@@ -103,47 +168,65 @@ jobs:
               encoding="utf-8",
           )
 
-          # Verify every local HTML href/src resolves inside _site.
-          pat = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""")
-          missing = []
+          # Reuse the same parser for href, src, data-src, srcset, imports and fragment targets.
+          from pds_links import Site
+          # The generated landing page alone redirects. Check its links without enabling redirects for source pages.
+          home = site / "index.html"
+          landing = home.read_text(encoding="utf-8")
+          from urllib.parse import quote
+          target = quote("./动效演示台-v1/index.html")
+          if landing.count(target) != 2:
+              raise SystemExit("首页跳转目标异常")
+          links = "\n".join(line for line in landing.splitlines() if 'http-equiv="refresh"' not in line)
+          graph = Site(site, overrides={home: links})
+          graph.inspect(home)
+          graph.link(home, target)
           for rel in sorted(copied):
-              if not rel.endswith(".html"):
-                  continue
-              p = site / rel
-              txt = p.read_text(encoding="utf-8", errors="ignore")
-              for m in pat.finditer(txt):
-                  raw = m.group(1)
-                  if raw.startswith(("#", "data:", "http://", "https://", "mailto:", "javascript:", "blob:")):
-                      continue
-                  parsed = urlsplit(raw)
-                  if parsed.scheme or not parsed.path:
-                      continue
-                  dest = (p.parent / unquote(parsed.path)).resolve()
-                  if not dest.is_relative_to(site.resolve()):
-                      missing.append((rel, raw, "outside _site"))
-                      continue
-                  if not dest.is_file():
-                      missing.append((rel, raw, "missing"))
-
-          if missing:
-              for item in missing[:30]:
-                  print("BROKEN:", item, file=sys.stderr)
-              raise SystemExit(f"发现 {len(missing)} 处失效本地引用")
+              if rel.endswith(".html"):
+                  graph.inspect(site / rel)
+          graph.finish()
 
           print(f"Prepared {len(copied)} static files ({total_bytes:,} bytes) + index.html + .nojekyll")
           PY
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./_site
 
+  windows:
+    needs: build
+    if: needs.build.outputs.rebuild == 'true'
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify preview generation without UTF-8 mode
+        run: |
+          python -m pip install -r 工具/requirements-dev.txt
+          python -X utf8=0 -B -c "import sys; sys.path.insert(0,'工具'); from check_docs import rebuild; rebuild()"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code --stat
+
   deploy:
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.build.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, windows]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

@@ -162,7 +162,7 @@ def main():
             deadline=time.monotonic()+3
             while occupied(port) and time.monotonic()<deadline:time.sleep(.05)
             if identify(port):raise SystemExit('服务尚未退出，请稍后再次关闭。')
-            if state.is_file() and state.read_text()==str(port):state.unlink()
+            if state.is_file() and state.read_text(encoding='utf-8')==str(port):state.unlink()
             print('设计预览服务已关闭。浏览器标签页可自行关闭。');return
         if not info:
             if occupied(port):raise SystemExit(f'端口{port}已由其他程序占用；未改动该程序。')

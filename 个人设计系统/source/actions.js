@@ -1,7 +1,7 @@
 /* Business callbacks are supplied by consumers. Overlay state stays in the common overlay controller. */
 (()=>{
- let serial=0;const commands=[],fabs=[],toasts=[];
- const unique=(node,prefix)=>{if(!node.id||[...document.querySelectorAll('[id]')].some(n=>n!==node&&n.id===node.id)){do{node.id=prefix+'-'+(++serial);}while([...document.querySelectorAll('[id]')].some(n=>n!==node&&n.id===node.id));}return node.id;};
+ const commands=[],fabs=[],toasts=[];
+ const unique=PersonalDesign.uniqueId;
  const duration=node=>Math.max(0,...getComputedStyle(node).transitionDuration.split(',').map(t=>parseFloat(t)*(t.trim().endsWith('ms')?1:1000)));
  PersonalDesign.register('command','[data-pds-command]',(root,ctx)=>{
   const input=root.querySelector('input[role=combobox]'),list=root.querySelector('[role=listbox]'),rows=[...list.querySelectorAll('[data-command]')],empty=root.querySelector('[data-command-empty]');let index=0,composing=false;

@@ -28,12 +28,16 @@ def material_files(portable, materials):
     return sorted(css - set(CORE_CSS)), sorted(js - {'runtime.js'})
 
 
-def project_root(config_path):
+def project_config(config_path):
     config_path = absolute(config_path)
     if config_path.name != 'project.json' or config_path.parent.name != 'design':
         raise ValueError('只接受项目 design/project.json。')
     root = boundary(config_path.parents[1])
-    inside(root, config_path)
+    return inside(root, root/'design/project.json')
+
+
+def project_root(config_path):
+    root = project_config(config_path).parents[1]
     # Only these two in-repository previews share the library directory.
     if ROOT.name == '个人设计系统' and root in (ROOT, ROOT.parent/'动效演示台-v1'):
         return ROOT.parent
@@ -106,7 +110,7 @@ def theme_css(scope, system, default, density='comfortable', overrides=None):
 
 
 def project_entries(config_path):
-    config_path = absolute(config_path)
+    config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
     config = load_json(config_path)
@@ -247,7 +251,7 @@ def reference_page(entry, folder):
 
 
 def build(config_path, *, preview=False):
-    config_path = absolute(config_path)
+    config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
     entry = project_entries(config_path)

@@ -8,12 +8,14 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, budgets, inventory, targets,
-                        source_files, delivery_guides, review_targets)
+from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, budgets, inventory, targets, check_tree,
+                        source_files, delivery_guides, review_targets, delivery_archive, delivery_entries, package_current)
 from pds_local import inside, marked, write
 from pds_links import Site
+from pds_markup import skeleton_card, infinite_list
 from pds_review import Review
 from preview import public_file
 
@@ -26,7 +28,7 @@ def command(root, *args, script=CLI, success=True):
                             text=True,capture_output=True,encoding='utf-8')
     if (result.returncode==0)!=success:
         raise AssertionError(f'{args}: {result.stdout[:500]} {result.stderr[:250]}')
-    return result.stdout
+    return result.stdout if success else result.stderr
 
 
 def isolated_copy(folder, platform, archive):
@@ -34,6 +36,9 @@ def isolated_copy(folder, platform, archive):
     kit.mkdir()
     files = inventory()
     guides = delivery_guides(platform)
+    entries=delivery_entries(files,guides)
+    if not archive.exists() or not package_current(archive,entries):
+        archive=delivery_archive(entries)
     with ZipFile(archive) as z:
         expected={'个人前端双基准库/'+p.relative_to(ROOT).as_posix():p for p in files}
         if sorted(z.namelist())!=sorted(expected):
@@ -115,6 +120,36 @@ class Baseline(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'pds:rules'):
                 marked(broken,'rules')
 
+    def test_agent_queries(self):
+        for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'switch','effect-52'}),
+                          ('table',{'table'}),('search',{'field'})]:
+            result=json.loads(command(ROOT,'brief',words))
+            self.assertEqual({x['id'] for x in result['materials']},ids)
+        dashboard=json.loads(command(ROOT,'brief','dark mode dashboard with cards and modal'))
+        self.assertIn('dark',dashboard['unavailableTheme'])
+        self.assertTrue({'page-layouts','effect-02','effect-12'} <= {x['id'] for x in dashboard['materials']})
+        again=command(ROOT,'brief','search','--known-rules',result['rulesId'],'--compact')
+        self.assertNotIn('rules',json.loads(again))
+        self.assertNotIn('\n',again.rstrip())
+        self.assertIn('rules',json.loads(command(ROOT,'brief','search','--known-rules','old')))
+        self.assertEqual([i['id'] for i in json.loads(command(ROOT,'search','search'))['results']][:2],['field','effect-64'])
+        self.assertEqual({i['id'] for i in json.loads(command(ROOT,'search','tabs and drawer'))['results']},{'effect-01','effect-18'})
+        raw=command(ROOT,'--compact','describe','effect-01','--example')
+        self.assertEqual(raw.count('"portable":'),1)
+        self.assertIn('example',json.loads(raw))
+        for args,status in [(('describe','missing'),1),(('describe',),2)]:
+            proc=subprocess.run([sys.executable,'-B',str(CLI),*args],cwd=ROOT,capture_output=True)
+            self.assertEqual((proc.returncode,proc.stdout),(status,b''))
+            self.assertFalse(json.loads(proc.stderr)['ok'])
+
+    def test_text_content(self):
+        sample='<em>正文</em>'
+        for markup in (lambda **kw:skeleton_card(sample,**kw),
+                       lambda **kw:infinite_list([{'value':'1','label':'资料','content':sample}],**kw)):
+            self.assertIn('&lt;em&gt;正文&lt;/em&gt;',markup())
+            self.assertIn(sample,markup(trusted_html=True))
+        self.assertNotIn(sample,infinite_list([{'value':'1','label':sample}],trusted_html=True))
+
     def test_stale_sources(self):
         # Simulate an edit in a disposable copy. Never rewrite a live rule as part of a test.
         folder = self.root/'源库'
@@ -164,6 +199,11 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(layout['parameters']['rail'],'20vw')
                 example = json.loads(command(dest,'describe','page-layouts','--example'))['example']
                 self.assertEqual(layout['materials'][0]['example'],example)
+                primitives=(dest/'system/primitives.css').read_text(encoding='utf-8')
+                self.assertIn(':where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field',primitives)
+                tokens=(dest/'system/tokens.css').read_text(encoding='utf-8')
+                self.assertNotIn(':root',tokens)
+                self.assertIn(':where(.pds[data-pds-project])',tokens)
                 runtime = (dest/'system/runtime.js').read_text(encoding='utf-8')
                 for marker in ('[data-pds-sidebar]', '[data-pds-title-list]'):
                     self.assertIn(marker,runtime)
@@ -364,6 +404,9 @@ class Baseline(unittest.TestCase):
         self.assertEqual(verify(body=cover)['ran'],['U41'])
         search=verify('#q{background:#eee}',body=cover)
         self.assertEqual([w['id'] for w in search['warnings']],['U34'])
+        overrides='.pds-switch-track{background:#ddd}.pds-search{border-color:#ddd}.pds-content-segment>.thumb{box-shadow:inset 0 0 0 1px #ddd}'
+        self.assertEqual({w['id'] for w in verify(overrides)['warnings']},{'U33','U34','U35'})
+        self.assertFalse(verify('@media (forced-colors:active){'+overrides+'}')['warnings'])
         # Ordinary infrastructure errors keep the established blocking behaviour.
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
@@ -413,6 +456,65 @@ class Baseline(unittest.TestCase):
                 site.finish()
         for addr in ('/tmp/work/file','/整页样板/02_维修工单/操作演示.webm','/整页样板/03_动效素材库/DESIGN.md','/归档/原始对照/demos.html','/工具/preview.py','/.agents/skills/personal-frontend/SKILL.md'):
             self.assertIsNone(public_file(addr))
+
+    def test_cache_files(self):
+        # Leave the real worktree untouched, even if it already has Python caches.
+        tool=self.root/'工具/preview.py'
+        tool.parent.mkdir()
+        write(self.root,tool,'pass')
+        cache=tool.parent/'__pycache__'
+        cache.mkdir()
+        write(self.root,cache/'preview.cpython-312.pyc','bytecode')
+        with patch('check_docs.ROOT',self.root), patch('check_docs.targets',return_value={}):
+            self.assertEqual(check_tree({tool})['temporaryBytes'],len('bytecode'))
+            write(self.root,cache/'notes.md','extra')
+            with self.assertRaisesRegex(ValueError,'notes.md'):
+                check_tree({tool})
+
+    def test_host(self):
+        dest=self.root/'宿主'
+        url='https:'+'//example.invalid'
+        command(ROOT,'init',str(dest),'--id','app','--materials','field','--purpose','导航')
+        page=dest/'index.html'
+        write(dest,dest/'info.md',f'[站外说明]({url}/help)')
+        write(dest,dest/'app.js',f'''import React from 'react';
+import {{
+  createApp
+}} from "vue";
+import "./design/index.js";
+// import "./ignored.js"
+const example = "import './guide.js'";
+fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fetch('api/tickets');''')
+        normal=f'''<link rel="stylesheet" href="design/index.css"><body class="pds" data-pds-project="app">
+<a href="{url}">站外</a><a href="info.md">站内</a><script type="module" src="app.js"></script>'''
+        write(dest,page,normal)
+        report=json.loads(command(dest,'check'))
+        self.assertTrue(report['ok'])
+        self.assertTrue(all(any(word in s for s in report['deferred']) for word in ('react','vue')))
+        command(dest,'check','--profile','offline',success=False)
+        write(dest,page,normal.replace('class="pds"', 'class="host"'))
+        self.assertIn('missing-project-entry',command(dest,'check',success=False))
+        for source in ['<script src="ADDR/lib.js"></script>','<img src="ADDR/pic.jpg">',
+                       '<link rel="stylesheet" href="ADDR/a.css">','<style>@import "ADDR/style.css";</style>',
+                       '<style>body{background:url(ADDR/asset)}</style>','<iframe data-src="missing.html"></iframe>',
+                       '<script>import "./missing.js"</script>','<a href="gone.html">本地</a>',
+                       '<script>import "ADDR/lib.js"</script>','<script>fetch("./gone.json")</script>']:
+            with self.subTest(source=source):
+                write(dest,page,normal+source.replace('ADDR',url))
+                command(dest,'check',success=False)
+        out=dest/'dist'
+        out.mkdir()
+        write(dest,out/'app.html','<div id="app"></div><a href="/tickets">路由</a><script type="module" src="/main.tsx"></script>')
+        write(dest,out/'main.tsx','import {render} from "react-dom/client";import App from "./App";import(chunk);')
+        args=('check','--profile','host','--web-root','dist')
+        command(dest,*args,success=False)
+        result=json.loads(command(dest,*args,'--entry','dist/app.html'))
+        self.assertEqual(result['businessPages'],['dist/app.html'])
+        self.assertIn('react-dom/client',str(result['deferred']))
+        self.assertIn('/tickets',str(result['deferred']))
+        self.assertIn('动态',str(result['deferred']))
+        write(dest,out/'main.tsx',"import './gone.tsx'")
+        command(dest,*args,'--entry','dist/app.html',success=False)
 
     def test_documents(self):
         readme=ROOT/'README.md'
@@ -472,6 +574,18 @@ class Baseline(unittest.TestCase):
             self.skipTest('当前系统无法创建测试链接')
         with self.assertRaises(ValueError):
             write(target,target/'redirect','越界')
+        self.assertEqual(outside.read_text(encoding='utf-8'),'保留')
+        alias=self.root/'linked-parent'
+        alias.symlink_to(target,target_is_directory=True)
+        project=alias/'project'
+        command(ROOT,'init',str(project),'--id','demo','--materials','field','--purpose','软链父目录')
+        for action in ('inspect','build','check'):
+            command(ROOT,action,'--project',str(project))
+        command(ROOT,'build','--project',str(alias),success=False)
+        file=target/'project/design/index.css'
+        file.unlink()
+        file.symlink_to(outside)
+        command(ROOT,'build','--project',str(project),success=False)
         self.assertEqual(outside.read_text(encoding='utf-8'),'保留')
 
 

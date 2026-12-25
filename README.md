@@ -1,9 +1,12 @@
-# 个人前端审美基准库 · 0.14.1
+# 个人前端审美基准库 · 0.15.0
 
+<!-- pds:source -->
+**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)**
+
+<!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
 
-> **一套写给 AI Agent 的个人前端审美基准。**
-> 无论今天协作的是哪一个模型、哪一个 Agent、哪一个业务项目，前端产出都沿用同一套克制的中文排版、统一的控件几何与细腻的交互物理——**强模型可以在此基础上发挥得更好，弱模型也不会跌破这条基准线。**
+让不同的 AI Agent 在新项目里沿用同一套中文排版、控件比例和交互反馈。可只参考设计，也可按需复制组件，移走原库后仍能独立运行。
 
 <!-- pds:source -->
 <table>
@@ -26,14 +29,7 @@
 
 ## 为什么建立这个基准库
 
-在多模型、多 Agent 协作做前端时，最耗神的从来不是写不出页面，而是**审美飘移**——换一个对话、换一个模型，字距松紧、圆角大小、阴影轻重、搜索框样式、按钮按压反馈全都变了样。每次都靠口头提示“克制一点、留白舒服一点、别用花哨渐变”，既低效又不可复现。
-
-这个项目的目标很直接：把作者的个人前端审美沉淀成一套**可检索、可复用、可验证**的本地基准库。
-
-- **守住下限，不封上限**：给所有协作 Agent 划定清晰的视觉与交互底线。能力强的模型可以在这套秩序之上把业务表达得更出彩；能力弱的模型照着规则取用和自检，也不会产出粗糙失控的界面。
-- **延续审美，而非套用模板**：跨项目沿用的是排版节奏、色彩克制、控件几何与动效物理，而页面结构永远由具体任务决定——阅读页守住行宽，工单页对齐字段，动效库按余量增减列数。
-- **独立交付，脱离原库即走**：通过 CLI 按需把选定的材料、规则与运行时完整复制进目标项目。移走或删除原库后，项目依然可以独立构建、独立运行，零外部 CDN、零软链接、零隐式同步。
-- **按改动自检**。案例与检查共用编号。只提示相关问题、位置与修法，允许项目例外。
+换一次模型，没必要再解释一遍按钮的阴影、搜索框的边界和侧栏的比例。这里把作者反复确认的决定做成可检索的材料，把实际出过的错做成带编号的检查。阅读页优先控制行长，工单页对齐字段，动效库按剩余宽度排列卡片。页面结构由任务决定。
 
 ```mermaid
 flowchart LR
@@ -132,7 +128,9 @@ flowchart LR
 | 辅助文字 `muted` | `#735f55` | `#636363` | 注释、时间与次级元数据 |
 | 强调与焦点 `accent` | `#94492e` | `#484848` | 链接、选中线与键盘焦点 |
 | 当前项底色 `soft` | `#f1dfd3` | `#ececec` | 列表当前项与选中高亮 |
-| 分段轨道 `control-track` | `#eadfd7` | `#e2e2e2` | 与演示底色 `stage` 及白底板清晰分层 |
+| 关闭轨道 `switch-off` | `#cabdb3` | `#c2c2c2` | 沿用主题底色，36×20px 胶囊配圆钮 |
+| 搜索边线 `search-line` | `#9d887a` | `#8d8d8d` | 白底，静息边线 1px |
+| 分段轨道 `control-track` | `#eadfd7` | `#e2e2e2` | 白底板无描边，系统强制配色时用下划线标明选中项 |
 
 - **色彩克制原则**：照片保留自然光线与原色；业务状态、园区定位与专题动效可独立用色；风险确认、显露的危险动作与实际错误才用警示色；**未经明确要求，不默认使用绿色或偏绿灰**（包括成功、选中与焦点状态）。
 
@@ -178,7 +176,7 @@ flowchart LR
 
 ### 方式一：直接交给 AI Agent（推荐）
 
-本项目内置了总入口 [AGENTS.md](AGENTS.md) 以及双宿主技能定义（[Agent Skill](.agents/skills/personal-frontend/SKILL.md) / [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)）。第三方开发者可以直接把下面对应的提示词发给自己的 Agent，让它自动拉取、迁移并应用到你自己的项目中：
+在 Claude Code、Cursor 或其他工具中，让 Agent 先读 [AGENTS.md](AGENTS.md)，从库根运行下方命令。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
 
 **新建项目（迁移基准并开始开发）**
 
@@ -192,7 +190,7 @@ flowchart LR
 
 ### 方式二：命令行取用与项目接入
 
-在基准库根目录执行 `brief` 查材料，执行 `init` 复制到新项目；进入新项目后，使用项目自带的副本脚本执行 `render`、`build`、`preview` 与 `check`。
+在库根目录用 `brief` 查材料、`init` 复制。进入项目后用本地脚本。支持中英文检索，如 `brief "tabs and drawer" --compact`。已读本版规则时可加 `--known-rules <rulesId>`，规则变化会自动重发。`describe` 的取用资料在顶层 `portable`。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 
 <!-- pds:Mac -->
 #### Mac 终端
@@ -278,7 +276,9 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
 
 首次生成后运行 `pds.py check`，检查当前项目全部适用案例。之后只复测改动关联项，无变化时保留未解决的警告。只有影响范围无法判断时才用 `check --full`。
 
-1. `check` 仍检查本地链接、CSS、JS 与项目作用域。审美问题进入 `warnings`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
+默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多个入口可重复传 `--entry`。逐项确认 `deferred` 中的路由、依赖和运行时挂载。
+
+1. 审美问题进入 `warnings`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
 2. 首次在两套主题下运行 `PersonalDesign.checkGeometry()`。局部改动用本轮 `ran` 数组限定检查，例如 `PersonalDesign.checkGeometry(document, ["U33"])`。检查当前可见状态，待动效停稳后再核对 `pending`。
 3. `pds.py preview` 生成项目自己的 `design/reference.html`。用真实页面复核相关项，不必逐页遍历。
 

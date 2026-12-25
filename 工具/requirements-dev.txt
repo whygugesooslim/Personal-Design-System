@@ -1,0 +1,2 @@
+# Only for rebuilding the in-repository previews.
+lxml>=5,<7

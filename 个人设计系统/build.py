@@ -230,6 +230,7 @@ def handbook_inline(text):
         if match[1] is not None:
             return '<code>'+match[1]+'</code>'
         target=local_url(esc.unescape(match[3]))
+        if target=='经验与纠错.md':target='#lessons'
         return '<a href="'+esc.escape(target,quote=True)+'">'+match[2]+'</a>'
     return re.sub(r'`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)', render, esc.escape(text))
 
@@ -242,6 +243,38 @@ def catalog_entries(catalog):
         entry['verification'] = case['verification'].get('required', [])
         cases.append(entry)
     return cases
+
+
+def scope_css(css):
+    """Scope our flat selectors at release time, preserving specificity and nested media rules."""
+    root='.pds[data-pds-project]'
+    inside=f':where({root},{root} *)'
+    def qualify(selector):
+        # Keep html preference flags outside the component tree. Only a full-page project owns the page scrollbar.
+        if selector.startswith('html:has(>body.pds)'):
+            return selector.replace('body.pds','body'+root,1)
+        if selector.startswith('html[data-pds-scroll'):
+            return 'html:where(:has(>body'+root+'))'+selector[4:]
+        flag=re.match(r'html\[[^\]]+\]\s+',selector)
+        i=flag.end() if flag else 0
+        tag=re.match(r'[\w*-]+',selector[i:])
+        if tag: i+=tag.end()
+        return selector[:i]+inside+selector[i:]
+    def rule(m):
+        prefix,head=m.groups()
+        if head.startswith('@') or re.fullmatch(r'(?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*\s*',head):
+            return m[0]
+        # Split at top-level commas only. :is(), :has() and attribute strings can contain commas.
+        parts=[]; depth=start=0
+        for token in re.finditer(r'''(?:"[^"]*"|'[^']*'|[][(),])''',head):
+            char=token[0]
+            if char in '([': depth+=1
+            if char in ')]': depth-=1
+            if char==',' and not depth:
+                parts.append(head[start:token.start()]); start=token.end()
+        parts.append(head[start:])
+        return prefix+','.join(qualify(s.strip()) for s in parts)+'{'
+    return re.sub(r'((?:\s|/\*[\s\S]*?\*/)*)([^{}]+?)\{',rule,css)
 
 
 def release_files():
@@ -258,7 +291,7 @@ def release_files():
                                     'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
     files = {ROOT/'经验与纠错.md': experience_document(lessons, signals)}
     out = inside(ROOT, ROOT/'dist')
-    css = ['/* Generated from source/system.json. */', ':root{']
+    css = ['/* Generated from source/system.json. */', ':where(.pds[data-pds-project]){']
     for name, token in system['tokens'].items():
         value = re.sub(r'var\(--(?!pds-)([\w-]+)\)',r'var(--pds-\1)',token['value'])
         css.append(f'  --pds-{name}:{value};')
@@ -273,6 +306,8 @@ def release_files():
         if name == 'tokens.css' or name.endswith('.json'):
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
+        if name.endswith('.css'):
+            text = scope_css(text)
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases}),
@@ -296,10 +331,39 @@ def main(showcase=False):
     print('已构建双基准库', system['version'], len(catalog['cases']), '项动效')
     if not showcase:
         return
-    write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text()+'\n'+(ROOT/'materials/harmony.css').read_text())
+    write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text(encoding='utf-8')+'\n'+(ROOT/'materials/harmony.css').read_text(encoding='utf-8'))
     dump(out/'fragments.json', {case['id']: stage(case) for case in catalog['cases']})
     dump(out/'portable-fragments.json', portable_examples())
     write(ROOT, ROOT/'index.html', handbook_page())
+
+
+def handbook_cases(system):
+    """Use the Markdown guide's source, with per-case anchors and local material links."""
+    lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
+    rules = {r['id']:r['title'] for r in lessons['rules']}
+    rows, articles = [], []
+    for item in reversed(lessons['feedbackRecords']):
+        ident, title = item['id'], esc.escape(item['problem'])
+        group = ' · '.join(k+' '+esc.escape(rules[k]) for k in item['rule'].split(', '))
+        rows.append(f'<a href="#{ident}"><code>{ident}</code><span class="pds-title"><span>{title}</span></span></a>')
+        details = ''.join(f'<div><dt>{label}</dt><dd>{esc.escape(item[k])}</dd></div>'
+                          for k,label in [('cause','原因'),('fix','改法'),('check','复查')])
+        targets = []
+        for key in item['targets']:
+            anchor = ('reference-material-' if key.startswith('effect-') else 'foundation-')+key
+            targets.append(f'<a href="../动效演示台-v1/design/reference.html#{anchor}"><code>{key}</code>{icon("external")}</a>')
+        via = '静态检查 · 浏览器复查' if 'checkGeometry' in system['feedback'][ident]['via'] else '静态检查'
+        articles.append(f'''<article id="{ident}" data-find="{ident}　{title}" data-group="经验与纠错" hidden>
+          <p class="guide-case-meta"><code>{ident}</code><span>{group}</span></p>
+          <h2 tabindex="0" class="pds-title" data-pds-title-row><span>{title}</span></h2>
+          <dl>{details}</dl>
+          <footer><span>涉及材料</span>{"".join(targets)}<small>{via}</small></footer>
+        </article>''')
+    index=f'''<nav id="lesson-list" class="studio-group" hidden aria-label="纠错案例">
+        <h2>经验与纠错<small>{len(rows)} 项</small></h2>{"".join(rows)}</nav>'''
+    body=f'''<section data-studio-view id="lessons" class="guide-article guide-cases" hidden data-pds-title-list>
+      <h1>经验与纠错</h1>{"".join(articles)}</section>'''
+    return index,body
 
 
 def handbook_page():
@@ -322,7 +386,7 @@ def handbook_page():
         elif line:lines.append('<p>'+handbook_inline(line)+'</p>')
     if inlist:lines.append('</ul>')
     # The Markdown chapters supply the full text; the overview only routes to them.
-    site=json.loads((ROOT/'source/site-navigation.json').read_text())
+    site=json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))
     nav=site_header(site,prefix='../',current='设计手册',
                     search=studio_search('搜索手册','搜索原则、组件或参数，如「圆角」'))
     chapters=[
@@ -335,10 +399,12 @@ def handbook_page():
     counts=[len(system['foundations']),len(catalog['cases']),len(system['tokens'])]
     resources=[('foundations','基础材料','layers',counts[0]),('materials','动效索引','motion',counts[1]),
                ('handbook-parameters','参数速查','sliders',counts[2])]
+    case_index, cases = handbook_cases(system)
     rail=studio_sidebar('handbook','手册目录',[
         ('',[('overview','手册概览','book',None),(*chapters[0],None)]),
         ('设计原则',[(*entry,None) for entry in chapters[1:]]),('材料与参数',resources)],
-        footer=f'<a href="经验与纠错.md">{icon("list")}经验与纠错{icon("external")}</a>')
+        extra=case_index,footer=f'<a href="#lessons">{icon("list")}经验与纠错{icon("arrow")}</a>'
+        f'<a href="#overview" hidden>{icon("book")}返回手册{icon("arrow")}</a>')
     cover='<img class="guide-cover-art" src="source/handbook-cover.jpg" alt="" width="2002" height="786" fetchpriority="high">'
     version=system['version']
     diagrams=[
@@ -365,7 +431,7 @@ def handbook_page():
       <div class="guide-shortcuts">{shortcuts}</div></section>'''
     command='python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表与批量选择"'
     scenes=[('design/reference.html','项目基准'),('../动效演示台-v1/comparison.html','整页样板'),
-            ('design/reference.html#foundation-semantic-tokens','主题与排版'),('../动效演示台-v1/index.html','动效库'),('经验与纠错.md','经验与纠错')]
+            ('design/reference.html#foundation-semantic-tokens','主题与排版'),('../动效演示台-v1/index.html','动效库'),('#lessons','经验与纠错')]
     articles=[]
     for i,((ident,name,symbol),(url,link_label)) in enumerate(zip(chapters,scenes)):
         title,_,text=chapter_text[ident]
@@ -400,7 +466,7 @@ def handbook_page():
       <title>设计手册 · 个人设计系统</title><link rel="stylesheet" href="design/index.css?v={version}">
       <link rel="stylesheet" href="dist/foundation-preview.css?v={version}"></head>
       <body class="pds pds-studio" data-pds-project="handbook">{nav}<div class="studio-shell">{rail}
-      <main class="studio-main pds-scroll-region" tabindex="-1">{home}{"".join(articles)}{indexes}</main></div>
+      <main class="studio-main pds-scroll-region" tabindex="-1">{home}{"".join(articles)}{indexes}{cases}</main></div>
       <script type="module">import {{mount}} from "./design/index.js?v={version}"; import "./dist/foundation-preview.js?v={version}"; mount(document);</script></body></html>'''
 
 

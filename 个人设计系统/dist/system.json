@@ -1,5 +1,5 @@
 {
-  "version": "0.14.1",
+  "version": "0.15.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -64,6 +64,11 @@
     "line": {
       "value": "#e2d4ca",
       "role": "内容分隔与非交互边界",
+      "kind": "color"
+    },
+    "search-line": {
+      "value": "#9d887a",
+      "role": "白底搜索框静息边界",
       "kind": "color"
     },
     "control-line": {
@@ -646,7 +651,12 @@
         "中性灰",
         "主题切换",
         "图片色彩",
-        "默认灰"
+        "默认灰",
+        "theme",
+        "palette",
+        "clay",
+        "neutral",
+        "design tokens"
       ]
     },
     {
@@ -657,7 +667,9 @@
       "source": "icons.svg",
       "intents": [
         "图标",
-        "图形符号"
+        "图形符号",
+        "icon",
+        "line icon"
       ]
     },
     {
@@ -699,7 +711,10 @@
         "按住",
         "内凹",
         "按压",
-        "按钮反馈"
+        "按钮反馈",
+        "button",
+        "primary button",
+        "button press"
       ]
     },
     {
@@ -716,7 +731,11 @@
         "检索框",
         "检索",
         "清空按钮",
-        "输入边框"
+        "输入边框",
+        "search",
+        "search field",
+        "input",
+        "text field"
       ]
     },
     {
@@ -728,7 +747,9 @@
       "intents": [
         "选中指示",
         "选择器",
-        "分段轨道"
+        "分段轨道",
+        "selection indicator",
+        "selection track"
       ]
     },
     {
@@ -746,7 +767,10 @@
         "紧凑列表",
         "当前行",
         "数据列表",
-        "列宽"
+        "列宽",
+        "table",
+        "data table",
+        "ticket list"
       ]
     },
     {
@@ -756,7 +780,9 @@
       "boundary": "按可用空间分配宽度，触发器独立",
       "intents": [
         "示例排版",
-        "样例预览"
+        "样例预览",
+        "specimen",
+        "component preview"
       ]
     },
     {
@@ -766,7 +792,9 @@
       "boundary": "状态文字持续，轮廓与轻微层次共用",
       "intents": [
         "提示面板",
-        "结果提示"
+        "结果提示",
+        "notice",
+        "result message"
       ]
     },
     {
@@ -786,7 +814,9 @@
       "verification": "对象从无到有、使用后退出、键盘触达与焦点落点；若带退出动画，同步切断交互与阅读语义，动画结束后移除。",
       "intents": [
         "操作显隐",
-        "辅助动作"
+        "辅助动作",
+        "contextual action",
+        "secondary action"
       ]
     },
     {
@@ -806,7 +836,9 @@
       "intents": [
         "复选框",
         "复选",
-        "多选框"
+        "多选框",
+        "checkbox",
+        "multi select"
       ]
     },
     {
@@ -827,7 +859,9 @@
       "intents": [
         "行内展开",
         "资料展开",
-        "折叠资料"
+        "折叠资料",
+        "disclosure",
+        "inline details"
       ]
     },
     {
@@ -838,7 +872,9 @@
       "verification": "打开态检查实际面板、控件、遮罩与退出；不只看关闭态截图。",
       "intents": [
         "功能浮层",
-        "浮层承载面"
+        "浮层承载面",
+        "overlay panel",
+        "overlay surface"
       ]
     },
     {
@@ -871,7 +907,11 @@
         "宽屏",
         "标题单行",
         "目录宽度",
-        "右侧正文"
+        "右侧正文",
+        "layout",
+        "dashboard",
+        "resize sidebar",
+        "wide screen"
       ],
       "scenes": [
         "整页布局"
@@ -894,7 +934,10 @@
       "intents": [
         "开关控件",
         "设置开关",
-        "开关尺寸"
+        "开关尺寸",
+        "switch",
+        "switch size",
+        "toggle switch"
       ]
     }
   ],
@@ -945,6 +988,7 @@
         "checked": "#f1f1f1",
         "switch-off": "#c2c2c2",
         "line": "#dadada",
+        "search-line": "#8d8d8d",
         "control-line": "#858585",
         "control-track": "#e2e2e2",
         "button-fill": "#f9f9f9",
@@ -966,7 +1010,12 @@
         "复用",
         "主题",
         "新项目",
-        "项目基准"
+        "项目基准",
+        "reuse",
+        "adoption",
+        "new project",
+        "material",
+        "baseline"
       ],
       "rule": "先看当前版本和项目选择。参数、结构、样式和事件必须同源，保留专题边界。业务接入用真实内容与结果，演示舞台不能直接当业务组件。",
       "check": "对照实际加载、展示与采用路径，验证项目参数生效、状态和退出。新材料须有用途、边界和同源可操作样例。"
@@ -991,7 +1040,17 @@
         "网格",
         "页尾",
         "拖动调宽",
-        "标题滚动"
+        "标题滚动",
+        "layout",
+        "dashboard",
+        "table",
+        "sidebar",
+        "heading",
+        "grid",
+        "card",
+        "title",
+        "reading",
+        "wide screen"
       ],
       "rule": "按任务分配余量。标题空间不足先移走次要信息，目录与详情长标题单行省略，悬停和键盘聚焦可读全文。只限制正文行长，紧凑列表也要保留编号或位置。",
       "check": "实拖左栏边界，用同名记录与最长题名检查辨认、滚动和复位。复查首屏与页尾，空列表可新增，筛选无结果可清空，返回保留对象和位置。"
@@ -1020,7 +1079,17 @@
         "圆角",
         "下拉箭头",
         "勾选",
-        "复选框"
+        "复选框",
+        "input",
+        "search",
+        "focus",
+        "button",
+        "radius",
+        "corner",
+        "switch",
+        "checkbox",
+        "height",
+        "shadow"
       ],
       "rule": "普通控件外高随项目统一。纯图标按钮可用方形，带文字时按内容留宽。矩形用连续圆角，内轮廓等距内缩。开关用小胶囊和同心圆钮，点击区独立。搜索纯白，清空钮三边等距。键盘焦点持续可见。",
       "check": "实测控件外高、开关轨道和点击区，后者宽高至少为基准高度。两端停稳后检查内外曲线与留白，防止半像素取整造成偏心。核对有值、清空、按住、松开、移出与键盘焦点。"
@@ -1050,7 +1119,16 @@
         "土陶",
         "图片",
         "封面",
-        "主视觉"
+        "主视觉",
+        "color",
+        "contrast",
+        "theme",
+        "palette",
+        "segment",
+        "track",
+        "image",
+        "clay",
+        "neutral"
       ],
       "rule": "预览中性，分段轨道与背景、底板须可辨。悬停、当前、批选分别用 hover、soft、checked。主图按内容选材，检查材质、光影和裁切。专题可独立用色。错误提示参与排版，骨架和正文互斥，隐藏同步退出交互和阅读。",
       "check": "两套主题核对分段层次与文字。悬停已勾选行，当前行侧标与勾选须可辨。检查焦点、点击区与加载结果。危险动作仅在实际显露时用警示色，预览和展开同色。切换保留内容和操作进度。"
@@ -1067,7 +1145,13 @@
         "悬停",
         "反馈",
         "过渡",
-        "渐变"
+        "渐变",
+        "motion",
+        "animation",
+        "hover",
+        "feedback",
+        "transition",
+        "link"
       ],
       "rule": "用运动说明对象关系和状态变化，保留原机制。高频输入即时生效，普通点击无多余脉冲，专题效果仅限明确用途。",
       "check": "按正常速度观察触发、方向、中段和终点。反向要接得上，输入不等动画，减少动效后结果仍清楚。"
@@ -1080,7 +1164,12 @@
         "挂载",
         "实例",
         "销毁",
-        "生命周期"
+        "生命周期",
+        "scope",
+        "isolation",
+        "mount",
+        "destroy",
+        "lifecycle"
       ],
       "rule": "限定选择器、关键帧、注册属性与脚本作用域。重复挂载不能重复监听，ARIA 与最终状态一致，隐藏恢复后重测真实几何。",
       "check": "试根自身、多实例及动态插入。动作只触发一次，退出时 destroy 释放监听、观察器和未完成任务。"
@@ -1099,7 +1188,14 @@
         "对话框",
         "锚点",
         "手风琴",
-        "行内展开"
+        "行内展开",
+        "overlay",
+        "drawer",
+        "modal",
+        "dialog",
+        "menu",
+        "tooltip",
+        "accordion"
       ],
       "rule": "触发点、展开方向与缩放原点一致。功能面板和遮罩分开选表面。频繁查阅的内容在文档流内展开，控制区独立，恢复入口可见。",
       "check": "实际开合、快速反向并在边缘试长内容。Esc 只关闭最上层，焦点回到入口，背景宽度和滚动位置恢复。"
@@ -1116,7 +1212,12 @@
         "切换工单状态",
         "状态切换",
         "切换状态",
-        "紧凑导航"
+        "紧凑导航",
+        "tab",
+        "segmented control",
+        "indicator",
+        "stepper",
+        "bounce"
       ],
       "rule": "同级内容用标签页，互斥设置用分段控件。指示条和底板按实际目标测量，只有分段底板在切换时轻微回弹一次。紧凑导航以边缘淡化提示溢出，保留键盘和滚动。",
       "check": "切换首尾、快速反向和调整宽度。核对底板落位、键盘焦点及减少动效时直接定位。"
@@ -1133,7 +1234,12 @@
         "进度",
         "文字扰动",
         "文字蒙版",
-        "打字机"
+        "打字机",
+        "replay",
+        "loop",
+        "reduced motion",
+        "progress",
+        "counter"
       ],
       "rule": "重播从起点开始，数值有界。循环按真实纹理周期闭合。减少动效同时处理 CSS 与 JS，保留功能初始化与最终结果。",
       "check": "重播连触发两次，循环看两个完整周期及接缝。核对早段、中间、停留和末段。销毁后旧时间线停止。"
@@ -1154,7 +1260,12 @@
         "指针",
         "鼠标",
         "光标",
-        "翻转"
+        "翻转",
+        "gesture",
+        "drag",
+        "swipe",
+        "pointer",
+        "cursor"
       ],
       "rule": "拖动或长按释放与点击分开。连续让位，释放才确认，失去指针、取消或销毁都不提交。局部效果在所属对象内裁切。",
       "check": "试完成、取消和反向。看释放是否误点、顺序是否符合实际值、键盘能否操作、退出后是否恢复焦点。"
@@ -1171,7 +1282,12 @@
         "标签页",
         "深链接",
         "缓存视图",
-        "返回"
+        "返回",
+        "navigation",
+        "route",
+        "filter",
+        "deep link",
+        "back"
       ],
       "rule": "同级切换保留位置与对象。选中线连续，正文先退出再接入。首次静态落位，反向取消旧任务，以最新意图为准。",
       "check": "查快速切换、前进后退、刷新与深链接。分别看正文衔接和指示条，退出内容立即停止交互，减少动效直接到终态。"
@@ -1193,7 +1309,14 @@
         "数字滚动",
         "结果数",
         "下载",
-        "异步"
+        "异步",
+        "form",
+        "submit",
+        "search",
+        "copy",
+        "load",
+        "autocomplete",
+        "result count"
       ],
       "rule": "搜索、筛选、勾选数量与结果同步，41 仅用于汇总展示。保留动作、布局与表单语义，辅助操作按对象、改动和条件显示。选择即时生效。",
       "check": "查真实值、空白、失败和恢复。等待时锁宽，取消后旧结果不能写回。新增被筛选隐藏时提供查看入口。"
@@ -1208,7 +1331,12 @@
         "视差",
         "刷新",
         "吸底",
-        "无限加载"
+        "无限加载",
+        "scroll",
+        "carousel",
+        "parallax",
+        "refresh",
+        "sticky"
       ],
       "rule": "按实际可滚范围测量和夹紧位置，减速尾段与边界回弹不误判方向。原生滚动条按需显露，不改变内容宽度。",
       "check": "核对首尾、中间、方向反转、尺寸变化、双轴和无溢出。加载等待保持反馈区高度，真实结果后收尾，失败可重试。"
@@ -1639,9 +1767,9 @@
         "switch",
         "effect-52"
       ],
-      "problem": "开关过大或圆钮配方形轨道",
-      "fix": "42px 基准下轨道 36×20px，圆钮 16px，内缩 2px，点击区至少 42×42px。随项目统一缩放",
-      "check": "点击标签边缘并用空格切换，检查两端同心、回弹与禁用",
+      "problem": "开关过大、轨道变方或关闭底色漂移",
+      "fix": "胶囊轨道 36×20px，圆钮 16px，内缩 2px，点击区至少 42×42px。随项目缩放，关闭用 switch-off",
+      "check": "核对两主题关闭色。按空格，检查同心、回弹、禁用和强制配色下的圆钮与焦点",
       "via": [
         "check",
         "checkGeometry"
@@ -1652,9 +1780,9 @@
       "targets": [
         "field"
       ],
-      "problem": "搜索框底色跟着主题变灰",
-      "fix": "复用 search_field，聚焦前后保持白底，保留图标与按内容显隐的清空钮",
-      "check": "两套主题分别输入、清空和按 Esc，核对焦点与尾钮内缩",
+      "problem": "搜索框变灰或边界融入背景",
+      "fix": "复用纯白底 search_field，静息边线用 search-line，保留图标与清空钮",
+      "check": "两主题输入、清空和按 Esc，核对尾钮内缩、键盘与强制配色焦点",
       "via": [
         "check",
         "checkGeometry"
@@ -1666,9 +1794,9 @@
         "selection",
         "effect-62"
       ],
-      "problem": "分段轨道融进底色，底板滑动生硬",
-      "fix": "区分展示底、轨道和白底板。复用 62 的连续移动与轻微回弹",
-      "check": "切到两端并快速反向，核对层次、留白、落位与减少动效",
+      "problem": "分段层次不清、滑块多余描边或滑动生硬",
+      "fix": "分开展示底和轨道，白底板无描边。保留 62 轻弹，仅强制配色时标示选中项",
+      "check": "快速反向并核对层次、留白和落位。强制配色时选中与焦点各自可辨",
       "via": [
         "check",
         "checkGeometry"
@@ -1780,56 +1908,56 @@
     }
   },
   "fingerprints": {
-    "tokens.css": "748ada3dc32f7ac13dd284be",
-    "actions.css": "10fb44248a9edba363797605",
-    "actions.js": "d4a754ff0f843c042785fd3c",
-    "anchored.css": "75fade23e14b15d86317a8d0",
-    "anchored.js": "387f343a08ce08182cb25502",
-    "carousel.css": "fdd8eb7c817c328e8e66f0c5",
+    "tokens.css": "1110078935e1b9d7b54a652e",
+    "actions.css": "50c7fb4560d1a2ef21289ed4",
+    "actions.js": "122b62c07f0e416708c8419f",
+    "anchored.css": "63be08985bc32db74ce76300",
+    "anchored.js": "bd20c249607644f4994c3e62",
+    "carousel.css": "be2d0ca5e6b97d0636b90f10",
     "carousel.js": "d9ceb62b8b7912c841978aed",
-    "choice.css": "b59a9e83112388f2e8f7b6cf",
-    "compositions.css": "7048d901d5efa2f5ce98ff85",
+    "choice.css": "3a5aa86b4b0b1b86ee8b6756",
+    "compositions.css": "834ecf236ba03f96ac324d61",
     "compositions.js": "02a212d3bf2c8e7f103c9cc7",
-    "continuous.css": "b5f1f5ab9b76f1bd90af51ad",
-    "continuous.js": "4fd4b0efa442663d55e06b59",
-    "cursor.css": "82aff57365e68a486d714133",
+    "continuous.css": "0633b09e93bd1470a5930809",
+    "continuous.js": "f81fa4d99d5d865a45b8890c",
+    "cursor.css": "f2afb17f62c1c620324d45d3",
     "cursor.js": "2473129dc477cf03bf1d3951",
     "feedback-preview.js": "e25ce3c06b3d73e87e1f3932",
-    "forms.css": "eecb64f1cfc4889e6a7058c7",
-    "forms.js": "9a4321ebd15df4e41d5354d1",
-    "foundation-preview.css": "30f2af8fb1835db5674bdc1e",
-    "foundation-preview.js": "4f39657cac02f1156a0007e1",
+    "forms.css": "8f061bc2895fd86fa9c5e039",
+    "forms.js": "e46a93b06b861eb144ba365c",
+    "foundation-preview.css": "b1f42520745268d8c02e8ab5",
+    "foundation-preview.js": "2f7693662e42f79fd70a31bc",
     "icons.svg": "87181abbf3482213204bb353",
-    "infinite.css": "a7661737799f2f25ac85f4fd",
-    "infinite.js": "d50403f544b8233cb4714a25",
-    "layouts.css": "8b5b747ee9d78198e120f939",
-    "list-gestures.css": "c7f9e884cdc68ab66b51e442",
+    "infinite.css": "96086d82614a4d770a3b78c7",
+    "infinite.js": "e496c3177103439a8d56a127",
+    "layouts.css": "6107c5cafc8ff6a0da978182",
+    "list-gestures.css": "62fdc0d0e304de028fe9210d",
     "list-gestures.js": "c55a6889f722c339a952cded",
-    "media-gestures.css": "de49076ca3554aec04a7c338",
+    "media-gestures.css": "a92c0f21b399943925d978df",
     "media-gestures.js": "866b059c67eb39d7ebb35709",
-    "overlay.css": "189b1b3b0b6e1015cc833030",
-    "overlay.js": "5b9a84f7ec0dd36d852a95c4",
-    "pointer.css": "83c040de23cdadc21d8ae701",
+    "overlay.css": "df7237c2b54993efff9fb236",
+    "overlay.js": "301f6e4a0f8a1be190fa0620",
+    "pointer.css": "901cea4f7cea7721fad9a5f4",
     "pointer.js": "f9554bc7d9ae1041da841a09",
-    "primitives.css": "24e364d8936246afae6638a5",
-    "refresh.css": "ef2308eb0f42b71ef3ed9839",
+    "primitives.css": "377499d56c18dd0e55d14cde",
+    "refresh.css": "1bed3f62514308ee5b61356d",
     "refresh.js": "5ec43001cd39134e2d386798",
-    "results.css": "f27ef561f5d6d4eebebc9400",
-    "results.js": "83ccffccca91bbd8a0d5118e",
-    "reveals.css": "9d22a3380caf8c2971025a97",
+    "results.css": "db8717b13407637bf593fd17",
+    "results.js": "428e01c54d730ae6d0f343a4",
+    "reveals.css": "bd3351aa28f132ab3ad94568",
     "reveals.js": "fce9fbe6f76b897e7488d8f6",
-    "runtime.js": "a4c3e2ef4992c76184513b69",
-    "scroll.css": "7bb3108d784782e341a6d3e3",
+    "runtime.js": "ce5dd2a7f877bab47f7fbbd4",
+    "scroll.css": "bd78d675530cc3d12bb46776",
     "scroll.js": "52a3efd4812e5f7d65c828bf",
-    "shared-object.css": "0947ca276d89c76ec8ffe572",
-    "shared-object.js": "760021fa609df2035ad114d1",
-    "steps.css": "158cb7dcd73b17d9dd0c2b7e",
+    "shared-object.css": "4e75c07be794a7ac9ebe4330",
+    "shared-object.js": "ac85f8a631e4947db0e32933",
+    "steps.css": "2c8dd1e439d4128de346596c",
     "steps.js": "4e5631f3947a25aeb7b56521",
-    "surfaces.css": "33f5467b71de80a04160d732",
+    "surfaces.css": "36de03b9e39f72a9d8e1525a",
     "surfaces.js": "98b78097d6fea9b5082ce99f",
-    "text-effects.css": "f0bda66b560dd00a760c9e89",
+    "text-effects.css": "4cacff4a00694ab131b4f3e0",
     "text-effects.js": "ee2e991c4919fa24abd9a291",
-    "timing.css": "2611e24febabcda769047cf9",
+    "timing.css": "d4f4a6fc9ca1ea61f64c72d2",
     "timing.js": "10e7ee93221f27f86f5817da"
   }
 }

@@ -1,7 +1,23 @@
 /* Anchor, visibility, action and gesture each belong to the same scoped instance. */
 (()=>{
- const stack=[];let serial=0;
- const unique=(el,prefix)=>{if(!el.id||[...document.querySelectorAll('[id]')].some(n=>n!==el&&n.id===el.id)){do{el.id=prefix+'-'+(++serial);}while([...document.querySelectorAll('[id]')].some(n=>n!==el&&n.id===el.id));}return el.id;};
+ const stack=[], watches=new WeakMap();
+ function watch(entry,open){
+  const doc=entry.trigger.ownerDocument;
+  let observer=watches.get(doc);
+  if(open&&!observer){
+   observer=new MutationObserver(()=>{
+    for(const item of [...stack]){
+     const t=item.trigger;
+     if(t.ownerDocument===doc&&(!t.isConnected||t.closest('[hidden],[inert]')))item.hidden();
+    }
+   });
+   observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','inert']});
+   watches.set(doc,observer);
+  }else if(!open&&observer&&!stack.some(item=>item.trigger.ownerDocument===doc)){
+   observer.disconnect();watches.delete(doc);
+  }
+ }
+ const unique=PersonalDesign.uniqueId;
  const time=panel=>Math.max(0,...getComputedStyle(panel).transitionDuration.split(',').map(v=>parseFloat(v)*(v.trim().endsWith('ms')?1:1000)));
  PersonalDesign.register('anchored','[data-pds-anchor]',(root,ctx,options)=>{
   const kind=root.dataset.pdsAnchor,tip=kind==='tooltip',press=kind==='press',menu=press||kind==='dropdown';
@@ -12,7 +28,7 @@
   if(tip)trigger.setAttribute('aria-describedby',panelId);else trigger.setAttribute('aria-controls',panelId);
   const boundary=root.hasAttribute('data-anchor-local')?(root.closest('.pds-anchor-preview')||root.parentElement):null;
   let opened=false,exit=null,delay=null,frame=null,holding=false,gesture=null,origin=null,until=0,pending=null,request=0,hovering=false,focused=false,suppressed=false;
-  const entry={root,close:()=>state(false,'outside')};
+  const entry={root,trigger,close:()=>state(false,'outside'),hidden:()=>state(false,'anchor-hidden')};
   const items=()=>[...panel.querySelectorAll('[data-pds-action]')].filter(n=>!n.disabled&&!n.hidden);
   function release(){ctx.cancelTimer(delay);delay=null;if(holding&&opened)until=Math.max(until,performance.now()+320);holding=false;gesture=null;root.dataset.pressing='false';}
   function clearWork(){request++;pending?.abort();pending=null;panel.removeAttribute('aria-busy');items().forEach(b=>{b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');});}
@@ -59,12 +75,12 @@
    if(!ctx.alive&&!immediate)return false;open=Boolean(open);if(open&&(!trigger.isConnected||trigger.disabled||!trigger.getClientRects().length||trigger.closest('[hidden],[inert]')))return false;ctx.cancelTimer(delay);delay=null;
    if(open===opened)return false;ctx.cancelTimer(exit);exit=null;opened=open;root.dataset.open=String(open);root.dataset.state=open?'open':'closing';
    if(open){
-    stack.splice(stack.indexOf(entry),stack.includes(entry)?1:0);stack.push(entry);
+    stack.splice(stack.indexOf(entry),stack.includes(entry)?1:0);stack.push(entry);watch(entry,true);
     if(status){status.hidden=true;status.textContent='';}panel.hidden=false;panel.inert=false;panel.setAttribute('aria-hidden','false');
     root.dataset.open='false';if(native&&!panel.matches(':popover-open'))panel.showPopover();measure();if(!opened)return false;void panel.offsetWidth;root.dataset.open='true';
     if(!tip){trigger.setAttribute('aria-expanded','true');if(menu)items()[0]?.focus({preventScroll:true});else (panel.querySelector('button,input,a[href],[tabindex="0"]')||panel).focus({preventScroll:true});}
    }else{
-    const i=stack.indexOf(entry);if(i>=0)stack.splice(i,1);release();clearWork();
+    const i=stack.indexOf(entry);if(i>=0)stack.splice(i,1);watch(entry,false);release();clearWork();
     if(!tip)trigger.setAttribute('aria-expanded','false');
     if(panel.contains(document.activeElement)&&reason!=='outside-focus'&&reason!=='outside-pointer'&&trigger.isConnected&&!trigger.closest('[hidden],[inert]'))trigger.focus({preventScroll:true});
     panel.inert=true;panel.setAttribute('aria-hidden','true');
@@ -104,7 +120,6 @@
   ctx.on(document,'scroll',schedule,true);ctx.on(window,'resize',schedule);if(window.visualViewport){ctx.on(visualViewport,'resize',schedule);ctx.on(visualViewport,'scroll',schedule);}
   if('ResizeObserver' in window){const ro=new ResizeObserver(schedule);ctx.observe(ro,trigger);ctx.observe(ro,panel);if(boundary)ctx.observe(ro,boundary);}
   const reduced=()=>{if(PersonalDesign.reduced()&&!opened)finish();};ctx.on(matchMedia('(prefers-reduced-motion: reduce)'),'change',reduced);ctx.observe(new MutationObserver(reduced),document.documentElement,{attributes:true,attributeFilter:['data-motion']});
-  ctx.observe(new MutationObserver(()=>{if(opened&&(trigger.closest('[hidden],[inert]')||!trigger.isConnected))state(false,'anchor-hidden');}),document.body,{subtree:true,attributes:true,attributeFilter:['hidden','inert']});
   ctx.cleanup(()=>{release();if(opened)state(false,'destroy',true);clearWork();finish();if(frame!==null)ctx.cancelFrame(frame);if(tip){if(description===null)trigger.removeAttribute('aria-describedby');else trigger.setAttribute('aria-describedby',description);}});
   return {open:()=>{origin=null;until=0;return state(true);},close:reason=>state(false,reason),getOpen:()=>opened,getBusy:()=>Boolean(pending),run,measure};
  });

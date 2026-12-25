@@ -237,6 +237,18 @@
   .size-list h3 code{font-size:12px}
 }
 
+@container studio (max-width:760px){
+  .color-controls,.color-feedback{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .color-sample code{white-space:normal}
+}
+@container studio (max-width:540px){
+  .color-special{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .color-base{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
+  .color-base .color-sample i{height:72px}
+  .color-base .color-sample:nth-child(4) i{border-radius:0 var(--pds-corner-control) var(--pds-corner-control) 0}
+  .color-base .color-sample:nth-child(5) i{border-radius:var(--pds-corner-control) 0 0 var(--pds-corner-control)}
+}
+
 .studio-action .pds-sequence-block{width:max-content}
 .studio-action .pds-sequence{background:none;overflow:visible;border:0;border-radius:0}
 .studio-action .pds-sequence .d-link{padding:0;gap:0}
@@ -245,3 +257,20 @@
   font:500 14px/1.6 var(--pds-font);color:var(--pds-ink);padding-bottom:2px;white-space:nowrap
 }
 .studio-action .lk .pds-icon{width:18px;height:18px}
+
+#lesson-list{grid-template-columns:minmax(0,1fr)}
+#lesson-list code,.guide-case-meta code{flex:none;white-space:nowrap;font:13px/1.5 var(--pds-mono);color:var(--pds-muted)}
+#lesson-list a[aria-current] code{color:inherit}
+.guide-cases h1{font-size:14px;color:var(--pds-muted);font-weight:500;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.guide-cases article{margin-top:clamp(28px,4cqw,60px)}
+.guide-case-meta,.guide-cases footer,.guide-cases footer a{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--pds-muted)}
+.guide-case-meta code{color:var(--pds-accent)}
+.guide-cases h2{font-size:clamp(21px,2.2cqw,30px);margin:14px 0 34px}
+.guide-cases dl>div{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:baseline;margin-bottom:24px}
+.guide-cases dt{font-size:14px;color:var(--pds-muted)}
+.guide-cases dd{margin:0;font-size:clamp(16px,1.18cqw,19px);line-height:1.9;overflow-wrap:anywhere}
+.guide-cases footer{gap:6px 18px;border-top:1px solid var(--rule);margin-top:32px;padding-block:14px}
+.guide-cases footer a{gap:4px;height:var(--pds-button-height);text-decoration:none;color:var(--pds-ink)}
+.guide-cases footer a:hover{color:var(--pds-accent)}
+.guide-cases footer .pds-icon{width:14px;height:14px}
+.guide-cases footer small{margin-left:auto;font-size:13px}

@@ -207,6 +207,8 @@ def attributes(review, path, doc, navigation, business):
             kinds={'.'+c for c in n.classes if c.startswith('pds-')}
             kinds.update('['+k+']' for k in ('data-indicator','data-pds-selection','data-search-clear',
                          'data-step-next','data-step-previous','data-pds-sidebar') if k in a)
+            if tag=='textarea':
+                kinds.discard('.pds-input')
             if tag=='input' and a.get('type')=='search':
                 kinds.add('.pds-search')
             if n.has('data-search-clear'):
@@ -257,7 +259,12 @@ def attributes(review, path, doc, navigation, business):
         if n.has('pds-page-nav'):
             links=[v for v in n.children if v.tag=='a']
             if any(v.a.get('href','').split('#')[0] for v in links):
-                targets=[(v.label(),str((path.parent/unquote(urlsplit(v.a.get('href','')).path)).resolve().relative_to(review.root))) for v in links]
+                def destination(href):
+                    parsed=urlsplit(href)
+                    if parsed.scheme or parsed.netloc or parsed.path.startswith('/'):
+                        return href
+                    return str((path.parent/unquote(parsed.path)).resolve().relative_to(review.root))
+                targets=[(v.label(),destination(v.a.get('href',''))) for v in links]
                 brand=next((v.label() for v in doc.nodes if v.has('pds-site-brand')),'')
                 navigation.append((path,at,brand,targets,sum('aria-current' in v.a for v in links)))
                 sample('U27',a.get('data-pds-selection')=='navigation' and n.find('data-indicator') is not None,
@@ -268,7 +275,9 @@ def attributes(review, path, doc, navigation, business):
         if tag in ('h1','h2','h3','h4','h5','h6') or n.has('pds-title') or a.get('role')=='heading':
             sample('U30',[any(k.tag=='br' for k in n.children),stamp(n.label())],
                    lambda v:problem(v[0],'标题被显式断成多行'))
-        if tag=='a' and ('next' in a.get('rel','').split() or re.search('下一篇|上一文章|下一文章',n.label()+a.get('aria-label',''))):
+        if tag=='a' and (set(a.get('rel','').split()) & {'next','prev'} or
+                         (not n.ancestor('data-pds-title-list') and any(
+                             re.match(r'^\s*[上下]一(?:篇|文章)',label) for label in (n.label(),a.get('aria-label',''))))):
             sample('U31',n.has('lk') or bool(n.find('lk')) or bool(n.ancestor('d-link')),
                    lambda v:problem(not v,'篇章链接未发现 47 的扫线结构'))
         if n.has('data-pds-selection') and a['data-pds-selection']=='segment':
@@ -368,7 +377,7 @@ GEOMETRY = re.compile(r'(?:min-|max-)?height|border(?:-[\w-]+)?-radius|corner-sh
 TRACK = re.compile(r'(?:min-|max-)?width|inline-size|block-size|scale|transform')
 TOKEN_CASE = { '--pds-'+k:code for code,keys in {
     'U32':'button-height field-height field-shell-height tabs-height segment-height radius-control selection-inset corner-profile corner-factor corner-inner corner-control',
-    'U33':'switch-width switch-height switch-inset',
+    'U33':'switch-width switch-height switch-inset switch-off', 'U34':'search-line',
     'U35':'control-track stage', 'U37':'checked hover soft', 'U39':'rail'
 }.items() for k in keys.split() }
 
@@ -398,12 +407,15 @@ def button_width(review,path,selector,props):
 
 def css(review,path,blocks):
     for text in blocks:
+        # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
+        text=re.sub(r'@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}', '', text, flags=re.I)
         for match in re.finditer(r'([^{}]+)\{([^{}]*)\}',text):
             selector,body=match.groups()
             if selector.strip().startswith('@'):
                 continue
             at=selector.strip()[:120]
-            for ident in re.findall(r'#([\w-]+)',selector):
+            # An ancestor ID or pseudo-element does not give the target the parent's geometry.
+            for ident in re.findall(r'#([\w-]+)(?=(?:[.:\w-]+)?\s*(?:,|$))',re.sub(r'::[\w-]+',' *',selector)):
                 if ident in review.controls:
                     selector+=' '+''.join(sorted(review.controls[ident]))
             props={k.lower():v.strip().replace('!important','').strip() for k,v in
@@ -426,11 +438,21 @@ def css(review,path,blocks):
             if re.search(r'\.pds-switch(?:-track)?(?![\w-])',selector):
                 check('U33',('width','height','min-width','max-width','max-height','inline-size','block-size','border-radius','corner-shape','transform','scale','min-height','inset'),
                       lambda d:problem(any('px' in v or 'scale(' in v or v=='squircle' for v in d.values()),'局部改写开关几何，核对可见尺寸与实际点击区'))
+            if re.search(r'\.pds-switch-track\s*$',selector) and ':checked' not in selector:
+                check('U33',('background','background-color'),lambda d:problem(any('var(--pds-switch-off)' not in v for v in d.values()),
+                      '关闭轨道直接复用 switch-off，避免在页面另配底色'))
             if re.search(r'\.pds-(?:content-)?segment\b|\[data-(?:indicator|pds-selection)\b',selector):
                 check('U35',('background','background-color','translate','inset','padding','border-radius','corner-shape'),
                       lambda d:problem(d.get('background') in ('transparent','none','var(--pds-stage)') or
                           d.get('translate')=='none','分段的底板、层次或等距内缩可能失效'))
+                if re.search(r'\.thumb\b|\[data-indicator\]',selector):
+                    check('U35',('box-shadow','outline','border','border-width'),lambda d:problem(any(
+                        ('inset' in v if k=='box-shadow' else v not in ('0','none','0px') and 'transparent' not in v)
+                        for k,v in d.items()),'常规分段底板不加描边，强制配色标记放入对应媒体查询'))
             if re.search(r'\.pds-(?:field|search)\b|\[data-pds-search\]|\[type=.?(?:search)\b',selector):
+                if re.search(r'\.pds-search\b|\[data-pds-search\]|:has\(>input\[type=search\]\)',selector) and not re.search(r':hover|:focus|[ >]input\b|\.pds-button',selector.replace('>input[type=search]','')):
+                    check('U34',('border','border-color'),lambda d:problem(any('var(--pds-search-line)' not in v for v in d.values()),
+                          '搜索框静息边线应复用 search-line'))
                 check('U34',('background','background-color'),lambda d:problem(any(
                     v.lower() not in ('#fff','#ffffff','white','var(--pds-field-surface)') for v in d.values()),
                     '输入外框存在局部底色，搜索在两个主题下均应为白底'))
@@ -474,7 +496,7 @@ def css(review,path,blocks):
             if 'pds-select' in selector:
                 check('U28',('appearance','padding-inline-end'),lambda d:problem(
                     d.get('appearance')=='auto' or d.get('padding-inline-end') in ('0','0px'),'下拉箭头的独立内缩可能失效'))
-            if 'data-pds-sidebar' in selector:
+            if re.search(r'\[data-pds-sidebar(?:=[^\]]+)?\](?=\s*(?:,|$))',selector):
                 check('U39',('width','flex-basis'),lambda d:problem(
                     any(re.fullmatch(r'\d+(?:\.\d+)?(?:px|vw|%)',v) for v in d.values()),'固定栏宽会覆盖可拖动的侧栏变量'))
 
@@ -504,12 +526,12 @@ def shared(review,base,system):
         'choice.css': [
             ('U33',r'\.pds-switch',('min-width:var(--pds-button-height)','min-height:var(--pds-button-height)',
                 'width:var(--pds-switch-width)','height:var(--pds-switch-height)','corner-shape:round',
-                'top:var(--pds-switch-inset)','border-radius:50%'),'核对开关轨道、圆钮和独立点击区')],
+                'top:var(--pds-switch-inset)','border-radius:50%','background:var(--pds-switch-off)'),'核对开关轨道、圆钮和独立点击区')],
         'primitives.css': [
             ('U32',r'--pds-corner-(?:profile|inner):|\.pds-(?:button|field|input|select)\b[^{}]*\{[^}]*\bheight:',
                 ('--pds-corner-profile:superellipse(','var(--pds-corner-control)-var(--pds-selection-inset)',
                  'height:var(--pds-button-height)'),'连续圆角、内缩或外高关系发生变化'),
-            ('U34',r'type=search|\.pds-search',('background:#fff','[data-search-clear]'),'白底搜索或清空按钮样式变化'),
+            ('U34',r'type=search|\.pds-search',('background:#fff','border-color:var(--pds-search-line)','[data-search-clear]'),'白底搜索、边线或清空按钮样式变化'),
             ('U35',r'\.pds-(?:content-)?segment\b',('background:var(--pds-control-track)','background:#fff',
                 'border-radius:var(--pds-corner-inner)'),'分段的轨道、底板或内圆角变化'),
             ('U40',r'\.pds-button\b',('var(--pds-button-shadow-press)','--pds-button-depth:1',
@@ -584,6 +606,9 @@ def settings(review,system,path,config):
             review.add(code,path,theme+' · '+' / '.join(keys),[values.get(k) for k in keys],probe)
         paint(review,path,theme,{'--'+k:v for k,v in values.items() if system['tokens'][k]['kind'] in ('color','surface','shadow')})
         sample('U13',('ink','muted'),lambda v:problem(v[0]==v[1],'正文与辅助文字同色，强度末两档也无法区分'))
+        for code,key in [('U33','switch-off'),('U34','search-line')]:
+            expected=data['tokens'].get(key,tokens[key])
+            sample(code,(key,),lambda v,k=key,target=expected:problem(v[0]!=target,k+' 偏离当前主题，核对是否确需覆盖'))
         sample('U35',('stage','control-track','paper'),lambda v:problem(len(set(v))!=3,'展示底、轨道和底板出现同色'))
         sample('U37',('hover','soft','checked'),lambda v:problem(len(set(v))!=3,'悬停、当前和批选状态出现同色'))
         sample('U40',('button-line','button-shadow-press','button-primary-shadow-press'),
@@ -600,6 +625,32 @@ def settings(review,system,path,config):
             '源库默认几何有变化，核对项目级等比缩放'))
     for code in ('U32','U33','U35','U40'):
         review.add(code,path,'控件基准',[config.get('density'),overrides.get('button-height')],lambda _: '')
+
+
+def sample_baseline(review,path,system):
+    """Frozen samples may intentionally lag. Report differences without rewriting them."""
+    text=path.read_text(encoding='utf-8')
+    guide=path.with_name('DESIGN.md').read_text(encoding='utf-8')
+    versions=[]
+    for content,pattern in [(text,r'<style id="personal-frontend-([\d.]+)"'),
+                            (text,r"const release = '([\d.]+)'"),
+                            (text,r'const project = Object\.freeze\(.*?"version":\s*"([\d.]+)"'),
+                            (guide,r'取用 (\d+\.\d+\.\d+)')]:
+        match=re.search(pattern,content)
+        versions.append(match[1] if match else '未标明')
+    review.add('U18',path,'独立样板版本',[system['version'],*versions],
+               lambda v:problem(len(set(v))!=1,'样板样式、运行时、项目声明或取用记录与当前版本不同，核对冻结例外后再更新'))
+    for code,names in [('U32',('button-height','radius-control','selection-inset')),
+                       ('U33',('switch-width','switch-height','switch-inset','switch-off')),('U34',('search-line',))]:
+        for key in names:
+            expected={system['tokens'][key]['value']}
+            expected.update(t['tokens'][key] for t in system['themes'].values() if key in t['tokens'])
+            actual=set(re.findall(r'--pds-'+key+r':\s*([^;}]+)',text))
+            review.add(code,path,'--pds-'+key,[sorted(actual),sorted(expected)],
+                       lambda v:problem(v[0]!=v[1],'内嵌参数与当前基准不同，请核对两主题下实际控件与已登记例外'))
+    layout=re.search(r'<style id="page-layout">(.*?)</style>',text,re.S)
+    if layout:
+        css(review,path,[layout[1]])
 
 
 def audit(site, pages, base, system, config, *, library=False, full=False):
@@ -620,7 +671,8 @@ def audit(site, pages, base, system, config, *, library=False, full=False):
         if path.suffix.lower() in ('.html','.htm') and path not in pages:
             continue
         if library and path.parent.parent==site.root/'整页样板':
-            continue # Standalone snapshots have their own frozen styles.
+            sample_baseline(review,path,system)
+            continue
         if not library or path in pages or path.name=='catalog.css':
             css(review,path,doc.css_blocks)
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)

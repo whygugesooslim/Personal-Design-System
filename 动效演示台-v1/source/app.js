@@ -45,6 +45,18 @@ function save(){
 }
 
 // These tiers mirror pds.py. The catalog owns every task, synonym and page example.
+function normalized(text){
+  return text.toLowerCase().replace(/[a-z]{3,}/g,w=>{
+    if(/(ches|shes|xes|sses)$/.test(w))return w.slice(0,-2);
+    if(w.endsWith('ies'))return w.slice(0,-3)+'y';
+    return w.endsWith('s')&&!/(ss|us|is)$/.test(w)?w.slice(0,-1):w;
+  });
+}
+function contains(text,phrase){
+  if(!phrase||/[^\x00-\x7f]/.test(phrase))return !!phrase&&text.includes(phrase);
+  const term=normalized(phrase).replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
+  return new RegExp('(?:^|[^a-z0-9])'+term+'(?![a-z0-9])').test(normalized(text));
+}
 function score(c,word){
   const code=word.match(/^(?:effect[-_ ]?|#)?(\d{1,2})$/);
   if(code)return c.number===Number(code[1])?120:0;
@@ -53,11 +65,12 @@ function score(c,word){
   if(titles.includes(word))return 110;
   if(word===c.intents[0])return 100;
   if(c.intents.includes(word)||scopes.includes(word))return 95;
-  if(titles.some(t=>t.includes(word)))return 85;
-  if(c.intents.some(t=>t.includes(word)))return 80;
-  if([c.request,...c.keywords].join(' ').toLowerCase().includes(word))return 60;
+  if(c.intents.some(t=>normalized(t)===normalized(word)))return 94;
+  if(titles.some(t=>contains(t,word)))return 85;
+  if(c.intents.some(t=>contains(t,word)))return 80;
+  if(contains([c.request,...c.keywords].join(' '),word))return 60;
   if(word.length<4)return 0;
-  return Math.max(0,...[titles[1],...c.intents].filter(t=>t.length>=2&&word.includes(t)).map(t=>10+t.length));
+  return Math.max(0,...[titles[1],...c.intents].filter(t=>t.length>=2&&contains(word,t)).map(t=>10+t.length));
 }
 
 // Read the curated order from the initial markup, keeping deep links and numbers stable.
@@ -66,7 +79,8 @@ function browseOrder(c){return sorting==='number'?c.number:pageOrder.get(c.id);}
 
 function matches(){
   const query=search.value.trim().toLowerCase();
-  const words=/^effect \d{1,2}$/.test(query)?[query]:query.split(/\s+/).filter(Boolean);
+  const groups=query.split(/\s+(?:and|or|with)\s+|\s*[,，、&+]\s*/).filter(Boolean)
+    .map(part=>/^effect \d{1,2}$/.test(part)?[part]:part.split(/\s+/));
   const results=[];
   for(const c of data.cases){
     if(scope==='stars'&&!stars.has(c.id))continue;
@@ -74,9 +88,12 @@ function matches(){
     if((scope==='samples'||applied.checked)&&!Object.keys(c.applications).length)continue;
     if(scope.startsWith('c')&&c.chapter!==scope)continue;
     if(scene&&!c.scenes.includes(scene))continue;
-    const scores=words.map(w=>score(c,w));
-    if(scores.includes(0))continue;
-    results.push({c,rank:words.length?scores.reduce((a,b)=>a+b): -browseOrder(c)});
+    const rank=Math.max(0,...groups.map(words=>{
+      const scores=words.map(w=>score(c,w));
+      return scores.includes(0)?0:scores.reduce((a,b)=>a+b,0);
+    }));
+    if(groups.length&&!rank)continue;
+    results.push({c,rank:groups.length?rank:-browseOrder(c)});
   }
   results.sort((a,b)=>b.rank-a.rank||a.c.number-b.c.number);
   for(const btn of tabs.querySelectorAll('button')){
@@ -102,9 +119,11 @@ function showCards(ids,animate=true){
     }
   }
   // Keep keyboard order the same as visual order. Never clone a live preview.
+  // Hidden siblings keep their place, so clearing a narrow filter does not move every card.
   let cursor=cards.firstElementChild;
   for(const id of ids){
     const el=byId(id);
+    while(cursor?.hidden)cursor=cursor.nextElementSibling;
     if(el!==cursor)cards.insertBefore(el,cursor);
     cursor=el.nextElementSibling;
   }
@@ -125,7 +144,9 @@ function pageExamples(id){
   section.hidden=!section.querySelector('[data-view]:not([hidden])');
 }
 
+let renderedTerm;
 function paint({scroll=true,animate=true,persist=true}={}){
+  renderedTerm=search.value;
   selection(tabs).select(category,false,false);
   selection(sample).select(project,false,false);
   selection(order).select(sorting,false,false);
@@ -334,8 +355,10 @@ function adoptionText(c){
   const files=[...new Set(['tokens.css','primitives.css','choice.css',...c.portable.css,...c.portable.js])];
   const fragment=data.adoptionFragments[c.id];
   const links=fragment.includes('href="#foundation-')?' 示例内的 #foundation- 链接应换成本项目的实际目标。':'';
-  return [markdown([c]),'在个人设计系统 '+data.version+' 中用 pds describe '+c.id+' --example 核对参数。'
-    +'将该项实现和依赖复制进目标项目，保持原有运动配方。项目自行运行，不引用源库或预览服务。',
+  const command=' -B .agents/skills/personal-frontend/scripts/pds.py describe '+c.id+' --example';
+  return [markdown([c]),'在基准库 '+data.version+' 根目录核对参数。按平台选一条执行。',
+    'macOS / Linux\n```sh\npython3'+command+'\n```','Windows\n```powershell\npy -3'+command+'\n```',
+    '将该项实现和依赖复制进目标项目，保留原有动效。项目自行运行，不引用源库或预览服务。',
     '依赖文件　'+files.join('、'),'以下为初始结构。替换示例内容、名称、值并接入实际业务结果。'+links,
     '```html\n'+fragment+'\n```','从本项目的 design/index.js 导入 mount 和 destroy，调用 mount(root)，移除前调用 destroy(root)。'
   ].join('\n\n');
@@ -377,6 +400,10 @@ function listen(){
   root.addEventListener('pds:overlay',e=>{
     if(e.detail.open&&e.target.matches('[data-pds-command]'))keepInView(e.target.closest('[data-case]').id);
   });
+  const regular=search.placeholder, compact=matchMedia('(max-width:1179px)'), tight=matchMedia('(max-width:935px)');
+  const updateHint=()=>{search.placeholder=tight.matches?'搜索动效':compact.matches?'搜索名称、操作或编号':regular;};
+  for(const mq of [compact,tight])mq.addEventListener('change',updateHint);
+  updateHint();
   const refresh=()=>{
     releaseRoute();
     if(detail)inspect(null);
@@ -406,8 +433,9 @@ function listen(){
     document.documentElement.dataset.motion=motion.checked?'reduced':'system';
     save();
   });
-  search.addEventListener('input',e=>{if(!e.isComposing)refresh();});
-  search.addEventListener('compositionend',refresh);
+  const updateTerm=e=>{if(!e.isComposing&&search.value!==renderedTerm)refresh();};
+  search.addEventListener('input',updateTerm);
+  search.addEventListener('compositionend',updateTerm);
 
   cards.addEventListener('click',e=>{
     const el=e.target.closest('[data-detail],[data-star],[data-compare]');
@@ -483,6 +511,27 @@ function listen(){
   root.addEventListener('pds:action',event=>{const demo=event.target.closest('[data-material]');if(!demo||!['effect-56','effect-70'].includes(demo.dataset.material))return;if(event.detail.action==='delete')event.detail.respondWith(true);else if(event.detail.action==='refresh')event.detail.respondWith(new Promise(resolve=>setTimeout(()=>resolve(!event.detail.signal.aborted),1600)));});
   for(const type of ['reorder','stack','like','compare','remove','refresh'])root.addEventListener('pds:'+type,event=>{const demo=event.target.closest('[data-material]');if(demo)demo.querySelector('[data-demo-status]').textContent=type==='reorder'?'顺序已更新：'+event.detail.order.join('、'):type==='stack'?'当前卡片：'+event.detail.order.at(-1):type==='like'?'已点赞':type==='compare'?'对比位置：'+event.detail.value+'%':type==='remove'?'已删除该演示订单':'演示列表已刷新';});
   root.addEventListener('pds:action',event=>{const demo=event.target.closest('[data-material]');if(!demo)return;if(demo.dataset.material==='effect-61'&&event.detail.action==='load-more'){const start=Number(event.detail.cursor)||5;const labels=['检查间距','记录采用版本','核对来源','补充图片说明','复查滚动边界','收纳验证结果'];event.detail.respondWith(new Promise(resolve=>{const id=setTimeout(()=>{const items=labels.slice(start-5,start-3).map((label,i)=>({value:String(start+i+1),label}));resolve({items,cursor:String(start+items.length),done:start+items.length>=11});},650);event.detail.signal.addEventListener('abort',()=>{clearTimeout(id);resolve(false);},{once:true});}));}else if(demo.dataset.material==='effect-72'){event.detail.respondWith(true);demo.querySelector('[data-demo-status]').textContent='已选择：'+(event.detail.action==='save'?'加入收藏':'立即购买')+'；未执行外部操作。';}});
+
+// CSS loops inherit a pause independently of manual controls. Marquees use the same visibility signal.
+PersonalDesign.register('catalog-visibility','#gallery',(view,ctx)=>{
+  const entries=[...cards.children];
+  const setOffscreen=(card,hidden)=>{
+    card.toggleAttribute('data-offscreen',hidden);
+    const loop=card.querySelector('[data-pds-continuous]');
+    if(loop)PersonalDesign.get(loop,'continuous')?.setOffscreen(hidden);
+  };
+  const visibility=()=>cards.toggleAttribute('data-page-hidden',document.hidden);
+  ctx.on(document,'visibilitychange',visibility);
+  visibility();
+  const observer='IntersectionObserver' in window?new IntersectionObserver(changes=>{
+    if(ctx.alive)for(const change of changes)setOffscreen(change.target,!change.isIntersecting);
+  },{root:view}):null;
+  for(const card of entries)observer?.observe(card);
+  ctx.cleanup(()=>{
+    observer?.disconnect();cards.removeAttribute('data-page-hidden');
+    for(const card of entries)setOffscreen(card,false);
+  });
+});
 
 mount(document);
 document.addEventListener('click',copyCase);

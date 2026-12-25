@@ -46,6 +46,8 @@ READMES = ('README.md', 'README.en.md')
 SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
+PUBLIC_DEMO = 'https:'+'//whygugesooslim.github.io/Personal-Design-System/'
+PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO,) for name in READMES}
 
 
 def require(ok, message):
@@ -70,6 +72,7 @@ def source_files(kit):
     files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
     files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
+    files.add(ROOT/'工具/requirements-dev.txt')
     files.add(ROOT/'.gitignore')
     files.add(ROOT/'.github/workflows/pages.yml')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
@@ -180,6 +183,11 @@ def check_tree(files):
                 continue
             inside(ROOT, f)
             if name=='.DS_Store' or name=='Thumbs.db':
+                continue
+            if f.name=='__pycache__' and name in dirs and folder in folders:
+                continue
+            if folder.name=='__pycache__' and folder.parent in folders and name in names and f.suffix in {'.pyc','.pyo'}:
+                scratch += f.stat().st_size
                 continue
             if rel.parts[0]=='tmp':
                 if len(rel.parts)>1:
@@ -375,6 +383,9 @@ def check_materials(site, shipped):
         factory=entry['factory'].split('.')[-1]
         require(callable(getattr(pds_markup,factory,None)),f'缺少结构工厂：{factory}')
         site.link(SYSTEM/'材料采用.md',entry['contract'])
+    for row in [*cases,*system['foundations'],*system['rules']]:
+        terms=row.get('intents',row.get('terms',[]))
+        require(any(t.isascii() and re.search('[a-z]',t) for t in terms),f"缺少英文检索词：{row['id']}")
     if shipped:
         return len(cases)
     src=load_json(SYSTEM/'materials/catalog.json')
@@ -414,7 +425,7 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
     if pending:
         stats['改动后请核对，含义未变无需改写'] = pending
     check_entry(overrides)
-    site = Site(ROOT,files,overrides)
+    site = Site(ROOT,files,overrides,public_links={} if shipped else PUBLIC_LINKS)
     for path in sorted(files):
         if path.suffix in {'.py','.json','.yaml','.cmd','.command'}:
             text=path.read_text(encoding='utf-8')
@@ -426,6 +437,9 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
             require(not external(text.replace(chr(92)+'"', '"')), f'源文件出现外部地址：{path.relative_to(ROOT)}')
         site.inspect(path)
     if not shipped:
+        for path, approved in PUBLIC_LINKS.items():
+            require(all(('navigation',url) in site.docs[path].urls for url in approved),
+                    f'已发布的入口缺失：{path.relative_to(ROOT)}')
         check_rules()
     stats['materialContracts']=check_materials(site,shipped)
     site.finish()
@@ -527,6 +541,21 @@ def rebuild():
 def delivery_entries(files, overrides):
     return {'个人前端双基准库/'+p.relative_to(ROOT).as_posix():
             overrides[p].encode() if p in overrides else p.read_bytes() for p in sorted(files)}
+
+
+def delivery_archive(entries):
+    """Create the same verified offline ZIP in memory for tests and actual delivery."""
+    from io import BytesIO
+    from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+    buf=BytesIO()
+    with ZipFile(buf,'w') as archive:
+        for name, data in entries.items():
+            info=ZipInfo(name)
+            info.create_system=3
+            info.external_attr=0o100644 << 16
+            archive.writestr(info,data,compress_type=ZIP_DEFLATED,compresslevel=9)
+    buf.seek(0)
+    return buf
 
 
 def package_current(archive, entries):

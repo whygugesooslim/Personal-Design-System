@@ -271,11 +271,15 @@ def scroll_reveal(items, *, label='滚动内容', height=230, ident=None):
 def _feed_template():
     return '<div class="pds-infinite-item" data-value=""><i data-feed-index></i><span data-feed-content></span></div>'
 
-def infinite_list(items, *, label='持续加载资料', cursor='', done=False, height=230, manual=True, ident=None):
+def infinite_list(items, *, trusted_html=False, label='持续加载资料', cursor='', done=False, height=230, manual=True, ident=None):
     if not isinstance(done,bool) or not isinstance(manual,bool):raise ValueError('done和manual须为布尔值')
     rows=_records(items);template=_feed_template();markup=[]
+    allow_markup=_boolean(trusted_html)
     for i,(value,item) in enumerate(rows):
-        markup.append(template.replace('data-value=""','data-value="'+escape(value,quote=True)+'"').replace('data-feed-index></i>','data-feed-index>'+str(i+1).zfill(2)+'</i>').replace('data-feed-content></span>','data-feed-content>'+item.get('content',escape(item['label']))+'</span>'))
+        body = item.get('text', item.get('content', item['label']))
+        if not allow_markup or 'text' in item or 'content' not in item:
+            body=escape(body)
+        markup.append(template.replace('data-value=""','data-value="'+escape(value,quote=True)+'"').replace('data-feed-index></i>','data-feed-index>'+str(i+1).zfill(2)+'</i>').replace('data-feed-content></span>','data-feed-content>'+body+'</span>'))
     return '<div class="pds-infinite" data-pds-infinite data-cursor="'+escape(str(cursor),quote=True)+'" data-done="'+str(done).lower()+'" data-manual="'+str(manual).lower()+'" role="region" aria-busy="false" tabindex="0"'+_scroll_attrs(ident,'pds-infinite',label,height)+'><div class="pds-infinite-items" role="list">'+''.join(markup)+'</div><div class="pds-infinite-footer"><span class="pds-infinite-loader" hidden aria-hidden="true"><i></i><i></i><i></i></span><button class="pds-button pds-button--quiet" type="button" data-feed-load'+(' hidden' if done or not manual else '')+'>加载更多</button><p class="pds-infinite-status" data-feed-status role="status" hidden></p></div><template data-feed-template>'+template+'</template></div>'
 
 def parallax_scene(items, *, label='分层资料', height=230, background='', ident=None):
@@ -379,8 +383,11 @@ def count_up(value, label, *, from_value=0, decimals=0, auto=True, height=230, i
     if isinstance(decimals,bool) or not isinstance(decimals,int) or not 0<=decimals<=6:raise ValueError('decimals须为0至6')
     return _feedback('<div class="d-count"><div><b data-count-value>'+format(value,',.'+str(decimals)+'f')+'</b><span>'+escape(label)+'</span></div></div>','count-up',label,height,ident,data={'value':value,'from':from_value,'decimals':decimals,'auto':_boolean(auto)})
 
-def skeleton_card(content, *, avatar='', label='加载资料', loaded=False, controls=True, height=230, ident=None):
+def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料', loaded=False, controls=True, height=230, ident=None):
     loaded=_boolean(loaded)
+    if not _boolean(trusted_html):
+        content=escape(content)
+        avatar=escape(avatar)
     source=('<div class="real-avatar" aria-hidden="true">'+avatar+'</div>' if avatar else '')+'<div class="real-copy">'+content+'</div>'
     body='<div class="d-sk'+(' done' if loaded else '')+'"'+(' data-simple' if not avatar else '')+'><div class="av shim" aria-hidden="true"></div><div class="lines" aria-hidden="true">'+''.join('<i class="ln shim '+('s ' if i else '')+'w'+str(w)+'"></i>' for i,w in enumerate([70,90,50,80]))+'</div><div class="real" data-skeleton-content'+('' if loaded else ' inert aria-hidden="true"')+'>'+source+'</div></div>'
     return _feedback(body,'skeleton',label,height,ident,data={'loaded':loaded},controls=_feedback_button('加载','data-feedback-run') if _boolean(controls) else '')

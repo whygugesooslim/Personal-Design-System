@@ -1,5 +1,5 @@
 {
-  "version": "0.14.1",
+  "version": "0.15.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -64,6 +64,11 @@
     "line": {
       "value": "#e2d4ca",
       "role": "内容分隔与非交互边界",
+      "kind": "color"
+    },
+    "search-line": {
+      "value": "#9d887a",
+      "role": "白底搜索框静息边界",
       "kind": "color"
     },
     "control-line": {
@@ -610,7 +615,12 @@
         "中性灰",
         "主题切换",
         "图片色彩",
-        "默认灰"
+        "默认灰",
+        "theme",
+        "palette",
+        "clay",
+        "neutral",
+        "design tokens"
       ]
     },
     {
@@ -621,7 +631,9 @@
       "source": "icons.svg",
       "intents": [
         "图标",
-        "图形符号"
+        "图形符号",
+        "icon",
+        "line icon"
       ]
     },
     {
@@ -663,7 +675,10 @@
         "按住",
         "内凹",
         "按压",
-        "按钮反馈"
+        "按钮反馈",
+        "button",
+        "primary button",
+        "button press"
       ]
     },
     {
@@ -680,7 +695,11 @@
         "检索框",
         "检索",
         "清空按钮",
-        "输入边框"
+        "输入边框",
+        "search",
+        "search field",
+        "input",
+        "text field"
       ]
     },
     {
@@ -692,7 +711,9 @@
       "intents": [
         "选中指示",
         "选择器",
-        "分段轨道"
+        "分段轨道",
+        "selection indicator",
+        "selection track"
       ]
     },
     {
@@ -710,7 +731,10 @@
         "紧凑列表",
         "当前行",
         "数据列表",
-        "列宽"
+        "列宽",
+        "table",
+        "data table",
+        "ticket list"
       ]
     },
     {
@@ -720,7 +744,9 @@
       "boundary": "按可用空间分配宽度，触发器独立",
       "intents": [
         "示例排版",
-        "样例预览"
+        "样例预览",
+        "specimen",
+        "component preview"
       ]
     },
     {
@@ -730,7 +756,9 @@
       "boundary": "状态文字持续，轮廓与轻微层次共用",
       "intents": [
         "提示面板",
-        "结果提示"
+        "结果提示",
+        "notice",
+        "result message"
       ]
     },
     {
@@ -750,7 +778,9 @@
       "verification": "对象从无到有、使用后退出、键盘触达与焦点落点；若带退出动画，同步切断交互与阅读语义，动画结束后移除。",
       "intents": [
         "操作显隐",
-        "辅助动作"
+        "辅助动作",
+        "contextual action",
+        "secondary action"
       ]
     },
     {
@@ -770,7 +800,9 @@
       "intents": [
         "复选框",
         "复选",
-        "多选框"
+        "多选框",
+        "checkbox",
+        "multi select"
       ]
     },
     {
@@ -791,7 +823,9 @@
       "intents": [
         "行内展开",
         "资料展开",
-        "折叠资料"
+        "折叠资料",
+        "disclosure",
+        "inline details"
       ]
     },
     {
@@ -802,7 +836,9 @@
       "verification": "打开态检查实际面板、控件、遮罩与退出；不只看关闭态截图。",
       "intents": [
         "功能浮层",
-        "浮层承载面"
+        "浮层承载面",
+        "overlay panel",
+        "overlay surface"
       ]
     },
     {
@@ -835,7 +871,11 @@
         "宽屏",
         "标题单行",
         "目录宽度",
-        "右侧正文"
+        "右侧正文",
+        "layout",
+        "dashboard",
+        "resize sidebar",
+        "wide screen"
       ],
       "scenes": [
         "整页布局"
@@ -858,7 +898,10 @@
       "intents": [
         "开关控件",
         "设置开关",
-        "开关尺寸"
+        "开关尺寸",
+        "switch",
+        "switch size",
+        "toggle switch"
       ]
     }
   ],
@@ -909,6 +952,7 @@
         "checked": "#f1f1f1",
         "switch-off": "#c2c2c2",
         "line": "#dadada",
+        "search-line": "#8d8d8d",
         "control-line": "#858585",
         "control-track": "#e2e2e2",
         "button-fill": "#f9f9f9",

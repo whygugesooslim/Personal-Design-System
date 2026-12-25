@@ -1,6 +1,5 @@
 (()=>{
- let serial=0;
- function unique(node,prefix){if(!node.id||[...node.ownerDocument.querySelectorAll('[id]')].some(el=>el!==node&&el.id===node.id)){let id;do{id=prefix+'-'+(++serial);}while(node.ownerDocument.getElementById(id));node.id=id;}return node.id;}
+ const unique=PersonalDesign.uniqueId;
  const emit=(root,type,detail)=>root.dispatchEvent(new CustomEvent('pds:'+type,{bubbles:true,detail}));
  PersonalDesign.register('validation-field','[data-pds-feedback="validation-field"]',(root,ctx,options)=>{
   const form=root.querySelector('form'),input=form.querySelector('input'),error=root.querySelector('[data-field-error]'),button=root.querySelector('[data-field-submit]'),originalDisabled=button.disabled;unique(root,'pds-validation');unique(input,root.id+'-input');unique(error,root.id+'-error');const label=form.querySelector('label');if(label)label.htmlFor=input.id;let pending=null;

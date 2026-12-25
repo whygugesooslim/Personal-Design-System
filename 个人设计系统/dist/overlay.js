@@ -20,7 +20,7 @@
     const trigger=root.querySelector(':scope > [data-overlay-trigger]'),layer=root.querySelector(':scope > .pds-overlay-viewport > [data-overlay-layer]'),panel=layer?.querySelector(':scope > [role=dialog]'),status=panel?.querySelector('[data-overlay-status]');
     if(!trigger||!layer||!panel||!status)throw new Error('浮层缺少入口、面板或状态位置');
     // Dynamic clones receive their own semantic IDs, without relying on demo IDs.
-    const unique=(node,prefix)=>{if(!node.id||[...document.querySelectorAll('[id]')].some(n=>n!==node&&n.id===node.id)){let id;do{id=prefix+'-'+(++serial);}while(document.getElementById(id));node.id=id;}return node.id;};
+    const unique=PersonalDesign.uniqueId;
     unique(root,'pds-overlay');
     const title=panel.querySelector('h3');trigger.setAttribute('aria-controls',unique(panel,'pds-overlay-panel'));if(title)panel.setAttribute('aria-labelledby',unique(title,'pds-overlay-title'));
     const entry={root,layer,panel,local:root.hasAttribute('data-overlay-local')};
@@ -94,5 +94,4 @@
     ctx.cleanup(()=>{if(opened)state(false,'destroy',true);clearWork();finish();remove(entry);layer.dataset.state='closed';layer.style.width=initialWidth;layer.style.zIndex=initialZIndex;});
     return {open:()=>state(true),close:reason=>state(false,reason),getOpen:()=>opened,getBusy:()=>Boolean(pending),run};
   });
-  let serial=0;
 })();

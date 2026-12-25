@@ -242,3 +242,14 @@ body.pds-catalog{
 }
 .sample-browser iframe{position:absolute;top:0;left:0;transform-origin:top left;background:var(--pds-paper);border:0}
 .sample-caption{justify-content:space-between;color:var(--pds-muted);font-size:12px;line-height:1.5;padding-top:14px;font-variant-numeric:tabular-nums}
+
+#cards[data-page-hidden],#cards>.lab-card[data-offscreen]{--pds-loop-state:paused}
+@media (max-width:1179px){
+  .lab-toolbar{padding-top:16px}
+}
+@media (max-width:935px){
+  #adoption{gap:5px;--pds-tabs-pad-x:7px}
+  .lab-rail{padding-top:12px}
+  .lab-rail .pds-disclosure{margin-top:10px}
+  .lab-tools{gap:10px}
+}

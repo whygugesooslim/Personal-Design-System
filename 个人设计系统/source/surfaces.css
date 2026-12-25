@@ -42,9 +42,9 @@
 .pds-material .d-grain.on::after{opacity:1}
 .pds-material .d-aur{position:absolute;inset:0;background:var(--ink);overflow:hidden}
 .pds-material .d-aur i{position:absolute;width:220px;height:220px;border-radius:50%;corner-shape:round;filter:blur(46px);opacity:.85}
-.pds-material .d-aur i:nth-child(1){background:#D33A1E;left:-30px;top:-40px;animation:pds-effect-fl1 9s ease-in-out infinite alternate}
-.pds-material .d-aur i:nth-child(2){background:#4A6FA5;right:-40px;top:20px;animation:pds-effect-fl2 11s ease-in-out infinite alternate}
-.pds-material .d-aur i:nth-child(3){background:#C9A227;left:80px;bottom:-80px;animation:pds-effect-fl3 13s ease-in-out infinite alternate}
+.pds-material .d-aur i:nth-child(1){background:#D33A1E;left:-30px;top:-40px;animation:pds-effect-fl1 9s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
+.pds-material .d-aur i:nth-child(2){background:#4A6FA5;right:-40px;top:20px;animation:pds-effect-fl2 11s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
+.pds-material .d-aur i:nth-child(3){background:#C9A227;left:80px;bottom:-80px;animation:pds-effect-fl3 13s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-fl1{to{transform:translate(60px,40px) scale(1.2)}}
 @keyframes pds-effect-fl2{to{transform:translate(-50px,30px) scale(1.15)}}
 @keyframes pds-effect-fl3{to{transform:translate(30px,-50px) scale(1.25)}}
@@ -56,7 +56,7 @@
     background:linear-gradient(var(--card),var(--card)) padding-box,
       conic-gradient(from var(--pds-effect-angle),#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E) border-box,
       var(--card);
-    animation:pds-effect-spin 6s linear infinite;display:grid;place-items:center;
+    animation:pds-effect-spin 6s linear infinite;animation-play-state:var(--pds-loop-state,running);display:grid;place-items:center;
     font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3)}
 @keyframes pds-effect-spin{to{--pds-effect-angle:360deg}}
 .pds-material .d-neu{position:absolute;inset:0;display:grid;place-items:center;background:var(--paper2)}
@@ -68,15 +68,16 @@
 .pds-material .d-gt b{font-size:34px;letter-spacing:-.03em;
     background:linear-gradient(90deg,#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E);
     background-size:280% 100%;background-repeat:repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;
-    animation:pds-effect-gt calc(7s / 1.8) linear infinite}
+    animation:pds-effect-gt calc(7s / 1.8) linear infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-gt{from{background-position:0% 0}to{background-position:155.555555556% 0}}
 .pds-material .d-shine{position:absolute;inset:0;display:grid;place-items:center}
 .pds-material .d-shine .b{position:relative;width:240px;height:120px;background:var(--ink);color:var(--paper);
     overflow:hidden;display:grid;place-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
 .pds-material .d-shine .b::after{content:"";position:absolute;top:-50%;left:-60%;width:42%;height:200%;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);
-    transform:rotate(12deg);animation:pds-effect-shine 3s var(--ease) infinite}
-@keyframes pds-effect-shine{0%{left:-60%}55%,100%{left:130%}}
+    transform:rotate(12deg);animation:pds-effect-shine 3s var(--ease) infinite;animation-play-state:var(--pds-loop-state,running)}
+/* Travel is 190% of the card, or 190/42 widths of the sheen. */
+@keyframes pds-effect-shine{0%{transform:translateX(0) rotate(12deg)}55%,100%{transform:translateX(calc(19000% / 42)) rotate(12deg)}}
 @media(max-width:1000px){.pds-material .d-glass .p{top:38px;height:82px}
 }
 .pds-material .d-el .s,.pds-material .d-sh .b,.pds-material .d-shine .b,.pds-material .d-gb .b,.pds-material .d-in .box{border-radius:14px;corner-shape:var(--pds-corner-profile)}

@@ -38,6 +38,7 @@
   --pds-checked:#f5efe9;
   --pds-switch-off:#cabdb3;
   --pds-line:#e2d4ca;
+  --pds-search-line:#9d887a;
   --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -154,6 +155,7 @@
   --pds-checked:#f1f1f1;
   --pds-switch-off:#c2c2c2;
   --pds-line:#dadada;
+  --pds-search-line:#8d8d8d;
   --pds-control-line:#858585;
   --pds-control-track:#e2e2e2;
   --pds-button-fill:#f9f9f9;

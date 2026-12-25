@@ -28,3 +28,9 @@
 
 .pds-content-tabs>.bar,.pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 .pds-content-tabs>.bar>button:focus-visible,.pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+
+@media (forced-colors:active){
+  .pds-switch-track{outline:1px solid CanvasText;outline-offset:-1px}
+  .pds-switch-track>i,.pds-switch>input:checked+.pds-switch-track{background:CanvasText}
+  .pds-switch>input:checked+.pds-switch-track>i{background:Canvas}
+}

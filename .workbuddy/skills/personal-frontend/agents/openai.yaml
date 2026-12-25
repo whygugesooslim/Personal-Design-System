@@ -1,3 +1,3 @@
 interface:
-  display_name: "个人前端双基准库"
+  display_name: "个人前端审美基准库"
   short_description: "按任务检索个人材料，建立项目基准并直接采用固定版本，检查与定位纠错来源"

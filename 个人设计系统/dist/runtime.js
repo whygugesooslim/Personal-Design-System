@@ -1,6 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 (() => {
-  const release = '0.14.1';
+  const release = '0.15.0';
   document.documentElement.dataset.pdsRelease = release;
   // Escape alone never switches a pointer interaction into keyboard focus styling.
   document.documentElement.dataset.pdsFocus='quiet';
@@ -12,12 +12,26 @@
   let serial = 0;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced';
   const matches = (root, selector) => [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
-  const uid = prefix => prefix + '-' + (++serial);
+  // Reuse one short-lived index per tree. Never retain IDs between mounts.
+  let batch;
   function uniqueId(element, prefix) {
-    const id = element.id;
-    if (!id || [...element.ownerDocument.querySelectorAll('[id]')].some(el => el !== element && el.id === id)) {
+    const tree = element.getRootNode(), doc = element.ownerDocument, id = element.id;
+    let counts = batch?.get(tree);
+    if (batch && !counts) {
+      counts = new Map();
+      for (const node of matches(tree,'[id]')) counts.set(node.id,(counts.get(node.id)||0)+1);
+      batch.set(tree,counts);
+    }
+    const used = name => counts ? counts.has(name) : tree.getElementById?.(name) || tree.querySelector('#'+CSS.escape(name));
+    const duplicate = id && (counts ? counts.get(id)>1 :
+      matches(tree,'#'+CSS.escape(id)).some(node=>node!==element));
+    if (!id || duplicate || (tree!==doc && doc.getElementById(id))) {
       let next;
-      do { next=uid(prefix); } while ([...element.ownerDocument.querySelectorAll('[id]')].some(el=>el!==element&&el.id===next));
+      do { next=prefix+'-'+(++serial); } while (used(next) || doc.getElementById(next));
+      if (counts) {
+        if (counts.has(id)) counts.set(id,counts.get(id)-1);
+        counts.set(next,1);
+      }
       element.id=next;
     }
     return element.id;
@@ -58,9 +72,13 @@
     return record.handle;
   }
   function mount(root = document) {
-    matches(root, "[data-pds-accordion],[data-pds-tabs]").forEach(el=>{if(el.id)uniqueId(el,"pds-group");});
-    definitions.forEach((def, id) => matches(root, def.selector).forEach(el => create(id, el)));
-    return root;
+    const parent = batch;
+    batch = new WeakMap();
+    try {
+      matches(root, "[data-pds-accordion],[data-pds-tabs]").forEach(el=>{if(el.id)uniqueId(el,"pds-group");});
+      definitions.forEach((def, id) => matches(root, def.selector).forEach(el => create(id, el)));
+      return root;
+    } finally { batch=parent; }
   }
   function destroy(root = document) {
     [...live].filter(r => r.element === root || root.contains(r.element)).reverse().forEach(r => r.handle.destroy());
@@ -148,7 +166,7 @@
     const panels = new Map();
     if (!segmented && !navigation) buttons.forEach(button => {
       const oldId = button.getAttribute('aria-controls');
-      const panel = oldId ? [...container.querySelectorAll('[id]')].find(el => el.id === oldId) : null;
+      const panel = oldId ? container.querySelector('#'+CSS.escape(oldId)) : null;
       if (panel) { uniqueId(button, 'pds-tab'); uniqueId(panel, 'pds-panel'); button.setAttribute('aria-controls', panel.id); panel.setAttribute('aria-labelledby', button.id); panels.set(button, panel); }
     });
     // Content tabs share one readable surface: exit, replace, enter. No layout or skin changes.
@@ -561,6 +579,12 @@
   function checkGeometry(root = document, cases = null) {
     const filter = cases == null ? null : new Set(typeof cases === 'string' ? [cases] : cases);
     const wanted = id => !filter || filter.has(id);
+    const forced = matchMedia('(forced-colors: active)').matches;
+    const settled = el => !el.getAnimations().some(a=>a.playState==='running');
+    const colorMatches = (actual, expected) => {
+      const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(expected);
+      return !hex || actual==='rgb('+hex.slice(1).map(x=>parseInt(x,16)).join(', ')+')';
+    };
     const issues = [], pending = [], profiles = CSS.supports('corner-shape:superellipse(1.375)');
     const near = (a,b) => Math.abs(a - b) < .08;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -622,7 +646,12 @@
         if (search && wanted('U34')) {
           if (!el.matches('.pds-search[data-pds-search]') || !button?.matches('button[data-search-clear]') ||
               !el.querySelector(':scope>.pds-icon')) fail('搜索框缺少共用结构、图标或清空按钮');
-          if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search) !== 1) fail('搜索框在两套主题和聚焦时都应为纯白底');
+          if (!forced) {
+            if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search)!==1) fail('搜索框在两套主题和聚焦时都应为纯白底');
+            if (!el.matches(':focus-within,:hover') && settled(el) &&
+                (parseFloat(style.borderTopWidth)<1 || !colorMatches(style.borderTopColor,token('search-line'))))
+              fail('搜索框静息边线应使用 search-line');
+          }
           if (visible !== (!!search.value && !search.matches(':disabled,[readonly]'))) fail('清空按钮应随搜索内容显隐');
         }
         if (visible) {
@@ -634,6 +663,8 @@
       }
       if (track) {
         if (!near(box.width,px(token('switch-width'))) || !near(box.height,px(token('switch-height')))) fail('开关轨道尺寸须跟随项目基准');
+        if (!forced && label && !label.checked && settled(el) && !colorMatches(style.backgroundColor,token('switch-off')))
+          fail('开关关闭底色须跟随当前主题的 switch-off');
         const hit = label?.getBoundingClientRect();
         if (!hit || Math.min(hit.width,hit.height) + .5 < px(height)) fail('开关点击区宽高不得小于控件基准高度');
       } else if (!near(parseFloat(style.height), px(height))) fail('控件外高应为 ' + height + '，当前为 ' + style.height,'U32');
@@ -659,13 +690,16 @@
       } else {
         if (!concentric(inner,gap)) fail('内外须共用曲线，内半径扣除内缩量',wanted('U32')?'U32':kind);
         if (!wanted('U35')) continue;
+        if (!forced && (inner.backgroundColor!=='rgb(255, 255, 255)' || inner.boxShadow.includes('inset') ||
+            inner.outlineStyle!=='none' || ['Top','Right','Bottom','Left'].some(side=>parseFloat(inner['border'+side+'Width'])>0)))
+          fail('常规分段使用纯白无描边底板，仅强制配色时增强选中标记');
         const rail = surface(el), white = surface(face);
         const layers = [contrast(surface(el.parentElement),rail),contrast(rail,white)];
-        if (layers.some(r => r != null && r < 1.15)) fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
-        if (layers.includes(null)) pending.push(name+'（复杂底色需目检）');
+        if (!forced && layers.some(r => r != null && r < 1.15)) fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
+        if (!forced && layers.includes(null)) pending.push(name+'（复杂底色需目检）');
         for (const option of el.querySelectorAll(':scope>button:not(:disabled,[aria-disabled=true])')) {
           const ratio = contrast(luminance(getComputedStyle(option).color),option.getAttribute('aria-checked')==='true' ? white : rail);
-          if (ratio != null && ratio < 4.5) { fail('分段文字与所在底色的明暗比低于 4.5'); break; }
+          if (!forced && ratio != null && ratio < 4.5) { fail('分段文字与所在底色的明暗比低于 4.5'); break; }
         }
       }
       const active = el.querySelector(':scope>button[aria-checked=true]');
@@ -808,6 +842,7 @@
         return '默认侧栏应按视口宽度的 20% 取值，并遵守可拖动范围';
     });
     observe('U40','.pds-button:not(.pds-button--quiet,:disabled,[aria-disabled=true])',(el,r,s)=>{
+      if (forced) return;
       if (parseFloat(s.borderTopWidth)>0 && s.borderTopStyle!=='none' && !/rgba\(.+,\s*0\)$/.test(s.borderTopColor))
         return '按钮有可见描边，请核对主次样式';
       if (el.matches(':active:is(:hover,:focus-visible):not([aria-busy=true])')) {
@@ -838,5 +873,5 @@
     });
     return {checked, continuousCorners:profiles, pending, issues};
   }
-  window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, reduced, copy, replay, setVisible, checkGeometry};
+  window.PersonalDesign = {version: release, release, mount, destroy, register, create, get, uniqueId, reduced, copy, replay, setVisible, checkGeometry};
 })();

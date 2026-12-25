@@ -24,10 +24,10 @@ def _real(path):
 
 
 def boundary(path):
-    """Use the explicit directory, never the destination of a redirected path."""
+    """Resolve the location above the selected project, never its final component."""
     root = absolute(path)
-    for folder in (*reversed(root.parents), root):
-        _real(folder)
+    root = root.parent.resolve() / root.name
+    _real(root)
     return root
 
 

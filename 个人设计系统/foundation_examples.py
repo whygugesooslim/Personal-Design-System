@@ -36,14 +36,14 @@ def palette(tokens):
     names={
         'ink':'正文','muted':'辅助文字','accent':'强调色','control-line':'输入边界','soft':'当前项',
         'canvas':'侧栏','paper':'内容纸面','primary':'主按钮','button-fill':'浅色按钮','control-track':'分段轨道',
-        'checked':'多选底色','hover':'悬停薄层','switch-off':'开关关闭','line':'内容分隔','stage':'展示底色','stage-line':'展示边界',
+        'checked':'多选底色','hover':'悬停薄层','search-line':'搜索边界','switch-off':'开关关闭','line':'内容分隔','stage':'展示底色','stage-line':'展示边界',
         'danger':'危险与错误','danger-soft':'错误背景','success':'成功结果','warning':'警示状态',
         'celebration-coral':'珊瑚红','celebration-gold':'金黄','celebration-blue':'雾蓝',
         'celebration-violet':'浅紫','celebration-rose':'玫瑰','cursor-blend-source':'反色圆点'}
     roles={key for key,t in tokens.items() if t['kind']=='color' and key!='button-line'}
     groups=[
         ('base','界面配色',['ink','muted','accent','control-line','soft','canvas','paper']),
-        ('controls','控件与表面',['primary','button-fill','control-track','checked','hover','switch-off','line','stage','stage-line']),
+        ('controls','控件与表面',['primary','button-fill','control-track','checked','hover','switch-off','search-line','line','stage','stage-line']),
         ('feedback','状态反馈',['danger','danger-soft','success','warning']),
         ('special','专题动效',[k for k in names if k.startswith('celebration-')]+['cursor-blend-source'])]
     listed={key for _,_,keys in groups for key in keys}
@@ -285,7 +285,7 @@ def material_examples(*, demo=False):
 def feedback_examples(*, demo=False):
     return {
       'effect-41':_markup.count_up(18420,'USERS / MONTH' if demo else '采用资料数量',ident='reference-count'),
-      'effect-43':_markup.skeleton_card('<b>内容已就位</b><p>保持内容位置稳定，加载完成后再显示正文。</p>',avatar='设',ident='reference-skeleton'),
+      'effect-43':_markup.skeleton_card('<b>内容已就位</b><p>保持内容位置稳定，加载完成后再显示正文。</p>',trusted_html=True,avatar='设',ident='reference-skeleton'),
       'effect-48':_markup.confetti_action('提交成功' if demo else '确认当前资料',value='preview-submit',ident='reference-confetti'),
       'effect-54':_markup.progress_ring(72,ident='reference-ring'),
       'effect-58':_markup.validation_field('邮箱',value='abc@',visible_label=False,ident='reference-validation'),

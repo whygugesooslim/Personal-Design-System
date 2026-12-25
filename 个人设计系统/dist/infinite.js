@@ -3,7 +3,24 @@
   const footer=root.querySelector('.pds-infinite-footer'),list=root.querySelector('.pds-infinite-items'),template=root.querySelector('[data-feed-template]'),loader=root.querySelector('.pds-infinite-loader'),button=root.querySelector('[data-feed-load]'),status=root.querySelector('[data-feed-status]');let cursor=root.dataset.cursor,done=root.dataset.done==='true',pending=null,error=false,frame=null,footerMin=null;
   const values=()=>[...list.children].map(n=>n.dataset.value);
   function state(){if(!pending&&footerMin!==null){footer.style.minHeight=footerMin;footerMin=null;}root.setAttribute('aria-busy',String(Boolean(pending)));root.dataset.done=String(done);root.dataset.cursor=cursor;loader.hidden=!pending;button.disabled=Boolean(pending);button.hidden=done||Boolean(pending)||(!error&&root.dataset.manual!=='true');button.textContent=error?'重试加载':'加载更多';}
-  function records(items,existing=new Set(values())){if(!Array.isArray(items))throw new Error('加载结果须包含items数组');const fragment=document.createDocumentFragment();items.forEach((item,i)=>{if(!item||typeof item.value!=='string'||!item.value||existing.has(item.value)||typeof item.label!=='string')throw new Error('条目须有非空且唯一的value与label');if(item.content!==undefined&&typeof item.content!=='string')throw new Error('条目content须为可信HTML字符串');existing.add(item.value);const row=template.content.firstElementChild.cloneNode(true);row.dataset.value=item.value;row.setAttribute('role','listitem');row.querySelector('[data-feed-index]').textContent=String(list.children.length+i+1).padStart(2,'0');const text=row.querySelector('[data-feed-content]');if(item.content!==undefined)text.innerHTML=item.content;else text.textContent=item.label;fragment.append(row);});return fragment;}
+  function records(items,existing=new Set(values())){
+   if(!Array.isArray(items))throw new Error('加载结果须包含items数组');
+   const fragment=document.createDocumentFragment();
+   items.forEach((item,i)=>{
+    if(!item||typeof item.value!=='string'||!item.value||existing.has(item.value)||typeof item.label!=='string')throw new Error('条目须有非空且唯一的value与label');
+    const content=item.text??item.content??item.label;
+    if(typeof content!=='string'||(item.node!==undefined&&!(item.node instanceof Node)))throw new Error('条目内容须为文本或已创建的节点');
+    existing.add(item.value);
+    const row=template.content.firstElementChild.cloneNode(true);
+    row.dataset.value=item.value;row.setAttribute('role','listitem');
+    row.querySelector('[data-feed-index]').textContent=String(list.children.length+i+1).padStart(2,'0');
+    const text=row.querySelector('[data-feed-content]');
+    if(item.node)text.replaceChildren(item.node.cloneNode(true));
+    else text.textContent=content;
+    fragment.append(row);
+   });
+   return fragment;
+  }
   async function load(){
    if(!ctx.alive||pending||done||root.closest('[hidden],[inert]'))return false;footerMin=footer.style.minHeight;footer.style.minHeight=footer.offsetHeight+'px';const controller=new AbortController(),start=cursor;pending=controller;error=false;status.hidden=true;state();let response,handled=false;const detail={action:'load-more',cursor,signal:controller.signal,respondWith(value){if(handled)throw new Error('同一加载只能响应一次');handled=true;response=value;}};
    try{if(options.onAction){handled=true;response=options.onAction('load-more',{root,cursor,signal:controller.signal});}else root.dispatchEvent(new CustomEvent('pds:action',{bubbles:true,cancelable:true,detail}));if(!handled){pending=null;state();return false;}

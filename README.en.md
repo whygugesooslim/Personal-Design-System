@@ -1,9 +1,12 @@
-# Personal Design System · 0.14.1
+# Personal Design System · 0.15.0
 
+<!-- pds:source -->
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)**
+
+<!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
 
-> **A personal frontend aesthetic baseline built for AI agents.**
-> No matter which model, agent, or project you collaborate with, your UI keeps the same calm typography, unified control geometry, and tactile motion physics — **stronger models can elevate above it, while weaker models will not fall below this floor.**
+Give AI agents a consistent starting point for typography, control sizes and interaction. Use the design guidance on its own or copy selected components into an independent project.
 
 <!-- pds:source -->
 <table>
@@ -26,14 +29,7 @@
 
 ## Why This Baseline Exists
 
-When collaborating across multiple AI models and coding agents, the hardest part of frontend work is rarely generating a page — it is **aesthetic drift**. Switch threads or switch models, and suddenly spacing, corner radii, shadows, search inputs, and press feedback all fall apart. Repeating subjective prompts like *"keep it calm, clean, and restrained"* every session is slow and unreliable.
-
-This repository turns personal frontend taste into a **searchable, reusable, self-verifying local baseline** that any agent can read and follow:
-
-- **Protect the floor without capping the ceiling**: Establish a clear visual and interaction standard across every agent session. Stronger models can build richer product expression on top of it; weaker models will not slip below the baseline.
-- **Carry the aesthetic, never copy-paste a template**: Projects share typography discipline, restrained color hierarchy, control geometry, and motion physics — while layout always adapts to the task (reading protects measure, work orders align columns, catalogs scale grids with available space).
-- **Standalone delivery with zero lock-in**: Use the CLI to copy only the materials, rules, and runtime your project needs into a self-contained folder. Once copied, you can move or delete this library — the target project runs with zero Python runtime, zero external CDNs, and zero symlinks.
-- **Change-aware review**. Checks and examples share IDs. Each warning names the affected location and suggests a fix. Design advice never blocks delivery.
+The library captures design choices that would otherwise need explaining to each new agent. Past mistakes become numbered checks. The layout follows the work. The reader limits line length, the work order table aligns fields, and the gallery adapts its columns to the space available. Each project carries its own files and runs without the original library or a CDN.
 
 ```mermaid
 flowchart LR
@@ -132,7 +128,9 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 | Secondary text `muted` | `#735f55` | `#636363` | Captions, timestamps, and metadata |
 | Accent & focus `accent` | `#94492e` | `#484848` | Links, active indicators, and keyboard focus |
 | Active highlight `soft` | `#f1dfd3` | `#ececec` | Selected item and active navigation pill |
-| Control track `control-track` | `#eadfd7` | `#e2e2e2` | Distinct track layered between `stage` and white thumb |
+| Off switch `switch-off` | `#cabdb3` | `#c2c2c2` | 36×20px pill track and a round thumb |
+| Search border `search-line` | `#9d887a` | `#8d8d8d` | White fill, 1px resting border |
+| Control track `control-track` | `#eadfd7` | `#e2e2e2` | Borderless white thumb. Only forced colors underline the selected option. |
 
 - **Color discipline**: Photographs retain natural lighting and original color; operational statuses, maps, and topic animations may use independent color; danger red is reserved for explicit risk confirmation, revealed destructive actions, and real errors; **no default green or green-tinted gray** (including success, selection, and focus states) unless explicitly requested.
 
@@ -178,7 +176,7 @@ Python 3.10+ is used only for querying, initializing, compiling, and checking. *
 
 ### Option 1: Hand Directly to Your AI Agent (Recommended)
 
-This repository ships with a concise agent entrypoint ([AGENTS.md](AGENTS.md)) and native skill definitions for both [Agent Skill](.agents/skills/personal-frontend/SKILL.md) and [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). Paste one of the prompts below into your own agent to pull, migrate, and apply this baseline directly to your project:
+In Claude Code, Cursor, or another agent, start with [AGENTS.md](AGENTS.md) and run the commands below from the library root. Tools with skill support can use [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
 
 **New Project (Migrate the baseline and build)**
 
@@ -192,7 +190,7 @@ This repository ships with a concise agent entrypoint ([AGENTS.md](AGENTS.md)) a
 
 ### Option 2: CLI Query & Standalone Setup
 
-Run `brief` and `init` from the library root; inside the generated project, use its local copy of the script for `render`, `build`, `preview`, and `check`.
+Run `brief` and `init` at the library root, then use the project's local script. Try `brief "tabs and drawer" --compact`. Pass `--known-rules <rulesId>` only after reading that version. Changed rules are returned automatically. `describe` keeps a single top-level `portable` object. Errors go to stderr as JSON with exit code 1 for execution errors or 2 for argument errors.
 
 <!-- pds:Mac -->
 #### macOS Terminal
@@ -278,7 +276,9 @@ Launch the local preview from the repository root to browse the **Design Handboo
 
 The first `pds.py check` evaluates all applicable cases. Subsequent runs retest affected cases and retain unresolved warnings. Use `check --full` only if the impact is unclear.
 
-1. `check` verifies local links, CSS, JS and project scope. Design findings appear in `warnings` with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
+The default check verifies local references and scope. Navigation and API requests are allowed. The bundler resolves bare imports. Remote static assets still fail. Use `check --profile offline` for strict offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Review the routes, dependencies and runtime mounts listed in `deferred`.
+
+1. Design findings appear in `warnings` with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
 2. Run `PersonalDesign.checkGeometry()` in both themes initially. For local edits pass the `ran` IDs, e.g. `PersonalDesign.checkGeometry(document, ["U33"])`. Check visible states and revisit `pending` items after motion settles.
 3. `pds.py preview` builds `design/reference.html` from the local copy. Verify affected controls in context.
 

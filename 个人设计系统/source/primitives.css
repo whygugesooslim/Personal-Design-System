@@ -171,10 +171,11 @@ html[data-motion=reduced] .pds :is(.pds-button,:where(.pds-demo) .btn){--pds-but
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 .pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
 .pds-field:has(>input[type=search]){
-  background:#fff;gap:8px;color:var(--pds-muted);border-color:var(--pds-line);cursor:text;min-width:0
+  background:#fff;gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
 }
-.pds-field:has(>input[type=search]):hover{border-color:color-mix(in srgb,var(--pds-control-line) 55%,var(--pds-line))}
+.pds-field:has(>input[type=search]):hover{border-color:var(--pds-muted)}
 .pds-field:has(>input[type=search]):focus-within{border-color:var(--pds-accent)}
+html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
 .pds-search>input[type=search]{appearance:none;flex:1;padding:0;border-radius:0;color:var(--pds-ink);font-size:var(--pds-control-font)}
 .pds-search>input::placeholder{color:var(--pds-muted);opacity:1}
 .pds-search>input::-webkit-search-cancel-button,.pds-search>input::-webkit-search-decoration{appearance:none;display:none}
@@ -322,3 +323,23 @@ html[data-pds-scrolling]::-webkit-scrollbar-thumb,html[data-pds-scroll-edge=true
 .pds-select-wrap>select.pds-select{appearance:none;-webkit-appearance:none;grid-area:1/1;min-width:0;width:100%;padding-inline-end:calc(var(--pds-field-pad-x) * 2 + 20px)}
 .pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--pds-muted);pointer-events:none}
 .pds-select-wrap:has(select:disabled)>.pds-select-chevron{opacity:.5}
+
+/* 系统强制配色会消去阴影。焦点与选中标记分开，组合控件只画一圈。 */
+@media (forced-colors:active){
+  .pds :is([data-pds-selection],.pds-tabs,.bar) button:is([aria-checked=true],[aria-selected=true]),
+  .pds :is(button,a):is([aria-current=true],[aria-current=page]){
+    text-decoration:underline;text-underline-offset:4px
+  }
+  .pds [data-pds-theme-picker] button::before{background:Canvas;border:1px solid CanvasText}
+  .pds [data-pds-theme-picker] button::after{border-color:CanvasText}
+  .pds .pds-checkmark{border-color:CanvasText}
+  .pds .pds-checkbox input:checked+.pds-checkmark{background:Highlight;color:HighlightText}
+  .pds :is(button,a,summary,select,textarea,input,[tabindex]:not([tabindex="-1"])):focus-visible:not(.pds-field>input,.pds-switch>input,.pds-checkbox input),
+  .pds .pds-field:has(>input:focus-visible),
+  .pds .pds-switch:has(>input:focus-visible),
+  .pds .pds-checkbox input:focus-visible+.pds-checkmark{
+    outline:2px solid Highlight!important;outline-offset:2px
+  }
+  .pds :is([data-pds-selection],.pds-tabs,.pds-field,.bar,[data-pds-title-list]) button:focus-visible,
+  .pds [data-pds-title-list] a:focus-visible{outline-offset:-2px}
+}

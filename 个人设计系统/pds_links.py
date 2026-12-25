@@ -2,12 +2,23 @@
 from collections import Counter
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
+from pathlib import PurePosixPath
+from bisect import bisect_right
 import base64
 import re
 
 from pds_local import inside, local_url
 
-MODULE = re.compile(r"""\b(?:import\s*(?:\(\s*|[^;\n"']*?\bfrom\s*)?|export\s+[^;\n]*?\bfrom\s*)["']([^"']+)["']""")
+# Preserve string contents while removing comments. A URL inside a quoted import
+# must not turn the rest of the line into a comment.
+JS_PART = re.compile(r"""(//[^\r\n]*|/\*.*?\*/)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.S)
+FILE_RESOURCE = re.compile(r'\.(?:m?js|css|wasm|woff2?|ttf|otf|eot|avif|webp|jpe?g|png|svg|gif|ico|mp4|webm|mp3|wav)$', re.I)
+BARE = re.compile(r'^(?:@[\w.-]+/)?[\w$~-][\w.$~-]*(?:/[\w.$~+@-]+)*$')
+SOURCE = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte'}
+
+
+MODULE = re.compile(r"""\b(?:import\s*(?:\(\s*|[^;"'\x60]*?\bfrom\s*)?|export\s+[^;"'\x60]*?\bfrom\s*)["'\x60]([^"'\x60]+)["'\x60]""")
+CALL = re.compile(r"""\b(fetch|importScripts|new\s+(?:Worker|SharedWorker|URL))\s*\(\s*["'\x60]([^"'\x60]+)["'\x60]""")
 CSS = re.compile(r"""@import\s*["']([^"']+)["']|url\(\s*(?:(["'])(.*?)\2|([^\s)"']+))\s*\)""", re.I | re.S)
 WEB = re.compile(r"""(?:https?|wss?|ftp|file)://[^\s"'<>]+""", re.I)
 SVG_NS = 'http://www.w3.org/2000/svg'
@@ -36,6 +47,7 @@ class Document(HTMLParser):
         self.css_blocks = []
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
         self.inline = None
+        self.dynamic = False
 
     def css(self, text, selector=''):
         text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
@@ -44,15 +56,33 @@ class Document(HTMLParser):
             self.urls.append(('css', match[1] or match[3] or match[4]))
 
     def js(self, text):
-        self.urls.extend(('script', url) for url in MODULE.findall(text))
-        for url in re.findall(r"""\b(?:fetch|importScripts|new\s+(?:Worker|URL))\(\s*['"]([^'"]+)['"]""", text):
-            self.urls.append(('asset', url))
+        text = JS_PART.sub(lambda m: ' ' if m[1] else m[0], text)
+        # Ignore code examples inside string literals. Only follow literal module and asset paths.
+        spans = [(m.start(), m.end()) for m in JS_PART.finditer(text)]
+        starts = [a for a,b in spans]
+        def literal(match):
+            i = bisect_right(starts,match.start())-1
+            return i>=0 and match.start()<spans[i][1]
+        for pattern in (MODULE,CALL):
+            for m in pattern.finditer(text):
+                if literal(m):
+                    continue
+                url=m[1] if pattern is MODULE else m[2]
+                if '${' in url or re.match(r'\s*\+',text[m.end():]):
+                    self.dynamic=True
+                    continue
+                kind='module' if pattern is MODULE else 'request' if m[1]=='fetch' else 'asset'
+                if kind=='asset' and m[1].endswith('URL') and not re.match(r'\s*,\s*import\.meta\.url',text[m.end():]):
+                    continue  # Constructing a URL is not itself a load.
+                self.urls.append((kind,url))
+        if any(not literal(m) for m in re.finditer(r"""\bimport\s*\((?!\s*["'\x60])""", text)):
+            self.dynamic=True
 
     def handle_starttag(self, tag, attrs):
         a = {key: val or '' for key, val in attrs}
         if 'id' in a:
             self.ids.append(a['id'])
-        if 'data-pds-project' in a:
+        if 'data-pds-project' in a and 'pds' in a.get('class','').split():
             self.scopes.add(a['data-pds-project'])
         for key in ('for','aria-controls','aria-labelledby','aria-describedby','aria-owns','list'):
             self.refs.extend(a.get(key,'').split())
@@ -61,7 +91,8 @@ class Document(HTMLParser):
                 continue
             if tag == 'link' and a.get('rel') == 'icon' and a[key] == 'data:,':
                 continue
-            kind = ('style' if tag == 'link' and a.get('rel') == 'stylesheet' else
+            kind = ('navigation' if tag in {'a','area'} and key == 'href' and 'ping' not in a else
+                    'style' if tag == 'link' and a.get('rel') == 'stylesheet' else
                     'script' if tag == 'script' else 'image' if tag in {'img','image','source'} or key in {'poster','data-src'} else 'link')
             self.urls.append((kind, a[key]))
         if tag == 'object' and 'data' in a:
@@ -88,6 +119,7 @@ class Document(HTMLParser):
             self.css(data)
 
     def markdown(self, text):
+        text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
         text = re.sub(r'^(\x60{3,}|~{3,}).*?^\1[ \t]*$', '', text, flags=re.S | re.M)
         text = re.sub(r'\x60[^\x60\n]+\x60', '', text)
         for title in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', text, re.M):
@@ -97,21 +129,31 @@ class Document(HTMLParser):
                 n += 1
                 candidate = slug+'-'+str(n)
             self.ids.append(candidate)
-        for dest in re.findall(r'!?\[[^\]\n]*\]\(\s*(<[^>]+>|[^)\n]*)\)', text):
-            self.urls.append(('link', re.split(r"""\s+["']""",dest.strip())[0].strip('<>')))
+        for mark, dest in re.findall(r'(!?)\[[^\]\n]*\]\(\s*(<[^>]+>|[^)\n]*)\)', text):
+            self.urls.append(('image' if mark else 'navigation', re.split(r"""\s+["']""",dest.strip())[0].strip('<>')))
         refs = dict(re.findall(r'^\s*\[([^\]]+)\]:\s*(\S+)',text,re.M))
-        self.urls.extend(('link',v.strip('<>')) for v in refs.values())
-        for label, key in re.findall(r'\[([^\]\n]+)\]\[([^\]\n]*)\]', text):
+        images = set(re.findall(r'!\[([^\]\n]+)\](?![\[(])', text))
+        for mark, label, key in re.findall(r'(!?)\[([^\]\n]+)\]\[([^\]\n]*)\]', text):
             if (key or label) not in refs:
                 raise ValueError('未定义的引用：'+(key or label))
+            if mark:
+                images.add(key or label)
+        self.urls.extend(('image' if key in images else 'navigation',v.strip('<>')) for key,v in refs.items())
         self.feed(text)
 
 
 class Site:
-    def __init__(self, root, allowed=None, overrides=None):
+    def __init__(self, root, allowed=None, overrides=None, *, profile='offline', web_root=None,
+                 protected=(), public_links=None):
         self.root, self.allowed, self.overrides = root, allowed, overrides or {}
+        self.profile, self.web_root = profile, web_root or root
+        self.protected, self.public_links = protected, public_links or {}
+        self.deferred = set()
         self.docs, self.anchors = {}, []
         self.count = 0
+
+    def strict(self, path):
+        return self.profile == 'offline' or any(path.is_relative_to(base) for base in self.protected)
 
     def inspect(self, path):
         path = inside(self.root, path)
@@ -121,18 +163,24 @@ class Site:
             raise ValueError(f'缺少本地目标：{path.relative_to(self.root)}')
         doc = self.docs[path] = Document()
         ext = path.suffix.lower()
-        if ext not in {'.md','.html','.htm','.svg','.css','.js','.mjs'}:
+        if ext not in {'.md','.html','.htm','.svg','.css'} and ext not in SOURCE:
             return doc
         text = self.overrides.get(path)
         if text is None:
             text = path.read_text(encoding='utf-8')
         try:
-            match = external(text)
-            if match:
-                raise ValueError('外链：'+match[0][:100])
+            if self.strict(path) or ext == '.svg':
+                raw = text
+                for address in self.public_links.get(path, ()):
+                    raw = raw.replace(']('+address+')', '](approved)')
+                match = external(raw)
+                if match:
+                    raise ValueError('外链：'+match[0][:100])
             if ext == '.md':
                 doc.markdown(text)
-            elif ext in {'.js','.mjs'}:
+            elif ext in {'.vue','.svelte'}:
+                doc.feed(text)
+            elif ext in SOURCE:
                 doc.js(text)
             elif ext == '.css':
                 doc.css(text)
@@ -143,6 +191,8 @@ class Site:
             missing = set(doc.refs) - set(doc.ids)
             if duplicates or missing:
                 raise ValueError(f'重复或空 ID {duplicates}，失效控件引用 {sorted(missing)}')
+            if doc.dynamic and not self.strict(path):
+                self.deferred.add('确认动态模块或资源地址：'+path.relative_to(self.root).as_posix())
             for kind, url in doc.urls:
                 self.link(path, url, kind)
         except ValueError as exc:
@@ -153,20 +203,56 @@ class Site:
         if kind in {'css','image'} and url.lower().startswith('data:image/'):
             image_data(url)
             return
-        parsed = urlsplit(local_url(url))
+        parsed = urlsplit(url)
+        # A user click or a business request does not add a runtime dependency to PDS.
+        if kind == 'navigation' and url in self.public_links.get(owner, ()):
+            return
+        project = not self.strict(owner)
+        host = self.profile == 'host' and project
+        if project:
+            web = parsed.scheme in ('http','https') and bool(parsed.hostname)
+            decoded=unquote(parsed.path)
+            local = (not parsed.scheme and not parsed.netloc and not decoded.startswith('//') and
+                     '\\' not in decoded and '..' not in decoded.split('/'))
+            if kind == 'navigation' and (web or parsed.scheme in ('mailto','tel')):
+                return
+            if kind == 'request' and not FILE_RESOURCE.search(decoded):
+                if web or (local and decoded and (decoded.startswith('/api/') or not PurePosixPath(decoded).suffix)):
+                    return
+            if kind == 'module' and local and (BARE.fullmatch(url) or host and url.startswith(('@/','~/'))):
+                self.deferred.add('构建器解析模块：'+url)
+                return
+            if host and kind=='navigation' and local and decoded.startswith('/') and not PurePosixPath(decoded).suffix:
+                self.deferred.add('确认应用路由：'+decoded)
+                return
+        if host and url.startswith('/') and not url.startswith('//'):
+            # Rebase only site-root URLs, then enforce both build and project boundaries.
+            rel = url[1:] or 'index.html'
+            parsed = urlsplit(local_url(rel))
+            owner_dir = self.web_root
+            inside(self.web_root, owner_dir/unquote(parsed.path))
+        else:
+            parsed = urlsplit(local_url(url))
+            owner_dir = owner.parent
         if not parsed.path and not parsed.fragment and not parsed.query:
             raise ValueError('空链接')
-        path = inside(self.root, owner.parent/unquote(parsed.path)) if parsed.path else owner
+        path = inside(self.root, owner_dir/unquote(parsed.path)) if parsed.path else owner
+        if host and kind == 'module' and not path.suffix and not path.is_file():
+            self.deferred.add('确认无扩展名模块：'+str(path.relative_to(self.root)))
+            return
         if path.is_dir():
             path = inside(self.root, path/'index.html')
         doc = self.docs[owner]
         doc.links.add(path)
-        if kind == 'script':
+        if kind in {'script','module'}:
             doc.imports.add(path)
         if kind == 'style':
             doc.styles.add(path)
         if parsed.fragment:
-            self.anchors.append((owner, path, unquote(parsed.fragment)))
+            if host and kind == 'navigation' and parsed.fragment.startswith('/'):
+                self.deferred.add('确认应用路由：#'+parsed.fragment)
+            else:
+                self.anchors.append((owner, path, unquote(parsed.fragment)))
         self.count += 1
         self.inspect(path)
         return path

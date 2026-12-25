@@ -3,7 +3,7 @@
   "id": "motion-lab",
   "baseline": {
     "path": "../../个人设计系统/dist",
-    "version": "0.14.1"
+    "version": "0.15.0"
   },
   "density": "comfortable",
   "tokens": {

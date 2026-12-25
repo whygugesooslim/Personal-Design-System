@@ -51,6 +51,26 @@ function revealPageAnchor(){
     if(link.hash==='#'+view.id)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   }
+  const directory=document.getElementById('lesson-list');
+  if(directory){
+    const reading=view.id==='lessons';
+    directory.hidden=!reading;
+    directory.previousElementSibling.hidden=reading;
+    const footer=directory.closest('aside').querySelector('footer');
+    footer.querySelector('[href="#lessons"]').hidden=reading;
+    footer.querySelector('[href="#overview"]').hidden=!reading;
+    if(reading){
+      const current=target===view?view.querySelector('article'):target.closest('article');
+      for(const item of view.querySelectorAll('article'))item.hidden=item!==current;
+      for(const link of directory.querySelectorAll('a')){
+        if(link.hash==='#'+current?.id){
+          link.setAttribute('aria-current','location');
+          link.scrollIntoView({block:'nearest',behavior:'instant'});
+        }else link.removeAttribute('aria-current');
+      }
+      target=view;
+    }
+  }
   const parents=[];
   for(let node=target;node;node=node.parentElement)if(node.matches?.('details.pds-disclosure'))parents.unshift(node);
   const restore=[];
@@ -68,6 +88,9 @@ function revealPageAnchor(){
   workspace.dispatchEvent(new CustomEvent('studio:view',{detail:{view}}));
 }
 addEventListener('hashchange',revealPageAnchor);
+addEventListener('resize',()=>{
+  document.querySelector('#lesson-list:not([hidden]) [aria-current]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+});
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href^="#"]');
   if(link&&link.hash===location.hash&&!event.defaultPrevented)revealPageAnchor();
@@ -77,6 +100,13 @@ revealPageAnchor();
 const finder=document.getElementById('studio-search');
 if(finder){
   const host=finder.closest('[data-pds-search]');
+  const fullHint=finder.placeholder;
+  const compact=matchMedia('(max-width:1179px)');
+  const hint=()=>{
+    finder.placeholder=document.getElementById('lessons')?.hidden===false?
+      (compact.matches?'搜索案例':'搜索案例、编号或相关材料'):compact.matches?finder.getAttribute('aria-label')||'搜索':fullHint;
+  };
+  compact.addEventListener('change',hint);workspace?.addEventListener('studio:view',hint);hint();
   const results=document.createElement('div');
   results.id='studio-results';results.className='studio-results pds-overlay-panel pds-scroll-region';
   results.hidden=true;results.setAttribute('role','listbox');results.setAttribute('aria-label','搜索结果');
@@ -107,7 +137,8 @@ if(finder){
     const query=finder.value.trim().toLowerCase();
     if(!query)return close();
     const words=query.split(/\s+/);
-    const matches=entries.map(entry=>{
+    const cases=document.getElementById('lessons')?.hidden===false;
+    const matches=entries.filter(entry=>!cases||entry.zone==='经验与纠错').map(entry=>{
       const head=entry.name.toLowerCase();
       const text=[head,entry.zone,entry.anchor,entry.content?.dataset.keywords,entry.content?.textContent].join(' ').toLowerCase();
       const score=head===query?0:entry.component&&head.includes(query)?1:head.includes(query)?2:
@@ -157,7 +188,7 @@ document.querySelectorAll('[data-studio-copy]').forEach(button=>{
   button.addEventListener('click',()=>{
     const source=document.getElementById(button.dataset.studioCopy);
     const values=source.querySelectorAll('[data-pds-token-value]');
-    const text=values.length?':root {\n'+Array.from(values,node=>'  --pds-'+node.dataset.pdsTokenValue+': '+node.textContent+';').join('\n')+'\n}':source.textContent.trim();
+    const text=values.length?'.pds[data-pds-project] {\n'+Array.from(values,node=>'  --pds-'+node.dataset.pdsTokenValue+': '+node.textContent+';').join('\n')+'\n}':source.textContent.trim();
     PersonalDesign.copy(text,button);
   });
 });

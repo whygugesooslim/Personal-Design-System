@@ -322,7 +322,7 @@ body.pds-comparison .pds-compare-frame{border-radius:var(--pds-corner-surface);c
 body.pds-studio{
   --page-inset:clamp(24px,2.1vw,56px);
   --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
-  height:100dvh;min-width:1180px;display:grid;grid-template-rows:auto minmax(0,1fr);
+  height:100dvh;min-width:720px;display:grid;grid-template-rows:auto minmax(0,1fr);
   margin:0;background:var(--pds-paper);
 }
 .pds-studio .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
@@ -334,3 +334,20 @@ body.pds-studio{
 .pds-studio .pds-site-brand .pds-icon{width:26px;height:26px;stroke-width:1.7}
 .pds-studio .pds-site-header .pds-page-nav{justify-self:end;font-size:14px}
 .pds-studio .pds-site-header-inner>.pds-search{width:min(100%,620px);justify-self:center}
+
+/* 桌面缩放时先让出页头空间，保留左栏与主操作。 */
+@media (max-width:1179px){
+  body.pds-studio{--page-inset:20px}
+  .pds-studio .pds-site-header-inner{
+    display:grid;align-items:center;gap:18px;min-height:66px;padding-block:12px;
+    grid-template-columns:minmax(max-content,1fr) minmax(205px,33%) minmax(max-content,1fr)
+  }
+  .pds-studio .pds-site-header .pds-page-nav{gap:18px;margin:0}
+  .pds-studio .pds-site-brand{margin:0}
+  .pds-studio .pds-site-identity{gap:14px}
+}
+@media (max-width:935px){
+  body.pds-studio{--page-inset:16px}
+  .pds-studio .pds-site-header-inner{grid-template-columns:max-content minmax(165px,1fr) max-content;gap:16px}
+  .pds-studio .pds-site-header .pds-page-nav{font-size:13px;gap:14px}
+}

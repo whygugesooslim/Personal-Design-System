@@ -34,8 +34,22 @@
  PersonalDesign.register('skeleton','[data-pds-feedback="skeleton"]',(root,ctx,options)=>{
   const surface=root.querySelector('.d-sk'),real=root.querySelector('[data-skeleton-content]'),copy=real.querySelector('.real-copy'),button=root.querySelector('[data-feedback-run]');let loaded=root.dataset.loaded==='true',previous=loaded;
   function paint(next){loaded=Boolean(next);surface.classList.toggle('done',loaded);root.dataset.loaded=String(loaded);real.inert=!loaded;real.setAttribute('aria-hidden',String(!loaded));}
-  function setContent(content){if(!ctx.alive||typeof content!=='string')return false;operation.cancel();copy.innerHTML=content;paint(true);return true;}
-  const operation=task(root,ctx,options,button,{action:'load',start(){previous=loaded;if(real.contains(document.activeElement))root.focus({preventScroll:true});paint(false);},success(result){if(result&&typeof result.content==='string')copy.innerHTML=result.content;paint(true);},cancel(){paint(previous);}});paint(loaded);return {...operation,load:operation.run,setContent,getLoaded:()=>loaded};
+  function render(value){
+   if(typeof value==='string')copy.textContent=value;
+   else if(value instanceof Node)copy.replaceChildren(value);
+   else return false;
+   paint(true);return true;
+  }
+  function setText(text){if(!ctx.alive||typeof text!=='string')return false;operation.cancel();return render(text);}
+  function setNode(node){if(!ctx.alive||!(node instanceof Node))return false;operation.cancel();return render(node);}
+  const operation=task(root,ctx,options,button,{action:'load',start(){previous=loaded;if(real.contains(document.activeElement))root.focus({preventScroll:true});paint(false);},
+   success(result){
+    const next=typeof result==='string'?result:result?.node??result?.text??result?.content;
+    if(next===undefined)paint(true);
+    else if(!render(next))paint(previous);
+   },cancel(){paint(previous);}
+  });
+  paint(loaded);return {...operation,load:operation.run,setText,setContent:setText,setNode,getLoaded:()=>loaded};
  });
  PersonalDesign.register('loading-button','[data-pds-feedback="loading-button"]',(root,ctx,options)=>{
   const button=root.querySelector('[data-feedback-run]'),text=button.querySelector('span'),label=text.textContent,initialWidth=button.style.width;let timer;
