@@ -1,6 +1,6 @@
 # 动效库 · 检索与比较
 
-[Mac 打开](../../打开动效预览.command)　[Windows 打开](../../打开动效预览.cmd)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[场景检索](场景检索.jpg)　[操作录屏](操作演示.webm)
+[Mac 打开](../../打开动效预览.command)　[Windows 打开](../../打开动效预览.cmd)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[场景检索](场景检索.jpg)　[下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
 
 第三个样板就是[动效库源页](../../动效演示台-v1/index.html)，用本机预览打开。浏览器在本机记住收藏和筛选。页头配色与手册、库内项目基准和整页样板页共享，专题动效保留自己的颜色。
 

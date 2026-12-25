@@ -1,6 +1,6 @@
 # 工务 · 维修工单
 
-[打开样板](index.html)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[操作录屏](操作演示.webm)
+[打开样板](index.html)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
 
 园区值班人员需要同时比较工单、定位设备和推进处理。32 条虚构记录以 2026 年 12 月 22 日 10 时 30 分为准。默认陶土，页头可切换为中性灰。刷新保留主题和左栏宽度比例。单个 HTML 已包含所需实现和楼栋示意图，可独立复制打开。
 

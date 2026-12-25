@@ -1,7 +1,7 @@
 # Personal Design System · 0.15.0
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)**
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Release 0.15.0](https://github.com/whygugesooslim/Personal-Design-System/releases/tag/v0.15.0) · [Mac ZIP](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-mac.zip) · [Windows ZIP](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-windows.zip)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -80,7 +80,7 @@ Switching queues glides the tab indicator smoothly while updating counts in the 
 
 ![Switching work order queues](整页样板/展示/orders.gif)
 
-See [Widescreen capture](整页样板/02_维修工单/宽屏.jpg) · [Design notes (ZH)](整页样板/02_维修工单/DESIGN.md)
+See [Widescreen capture](整页样板/02_维修工单/宽屏.jpg) · [Design notes (ZH)](整页样板/02_维修工单/DESIGN.md) · [Download recording (WebM)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
 
 ### 03 · Motion Library — Task Search & Comparison
 
@@ -107,7 +107,7 @@ Tabs (`#18`) switch peer views, rolling counters (`#41`) are reserved for summar
 
 ![Tabs, rolling counter, and segmented control demo](整页样板/展示/motion.gif)
 
-See [Widescreen capture](整页样板/03_动效素材库/宽屏.jpg) · [Design notes (ZH)](整页样板/03_动效素材库/DESIGN.md)
+See [Widescreen capture](整页样板/03_动效素材库/宽屏.jpg) · [Design notes (ZH)](整页样板/03_动效素材库/DESIGN.md) · [Download recording (WebM)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
 <!-- /pds:source -->
 
 ---

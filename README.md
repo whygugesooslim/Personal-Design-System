@@ -1,7 +1,7 @@
 # 个人前端审美基准库 · 0.15.0
 
 <!-- pds:source -->
-**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)**
+**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [正式版 0.15.0](https://github.com/whygugesooslim/Personal-Design-System/releases/tag/v0.15.0) · [Mac 迁移包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-mac.zip) · [Windows 迁移包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-windows.zip)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -80,7 +80,7 @@ flowchart LR
 
 ![切换工单状态演示](整页样板/展示/orders.gif)
 
-查看 [宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md)
+查看 [宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
 
 ### 03 · 动效库 — 按操作检索与并排比较
 
@@ -107,7 +107,7 @@ flowchart LR
 
 ![标签页、数字滚动与分段控件演示](整页样板/展示/motion.gif)
 
-查看 [宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md)
+查看 [宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
 <!-- /pds:source -->
 
 ---

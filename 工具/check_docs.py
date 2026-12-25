@@ -21,11 +21,12 @@ TRIAL_FILES = {BUTTON_TRIAL, BUTTON_TRIAL.with_name('按钮对照.png'), BUTTON_
 CORNER_TRIAL = BUTTON_TRIAL.with_name('圆角.html')
 if CORNER_TRIAL.exists():
     TRIAL_FILES.update({CORNER_TRIAL, CORNER_TRIAL.with_name('圆角对照.png')})
+ORDER_SAMPLE = ROOT/'整页样板/02_维修工单'
 LIVE_SAMPLE = ROOT/'整页样板/03_动效素材库'
 SAMPLES = {
-    LIVE_SAMPLE: ('DESIGN.md','桌面.jpg','宽屏.jpg','场景检索.jpg','操作演示.webm'),
+    LIVE_SAMPLE: ('DESIGN.md','桌面.jpg','宽屏.jpg','场景检索.jpg'),
     ROOT/'整页样板/01_阅读与整理': ('DESIGN.md','index.html','查阅.jpg','宽屏.jpg','专注.jpg'),
-    ROOT/'整页样板/02_维修工单': ('DESIGN.md','index.html','桌面.jpg','宽屏.jpg','操作演示.webm'),
+    ORDER_SAMPLE: ('DESIGN.md','index.html','桌面.jpg','宽屏.jpg'),
 }
 SAMPLE_MIB = 2
 sys.path.insert(0, str(SYSTEM))
@@ -47,7 +48,17 @@ SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
 PUBLIC_DEMO = 'https:'+'//whygugesooslim.github.io/Personal-Design-System/'
-PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO,) for name in READMES}
+RELEASES = 'https:'+'//github.com/whygugesooslim/Personal-Design-System/releases'
+PUBLISHED = '0.15.0'
+PACKAGES = tuple(f'{RELEASES}/download/v{PUBLISHED}/pds-{PUBLISHED}-{os_name.lower()}.zip' for os_name in PLATFORMS)
+# Recordings stay with the release that actually hosts them, independent of later builds.
+RECORDINGS = {
+    ORDER_SAMPLE: f'{RELEASES}/download/v0.15.0/work-orders.webm',
+    LIVE_SAMPLE: f'{RELEASES}/download/v0.15.0/motion-library.webm',
+}
+PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO, f'{RELEASES}/tag/v{PUBLISHED}', *PACKAGES, *RECORDINGS.values())
+                for name in READMES}
+PUBLIC_LINKS.update({folder/'DESIGN.md':(url,) for folder,url in RECORDINGS.items()})
 
 
 def require(ok, message):

@@ -11,7 +11,7 @@ from zipfile import ZipFile
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, budgets, inventory, targets, check_tree,
+from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, PUBLIC_LINKS, RECORDINGS, budgets, inventory, targets, check_tree,
                         source_files, delivery_guides, review_targets, delivery_archive, delivery_entries, package_current)
 from pds_local import inside, marked, write
 from pds_links import Site
@@ -454,7 +454,14 @@ class Baseline(unittest.TestCase):
                 site=Site(self.root)
                 site.inspect(page)
                 site.finish()
-        for addr in ('/tmp/work/file','/整页样板/02_维修工单/操作演示.webm','/整页样板/03_动效素材库/DESIGN.md','/归档/原始对照/demos.html','/工具/preview.py','/.agents/skills/personal-frontend/SKILL.md'):
+        for folder,url in RECORDINGS.items():
+            guide=folder/'DESIGN.md'
+            self.assertEqual(PUBLIC_LINKS[guide],(url,))
+            wrong=next(item for item in RECORDINGS.values() if item!=url)
+            for bad in ('![]('+url+')', '[录屏]('+url+'.old)', '[录屏]('+wrong+')'):
+                with self.assertRaises(ValueError):
+                    Site(ROOT,{guide},{guide:bad},public_links=PUBLIC_LINKS).inspect(guide)
+        for addr in ('/tmp/work/file','/整页样板/03_动效素材库/DESIGN.md','/归档/原始对照/demos.html','/工具/preview.py','/.agents/skills/personal-frontend/SKILL.md'):
             self.assertIsNone(public_file(addr))
 
     def test_cache_files(self):
