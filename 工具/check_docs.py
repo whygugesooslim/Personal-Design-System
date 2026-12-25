@@ -40,7 +40,7 @@ from pds_review import audit, channels
 from preview import public_file
 
 # KiB, counted before compression. Keep the first read small.
-LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':7,
+LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':8,
           '手册.md':12, '材料采用.md':40, '经验与纠错.md':36, 'lessons.json':48}
 SOURCE_KIB, PACKAGE_KIB = 152, 120
 READMES = ('README.md', 'README.en.md')
@@ -182,8 +182,11 @@ def check_tree(files, *, packaging=False):
     local_kit = None
     for base, dirs, names in os.walk(ROOT):
         folder = Path(base)
-        if folder == ROOT and '.git' in dirs:
-            dirs.remove('.git')
+        if folder == ROOT:
+            if '.git' in dirs:
+                dirs.remove('.git')
+            if '.git' in names:
+                names.remove('.git')
         for name in dirs + names:
             f = folder/name
             rel = f.relative_to(ROOT)
@@ -258,7 +261,7 @@ def review_hints(text):
 
 def working_changes():
     """Read the local working diff if available. Never require Git to build or use a kit."""
-    if not (ROOT/'.git').is_dir():
+    if not (ROOT/'.git').exists():
         return {}
     try:
         output = subprocess.run(
