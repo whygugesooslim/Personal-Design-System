@@ -236,7 +236,7 @@ def sample_gallery(site, cases, version):
               <p>{action}</p>{ui.studio_action("查看动效","index.html#"+case["id"],loc+"-more")}</div>''')
         groups.append(f'''<nav aria-label="{project}的动效" data-sample-uses="{code}" class="studio-group sample-uses"{' hidden' if order else ''}>
            <h2>页面中的动效<small>{len(actions)}</small></h2>{"".join(rows)}</nav>''')
-        mode=ui.segment([{'label':'桌面','value':'desktop'},{'label':'宽屏','value':'wide'}],label=project+'预览尺寸')
+        mode=ui.segment([{'label':'半屏','value':'compact'},{'label':'桌面','value':'desktop'},{'label':'宽屏','value':'wide'},{'label':'超宽','value':'ultrawide'}],label=project+'预览尺寸',value='desktop')
         pages.append(f'''<section class="studio-sample" id="{code}" data-studio-view{' hidden' if order else ''}>
          <header class="studio-bar"><div class="studio-heading"><h1>{project}</h1><span>{title}</span></div>
           <div class="studio-actions">{mode}<a class="pds-button pds-button--primary" href="{url}" target="_blank" rel="noopener">打开样板{ui.icon("external")}</a></div></header>

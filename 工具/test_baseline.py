@@ -651,6 +651,43 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         command(ROOT,'build','--project',str(project),success=False)
         self.assertEqual(outside.read_text(encoding='utf-8'),'保留')
 
+    def test_scope_and_css_parser(self):
+        from build import scope_css
+        from pds_review import css as check_css, css_rules
+        sample='''
+.pds{
+  /* 声明块内注释不能吞掉后续规则。 */
+  --a:1px;
+}
+@supports (corner-shape:superellipse(1.375)){
+  .pds{--pds-corner-factor:1.3865}
+}
+.pds :where(p){overflow-wrap:anywhere}
+@keyframes pds-spin{from{opacity:0}to{opacity:1}}
+'''
+        scoped=scope_css(sample)
+        self.assertIn(':where(.pds[data-pds-project],.pds[data-pds-project] *).pds{--pds-corner-factor:1.3865}',scoped)
+        self.assertIn(':where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where(p)',scoped)
+        self.assertIn('@keyframes pds-spin{from{opacity:0}to{opacity:1}}',scoped)
+        for path in sorted((SYSTEM/'dist').glob('*.css')):
+            if path.name in ('tokens.css','effects.css'):
+                continue
+            for sel,_,_ in css_rules(path.read_text(encoding='utf-8')):
+                self.assertIn('data-pds-project',sel,f'{path.name} 存在未隔离规则：{sel}')
+        rev=Review(ROOT,{})
+        check_css(rev,ROOT/'sample.css',['''
+.pds-button{height:24px;&:hover{opacity:.9}}
+.toolbar{gap:8px;.pds-switch-track{width:60px}}
+@media (max-width:900px){[data-pds-sidebar]{width:100%}}
+@media (forced-colors:active){.pds-button{border:2px solid Highlight;&:focus{outline:2px solid Highlight}}}
+'''])
+        codes={code for code,items in rev.samples.items() for _,_,v,probe in items if probe(v)}
+        self.assertEqual(codes,{'U32','U33'})
+        rev2=Review(ROOT,{})
+        check_css(rev2,ROOT/'sample.css',['[data-pds-sidebar]{width:260px}'])
+        codes2={code for code,items in rev2.samples.items() for _,_,v,probe in items if probe(v)}
+        self.assertEqual(codes2,{'U39'})
+
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

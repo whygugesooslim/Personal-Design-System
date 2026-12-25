@@ -245,6 +245,14 @@ body.pds-catalog{
 
 #cards[data-page-hidden],#cards>.lab-card[data-offscreen]{--pds-loop-state:paused}
 @media (max-width:1179px){
+  .lab-shell{position:relative}
+  .lab-shell:has(#inspector:not([hidden])){--tile:clamp(316px,17cqw,378px)}
+  #inspector{
+    position:absolute;inset:0 0 0 auto;z-index:12;
+    width:min(420px,calc(100% - var(--pds-sidebar-width)));
+    background:var(--pds-paper);
+    box-shadow:-8px 0 28px color-mix(in srgb,var(--pds-ink) 12%,transparent)
+  }
   .lab-toolbar{padding-top:16px}
 }
 @media (max-width:935px){

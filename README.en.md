@@ -140,7 +140,7 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 - **Concentric continuous corners**: Rectangular controls use continuous curvature (`radius ≈ H × 14 / 48.5`), while inner surfaces deduct equal inset (`3.5px` on segments) so inner and outer corners stay optically parallel. Circular thumbs always pair with capsule tracks.
 - **Unambiguous visual states**: Search fields remain pure white across both themes and focus states, bundling icon, clear action, and `Esc` reset. Rows strictly separate `hover` (subtle wash), `soft` (active + side bar), and `checked` (batch selection tint + checkbox).
 - **Restrained tactile physics**: Primary and secondary buttons omit harsh outlines, carry soft rest contact shadows, invert lighting with a `1px` inner sink on press, and restore immediately on release or pointer leave. Key motions (`#18` tabs, `#62` segmented bounce, `#47` underline sweep, `#53` drawn checkmark) respect keyboard focus and `prefers-reduced-motion`.
-- **Desktop & widescreen first (CJK-ready)**: Built for laptop and ultrawide screens with real Chinese & Latin typography. The `20vw` sidebar resizes seamlessly without visual grab-handles; body text wraps naturally while long sidebar and detail titles stay single-line, truncate cleanly, and scroll on hover or keyboard focus.
+- **Desktop & widescreen first (CJK-ready)**: Built for laptop, 2K/4K, and ultrawide screens with real Chinese & Latin typography. The `20vw` sidebar caps cleanly at `320px` (`rail-cap`) by default and resizes seamlessly without visual grab-handles; UI scale respects OS and browser zoom while long sidebar and detail titles stay single-line, truncate cleanly, and scroll on hover or keyboard focus.
 
 ---
 

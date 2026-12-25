@@ -4,7 +4,7 @@ import '../../个人设计系统/dist/foundation-preview.js';
 mount(document);
 
 const main=document.querySelector('.sample-main');
-const sizes={desktop:[1512,982],wide:[2560,1440]};
+const sizes={compact:[960,900],desktop:[1512,982],wide:[2560,1440],ultrawide:[3440,1440]};
 let mode='desktop', current;
 function fit(){
   if(!current)return;

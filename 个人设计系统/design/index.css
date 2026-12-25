@@ -34,6 +34,7 @@
   --pds-page:1160px;
   --pds-measure:900px;
   --pds-rail:20vw;
+  --pds-rail-cap:320px;
   --pds-rail-min:208px;
   --pds-rail-max:34vw;
   --pds-work-min:880px;
@@ -51,7 +52,7 @@
   --pds-space-12:48px;
   --pds-space-16:64px;
   --pds-focus-width:1px;
-  --pds-focus-ring:0 0 0 2px var(--pds-canvas), 0 0 0 3px var(--pds-accent);
+  --pds-focus-ring:0 0 0 2px var(--pds-canvas), 0 0 0 calc(2px + var(--pds-focus-width)) var(--pds-accent);
   --pds-shadow-rest:0 1px 2px rgba(41,41,41,.04), 0 3px 8px rgba(41,41,41,.025);
   --pds-shadow-focus:0 1px 3px rgba(41,41,41,.04), 0 5px 14px rgba(41,41,41,.045);
   --pds-danger:#9e443b;
@@ -100,7 +101,7 @@
   --pds-space-10:40px;
   --pds-form-column:300px;
   --pds-search-width:380px;
-  --pds-focus-inset:inset 0 0 0 1px var(--pds-accent);
+  --pds-focus-inset:inset 0 0 0 var(--pds-focus-width) var(--pds-accent);
   --pds-neumorphic-rest:8px 8px 18px rgba(0,0,0,.13), -8px -8px 18px rgba(255,255,255,.9);
   --pds-neumorphic-pressed:inset 6px 6px 14px rgba(0,0,0,.13), inset -6px -6px 14px rgba(255,255,255,.9);
   --pds-cursor-blend-source:#161616;

@@ -138,7 +138,12 @@
     },
     "rail": {
       "value": "20vw",
-      "role": "常驻左栏默认占视口的比例",
+      "role": "常驻左栏默认占视口的比例，受 rail-cap 封顶",
+      "kind": "layout"
+    },
+    "rail-cap": {
+      "value": "320px",
+      "role": "左栏默认宽度上限，大屏不再随视口无限加宽；用户仍可手动拖宽",
       "kind": "layout"
     },
     "rail-min": {
@@ -232,7 +237,7 @@
       "kind": "shape"
     },
     "focus-ring": {
-      "value": "0 0 0 2px var(--canvas), 0 0 0 3px var(--accent)",
+      "value": "0 0 0 2px var(--canvas), 0 0 0 calc(2px + var(--focus-width)) var(--accent)",
       "role": "键盘焦点随实际轮廓扩展，圆角随外扩自然增加",
       "kind": "shadow"
     },
@@ -502,7 +507,7 @@
       "kind": "layout"
     },
     "focus-inset": {
-      "value": "inset 0 0 0 1px var(--accent)",
+      "value": "inset 0 0 0 var(--focus-width) var(--accent)",
       "role": "局部选择控件的细焦点，随输入方式显示",
       "kind": "shadow"
     },

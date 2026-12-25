@@ -378,7 +378,7 @@ TRACK = re.compile(r'(?:min-|max-)?width|inline-size|block-size|scale|transform'
 TOKEN_CASE = { '--pds-'+k:code for code,keys in {
     'U32':'button-height field-height field-shell-height tabs-height segment-height radius-control selection-inset corner-profile corner-factor corner-inner corner-control',
     'U33':'switch-width switch-height switch-inset switch-off', 'U34':'search-line',
-    'U35':'control-track stage', 'U37':'checked hover soft', 'U39':'rail'
+    'U35':'control-track stage', 'U37':'checked hover soft', 'U39':'rail rail-cap'
 }.items() for k in keys.split() }
 
 
@@ -405,22 +405,91 @@ def button_width(review,path,selector,props):
             break
 
 
+def split_selectors(text):
+    parts=[]; depth=start=0
+    for token in re.finditer(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][(),]''',text):
+        char=token[0]
+        if char in '([': depth+=1
+        elif char in ')]': depth=max(0,depth-1)
+        elif char==',' and not depth:
+            parts.append(text[start:token.start()].strip()); start=token.end()
+    parts.append(text[start:].strip())
+    return [p for p in parts if p]
+
+
+def css_rules(text):
+    """Yield (selector, props, at_stack) for style rules, including @media/@container and CSS nesting."""
+    clean=re.sub(r'/\*[\s\S]*?\*/','',text)
+    skip_at=('@keyframes','@-webkit-keyframes','@font-face','@property','@page','@counter-style')
+    def combine(parent, child):
+        if not parent:
+            return child
+        out=[]
+        for p in split_selectors(parent):
+            for c in split_selectors(child):
+                out.append(c.replace('&',p) if '&' in c else f'{p} {c}')
+        return ', '.join(out)
+    stack=[['root','',[]]]
+    buf=[]; i=0; n=len(clean); paren=0
+    while i<n:
+        ch=clean[i]
+        if ch in '"\'':
+            j=i+1
+            while j<n:
+                if clean[j]=='\\': j+=2; continue
+                if clean[j]==ch: j+=1; break
+                j+=1
+            buf.append(clean[i:j]); i=j; continue
+        if ch in '([': paren+=1; buf.append(ch)
+        elif ch in ')]': paren=max(0,paren-1); buf.append(ch)
+        elif ch==';' and not paren:
+            stmt=''.join(buf).strip(); buf.clear()
+            if stack[-1][0]=='rule' and ':' in stmt and not stmt.startswith('@'):
+                stack[-1][2].append(stmt)
+        elif ch=='{' and not paren:
+            head=''.join(buf).strip(); buf.clear()
+            if stack[-1][0]=='skip':
+                stack.append(['skip','',[]])
+            elif head.startswith('@'):
+                kind='skip' if head.lower().startswith(skip_at) else 'at'
+                stack.append([kind,head,[]])
+            else:
+                parent=next((f[1] for f in reversed(stack) if f[0]=='rule'),'')
+                stack.append(['rule',combine(parent,head),[]])
+        elif ch=='}' and not paren:
+            stmt=''.join(buf).strip(); buf.clear()
+            if stack[-1][0]=='rule' and ':' in stmt and not stmt.startswith('@'):
+                stack[-1][2].append(stmt)
+            if len(stack)>1:
+                kind,head,decls=stack.pop()
+                if kind=='rule' and decls:
+                    at_stack=tuple(f[1] for f in stack if f[0]=='at')
+                    props={}
+                    for item in decls:
+                        k,_,v=item.partition(':')
+                        key=k.strip().lower()
+                        if re.fullmatch(r'[\w-]+',key):
+                            props[key]=v.strip().replace('!important','').strip()
+                    if props:
+                        yield head,props,at_stack
+        else:
+            buf.append(ch)
+        i+=1
+
+
 def css(review,path,blocks):
     for text in blocks:
-        # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
-        text=re.sub(r'@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}', '', text, flags=re.I)
-        for match in re.finditer(r'([^{}]+)\{([^{}]*)\}',text):
-            selector,body=match.groups()
-            if selector.strip().startswith('@'):
+        for raw_selector,props,at_stack in css_rules(text):
+            # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
+            if any(re.search(r'forced-colors\s*:\s*active',a,re.I) for a in at_stack):
                 continue
+            selector=raw_selector
             at=selector.strip()[:120]
             # An ancestor ID or pseudo-element does not give the target the parent's geometry.
             for ident in re.findall(r'#([\w-]+)(?=(?:[.:\w-]+)?\s*(?:,|$))',re.sub(r'::[\w-]+',' *',selector)):
                 if ident in review.controls:
                     selector+=' '+''.join(sorted(review.controls[ident]))
-            props={k.lower():v.strip().replace('!important','').strip() for k,v in
-                   re.findall(r'(?:^|;)\s*([\w-]+)\s*:\s*([^;]*)',body)}
-            button_width(review,path,match[1],props)
+            button_width(review,path,raw_selector,props)
             paint(review,path,at,props)
             names=props.keys() & TOKEN_CASE.keys()
             for key in sorted(names):
@@ -496,7 +565,8 @@ def css(review,path,blocks):
             if 'pds-select' in selector:
                 check('U28',('appearance','padding-inline-end'),lambda d:problem(
                     d.get('appearance')=='auto' or d.get('padding-inline-end') in ('0','0px'),'下拉箭头的独立内缩可能失效'))
-            if re.search(r'\[data-pds-sidebar(?:=[^\]]+)?\](?=\s*(?:,|$))',selector):
+            responsive=any(re.search(r'^@(?:media|container)\b.*(?:max-width|max-aspect-ratio|orientation\s*:\s*portrait)',a,re.I) for a in at_stack)
+            if not responsive and re.search(r'\[data-pds-sidebar(?:=[^\]]+)?\](?=\s*(?:,|$))',selector):
                 check('U39',('width','flex-basis'),lambda d:problem(
                     any(re.fullmatch(r'\d+(?:\.\d+)?(?:px|vw|%)',v) for v in d.values()),'固定栏宽会覆盖可拖动的侧栏变量'))
 
@@ -613,7 +683,8 @@ def settings(review,system,path,config):
         sample('U37',('hover','soft','checked'),lambda v:problem(len(set(v))!=3,'悬停、当前和批选状态出现同色'))
         sample('U40',('button-line','button-shadow-press','button-primary-shadow-press'),
                lambda v:problem(v[0] not in ('transparent','#0000','#00000000') or any('inset' not in x for x in v[1:]),'按钮描边或按下内阴影偏离基准'))
-    review.add('U39',path,'rail',values.get('rail'),lambda v:problem(v!='20vw','默认侧栏比例偏离视口宽度的 20%'))
+    review.add('U39',path,'rail',[values.get('rail'),values.get('rail-cap')],
+               lambda v:problem(v[0]!='20vw' or not v[1],'默认侧栏比例偏离视口宽度的 20% 或缺少 rail-cap 封顶'))
     motion=system['motion']
     review.add('U09',path,'stagger',[motion['staggerGap'],motion['staggerCap']],
                lambda v:problem(v[0]<=0 or v[1]<v[0]*9,'十项交错示例的末项延迟发生挤压'))

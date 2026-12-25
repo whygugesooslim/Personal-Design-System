@@ -138,7 +138,12 @@
     },
     "rail": {
       "value": "20vw",
-      "role": "常驻左栏默认占视口的比例",
+      "role": "常驻左栏默认占视口的比例，受 rail-cap 封顶",
+      "kind": "layout"
+    },
+    "rail-cap": {
+      "value": "320px",
+      "role": "左栏默认宽度上限，大屏不再随视口无限加宽；用户仍可手动拖宽",
       "kind": "layout"
     },
     "rail-min": {
@@ -236,7 +241,7 @@
       "kind": "shape"
     },
     "focus-ring": {
-      "value": "0 0 0 2px var(--canvas), 0 0 0 3px var(--accent)",
+      "value": "0 0 0 2px var(--canvas), 0 0 0 calc(2px + var(--focus-width)) var(--accent)",
       "role": "键盘焦点随实际轮廓扩展，圆角随外扩自然增加",
       "kind": "shadow"
     },
@@ -526,7 +531,7 @@
       "kind": "layout"
     },
     "focus-inset": {
-      "value": "inset 0 0 0 1px var(--accent)",
+      "value": "inset 0 0 0 var(--focus-width) var(--accent)",
       "role": "局部选择控件的细焦点，随输入方式显示",
       "kind": "shadow"
     },
@@ -1848,7 +1853,7 @@
         "page-layouts"
       ],
       "problem": "常驻侧栏抢占视觉重心，宽屏比例失调",
-      "fix": "默认占视口 20%，边界隐式拖动，复用 data-pds-sidebar，右栏开合不改左宽。无常驻侧栏的项目无需添加",
+      "fix": "默认占视口 20% 并以 rail-cap 封顶，边界隐式拖动，复用 data-pds-sidebar，右栏开合不改左宽。无常驻侧栏的项目无需添加",
       "check": "桌面和宽屏拖动、复位并开合右栏，确认界面没有拖动说明或可见手柄",
       "via": [
         "check",
@@ -1908,7 +1913,7 @@
     }
   },
   "fingerprints": {
-    "tokens.css": "1110078935e1b9d7b54a652e",
+    "tokens.css": "c89c5ae8faf192a9c37e2bc0",
     "actions.css": "50c7fb4560d1a2ef21289ed4",
     "actions.js": "122b62c07f0e416708c8419f",
     "anchored.css": "63be08985bc32db74ce76300",
@@ -1930,7 +1935,7 @@
     "icons.svg": "87181abbf3482213204bb353",
     "infinite.css": "96086d82614a4d770a3b78c7",
     "infinite.js": "e496c3177103439a8d56a127",
-    "layouts.css": "6107c5cafc8ff6a0da978182",
+    "layouts.css": "074ae8e80529cf99b5d68787",
     "list-gestures.css": "62fdc0d0e304de028fe9210d",
     "list-gestures.js": "c55a6889f722c339a952cded",
     "media-gestures.css": "a92c0f21b399943925d978df",
@@ -1939,14 +1944,14 @@
     "overlay.js": "301f6e4a0f8a1be190fa0620",
     "pointer.css": "901cea4f7cea7721fad9a5f4",
     "pointer.js": "f9554bc7d9ae1041da841a09",
-    "primitives.css": "377499d56c18dd0e55d14cde",
+    "primitives.css": "aacd6c3e175270010e6e70a9",
     "refresh.css": "1bed3f62514308ee5b61356d",
     "refresh.js": "5ec43001cd39134e2d386798",
     "results.css": "db8717b13407637bf593fd17",
     "results.js": "428e01c54d730ae6d0f343a4",
     "reveals.css": "bd3351aa28f132ab3ad94568",
     "reveals.js": "fce9fbe6f76b897e7488d8f6",
-    "runtime.js": "ce5dd2a7f877bab47f7fbbd4",
+    "runtime.js": "1f3531967f873524a17d51fb",
     "scroll.css": "bd78d675530cc3d12bb46776",
     "scroll.js": "52a3efd4812e5f7d65c828bf",
     "shared-object.css": "4e75c07be794a7ac9ebe4330",

@@ -265,7 +265,7 @@ def brief(query, known_rules=None):
         if ident=='field':
             material['example']='render field --props \'{"label":"搜索资料","ident":"search"}\''
         if ident=='page-layouts':
-            params.update({k:values[k] for k in ('rail','rail-min','rail-max','work-min','gutter','measure')})
+            params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
             material['example'] = item['example']
         if ident=='button':
             params['button-press-offset'] = values['button-press-offset']

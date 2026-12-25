@@ -837,9 +837,10 @@
       const edge=el.querySelector(':scope>.pds-splitter');
       if (!visible(edge) || getComputedStyle(edge).pointerEvents==='none') return '常驻侧栏没有可操作的拖动边界';
       if (edge.textContent.trim()) return '侧栏边界存在可见拖动提示';
-      const initial=Math.max(parseFloat(s.minWidth),Math.min(parseFloat(s.maxWidth),innerWidth*.2));
+      const target=Math.min(px(s.getPropertyValue('--pds-rail').trim()||'20vw'),px(s.getPropertyValue('--pds-rail-cap').trim()||'320px'));
+      const initial=Math.max(parseFloat(s.minWidth),Math.min(parseFloat(s.maxWidth),target));
       if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width-initial)>1)
-        return '默认侧栏应按视口宽度的 20% 取值，并遵守可拖动范围';
+        return '默认侧栏应按视口宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
     });
     observe('U40','.pds-button:not(.pds-button--quiet,:disabled,[aria-disabled=true])',(el,r,s)=>{
       if (forced) return;

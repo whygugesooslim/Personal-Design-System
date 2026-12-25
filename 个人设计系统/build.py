@@ -249,6 +249,7 @@ def scope_css(css):
     """Scope our flat selectors at release time, preserving specificity and nested media rules."""
     root='.pds[data-pds-project]'
     inside=f':where({root},{root} *)'
+    groups=('@media','@supports','@container','@layer','@scope','@starting-style','@document')
     def qualify(selector):
         # Keep html preference flags outside the component tree. Only a full-page project owns the page scrollbar.
         if selector.startswith('html:has(>body.pds)'):
@@ -260,21 +261,63 @@ def scope_css(css):
         tag=re.match(r'[\w*-]+',selector[i:])
         if tag: i+=tag.end()
         return selector[:i]+inside+selector[i:]
-    def rule(m):
-        prefix,head=m.groups()
-        if head.startswith('@') or re.fullmatch(r'(?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*\s*',head):
-            return m[0]
-        # Split at top-level commas only. :is(), :has() and attribute strings can contain commas.
+    def rewrite_head(raw):
+        lead=re.match(r'(?:\s|/\*[\s\S]*?\*/)*',raw)[0]
+        head=raw[len(lead):]
+        clean=re.sub(r'/\*[\s\S]*?\*/','',head).strip()
+        if not clean or clean.startswith('@'):
+            return raw, ('group' if clean.lower().startswith(groups) else 'raw')
+        # Split at top-level commas only. :is(), :has(), comments and strings can contain commas.
         parts=[]; depth=start=0
-        for token in re.finditer(r'''(?:"[^"]*"|'[^']*'|[][(),])''',head):
+        for token in re.finditer(r'''/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][(),]''',head):
             char=token[0]
             if char in '([': depth+=1
-            if char in ')]': depth-=1
-            if char==',' and not depth:
+            elif char in ')]': depth-=1
+            elif char==',' and not depth:
                 parts.append(head[start:token.start()]); start=token.end()
         parts.append(head[start:])
-        return prefix+','.join(qualify(s.strip()) for s in parts)+'{'
-    return re.sub(r'((?:\s|/\*[\s\S]*?\*/)*)([^{}]+?)\{',rule,css)
+        scoped=[]
+        for part in parts:
+            sub=re.match(r'(?:\s|/\*[\s\S]*?\*/)*',part)[0]
+            scoped.append(sub+qualify(part[len(sub):].strip()))
+        return lead+','.join(scoped), 'decl'
+    out=[]; buf=[]; stack=[]; i=0; n=len(css)
+    while i<n:
+        if css.startswith('/*',i):
+            end=css.find('*/',i+2)
+            end=n if end<0 else end+2
+            (buf if not stack or stack[-1]=='group' else out).append(css[i:end])
+            i=end
+            continue
+        ch=css[i]
+        if ch in '"\'':
+            j=i+1
+            while j<n:
+                if css[j]=='\\': j+=2; continue
+                if css[j]==ch: j+=1; break
+                j+=1
+            (buf if not stack or stack[-1]=='group' else out).append(css[i:j])
+            i=j
+            continue
+        if not stack or stack[-1]=='group':
+            if ch=='{':
+                text,mode=rewrite_head(''.join(buf))
+                out.append(text+'{'); buf.clear(); stack.append(mode)
+            elif ch=='}':
+                if buf: out.append(''.join(buf)); buf.clear()
+                out.append('}')
+                if stack: stack.pop()
+            elif ch==';':
+                buf.append(';'); out.append(''.join(buf)); buf.clear()
+            else:
+                buf.append(ch)
+        else:
+            out.append(ch)
+            if ch=='{': stack.append('raw')
+            elif ch=='}': stack.pop()
+        i+=1
+    if buf: out.append(''.join(buf))
+    return ''.join(out)
 
 
 def release_files():
