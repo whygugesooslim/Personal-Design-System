@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 
 def icon(name, css='pds-icon', *, check_frame=False):
-    icons = ROOT/'icons.svg' if (ROOT/'icons.svg').is_file() else ROOT/'dist/icons.svg'
+    icons = next((p for p in (ROOT/'icons.svg', ROOT/'source/icons.svg') if p.is_file()), ROOT/'dist/icons.svg')
     symbols = ET.parse(icons).getroot()
     source = next(el for el in symbols if el.get('id') == name)
     attrs = {k:v for k,v in source.attrib.items() if k != 'id'}
@@ -24,6 +24,26 @@ def icon(name, css='pds-icon', *, check_frame=False):
             if check_frame and el.tag == 'path':el.set('pathLength','1')
         svg.append(node)
     return ET.tostring(svg, encoding='unicode')
+
+def button(label, *, variant='secondary', symbol='', ident='', disabled=False, submit=False, result=''):
+    """Use the existing pressed surface or the quiet label's sweep, never both."""
+    if variant not in ('primary','secondary','quiet') or not isinstance(label,str) or not label.strip():
+        raise ValueError('按钮需要文字和 primary、secondary 或 quiet 样式')
+    classes = 'pds-button' + ('' if variant=='secondary' else ' pds-button--'+variant)
+    attrs = ' id="'+escape(ident,quote=True)+'"' if ident else ''
+    if result:
+        attrs += ' data-pds-result="'+escape(result,quote=True)+'"'
+    if _boolean(disabled):
+        attrs += ' disabled'
+    try:
+        glyph = icon(symbol) if symbol else ''
+    except StopIteration:
+        raise ValueError('未找到按钮图标：'+str(symbol)) from None
+    text = escape(label)
+    if variant=='quiet' and glyph:
+        text = '<span data-pds-sweep>'+text+'</span>'
+    kind = 'submit' if _boolean(submit) else 'button'
+    return f'<button type="{kind}" class="{classes}"{attrs}>{glyph}{text}</button>'
 
 def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut='', keys='',
                  maxlength=None, value='', listbox='', extra_class=''):
@@ -134,17 +154,21 @@ def _actions(items, *, role='menuitem'):
     if len(values)!=len(set(values)):raise ValueError('同一动作入口的value不可重复')
     return ''.join('<button type="button" role="'+role+'" data-pds-action="'+escape(str(item['value']),quote=True)+'"'+(' disabled' if item.get('disabled') else '')+'>'+escape(item['label'])+'</button>' for item in items)
 
-def _anchor(kind, label, content, *, trigger, ident=None, local=False, placement='top-start', trigger_content=''):
+def _anchor(kind, label, content, *, trigger, ident=None, local=False, placement='top-start', trigger_content='', quiet=False):
     if placement not in {'top-start','top-end','top','bottom-start','bottom-end','bottom','left','right'}:raise ValueError('未知锚点方向')
     key=_key(ident,'pds-anchor')
     tip=kind=='tooltip';menu=kind in {'dropdown','press'}
     semantics=(' aria-describedby="'+key+'-panel"') if tip else (' aria-haspopup="'+('menu' if menu else 'dialog')+'" aria-expanded="false" aria-controls="'+key+'-panel"')
+    classes = 'pds-press-target' if kind=='press' else 'pds-button'
+    if quiet:
+        classes += ' pds-button--quiet'
+        trigger_content = icon('info')+'<span data-pds-sweep>'+escape(trigger)+'</span>'
     return ('<div class="pds-anchor pds-anchor--'+kind+'" data-pds-anchor="'+kind+'" data-placement="'+placement+'"'+(' data-anchor-local' if local else '')+' id="'+key+'">'+
-            '<button class="'+('pds-press-target' if kind=='press' else 'pds-button')+'" type="button" data-anchor-trigger'+semantics+' aria-label="'+escape(trigger,quote=True)+'">'+(trigger_content or escape(trigger))+'</button>'+
+            '<button class="'+classes+'" type="button" data-anchor-trigger'+semantics+' aria-label="'+escape(trigger,quote=True)+'">'+(trigger_content or escape(trigger))+'</button>'+
             '<div class="pds-anchor-panel" id="'+key+'-panel" data-anchor-panel popover="manual" role="'+('tooltip' if tip else 'menu' if menu else 'dialog')+'" aria-label="'+escape(label,quote=True)+'" hidden aria-hidden="true" tabindex="-1">'+content+('' if tip else '<p data-anchor-status class="pds-anchor-status" role="alert" hidden></p>')+'</div></div>')
 
-def popover(label, content, *, trigger='点我弹出', ident=None, local=False, placement='top-start'):
-    return _anchor('popover',label,'<b>'+escape(label)+'</b>'+content,trigger=trigger,ident=ident,local=local,placement=placement)
+def popover(label, content, *, trigger='点我弹出', ident=None, local=False, placement='top-start', quiet=False):
+    return _anchor('popover',label,'<b>'+escape(label)+'</b>'+content,trigger=trigger,ident=ident,local=local,placement=placement,quiet=_boolean(quiet))
 
 def tooltip(label, content, *, ident=None, local=False, placement='top'):
     return _anchor('tooltip',label,escape(content),trigger=label,ident=ident,local=local,placement=placement)
@@ -407,19 +431,25 @@ def validation_field(label, *, name='email', value='', input_type='email', requi
     body='<form class="d-shake" novalidate><div class="field">'+('<label class="pds-label" for="'+field+'">'+escape(label)+'</label>' if _boolean(visible_label) else '')+'<input id="'+field+'" type="'+input_type+'" name="'+escape(name,quote=True)+'" value="'+escape(value,quote=True)+'" aria-label="'+escape(label,quote=True)+'"'+(' required' if _boolean(required) else '')+(' disabled' if _boolean(disabled) else '')+'><span class="err" id="'+error+'" data-field-error aria-live="polite"></span></div>'+_feedback_button(action_label,'data-field-submit',disabled=disabled).replace('type="button"','type="submit"')+'</form>'
     return _feedback(body,'validation-field',label,height,key,data={'message':message})
 
-def loading_button(label, *, value='submit', disabled=False, height=230, ident=None, inline=False):
+def loading_button(label, *, value='submit', disabled=False, height=230, ident=None, inline=False, result=''):
     button=_feedback_button(label,'data-feedback-run',disabled=disabled).replace('>'+escape(label)+'</button>',' aria-label="'+escape(label,quote=True)+'"><span>'+escape(label)+'</span><i class="spin" aria-hidden="true"></i></button>')
     data={'value':value}
+    if result:
+        button=button.replace('<button ','<button data-pds-result="'+escape(result,quote=True)+'" ',1)
     if _boolean(inline):
         data['pds-inline']=True
         button=button.replace('pds-button--compact ','',1)
     return _feedback('<div class="d-load">'+button+'</div>','loading-button',label,height,ident,data=data)
 
-def copy_button(text, *, label='复制链接', disabled=False, height=230, ident=None):
+def copy_button(text, *, label='复制链接', disabled=False, height=230, ident=None, inline=False):
     glyph=icon('check','ck pds-checkmark')
     glyph=glyph.replace('<path ','<path pathLength="1" ')
     button=_feedback_button(label,'data-feedback-run',disabled=disabled).replace('>'+escape(label)+'</button>',' aria-label="'+escape(label,quote=True)+'">'+glyph+'<span>'+escape(label)+'</span></button>')
-    return _feedback('<div class="d-copy">'+button+'</div>','copy-button',label,height,ident,data={'copy-text':text})
+    data={'copy-text':text}
+    if _boolean(inline):
+        data['pds-inline']=True
+        button=button.replace('pds-button--compact ','',1)
+    return _feedback('<div class="d-copy">'+button+'</div>','copy-button',label,height,ident,data=data)
 
 def stepper(items, *, index=0, name='step', label='办理步骤', previous_label='上一步', next_label='下一步', controls=True, height=230, ident=None):
     rows=_records(items)

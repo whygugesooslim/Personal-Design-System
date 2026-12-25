@@ -717,6 +717,12 @@
         "内凹",
         "按压",
         "按钮反馈",
+        "按压反馈",
+        "凸起按钮",
+        "立体按钮",
+        "按钮点击",
+        "点击反馈",
+        "click feedback",
         "button",
         "primary button",
         "button press"
@@ -1562,11 +1568,12 @@
         "effect-09",
         "effect-18",
         "effect-59",
-        "effect-60"
+        "effect-60",
+        "effect-62"
       ],
       "problem": "复用了配色，却漏掉对应入口和操作反馈",
-      "fix": "复制实现到项目内。按实际动作找材料，如 18 切内容、59 等待、60 复制、09 导出结果。已有等效反馈无需叠加",
-      "check": "移走原库，依次试悬停、键盘聚焦、操作、中途反向与结果，核对业务页和基准页",
+      "fix": "按入口核对 18 切内容、62 切设置、59 实际等待、60 复制和 09 导出结果。仅索引的材料须另取实现，等效反馈不叠加",
+      "check": "移走原库，逐个试悬停、键盘聚焦、操作、反向与结果。共用提示须实测触发",
       "via": [
         "check"
       ]
@@ -1971,7 +1978,7 @@
     "primitives.css": "dc962388d151b1e8bbeebcb7",
     "refresh.css": "1bed3f62514308ee5b61356d",
     "refresh.js": "5ec43001cd39134e2d386798",
-    "results.css": "c27af5ddefdc9f075010c6da",
+    "results.css": "1d54460c4be7fc020bc428ee",
     "results.js": "428e01c54d730ae6d0f343a4",
     "reveals.css": "bd3351aa28f132ab3ad94568",
     "reveals.js": "fce9fbe6f76b897e7488d8f6",

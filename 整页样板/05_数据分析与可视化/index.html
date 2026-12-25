@@ -1407,7 +1407,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
     <div class="tools"><div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div><span class="vbar"></span><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="rules"><button class="pds-button pds-button--quiet" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="rules-panel" aria-label="统计口径"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.3" /></svg><span data-pds-sweep>统计口径</span></button><div class="pds-anchor-panel" id="rules-panel" data-anchor-panel popover="manual" role="dialog" aria-label="统计口径" hidden aria-hidden="true" tabindex="-1"><b>统计口径</b><p>每笔演示订单只计入一个门店、品类和渠道，销售额按实收金额汇总。客单价为销售额除以订单数。</p>
 <p>环比按完整自然月计算。趋势横轴以本月为准，上月缺少的日期留空。每月 1 日起每 7 天为一周，最后一周统计剩余天数。</p>
 <p>导出文件包含当前月份和门店的逐日分类数据，不受下方表格排序影响。</p><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
-      <button class="pds-button pds-button--primary" id="export"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出数据</button>
+      <button class="pds-button pds-button--primary" id="export" data-pds-result="notice"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出数据</button>
     </div>
   </div>
 </header>
@@ -2788,7 +2788,7 @@ const project = Object.freeze({"id": "kedu", "version": "0.16.0", "release": "0.
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>[...root.querySelectorAll(s)];
 const P=window.PersonalDesign;
-const notify=text=>P.get($('#notice'),'toast').show(text);
+const notify=(text,id='notice')=>P.get(document.getElementById(id),'toast').show(text);
 const getSetting=(name,fallback)=>{try{return JSON.parse(localStorage.getItem(name)??'null')??fallback}catch{return fallback}};
 function storeSetting(name,value){try{localStorage.setItem(name,JSON.stringify(value));return true}catch{return false}}
 function saveFile(blob,name){
@@ -3097,7 +3097,7 @@ $('#export').addEventListener('click',()=>{
   const data=current.items.map(r=>['2026-'+pad(month)+'-'+pad(r.day),branches[r.store],categories[r.genre],channels[r.channel],(r.sales/100).toFixed(2),r.orders,r.books].join(','));
   data.unshift('日期,门店,品类,渠道,销售额（元）,订单数,售出册数');
   saveFile(new Blob(['\uFEFF'+data.join('\r\n')],{type:'text/csv;charset=utf-8'}),'折页书店-'+$('#store').selectedOptions[0].textContent+'-2026-'+pad(month)+'.csv');
-  notify('已生成 '+(data.length-1)+' 条分类明细');
+  notify('已生成 '+(data.length-1)+' 条分类明细',$('#export').dataset.pdsResult);
 });
 $('#store').addEventListener('change',makeReport);
 $('#month').addEventListener('change',makeReport);

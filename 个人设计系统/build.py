@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
-from pds_review import channels, stamp
+from pds_review import channels, stamp, Markup
 from project import CORE_FILES, control_geometry, material_files, project_entries
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
@@ -237,11 +237,26 @@ def handbook_inline(text):
 
 def catalog_entries(catalog):
     cases=[]
+    examples=portable_examples()
     for case in catalog['cases']:
         entry = {key: value for key, value in case.items() if key not in {'stageHTML', 'source'}}
         entry['implementation'] = case['implementation'].replace('source/', '').replace('按手册B3接入', '见材料采用中的手势与列表')
         entry['verification'] = case['verification'].get('required', [])
+        if not any(material_files({case['id']:case['portable']}, [case['id']])):
+            entry['builtin'] = True
+        # Derive the recognisable root from the real factory, never maintain a selector table.
+        doc = Markup()
+        doc.feed(examples[case['id']].split('>',1)[0]+'>')
+        root = doc.nodes[0]
+        key = next((k for k in root.a if k.startswith('data-pds-')),None)
+        if key:
+            value = root.a[key] if key!='data-pds-accordion' else ''
+            entry['marker'] = key + ('='+value if value else '')
+        else:
+            entry['marker'] = '.'+next(c for c in sorted(root.classes) if c.startswith('pds-'))
         cases.append(entry)
+    if len({row['marker'] for row in cases})!=len(cases):
+        raise ValueError('动效结构有重复标识，请核对取用工厂')
     return cases
 
 
@@ -328,8 +343,7 @@ def release_files():
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
-    signals = channels(inside(ROOT, ROOT/'pds_review.py').read_text(encoding='utf-8'),
-                       inside(ROOT, ROOT/'source/runtime.js').read_text(encoding='utf-8'))
+    signals = channels(ROOT)
     system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check')},
                                     'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
     files = {ROOT/'经验与纠错.md': experience_document(lessons, signals)}
@@ -343,6 +357,9 @@ def release_files():
         css.append(f'  --pds-{token_name(name)}:{v}{unit};')
     files[out/'tokens.css'] = '\n'.join(css+['}'])+'\n'
     cases = catalog_entries(catalog)
+    samples = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))['samples']
+    profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority']}
+                for name,row in samples.items()}
     portable = {c['id']:c['portable'] for c in cases}
     css_files, js_files = material_files(portable, portable)
     for name in sorted(set(CORE_FILES) | set(css_files) | set(js_files)):
@@ -353,7 +370,7 @@ def release_files():
             text = scope_css(text)
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
-    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases}),
+    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases, 'profiles':profiles}),
                        ('system',system), ('portable',portable), ('release',{'version':system['version']})]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     return files

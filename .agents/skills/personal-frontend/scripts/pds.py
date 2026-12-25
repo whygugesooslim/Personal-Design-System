@@ -54,7 +54,8 @@ try:
     from pds_local import boundary, creating, inside, local_file, marked, write
     from pds_links import Site
     from pds_review import audit
-    from project import project_root, project_entries
+    from project import project_root, project_entries, material_files
+    from pds_motion import EXCLUSION, actions, action_materials, availability, positive, instant_count
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
 
@@ -100,12 +101,21 @@ def inventory():
 def selected(text):
     return list(dict.fromkeys(x.strip() for x in text.split(',') if x.strip()))
 
+COMPONENTS = {'tabs':'effect-18', 'segment':'effect-62', 'accordion':'effect-04',
+              'toast':'effect-09', 'copy':'effect-60', 'loading':'effect-59', 'popover':'effect-05'}
+BASE_FACTORIES = {'button':'button', 'field':'search_field', 'disclosure':'disclosure',
+                  'switch':'switch', 'checkbox':'checkbox'}
+SCOPE = {'default-candidate':'常用','conditional':'按场景','topic':'专题专用'}
+
+def component(ident):
+    return next((name for name,key in COMPONENTS.items() if key==ident),ident)
+
 def find(ident):
     release, system, catalog, portable = inventory()
     entry = next((x for x in catalog['cases']+system['foundations'] if x['id'] == ident), None)
     if entry is None:
         raise Failure('unknown-material', '未知材料：'+ident)
-    status = 'portable' if ident in portable else 'foundation'
+    status = availability(entry, config['materials'] if LOCAL else None)
     return entry, status, portable.get(ident), release
 
 def signature(entry, base):
@@ -130,7 +140,35 @@ def search_groups(query):
     return [[part] if re.fullmatch(r'effect \d{1,2}',part) else part.split()
             for part in re.split(r'\s+(?:and|or|with)\s+|\s*[,，、&+]\s*',query) if part]
 
-def search_score(item, word):
+def scenarios(query,catalog):
+    """Page-sized requests inherit real examples and ordering, never mandatory dependencies."""
+    picks = {}
+    for name,profile in catalog.get('profiles',{}).items():
+        if query==name or any(term!=name and contains(query,term.lower()) for term in profile['terms']):
+            for number in profile['priority']:
+                picks.setdefault(number,name)
+    return picks
+
+def excluded(query, items):
+    """A default suggestion for a page must never reintroduce an excluded action."""
+    omitted=' '.join(EXCLUSION.findall(query.lower())).strip()
+    if not omitted:
+        return set()
+    blocked=set(action_materials(omitted))-set(action_materials(query))
+    for item in items:
+        if 'number' in item and any(contains(omitted,t.lower()) for t in
+                (item['id'],item['name'],item['english'],*item['intents'])):
+            blocked.add(item['id'])
+    return blocked
+
+def purpose(item, picks, implied):
+    if item['id'] in implied:
+        return implied[item['id']]
+    example = picks.get(item['number'])
+    use = item.get('applications',{}).get(example)
+    return f'{example} · {use}' if use else item['intents'][0]
+
+def search_score(item, word, genres=()):
     """Rank the catalog's task phrases before descriptive text. Same levels in the browser."""
     code = re.fullmatch(r'(?:effect[-_ ]?|#)?(\d{1,2})', word)
     if code:
@@ -146,26 +184,42 @@ def search_score(item, word):
     if any(contains(t,word) for t in titles): return 85
     if any(contains(t,word) for t in intents): return 80
     if contains(item.get('request',item.get('boundary',''))+' '+' '.join(item.get('keywords',[])), word): return 60
-    # Accept a short task inside a longer question, without matching an arbitrary shared bigram.
+    # A specific action within a page request outranks the page's generic suggestions.
     if len(word) >= 4:
-        return max((10+len(t) for t in titles[1:2]+intents if len(t)>=2 and contains(word,t)),default=0)
+        return max((min(94,75+len(t)) if genres and t not in genres else 10+len(t)
+                    for t in titles[1:2]+intents if len(t)>=2 and contains(word,t)),default=0)
     return 0
 
 
 def search(query, limit):
     release, system, catalog, portable = inventory()
-    query = query.strip().lower()
+    blocked=excluded(query,catalog['cases'])
+    if query.strip() and not positive(query):
+        return {'version':release['version'], 'totalMatches':0, 'results':[]}
+    query = positive(query).lower()
     groups = search_groups(query)
+    implied = action_materials(query)
+    picks = scenarios(query,catalog)
+    genres = {t.lower() for p in catalog['profiles'].values() for t in p['terms']} if picks else set()
     results = []
     for item in catalog['cases']+system['foundations']:
-        scores = [[search_score(item, word) for word in words] for words in groups]
+        if item['id'] in blocked: continue
+        scores = [[search_score(item, word, genres) for word in words] for words in groups]
         rank = max((sum(group) for group in scores if all(group)),default=0)
+        if item['id'] in implied:
+            rank = max(rank,99)
+        if item.get('number') in picks:
+            rank = max(rank,75-list(picks).index(item['number']))
+        if item.get('number')==41 and instant_count(query):
+            continue
         if groups and not rank: continue
         ident = item['id']
-        result = {'id':ident, 'name':item['name'], 'status':'portable' if ident in portable else 'foundation',
-                  'purpose':item.get('request',item.get('boundary',''))}
+        result = {'id':ident, 'name':item['name'], 'status':availability(item,config['materials'] if LOCAL else None),
+                  'purpose':item.get('request', item.get('boundary') or item['intents'][0])}
+        if 'number' in item:
+            result['scope'] = SCOPE[item['adoption']]
         if item.get('intents'):
-            result['scenario'] = item['intents'][0]
+            result['scenario'] = purpose(item,picks,implied) if 'number' in item else item['intents'][0]
             if item.get('scenes'): result['scenes'] = item['scenes']
             if item.get('applications'): result['examples'] = list(item['applications'])
         results.append((rank,result))
@@ -173,9 +227,12 @@ def search(query, limit):
     return {'version':release['version'], 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
-def task_materials(query, items):
+def task_materials(query, items, picks=None):
     """Match several operations in a sentence using the same registry as search."""
-    q = query.lower().strip()
+    q = positive(query).lower()
+    blocked = excluded(query,items)
+    picks = picks or {}
+    implied = action_materials(q)
     explicit = set(re.findall(r'(?<![a-z0-9-])[a-z][a-z0-9-]*(?![a-z0-9-])', q))
     numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
     if re.fullmatch(r'\d{1,2}', q):
@@ -186,30 +243,35 @@ def task_materials(query, items):
     ranked = []
     for item in items:
         ident = item['id']
+        number = item.get('number')
         phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
         matches = [t.lower() for t in phrases if len(t)>=2 and contains(q,t.lower())]
         if 'number' in item:
             matches = [t for t in matches if t not in basics or t == item['name'].lower() or ident=='effect-52' and t in ('switch','toggle switch')]
         if ident in explicit or item.get('number') in numbers:
             score = 200
+        elif number==41 and instant_count(q):
+            continue
+        elif ident in implied:
+            score = 150
+        elif number in picks and not matches:
+            score = 95-list(picks).index(number)
         elif matches:
             # A long action is more specific than a word like “链接” or “切换”.
             score = 100 + max(len(t) for t in matches)
             if item['name'].lower() in matches: score += 2
             if 'number' not in item: score += 2
-            if item.get('adoption')=='topic' and item['name'].lower() not in matches:
-                if '专题' not in q and all(not t.isascii() and any(b in t for b in basics) for t in matches):
-                    continue
+            if item.get('adoption')=='topic' and number not in picks and item['name'].lower() not in matches:
                 score -= 20
         else:
             continue
         ranked.append((score, item))
-    if not ranked and q and not numbers:
+    if not ranked and q and not numbers and not instant_count(q):
         for item in items:
             score = search_score(item, q)
             if score>=80:
                 ranked.append((score, item))
-    return [item for _,item in sorted(ranked, key=lambda pair: -pair[0])]
+    return [item for _,item in sorted(ranked, key=lambda pair: -pair[0]) if item['id'] not in blocked]
 
 
 def brief(query, known_rules=None):
@@ -237,7 +299,11 @@ def brief(query, known_rules=None):
             if not built.is_file() or built.read_text(encoding='utf-8') != entry[ext]:
                 result['warning']='参数来自当前项目配置，页面入口尚未同步。先运行 build，再用 check 核对。'
     result['theme'] = config.get('theme',system['project']['theme']) if LOCAL else system['project']['theme']
-    items = task_materials(query, system['foundations']+catalog['cases'])
+    if LOCAL and not query.strip():
+        query = re.sub(r'^#.*\n?', '', content).strip()
+    picks = scenarios(positive(query).lower(),catalog)
+    implied = action_materials(query)
+    items = task_materials(query, system['foundations']+catalog['cases'],picks)
     materials = []
     params = {k:values[k] for k in ('canvas','paper','ink','accent','button-height','radius-control',
                                     'selection-inset','radius-surface','radius-nested')}
@@ -246,9 +312,13 @@ def brief(query, known_rules=None):
         material = {'id':ident, 'name':item['name']}
         if LOCAL:
             material['selected'] = ident in config['materials']
-        if ident in portable:
-            material.update(use=item['request'],entry=portable[ident]['factory'],
-                            scope={'default-candidate':'常用','conditional':'按场景','topic':'专题专用'}[item['adoption']])
+        if 'number' in item:
+            material.update(use=item.get('request',implied.get(ident,item['intents'][0])),when=purpose(item,picks,implied),
+                            scope=SCOPE[item['adoption']],status=availability(item,config['materials'] if LOCAL else None))
+            if ident in portable:
+                material.update(entry=portable[ident]['factory'],render=component(ident))
+            elif ident=='effect-47' and LOCAL and 'button' in config['materials']:
+                material['alternative']='文字入口已有基础实现，可用 render button 的 quiet 样式。'
         else:
             material.update(use=item['boundary'], entry=item['implementation'])
             if item.get('verification'):
@@ -268,14 +338,19 @@ def brief(query, known_rules=None):
             params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
             material['example'] = item['example']
         if ident=='button':
+            material['example']='render button --props \'{"label":"新建记录","variant":"primary"}\''
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         materials.append(material)
     result.update(parameters=params,materials=materials)
+    if instant_count(query):
+        result['instant']='搜索、筛选和勾选计数与结果同步更新，不使用 41。'
+    if picks:
+        result['scenarios']=list(dict.fromkeys(picks.values()))
     if re.search(r'\bdark[ -](?:mode|theme)\b|深色(?:模式|主题)|暗色(?:模式|主题)',query,re.I):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
     requested = set(re.findall(r'effect-\d{2}\b',query.lower(),re.ASCII))
-    missing = sorted(requested-set(portable))
+    missing = sorted((requested-set(portable)) | {m['id'] for m in materials if m.get('status')=='indexed'})
     if missing:
         result['unavailable'] = missing
         result['warningMaterial'] = '当前副本没有这些动效，请按需另行取用。' if LOCAL else '库中没有这些动效编号。'
@@ -310,10 +385,12 @@ def brief(query, known_rules=None):
     elif not materials:
         result['next']='本次没有匹配到材料。请换成具体操作词或编号，缺少的实现须明确说明。'
     elif LOCAL:
-        if any(not m['selected'] for m in materials):
+        if missing:
+            result['next']='indexed 仅可检索，须另取对应实现到本项目后再启用。已有同等反馈不叠加。'
+        elif any(not m['selected'] and m.get('status')!='available' for m in materials):
             result['next']='只使用本地副本。selected 为 false 的材料须先在本项目配置中启用并 build。'
         else:
-            result['next']='用 describe ID --example 查看单项参数，render 可生成已选搜索框和动效。'
+            result['next']='用 describe ID --example 查参数，render 可直接生成已选或随基础包提供的组件。'
     else:
         result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
     if len(items)>5 or len(relevant)>3:
@@ -359,12 +436,21 @@ def usage(portable):
     return 'JSON键直接对应signature；普通文字自动转义，HTML内容仅传可信业务模板。'+hints.get(primary,'按签名提供真实内容与状态，保留既有结构、运动和生命周期。')
 
 def describe(ident, example=False):
+    ident = COMPONENTS.get(ident,ident)
     entry, status, portable, release = find(ident)
     entry = entry.copy()
     sample = entry.pop('example', None)
     data = {'id':ident, 'status':status, 'version':release['version'], 'contract':entry}
+    if status=='indexed':
+        data['next']='仅有检索索引，须另取该编号实现到项目内。当前副本不能生成或运行它。'
+        return data
     if sample and example:
         data['example'] = sample
+    if ident in BASE_FACTORIES:
+        factory = getattr(module(SOURCE/'pds_markup.py'), BASE_FACTORIES[ident])
+        data.update(signature=factory.__name__+str(inspect.signature(factory)),render=ident)
+        if ident=='button' and example:
+            data['example']=factory('统计口径',variant='quiet',symbol='info')
     if ident=='field':
         field = module(SOURCE/'pds_markup.py').search_field
         data.update(signature='search_field'+str(inspect.signature(field)),
@@ -375,7 +461,7 @@ def describe(ident, example=False):
         if entry.get('portable') == portable:
             entry.pop('portable')
         factory, args = signature(portable, SOURCE)
-        data.update(portable=portable, signature=factory+args,
+        data.update(portable=portable, signature=factory+args,render=component(ident),
                     props=usage(portable))
         if example:
             data['example'] = module(SOURCE/'foundation_examples.py').portable_examples()[ident]
@@ -439,10 +525,20 @@ def init_project(args):
     target = boundary(args.destination)
     if target.exists():
         raise Failure('target-exists','目标已存在；未覆盖。已有项目先inspect或connect。')
-    ids = selected(args.materials)
+    release, system, catalog, portable = inventory()
+    picks = scenarios(positive(args.purpose).lower(),catalog)
+    candidates = task_materials(args.purpose, system['foundations']+catalog['cases'],picks)
+    implied = action_materials(args.purpose)
+    # An explicit list is authoritative. Without one, only include unambiguous actions.
+    if args.materials is None:
+        request = positive(args.purpose).lower()
+        named = {c['id'] for c in candidates if 'number' in c and
+                 (contains(request,c['id']) or c['name'].lower()==request)}
+        ids = ['button','field','selection'] + sorted(c['id'] for c in candidates if c['id'] in implied or c['id'] in named)
+    else:
+        ids = list(dict.fromkeys(COMPONENTS.get(i,i) for i in selected(args.materials)))
     if 'page-layouts' not in ids:
         ids.append('page-layouts')
-    release, _, _, _ = inventory()
     if not re.fullmatch(r'[a-z][a-z0-9-]*', args.id):
         raise Failure('invalid-project-id','项目id使用小写字母、数字和连字符。')
     tokens = json_object(args.tokens, '--tokens') if args.tokens is not None else {}
@@ -468,7 +564,12 @@ def init_project(args):
         marked(common,'rules')
         write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
         install_entries(staging)
-    return inspect_project(target)
+    result = inspect_project(target)
+    result['motion'] = [
+        {'id':c['id'],'name':c['name'],'when':purpose(c,picks,implied),'scope':SCOPE[c['adoption']],
+         'status':'portable' if c['id'] in ids else 'available' if c.get('builtin') else 'indexed'}
+        for c in candidates if 'number' in c][:6]
+    return result
 
 def html_pages(root, base):
     for directory, dirs, files in os.walk(root):
@@ -530,11 +631,14 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         remaining+='警告不阻断，按编号查 brief。'
     if review['manual']:
         remaining+='按 manual 复核实际交互或画面。'
+    recommended='U17' in review['ran'] and any(page['suggestions'] for page in review['motion'])
+    if recommended:
+        remaining+='按 motion 定位可补的反馈，已有等效交互可略过。'
     if site.deferred:
         remaining+=' 另核对 deferred 中的构建和运行时依赖。'
     return {'ok':True,'level':'static-only','version':release['version'],
             'profile':profile,'deferred':sorted(site.deferred),
-            'status':'warning' if review['warnings'] else 'review' if review['manual'] or site.deferred else 'ok',
+            'status':'warning' if review['warnings'] else 'review' if review['manual'] or recommended or site.deferred else 'ok',
             **review,
             'pages':pages,'businessPages':business,
             'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
@@ -544,10 +648,24 @@ def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)
     entry = module(SOURCE/'project.py').project_entries(config_path)
     portable = entry['portable']
-    if args.material not in config['materials'] or (args.material != 'field' and args.material not in portable):
-        raise Failure('not-adopted', '该材料未被本项目固定采用：'+args.material)
-    factory = 'search_field' if args.material=='field' else portable[args.material]['factory'].split('.')[-1]
+    ident = COMPONENTS.get(args.material,args.material)
+    if ident in portable and (ident in config['materials'] or not any(material_files(portable,[ident]))):
+        factory = portable[ident]['factory'].split('.')[-1]
+    elif ident in BASE_FACTORIES and (ident in config['materials'] or ident in ('checkbox','switch')):
+        factory = BASE_FACTORIES[ident]
+    else:
+        raise Failure('not-adopted', '该材料未被本项目固定采用：'+ident+'。请先取用所需实现。')
     props = json_object(args.props, '--props')
+    cues = actions(str(props.get('trigger',props.get('label',''))))
+    if factory=='popover':
+        if 'label' in props:
+            props.setdefault('trigger',props['label'])
+        if 'explain' in cues:
+            props.setdefault('quiet',True)
+    if factory=='button' and cues & {'link','explain'}:
+        props.setdefault('variant','quiet')
+    if args.material in ('copy','loading'):
+        props.setdefault('inline',True)
     factory_root = SOURCE if base == (SOURCE/'dist').resolve() else base
     return getattr(module(factory_root/'pds_markup.py'), factory)(**props)
 
@@ -562,7 +680,7 @@ def main():
     p=commands.add_parser('describe');p.add_argument('material');p.add_argument('--example',action='store_true')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
-        p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',required=True);p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
+        p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
         p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
         p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL and name!='check',default=str(LIBRARY))

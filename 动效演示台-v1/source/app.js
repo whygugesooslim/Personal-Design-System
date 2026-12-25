@@ -57,7 +57,7 @@ function contains(text,phrase){
   const term=normalized(phrase).replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
   return new RegExp('(?:^|[^a-z0-9])'+term+'(?![a-z0-9])').test(normalized(text));
 }
-function score(c,word){
+function score(c,word,genres){
   const code=word.match(/^(?:effect[-_ ]?|#)?(\d{1,2})$/);
   if(code)return c.number===Number(code[1])?120:0;
   const titles=[c.id,c.name,c.english,c.portable.factory].map(s=>s.toLowerCase());
@@ -70,17 +70,24 @@ function score(c,word){
   if(c.intents.some(t=>contains(t,word)))return 80;
   if(contains([c.request,...c.keywords].join(' '),word))return 60;
   if(word.length<4)return 0;
-  return Math.max(0,...[titles[1],...c.intents].filter(t=>t.length>=2&&contains(word,t)).map(t=>10+t.length));
+  return Math.max(0,...[titles[1],...c.intents].filter(t=>t.length>=2&&contains(word,t))
+    .map(t=>genres&&!genres.has(t)?Math.min(94,75+t.length):10+t.length));
 }
 
 // Read the curated order from the initial markup, keeping deep links and numbers stable.
 const pageOrder=new Map([...cards.children].map((el,i)=>[el.id,i]));
+const profileTerms=new Set(Object.values(data.profiles||{}).flatMap(p=>p.terms.map(t=>t.toLowerCase())));
 function browseOrder(c){return sorting==='number'?c.number:pageOrder.get(c.id);}
 
 function matches(){
   const query=search.value.trim().toLowerCase();
   const groups=query.split(/\s+(?:and|or|with)\s+|\s*[,，、&+]\s*/).filter(Boolean)
     .map(part=>/^effect \d{1,2}$/.test(part)?[part]:part.split(/\s+/));
+  const picks=new Map();
+  if(query)for(const [name,{terms,priority}] of Object.entries(data.profiles||{})){
+    if(query!==name&&!terms.some(t=>t!==name&&contains(query,t.toLowerCase())))continue;
+    for(const n of priority)if(!picks.has(n))picks.set(n,75-picks.size);
+  }
   const results=[];
   for(const c of data.cases){
     if(scope==='stars'&&!stars.has(c.id))continue;
@@ -88,8 +95,8 @@ function matches(){
     if((scope==='samples'||applied.checked)&&!Object.keys(c.applications).length)continue;
     if(scope.startsWith('c')&&c.chapter!==scope)continue;
     if(scene&&!c.scenes.includes(scene))continue;
-    const rank=Math.max(0,...groups.map(words=>{
-      const scores=words.map(w=>score(c,w));
+    const rank=Math.max(picks.get(c.number)||0,...groups.map(words=>{
+      const scores=words.map(w=>score(c,w,picks.size?profileTerms:null));
       return scores.includes(0)?0:scores.reduce((a,b)=>a+b,0);
     }));
     if(groups.length&&!rank)continue;
@@ -482,12 +489,20 @@ function listen(){
   byId('swap-pair').addEventListener('click',()=>{pair.reverse();drawComparison();});
 
   byId('copy-all').addEventListener('click',e=>PersonalDesign.copy(markdown(),e.currentTarget));
-  byId('download-all').addEventListener('click',()=>{
-    const blob=new Blob([markdown()],{type:'text/markdown;charset=utf-8'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;a.download='个人设计系统-'+items.size+'个动效素材.md';a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  byId('download-all').addEventListener('click',event=>{
+    const notice=PersonalDesign.get(byId(event.currentTarget.dataset.pdsResult),'toast');
+    let url;
+    try{
+      const blob=new Blob([markdown()],{type:'text/markdown;charset=utf-8'});
+      url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;a.download='个人设计系统-'+items.size+'个动效素材.md';a.click();
+      notice.show('已生成 '+items.size+' 项动效的使用说明');
+    }catch{
+      notice.show('文档未能生成，请重试');
+    }finally{
+      if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
   });
   addEventListener('hashchange',navigate);
   addEventListener('keydown',e=>{

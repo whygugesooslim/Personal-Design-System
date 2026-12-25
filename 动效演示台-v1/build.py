@@ -100,7 +100,7 @@ def toolbar(data):
     settings=ui.popover('浏览顺序',f'''<div id="ordering">{order}</div>
       <div class="lab-tool-export" data-pds-copy-group><b>整库资料</b>
       <button type="button" class="pds-button pds-button--compact" id="copy-all" data-pds-copy>复制说明</button>
-      <button type="button" class="pds-button pds-button--compact" id="download-all">下载文档</button></div>
+      <button type="button" class="pds-button pds-button--compact" id="download-all" data-pds-result="lab-notice">下载文档</button></div>
       <p>包含全部 {len(data["cases"])} 项的使用说明。</p>''',trigger='目录工具',ident='directory-tools',placement='bottom-end')
     settings=settings.replace('>目录工具</button>','>'+icon('sliders')+'工具</button>')
     sample=ui.segment([dict(label=name,value=name) for name in ['全部样板',*SAMPLES]],label='整页实例')

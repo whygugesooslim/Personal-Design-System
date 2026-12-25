@@ -12,7 +12,7 @@ from project import CORE_FILES, load_json, material_files
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
-TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py')
+TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py', 'pds_motion.py')
 
 
 def ensure_current():
@@ -37,10 +37,15 @@ def export(destination, materials):
     unknown = set(materials) - known
     if unknown:
         raise ValueError('未知材料：'+', '.join(sorted(unknown)))
-    subset = {ident: portable[ident] for ident in materials if ident in portable}
+    # A factory backed entirely by the core is usable even without an extra import.
+    subset = {ident: data for ident, data in portable.items()
+              if ident in materials or not any(material_files(portable, [ident]))}
     css, js = material_files(portable, subset)
     catalog = load_json(dist/'catalog.json')
-    catalog['cases'] = [item for item in catalog['cases'] if item['id'] in subset]
+    # Keep the full lookup vocabulary offline, never a second copy of optional code.
+    fields = ('id','number','chapter','name','english','adoption','intents','scenes','marker','applications')
+    catalog['cases'] = [item if item['id'] in subset else {k:item[k] for k in fields}
+                        for item in catalog['cases']]
     files = {name: dist/name for name in set(CORE_FILES) | set(css) | set(js) if name != 'portable.json'}
     files.update({name: ROOT/name for name in (*GUIDES, *TOOLS)})
     with creating(target) as stage:
@@ -48,7 +53,7 @@ def export(destination, materials):
             source = inside(ROOT, source)
             shutil.copyfile(source, stage/name)
         for name, data in [('portable.json', subset), ('catalog.json', catalog)]:
-            (stage/name).write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+            (stage/name).write_text(json.dumps(data, ensure_ascii=False, separators=(',',':'))+'\n', encoding='utf-8')
     return load_json(target/'release.json')['version']
 
 

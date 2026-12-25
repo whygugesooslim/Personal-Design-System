@@ -1,7 +1,7 @@
 # Personal Design System · 0.16.0
 
 <!-- pds:source -->
-**[Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [Quick start](#quick-start) · [Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Quick start](#quick-start) · [Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -248,7 +248,7 @@ if ($LASTEXITCODE -eq 0) {
 To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
 <!-- /pds:Windows -->
 
-The generated `design/project.json` pins the local copy under `system/`. Run `build` after changing the configuration. Use `describe field --example` to inspect a component and `render field --props '{}'` to generate its markup. For motion patterns, `describe effect-53 --example` returns integration details in the top-level `portable` field. Pass `--known-rules <rulesId>` to `brief` after reading that version. Errors use JSON on stderr, with exit code 1 for execution errors or 2 for invalid arguments.
+The generated `design/project.json` pins the local copy under `system/`. Run `build` after changing the configuration. Use `describe field --example` to inspect a component and `render field --props '{}'` to generate its markup (common actions also accept `render button/tabs/segment/toast/copy`). For motion patterns, `describe effect-53 --example` returns integration details in the top-level `portable` field. Pass `--known-rules <rulesId>` to `brief` after reading that version. Errors use JSON on stderr, with exit code 1 for execution errors or 2 for invalid arguments.
 
 - **Themes & density**: Clay (`clay`) is the default; pass `--theme neutral` for Neutral Gray, and `--density compact` for a tighter `36px` control height.
 - **Integrating into existing apps**: Run `init` with a new directory path, then review overlapping files before merging.
@@ -292,7 +292,7 @@ The first `pds.py check` evaluates all applicable cases. Subsequent runs retest 
 
 The default check verifies local references and scope. Navigation and API requests are allowed. The bundler resolves bare imports. Remote static assets still fail. Use `check --profile offline` for strict offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Review the routes, dependencies and runtime mounts listed in `deferred`.
 
-1. Design findings appear in `warnings` with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
+1. Design findings appear in `warnings` and interaction/motion checks in `motion`, with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
 2. Run `PersonalDesign.checkGeometry()` in both themes initially. For local edits pass the `ran` IDs, e.g. `PersonalDesign.checkGeometry(document, ["U33"])`. Check visible states and revisit `pending` items after motion settles.
 3. `pds.py preview` builds `design/reference.html` from the local copy. Verify affected controls in context.
 

@@ -1338,7 +1338,7 @@ body.pds .pds-overlay-content:has(>.side){flex:1;overflow:hidden;margin-inline:-
   <div class="actions file-tools">
     <div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div><span class="vbar"></span><button type="button" id="undo" class="pds-button pds-button--quiet glyph" aria-label="撤销" title="撤销"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg></button><button type="button" id="redo" class="pds-button pds-button--quiet glyph" aria-label="重做" title="重做"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0-7 7v2"/></svg></button>
     <button class="pds-button pds-button--quiet" id="preview" aria-label="预览" title="预览"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg><span data-pds-sweep>预览</span></button>
-    <div class="pds-feedback-block" data-pds-feedback="loading-button" id="file-job" data-pds-inline="true" data-value="export"><div class="pds-feedback"><div class="d-load"><button id="export" title="导出 PNG" class="pds-button btn pds-button--primary" type="button" data-feedback-run aria-label="导出 PNG"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>导出 PNG</span><i class="spin" aria-hidden="true"></i></button></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+    <div class="pds-feedback-block" data-pds-feedback="loading-button" id="file-job" data-pds-inline="true" data-value="export"><div class="pds-feedback"><div class="d-load"><button id="export" data-pds-result="notice" title="导出 PNG" class="pds-button btn pds-button--primary" type="button" data-feedback-run aria-label="导出 PNG"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>导出 PNG</span><i class="spin" aria-hidden="true"></i></button></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
   </div>
 </header>
 <main class="bench">
@@ -2697,7 +2697,7 @@ const project = Object.freeze({"id": "dieyin", "version": "0.16.0", "release": "
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>[...root.querySelectorAll(s)];
 const P=window.PersonalDesign;
-const notify=text=>P.get($('#notice'),'toast').show(text);
+const notify=(text,id='notice')=>P.get(document.getElementById(id),'toast').show(text);
 const getSetting=(name,fallback)=>{try{return JSON.parse(localStorage.getItem(name)??'null')??fallback}catch{return fallback}};
 function storeSetting(name,value){try{localStorage.setItem(name,JSON.stringify(value));return true}catch{return false}}
 function saveFile(blob,name){
@@ -3189,9 +3189,9 @@ async function savePNG(signal){
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(signal.aborted)return false;
     if(!blob)throw new Error();
-    saveFile(blob,name+'.png');notify('已导出 PNG · 1080 × 1350');
+    saveFile(blob,name+'.png');notify('已导出 PNG · 1080 × 1350',$('#export').dataset.pdsResult);
     return true;
-  }catch{notify('导出失败，请重试');return false}
+  }catch{notify('导出失败，请重试',$('#export').dataset.pdsResult);return false}
 }
 function shortcuts(e){
   if(e.defaultPrevented||e.isComposing||e.altKey)return;

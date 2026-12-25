@@ -123,7 +123,19 @@
         "查看订单详情",
         "drawer",
         "side panel",
-        "open details"
+        "open details",
+        "侧边查看订单",
+        "抽屉筛选",
+        "管理后台",
+        "管理系统",
+        "订单管理",
+        "客户管理",
+        "crm",
+        "客户详情",
+        "进入详情",
+        "admin panel",
+        "management console",
+        "view order details"
       ],
       "applications": {
         "间页": "在专注模式打开目录，换篇后回到正文。",
@@ -212,7 +224,13 @@
         "删除确认",
         "modal",
         "dialog",
-        "confirm dialog"
+        "confirm dialog",
+        "危险操作确认",
+        "删除前询问",
+        "永久移除",
+        "清空前确认",
+        "confirm removal",
+        "delete confirmation"
       ],
       "applications": {
         "工务": "选择待分派工单，点分派，查看确认窗口。",
@@ -297,7 +315,12 @@
         "拉起分享",
         "操作面板",
         "bottom sheet",
-        "action sheet"
+        "action sheet",
+        "底部分享选项",
+        "分享给好友",
+        "分享菜单",
+        "share options",
+        "share sheet"
       ],
       "applications": {}
     },
@@ -378,7 +401,15 @@
         "折叠面板",
         "查看资料",
         "accordion",
-        "expand details"
+        "expand details",
+        "常见问题",
+        "折叠问答",
+        "收起明细",
+        "展开分组",
+        "折叠分类",
+        "展开子分类",
+        "faq",
+        "collapsible sections"
       ],
       "applications": {
         "工务": "在详情中展开和收起处理记录。",
@@ -462,7 +493,13 @@
         "popover",
         "info card",
         "统计口径",
-        "metric definitions"
+        "metric definitions",
+        "查看计费规则",
+        "查看指标说明",
+        "查看计算方式",
+        "字段说明",
+        "billing rules",
+        "metric help"
       ],
       "applications": {
         "间页": "点 Aa 调整行宽和字号，观察浮层的起点。",
@@ -547,7 +584,15 @@
         "鼠标移入提示",
         "悬停文字提示",
         "tooltip",
-        "hint"
+        "hint",
+        "图标释义",
+        "工具栏提示",
+        "悬停显示快捷键",
+        "按键说明",
+        "创作工具",
+        "toolbar hints",
+        "icon help",
+        "keyboard shortcut hint"
       ],
       "applications": {}
     },
@@ -632,7 +677,13 @@
         "快速搜索",
         "查找工单",
         "command palette",
-        "quick actions"
+        "quick actions",
+        "快速定位功能",
+        "按名称执行操作",
+        "快捷指令",
+        "快速跳转",
+        "find commands",
+        "command launcher"
       ],
       "applications": {
         "工务": "用快捷操作查找逾期工单。"
@@ -715,7 +766,16 @@
         "切换排序",
         "dropdown",
         "menu",
-        "select menu"
+        "select menu",
+        "行内更多操作",
+        "表格排序",
+        "更多操作",
+        "管理后台",
+        "管理系统",
+        "admin panel",
+        "management console",
+        "row actions",
+        "sort options"
       ],
       "applications": {
         "工务": "打开排序，改用另一种顺序。"
@@ -801,6 +861,7 @@
         "收藏反馈",
         "保存提示",
         "操作完成提示",
+        "完成后提示",
         "保存成功提示",
         "提交成功提示",
         "操作成功提示",
@@ -818,7 +879,15 @@
         "导出 PNG",
         "导入照片",
         "export PNG",
-        "打开照片"
+        "打开照片",
+        "把本月明细存成 CSV",
+        "另存为表格",
+        "下载报表",
+        "导出报表",
+        "导出 CSV",
+        "已加入收藏",
+        "download report",
+        "export CSV"
       ],
       "applications": {
         "间页": "点书签收藏文章，查看页底提示。",
@@ -916,7 +985,11 @@
         "image viewer",
         "摄影作品",
         "图像浏览",
-        "photo gallery"
+        "photo gallery",
+        "点开高清大图",
+        "全屏预览照片",
+        "图片浏览器",
+        "open full size"
       ],
       "applications": {
         "间页": "点正文照片放大，按 Esc 回到原图。",
@@ -998,7 +1071,12 @@
         "保存图片",
         "上下文菜单",
         "long press menu",
-        "context menu"
+        "context menu",
+        "长按缩略图",
+        "右键操作",
+        "按住显示选项",
+        "secondary click",
+        "image context menu"
       ],
       "applications": {}
     },
@@ -1063,7 +1141,14 @@
         "卡片布局",
         "bento grid",
         "card grid",
-        "card"
+        "card",
+        "主次信息卡",
+        "概览面板",
+        "经营看板",
+        "总览面板",
+        "数据看板",
+        "dashboard cards",
+        "summary cards"
       ],
       "applications": {}
     },
@@ -1128,7 +1213,13 @@
         "栅格线",
         "表格布局",
         "exposed grid",
-        "grid lines"
+        "grid lines",
+        "参数横向比较",
+        "对齐规格表",
+        "对齐数据列",
+        "参数对照表",
+        "specification grid",
+        "comparison grid"
       ],
       "applications": {}
     },
@@ -1211,7 +1302,13 @@
         "左侧固定",
         "滚动叙事",
         "sticky scroll",
-        "scroll stories"
+        "scroll stories",
+        "章节随滚动切换",
+        "左图右文滚动",
+        "图文分章",
+        "长文目录",
+        "chapter navigation",
+        "sticky chapters"
       ],
       "applications": {}
     },
@@ -1276,7 +1373,13 @@
         "自动填空",
         "卡片布局",
         "masonry",
-        "waterfall layout"
+        "waterfall layout",
+        "不等高照片",
+        "灵感图库",
+        "长短图混排",
+        "作品墙",
+        "masonry gallery",
+        "uneven image heights"
       ],
       "applications": {}
     },
@@ -1364,7 +1467,12 @@
         "循环滚动",
         "标志墙",
         "marquee",
-        "seamless scroll"
+        "seamless scroll",
+        "合作伙伴标志循环",
+        "滚动展示客户标志",
+        "赞助商轮播",
+        "logo loop",
+        "logo marquee"
       ],
       "applications": {}
     },
@@ -1451,7 +1559,13 @@
         "轮播图",
         "卡片滑动",
         "carousel",
-        "scroll snap"
+        "scroll snap",
+        "横向滑看商品",
+        "左右滑看相册",
+        "横向吸附",
+        "商品轮播",
+        "product carousel",
+        "swipe gallery"
       ],
       "applications": {}
     },
@@ -1519,6 +1633,7 @@
       ],
       "intents": [
         "切换工单状态",
+        "切换同层内容",
         "切换状态",
         "状态筛选",
         "切换分类",
@@ -1538,7 +1653,18 @@
         "选中下划线",
         "tab",
         "switch status",
-        "tab navigation"
+        "tab navigation",
+        "按状态浏览",
+        "切换内容区",
+        "分类切换",
+        "管理后台",
+        "管理系统",
+        "会员管理",
+        "客户管理",
+        "crm",
+        "admin panel",
+        "management console",
+        "switch category"
       ],
       "applications": {
         "间页": "在目录切换全部文章和已收藏。",
@@ -1626,7 +1752,12 @@
         "导航栏收缩",
         "缩小标题栏",
         "shrinking header",
-        "sticky header"
+        "sticky header",
+        "滚动后压缩顶栏",
+        "滚动时缩小页头",
+        "紧凑页眉",
+        "compact on scroll",
+        "collapse header"
       ],
       "applications": {}
     },
@@ -1710,7 +1841,12 @@
         "滚动收起导航",
         "隐藏工具栏",
         "hide on scroll",
-        "auto hide header"
+        "auto hide header",
+        "向下阅读收起工具条",
+        "上滑找回页头",
+        "沉浸阅读时隐藏顶栏",
+        "hide toolbar on scroll",
+        "reveal header on scroll"
       ],
       "applications": {}
     },
@@ -1788,7 +1924,12 @@
         "浮动操作",
         "快速操作",
         "expand on hover",
-        "floating actions"
+        "floating actions",
+        "展开创建菜单",
+        "悬浮新建",
+        "展开一组快捷操作",
+        "quick create menu",
+        "speed dial"
       ],
       "applications": {}
     },
@@ -1866,7 +2007,12 @@
         "叠放层级",
         "空间层次",
         "elevation",
-        "layered depth"
+        "layered depth",
+        "区分叠放卡片",
+        "多层叠放",
+        "卡片前后关系",
+        "stacked surfaces",
+        "surface depth"
       ],
       "applications": {}
     },
@@ -1941,7 +2087,12 @@
         "细描边",
         "浅色卡片",
         "inner glow",
-        "subtle outline"
+        "subtle outline",
+        "高光勾边",
+        "浅色面板内沿",
+        "提亮边缘",
+        "edge highlight",
+        "inner rim"
       ],
       "applications": {}
     },
@@ -2016,7 +2167,12 @@
         "卡片阴影",
         "弹窗阴影",
         "layered shadow",
-        "drop shadow"
+        "drop shadow",
+        "弹层离地感",
+        "浮窗投影",
+        "弹层投影",
+        "overlay shadow",
+        "floating panel shadow"
       ],
       "applications": {}
     },
@@ -2093,7 +2249,12 @@
         "玻璃效果",
         "磨砂玻璃",
         "frosted glass",
-        "glassmorphism"
+        "glassmorphism",
+        "半透明工具栏",
+        "磨砂顶栏",
+        "模糊背后内容",
+        "translucent toolbar",
+        "blurred navigation"
       ],
       "applications": {}
     },
@@ -2168,7 +2329,12 @@
         "噪点纹理",
         "渐变背景",
         "noise texture",
-        "grain"
+        "grain",
+        "纸面纤维",
+        "胶片颗粒",
+        "纸面颗粒",
+        "film grain",
+        "paper texture"
       ],
       "applications": {}
     },
@@ -2243,7 +2409,12 @@
         "渐变背景",
         "极光背景",
         "aurora",
-        "aurora gradient"
+        "aurora gradient",
+        "流动光斑背景",
+        "光晕缓慢漂移",
+        "极光氛围",
+        "moving aurora",
+        "flowing light background"
       ],
       "applications": {}
     },
@@ -2317,7 +2488,12 @@
         "流光边框",
         "渐变边框",
         "gradient border",
-        "gradient stroke"
+        "gradient stroke",
+        "呼吸边框",
+        "流动彩边",
+        "环绕发光",
+        "animated border",
+        "glowing outline"
       ],
       "applications": {}
     },
@@ -2392,7 +2568,12 @@
         "鼠标聚光",
         "卡片高光",
         "spotlight",
-        "cursor glow"
+        "cursor glow",
+        "光斑随鼠标移动",
+        "指针照亮卡片",
+        "局部跟光",
+        "cursor spotlight",
+        "follow pointer light"
       ],
       "applications": {}
     },
@@ -2467,7 +2648,12 @@
         "鼠标跟随",
         "视角变化",
         "3d tilt",
-        "tilt effect"
+        "tilt effect",
+        "卡片随鼠标转动",
+        "跟随鼠标倾斜",
+        "悬浮倾斜",
+        "perspective tilt",
+        "pointer tilt"
       ],
       "applications": {}
     },
@@ -2539,11 +2725,15 @@
       ],
       "intents": [
         "表现按键凹凸",
-        "按压反馈",
-        "凸起按钮",
-        "立体按钮",
+        "新拟态按钮",
+        "按键浮雕",
         "neumorphism",
-        "soft shadow"
+        "soft shadow",
+        "柔软凹凸按键",
+        "拟物按键",
+        "软浮雕",
+        "embossed keys",
+        "soft relief"
       ],
       "applications": {}
     },
@@ -2622,7 +2812,12 @@
         "文字渐变",
         "字体渐变",
         "gradient text",
-        "text gradient"
+        "text gradient",
+        "标题渐变色",
+        "彩色渐变字",
+        "渐变大字",
+        "gradient headline",
+        "color fade lettering"
       ],
       "applications": {}
     },
@@ -2698,7 +2893,12 @@
         "流光",
         "shine",
         "sheen",
-        "shimmer"
+        "shimmer",
+        "金属反光",
+        "亮带掠过",
+        "镜面高光",
+        "metallic glint",
+        "light sweep"
       ],
       "applications": {}
     },
@@ -2774,7 +2974,12 @@
         "擦除效果",
         "叠图",
         "wipe reveal",
-        "image reveal"
+        "image reveal",
+        "悬停擦出第二张图",
+        "移入揭开另一张图",
+        "擦出另一画面",
+        "hover wipe",
+        "reveal on hover"
       ],
       "applications": {}
     },
@@ -2855,7 +3060,12 @@
         "光标跟随",
         "反色圆点",
         "custom cursor",
-        "pointer trail"
+        "pointer trail",
+        "自定义鼠标样式",
+        "局部替换光标",
+        "跟手圆点",
+        "custom pointer",
+        "replace cursor"
       ],
       "applications": {}
     },
@@ -2920,7 +3130,12 @@
         "运动速度",
         "加速减速",
         "easing",
-        "compare easing"
+        "compare easing",
+        "运动节奏试验",
+        "比较缓动效果",
+        "速度曲线对照",
+        "timing comparison",
+        "easing demo"
       ],
       "applications": {}
     },
@@ -2985,7 +3200,12 @@
         "弹性动画",
         "落地",
         "spring",
-        "bounce"
+        "bounce",
+        "落下回弹",
+        "物体弹落",
+        "落地弹起",
+        "spring landing",
+        "object bounce"
       ],
       "applications": {}
     },
@@ -3060,7 +3280,12 @@
         "照片总览",
         "photo grid",
         "照片网格",
-        "作品网格"
+        "作品网格",
+        "依次加载卡片",
+        "列表依次出现",
+        "错峰显示",
+        "图库入场",
+        "staggered cards"
       ],
       "applications": {
         "工务": "查看详情中依次出现的处理记录。",
@@ -3133,7 +3358,12 @@
         "查看图片详情",
         "缩略图放大",
         "shared element",
-        "page transition"
+        "page transition",
+        "从列表连续展开到详情",
+        "缩略图过渡到大图",
+        "原位展开图片",
+        "thumbnail transition",
+        "expand thumbnail"
       ],
       "applications": {}
     },
@@ -3207,7 +3437,12 @@
         "鼠标吸附",
         "按钮跟随",
         "magnetic button",
-        "magnet"
+        "magnet",
+        "按钮被鼠标吸引",
+        "靠近时吸附",
+        "跟手按钮",
+        "magnetic hover",
+        "button attraction"
       ],
       "applications": {}
     },
@@ -3279,6 +3514,7 @@
       ],
       "intents": [
         "数量发生变化",
+        "统计指标变化",
         "数量变化",
         "数字变化",
         "数值变化",
@@ -3300,7 +3536,12 @@
         "经营分析",
         "数据可视化",
         "analytics",
-        "data visualization"
+        "data visualization",
+        "关键指标变化",
+        "营收数字",
+        "销售趋势",
+        "sales metrics",
+        "kpi counter"
       ],
       "applications": {
         "工务": "搜索或筛选工单，结果数量随列表即时更新。",
@@ -3367,7 +3608,12 @@
         "字符扰动",
         "文字解密",
         "text scramble",
-        "scramble"
+        "scramble",
+        "随机字符还原",
+        "解码文字",
+        "文字解扰",
+        "decode headline",
+        "scrambled letters"
       ],
       "applications": {}
     },
@@ -3446,7 +3692,13 @@
         "骨架加载",
         "加载状态",
         "skeleton",
-        "loading placeholder"
+        "loading placeholder",
+        "等待接口返回",
+        "预留内容位置",
+        "首屏加载",
+        "异步列表占位",
+        "loading skeleton",
+        "content placeholder"
       ],
       "applications": {}
     },
@@ -3507,12 +3759,14 @@
       ],
       "intents": [
         "显示点击位置",
-        "按钮点击",
-        "点击反馈",
         "点击涟漪",
         "水波纹",
         "ripple",
-        "click feedback"
+        "触点扩散",
+        "点击水纹",
+        "触点波纹",
+        "touch ripple",
+        "click wave"
       ],
       "applications": {}
     },
@@ -3599,7 +3853,10 @@
         "阅读进度条",
         "文章滚动进度",
         "scroll progress",
-        "reading progress"
+        "reading progress",
+        "阅读到哪",
+        "文章进度",
+        "article progress"
       ],
       "applications": {
         "间页": "滚动正文，观察页首的阅读进度。"
@@ -3666,7 +3923,12 @@
         "逐行文字",
         "文字遮罩",
         "text mask",
-        "masked text"
+        "masked text",
+        "逐行揭示标题",
+        "蒙版升起文字",
+        "行文揭开",
+        "line reveal",
+        "masked headline"
       ],
       "applications": {}
     },
@@ -3754,7 +4016,16 @@
         "文字操作",
         "文字按钮",
         "text action",
-        "text button"
+        "text button",
+        "查看计费规则",
+        "查看指标说明",
+        "查看原文",
+        "阅读原文",
+        "了解更多",
+        "上一章",
+        "read more",
+        "learn more",
+        "billing rules"
       ],
       "applications": {
         "间页": "悬停目录题名或文末的下一篇。",
@@ -3840,7 +4111,12 @@
         "礼花",
         "任务庆祝",
         "confetti",
-        "celebrate success"
+        "celebrate success",
+        "达成里程碑",
+        "通关庆祝",
+        "完成全部挑战",
+        "completion celebration",
+        "milestone celebration"
       ],
       "applications": {}
     },
@@ -3923,7 +4199,12 @@
         "滚动动画",
         "滚动揭示",
         "scroll driven",
-        "scroll animation"
+        "scroll animation",
+        "滚动到可见区再出现",
+        "滑到此处显示",
+        "随滚动显现",
+        "reveal on scroll",
+        "scroll into view"
       ],
       "applications": {}
     },
@@ -4000,7 +4281,12 @@
         "翻面",
         "翻牌",
         "card flip",
-        "flip card"
+        "flip card",
+        "翻看答案",
+        "翻转记忆卡",
+        "卡片背面详情",
+        "flashcards",
+        "reveal answer"
       ],
       "applications": {}
     },
@@ -4080,7 +4366,12 @@
         "堆叠卡片",
         "拖走卡片",
         "card stack",
-        "stacked cards"
+        "stacked cards",
+        "堆叠照片逐张浏览",
+        "划走最上面一张",
+        "抽卡浏览",
+        "swipe deck",
+        "stack of photos"
       ],
       "applications": {}
     },
@@ -4158,7 +4449,13 @@
         "toggle",
         "显示点阵",
         "吸附参考线",
-        "snap to guides"
+        "snap to guides",
+        "显示隐藏设置",
+        "开启通知",
+        "偏好设置",
+        "设置页面",
+        "settings page",
+        "enable notifications"
       ],
       "applications": {
         "工务": "在显示选项中开关工单摘要。",
@@ -4247,7 +4544,22 @@
         "选择记录",
         "checkmark",
         "bulk select",
-        "check animation"
+        "check animation",
+        "勾选多个会员",
+        "批量勾选行",
+        "可勾选",
+        "勾选清单",
+        "勾选商品",
+        "多行选择",
+        "管理后台",
+        "管理系统",
+        "会员管理",
+        "客户管理",
+        "crm",
+        "admin panel",
+        "management console",
+        "select all rows",
+        "multi select records"
       ],
       "applications": {
         "工务": "勾选两条待分派工单，批量分派。",
@@ -4336,7 +4648,12 @@
         "工作进度",
         "进度条",
         "progress ring",
-        "circular progress"
+        "circular progress",
+        "导入完成比例",
+        "文件传输进度",
+        "进度圆环",
+        "transfer progress",
+        "upload progress"
       ],
       "applications": {
         "工务": "对待验收工单确认通过，查看今日完成率。"
@@ -4425,7 +4742,12 @@
         "海报编辑器",
         "编辑器",
         "layer order",
-        "poster editor"
+        "poster editor",
+        "重排图层",
+        "拖动调整位置",
+        "拖拽重排",
+        "rearrange items",
+        "reorder layers"
       ],
       "applications": {
         "叠印": "拖动左栏图层改变叠放顺序，或聚焦后按 Alt 加上下方向键。"
@@ -4511,7 +4833,12 @@
         "左滑操作",
         "删除订单",
         "swipe to delete",
-        "swipe left"
+        "swipe left",
+        "滑走移除",
+        "向左划出删除",
+        "侧滑移除",
+        "swipe away",
+        "slide to remove"
       ],
       "applications": {}
     },
@@ -4589,7 +4916,12 @@
         "爱心",
         "喜欢照片",
         "double tap",
-        "like"
+        "like",
+        "双击收藏照片",
+        "双击红心",
+        "连点两次点赞",
+        "double click to like",
+        "double tap favorite"
       ],
       "applications": {}
     },
@@ -4669,7 +5001,12 @@
         "错误提示",
         "无效输入",
         "validation shake",
-        "invalid input"
+        "invalid input",
+        "输错后轻晃",
+        "错误时抖动",
+        "输错提醒",
+        "shake on error",
+        "invalid field shake"
       ],
       "applications": {}
     },
@@ -4742,6 +5079,7 @@
       ],
       "intents": [
         "等待提交",
+        "提交或生成文件时有实际等待",
         "防止重复提交",
         "保存中",
         "加载状态",
@@ -4754,7 +5092,15 @@
         "打开照片",
         "等待导出",
         "export PNG",
-        "import photos"
+        "import photos",
+        "提交时锁住按钮",
+        "正在生成文件",
+        "防重复点击",
+        "异步提交",
+        "保存期间禁用",
+        "busy button",
+        "prevent duplicate submit",
+        "async submit"
       ],
       "applications": {
         "光册": "选择本机照片后，读取期间“打开照片”保持原宽并防止重复操作。",
@@ -4838,7 +5184,15 @@
         "复制到剪贴板",
         "一键复制",
         "copy feedback",
-        "copy to clipboard"
+        "copy to clipboard",
+        "点击复制订单号",
+        "复制订单号",
+        "复制邀请码",
+        "复制地址",
+        "复制文本",
+        "copy order number",
+        "copy code",
+        "copy link"
       ],
       "applications": {
         "工务": "在详情中复制工单信息，查看反馈。",
@@ -4935,7 +5289,12 @@
         "列表加载",
         "滚动加载",
         "infinite scroll",
-        "load more"
+        "load more",
+        "触底追加数据",
+        "滚到底继续看",
+        "加载下一批",
+        "endless list",
+        "load next batch"
       ],
       "applications": {}
     },
@@ -5003,6 +5362,7 @@
       ],
       "intents": [
         "切换显示模式",
+        "切换互斥设置",
         "切换工单状态",
         "切换视图",
         "切换模式",
@@ -5018,7 +5378,16 @@
         "segment",
         "图表粒度",
         "日周切换",
-        "chart interval"
+        "chart interval",
+        "日周月切换",
+        "列表和网格切换",
+        "选择展示方式",
+        "toggle view",
+        "day week month",
+        "单张和总览",
+        "单张与网格",
+        "切换查看方式",
+        "grid or list"
       ],
       "applications": {
         "间页": "在页首切换查阅和专注模式。",
@@ -5116,7 +5485,13 @@
         "表单步骤",
         "stepper",
         "step indicator",
-        "workflow progress"
+        "workflow progress",
+        "多阶段申请",
+        "填写验证完成",
+        "分步办理",
+        "分步向导",
+        "multi step form",
+        "setup wizard"
       ],
       "applications": {
         "工务": "推进当前工单，观察处理步骤。"
@@ -5207,7 +5582,13 @@
         "搜索候选",
         "autocomplete",
         "search suggestions",
-        "typeahead"
+        "typeahead",
+        "边输入边提示",
+        "输入时给出建议",
+        "自动联想",
+        "地址联想",
+        "search as you type",
+        "predictive search"
       ],
       "applications": {}
     },
@@ -5283,8 +5664,16 @@
         "标签上浮",
         "输入框聚焦",
         "表单输入",
+        "登录表单",
+        "注册表单",
+        "registration form",
         "floating label",
-        "form label"
+        "form label",
+        "输入后标签上移",
+        "输入框内标题",
+        "标签浮起",
+        "label on focus",
+        "floating placeholder"
       ],
       "applications": {}
     },
@@ -5361,7 +5750,15 @@
         "强度条",
         "输入密码",
         "password strength",
-        "password meter"
+        "password meter",
+        "新密码复杂度",
+        "注册表单",
+        "创建密码",
+        "create password",
+        "密码安全等级",
+        "注册密码提示",
+        "new password quality",
+        "password complexity"
       ],
       "applications": {}
     },
@@ -5439,7 +5836,12 @@
         "通知数量",
         "未读角标",
         "notification badge",
-        "unread count"
+        "unread count",
+        "未读数提示",
+        "收件箱角标",
+        "消息红点",
+        "unread badge",
+        "inbox badge"
       ],
       "applications": {}
     },
@@ -5517,7 +5919,12 @@
         "image zoom",
         "hover zoom",
         "照片网格",
-        "photo grid"
+        "photo grid",
+        "缩略图轻微放大",
+        "悬停看细节",
+        "划过图片放大",
+        "thumbnail hover",
+        "zoom on hover"
       ],
       "applications": {
         "光册": "在网格中悬停照片，查看画框内的局部。"
@@ -5602,7 +6009,12 @@
         "拖动分割线",
         "before and after",
         "image comparison",
-        "compare images"
+        "compare images",
+        "对比原图和成片",
+        "拖动查看前后",
+        "修改前后效果",
+        "before after slider",
+        "compare edits"
       ],
       "applications": {}
     },
@@ -5686,7 +6098,12 @@
         "下拉更新",
         "重新加载",
         "pull to refresh",
-        "refresh list"
+        "refresh list",
+        "下拉获取新内容",
+        "往下拉更新",
+        "拉动刷新",
+        "pull down to reload",
+        "pull for updates"
       ],
       "applications": {}
     },
@@ -5767,7 +6184,12 @@
         "滚动背景",
         "背景移动",
         "parallax",
-        "parallax scrolling"
+        "parallax scrolling",
+        "远近景不同步",
+        "多层背景滚动",
+        "滚动景深",
+        "layered scrolling",
+        "parallax background"
       ],
       "applications": {}
     },
@@ -5856,7 +6278,12 @@
         "底部工具栏",
         "常驻操作",
         "sticky footer",
-        "bottom action bar"
+        "bottom action bar",
+        "底部固定操作栏",
+        "提交按钮常驻",
+        "固定批量操作栏",
+        "persistent actions",
+        "sticky submit"
       ],
       "applications": {}
     },
@@ -5921,7 +6348,12 @@
         "逐字出现",
         "闪烁光标",
         "typewriter",
-        "typing effect"
+        "typing effect",
+        "模拟键入",
+        "一个字一个字出现",
+        "逐字打出",
+        "typing animation",
+        "type out text"
       ],
       "applications": {}
     }

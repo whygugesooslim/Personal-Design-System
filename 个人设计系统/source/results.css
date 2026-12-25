@@ -47,6 +47,12 @@
 @media(forced-colors:active){[data-pds-inline=true] .d-load .btn .spin{border-color:GrayText;border-top-color:Highlight}}
 .pds-feedback .d-copy{position:absolute;inset:0;display:grid;place-items:center}
 .pds-feedback .d-copy .btn{min-width:132px;height:var(--pds-button-height);display:flex;align-items:center;justify-content:center}
+/* Only the business button omits the preview stage. Keep 60's result and restore states. */
+.pds-feedback-block[data-pds-inline=true][data-pds-feedback=copy-button],
+[data-pds-inline=true][data-pds-feedback=copy-button] :is(.pds-feedback,.d-copy){display:contents}
+/* Reserve the three-character result, check mark, gap and transparent edges before clicking. */
+[data-pds-inline=true] .d-copy .btn{min-width:calc(3em + 23px + 2 * var(--pds-button-pad-x));max-width:none}
+[data-pds-inline=true] .pds-feedback .d-copy.done .btn{border-color:transparent}
 .pds-feedback .d-copy .ck{display:none;flex:none;width:0;height:13px;margin-right:0;overflow:hidden;opacity:0;
     transition:width .26s var(--ease),margin-right .26s var(--ease),opacity .18s var(--ease)}
 .pds-feedback .d-copy.done .ck{display:block;width:13px;margin-right:0;opacity:1}

@@ -2,6 +2,7 @@
 """Small offline regression test. Work exclusively in a disposable project directory."""
 import json
 from pathlib import Path
+from runpy import run_path
 import re
 import shutil
 import subprocess
@@ -17,7 +18,8 @@ from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, PUBLIC_LINKS, RECORDIN
 from pds_local import inside, marked, write
 from pds_links import Site
 from pds_markup import skeleton_card, infinite_list
-from pds_review import Review
+from pds_review import Review, Markup
+from pds_motion import action_materials, inspect_actions
 from preview import public_file
 
 CLI=Path('.agents/skills/personal-frontend/scripts/pds.py')
@@ -271,7 +273,8 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(json.loads(command(dest,'search','抽屉',script=OTHER))['results'][0]['id'],'effect-01')
                 self.assertIn('example',json.loads(command(dest,'describe','effect-01','--example')))
                 self.assertEqual(json.loads(command(dest,'search','下一篇'))['results'][0]['id'],'effect-47')
-                self.assertFalse(json.loads(command(dest,'search','批量选择'))['results'])
+                self.assertEqual(json.loads(command(dest,'search','批量选择'))['results'][0]['status'],'available')
+                self.assertEqual(json.loads(command(dest,'search','刷新列表'))['results'][0]['status'],'indexed')
                 self.assertFalse((dest/'system/refresh.js').exists())
                 config=dest/'design/project.json'
                 data=json.loads(config.read_text(encoding='utf-8'))
@@ -304,8 +307,8 @@ class Baseline(unittest.TestCase):
                 self.assertIn('整理资料',summary['project']['design'])
                 self.assertIn('并排查看两份资料',summary['project']['design'])
                 self.assertEqual(summary['project']['tokens']['page'],'1080px')
-                self.assertEqual(summary['unavailable'],['effect-53'])
-                self.assertTrue(all(m['selected'] for m in summary['materials']))
+                self.assertNotIn('unavailable',summary)
+                self.assertEqual([m['id'] for m in summary['materials'] if not m['selected']],['effect-53'])
                 self.assertEqual(summary['rules'],json.loads(command(ROOT,'brief','按钮'))['rules'])
                 self.assertIn('build',summary['warning'])
                 self.assertNotIn('工具/维护.md',(dest/'AGENTS.md').read_text(encoding='utf-8'))
@@ -470,6 +473,97 @@ class Baseline(unittest.TestCase):
         # Ordinary infrastructure errors keep the established blocking behaviour.
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
+
+    def test_motion_discovery(self):
+        cli=run_path(str(ROOT/CLI))
+        _,system,catalog,portable=cli['inventory']()
+        dest=self.root/'新工程'
+        init=json.loads(command(ROOT,'init',str(dest),'--id','studio','--purpose','会员管理后台','--materials','button,field'))
+        self.assertTrue({'effect-01','effect-18','effect-53'} <= {m['id'] for m in init['motion']})
+        local=json.loads((dest/'system/catalog.json').read_text(encoding='utf-8'))
+        self.assertEqual([row['id'] for row in local['cases']],list(portable))
+        self.assertLess((dest/'system/catalog.json').stat().st_size,64*1024)
+        self.assertFalse((dest/'system/actions.js').exists())
+        self.assertFalse((dest/'system/results.js').exists())
+        self.assertTrue(json.loads(command(dest,'brief'))['materials'])
+        for cmd,field in [('brief','materials'),('search','results')]:
+            hits=json.loads(command(dest,cmd,'给摄影集做缩略图轻微放大'))[field]
+            self.assertEqual((hits[0]['id'],hits[0]['status']),('effect-68','indexed'))
+        items=system['foundations']+local['cases']
+        for row in local['cases']:
+            for q in (row['intents'][0],next(term for term in row['intents'] if term.isascii())):
+                with self.subTest(material=row['id'],query=q):
+                    hits=cli['task_materials'](q,items,cli['scenarios'](q,local))
+                    self.assertIn(row['id'],[item['id'] for item in hits[:5]])
+        for name,profile in local['profiles'].items():
+            q=profile['terms'][1]
+            hits=cli['task_materials'](q,items,cli['scenarios'](q,local))
+            self.assertTrue(set(profile['priority']).intersection(item.get('number') for item in hits[:5]),name)
+        for q,expected in [('把本月明细存成 CSV','effect-09'),('点击复制订单号','effect-60'),('查看计费规则','effect-47')]:
+            result=json.loads(command(dest,'brief',q))
+            self.assertIn(expected,result['unavailable'])
+            hit=next(m for m in result['materials'] if m['id']==expected)
+            self.assertEqual(hit['status'],'indexed')
+            self.assertNotIn('entry',hit)
+        self.assertNotIn('example',json.loads(command(dest,'describe','effect-09','--example')))
+        self.assertIn('not-adopted',command(dest,'render','toast','--props','{}',success=False))
+        for q,skip in [('不需要导出数据',9),('复制图层',60),('搜索结果数量变化',41),('普通按钮点击反馈',44),('click feedback',44)]:
+            self.assertNotIn(skip,[row.get('number') for row in cli['task_materials'](q,items)])
+        self.assertEqual(set(action_materials('导入照片')),{'effect-59','effect-09'})
+        self.assertEqual(set(action_materials('不需要导出，但要复制订单号')),{'effect-60'})
+        self.assertFalse(cli['scenarios']('绘制标尺的刻度',local))
+        for q,keep,skip in [('经营看板，不要数字滚动',62,41),('不需要导出功能的经营看板',41,9),
+                            ('CRM 工作台，无需批量选择',18,53)]:
+            hits=cli['task_materials'](q,items,cli['scenarios'](q.lower(),local))
+            numbers={m['number'] for m in hits if 'number' in m}
+            self.assertIn(keep,numbers)
+            self.assertNotIn(skip,numbers)
+        demo=self.root/'工作区'
+        created=json.loads(command(ROOT,'init',str(demo),'--id','demo','--purpose','复制订单号、导出 PNG 和查看计费规则，需要 effect-69'))
+        self.assertTrue({'effect-09','effect-59','effect-60','effect-05','effect-47','effect-69'} <= set(created['materials']))
+        self.assertNotIn('effect-44',created['materials'])
+        def render(key,**props):
+            return command(demo,'render',key,'--props',json.dumps(props))
+        self.assertIn('pds-button--primary',render('button',label='生成',variant='primary'))
+        self.assertIn('<span data-pds-sweep>统计口径</span>',render('button',label='统计口径',variant='quiet',symbol='info'))
+        self.assertIn('<span data-pds-sweep>统计口径</span>',render('popover',label='统计口径',content='已支付金额扣除退款'))
+        values=[dict(label='今天',value='a',content='今天'),dict(label='昨天',value='b',content='昨天')]
+        for key in ('segment','tabs'):
+            self.assertIn('data-indicator',render(key,label='日期',items=values))
+        self.assertIn('pds-toast-progress',render('toast',ident='notice'))
+        self.assertIn('data-pds-inline="true"',render('copy',text='A42'))
+        self.assertIn('data-pds-result="notice"',render('loading',label='导出 PNG',result='notice'))
+
+    def test_motion_evidence(self):
+        catalog=json.loads((SYSTEM/'dist/catalog.json').read_text(encoding='utf-8'))['cases']
+        from foundation_examples import portable_examples
+        def inspect(html):
+            doc=Markup()
+            doc.feed(html)
+            review=Review(self.root,{})
+            hints=inspect_actions(review,self.root/'index.html',doc,catalog)
+            return hints,review
+        for key,html in portable_examples().items():
+            self.assertIn(int(key[-2:]),inspect(html)[0]['detected'],key)
+        controls='''<main><div role="status">共 8 条</div><button id="save">把本月明细存成 CSV</button>
+          <button id="send" aria-label="Copy order number"></button><button id="help">查看计费规则</button>
+          <div role="tablist"></div><input type="checkbox"><button id="layer">复制图层</button>
+          <template><button id="never">导出</button></template><button id="wait">正在生成文件</button></main>'''
+        hints,review=inspect(controls)
+        self.assertEqual({v['id'] for v in hints['suggestions']},
+                         {'effect-05','effect-09','effect-18','effect-47','effect-53','effect-59','effect-60'})
+        warnings=review.run()['warnings']
+        self.assertEqual({w['at'] for w in warnings},{'#save','#send','#help','div'})
+        self.assertEqual(inspect(controls)[1].run()['ran'],[])
+        linked='<button id="export" data-pds-result="done">导出</button><div id="done" role="status">已生成</div>'
+        self.assertFalse(inspect(linked)[1].run()['warnings'])
+        broken=linked.replace('id="done"','id="unrelated"')+'<div data-pds-toast></div>'
+        self.assertIn('data-pds-result',inspect(broken)[1].run()['warnings'][0]['reason'])
+        self.assertEqual(inspect('<div data-pds-selection="segment"></div>')[0]['suggestions'][0]['id'],'effect-62')
+        self.assertEqual(inspect('<li role="menuitem">下载文件</li>')[0]['suggestions'][0]['id'],'effect-09')
+        self.assertFalse(inspect('<button data-action="copy">复制图层</button>')[1].run()['warnings'])
+        shared='<button id="download">下载文档</button><div data-pds-toast></div>'
+        self.assertEqual(inspect(shared)[0]['suggestions'][0]['at'],'#download')
 
     def test_motion_usage(self):
         dest=self.root/'照片'

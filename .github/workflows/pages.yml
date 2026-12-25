@@ -81,10 +81,15 @@ jobs:
               "labelled_button": ("个人设计系统/pds_review.py", "个人设计系统/source/primitives.css",
                                   "个人设计系统/source/runtime.js"),
               "scope_and_css_parser": ("个人设计系统/build.py", "个人设计系统/pds_review.py", "个人设计系统/source/"),
-              "motion_usage": ("个人设计系统/pds_review.py", "个人设计系统/pds_markup.py", "个人设计系统/source/lessons.json",
+              "motion_discovery": (".agents/", ".workbuddy/", "个人设计系统/pds_motion.py", "个人设计系统/export.py",
+                                   "个人设计系统/build.py", "个人设计系统/pds_markup.py", "个人设计系统/source/site-navigation.json",
+                                   "个人设计系统/materials/catalog.json"),
+              "motion_evidence": ("个人设计系统/pds_motion.py", "个人设计系统/pds_review.py", "个人设计系统/pds_markup.py",
+                                  "个人设计系统/build.py", "个人设计系统/materials/catalog.json"),
+              "motion_usage": ("个人设计系统/pds_motion.py", "个人设计系统/pds_review.py", "个人设计系统/pds_markup.py", "个人设计系统/source/lessons.json",
                                "个人设计系统/source/primitives.css", "个人设计系统/source/actions.css",
                                "个人设计系统/source/results.css", "个人设计系统/materials/catalog.json"),
-              "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py"),
+              "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py", "个人设计系统/pds_motion.py"),
           }
           selected = ["Baseline.test_"+name for name,paths in tests.items()
                       if touched(workflow, "工具/test_baseline.py", *paths)]

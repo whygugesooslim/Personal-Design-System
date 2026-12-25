@@ -1,7 +1,7 @@
 # 个人前端审美基准库 · 0.16.0
 
 <!-- pds:source -->
-**[下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [快速开始](#快速开始) · [在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)
+**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [快速开始](#快速开始) · [下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -248,7 +248,7 @@ if ($LASTEXITCODE -eq 0) {
 查看参考页时，在新项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
 <!-- /pds:Windows -->
 
-项目用 `design/project.json` 记录版本和配置，所选实现放在 `system/`。改配置后用项目脚本执行 `build`。用 `describe field --example` 查参数，`render field --props '{}'` 生成结构。动效的取用资料在 `describe effect-53 --example` 的顶层 `portable` 字段。读过同版规则后，给 `brief` 加 `--known-rules <rulesId>` 可省略重复内容。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+项目用 `design/project.json` 记录版本和配置，所选实现放在 `system/`。改配置后用项目脚本执行 `build`。用 `describe field --example` 查参数，`render field --props '{}'` 生成结构（常用交互可直接 `render button/tabs/segment/toast/copy`）。动效的取用资料在 `describe effect-53 --example` 的顶层 `portable` 字段。读过同版规则后，给 `brief` 加 `--known-rules <rulesId>` 可省略重复内容。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 
 - **主题与密度**：默认陶土主题（`clay`），加 `--theme neutral` 改用中性灰；需要高密度工作台时加 `--density compact`（统一外高缩至 `36px`）。
 - **接入已有工程**：用 `init` 创建临时项目，核对同名文件后再合入现有代码库。
@@ -292,7 +292,7 @@ if ($LASTEXITCODE -eq 0) {
 
 默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多个入口可重复传 `--entry`。逐项确认 `deferred` 中的路由、依赖和运行时挂载。
 
-1. 审美问题进入 `warnings`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
+1. 审美问题进入 `warnings`，交互与动效核对建议进入 `motion`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
 2. 首次在两套主题下运行 `PersonalDesign.checkGeometry()`。局部改动用本轮 `ran` 数组限定检查，例如 `PersonalDesign.checkGeometry(document, ["U33"])`。检查当前可见状态，待动效停稳后再核对 `pending`。
 3. `pds.py preview` 生成项目自己的 `design/reference.html`。用真实页面复核相关项，不必逐页遍历。
 

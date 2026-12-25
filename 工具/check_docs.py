@@ -467,12 +467,11 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
     site.finish()
     if not shipped:
         system=load_json(DIST/'system.json')
-        screens = [SYSTEM/'index.html',LAB/'index.html',LAB/'comparison.html',
-                   SYSTEM/'design/reference.html',LAB/'design/reference.html',
-                   *(s/'index.html' for s in SAMPLES if s!=LIVE_SAMPLE)]
-        stats['caseReview']=audit(site,screens,DIST,system,{},library=True,full=full)
-        signals=channels((SYSTEM/'pds_review.py').read_text(encoding='utf-8'),
-                         (SYSTEM/'source/runtime.js').read_text(encoding='utf-8'))
+        samples = [(LAB if s==LIVE_SAMPLE else s)/'index.html' for s in SAMPLES]
+        screens = [SYSTEM/'index.html',LAB/'comparison.html',SYSTEM/'design/reference.html',
+                   LAB/'design/reference.html',*samples]
+        stats['caseReview']=audit(site,screens,DIST,system,{},library=True,full=full,sample_pages=samples)
+        signals=channels(SYSTEM)
         known=set(load_json(DIST/'portable.json')) | {i['id'] for i in system['foundations']}
         gaps=sorted(set(signals)^set(system['feedback']) | {k for k,v in system['feedback'].items() if set(v['targets'])-known})
         if gaps:

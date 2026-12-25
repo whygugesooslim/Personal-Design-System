@@ -2656,7 +2656,8 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const px = v => parseFloat(v) * (v.endsWith('rem') ? rem : v.endsWith('vw') ? innerWidth / 100 : 1);
     const radius = ['TopLeft','TopRight','BottomLeft','BottomRight'];
-    const rounded = (style, height) => (!profiles || style.cornerShape === 'round') &&
+    // WebKit serializes the round keyword as superellipse(1). Keep the same radius and gap checks.
+    const rounded = (style, height) => (!profiles || style.cornerShape === 'round' || style.cornerShape === 'superellipse(1)') &&
       radius.every(key => {
         const r = style['border' + key + 'Radius'];
         return parseFloat(r) >= (r.endsWith('%') ? 50 : height / 2);

@@ -11,6 +11,7 @@ import re
 import time
 
 from pds_local import inside, write
+from pds_motion import inspect_actions
 
 CACHE = 'pds-review.json'
 MAX_CACHE = 256 * 1024
@@ -30,10 +31,12 @@ def logic(code):
                   [logic(k) if isinstance(k,CodeType) else repr(k) for k in code.co_consts]])
 
 
-def channels(source, runtime):
+def channels(root):
     """The references in executable checks also drive the case index."""
-    ids = lambda code: set(re.findall(r"""['"](U\d{2,})['"]""",code))
-    static, browser = ids(source), ids(runtime)
+    def ids(name):
+        code=inside(root,root/name).read_text(encoding='utf-8')
+        return set(re.findall(r"""['"](U\d{2,})['"]""",code))
+    static, browser = ids('pds_review.py') | ids('pds_motion.py'), ids('source/runtime.js')
     return {i:[label for label, group in (('check',static),('checkGeometry',browser)) if i in group]
             for i in static | browser}
 
@@ -191,10 +194,6 @@ class Node:
 
 
 def attributes(review, path, doc, navigation, business):
-    # 间接反馈只检查可观察的入口与承载位置，真实触发留给浏览器复核。
-    page = business or path.parent.parent==review.root/'整页样板'
-    notice = any(v.has('data-pds-toast') or v.a.get('role')=='status' or v.a.get('aria-live') in ('polite','assertive')
-                 for v in doc.nodes)
     for n in doc.nodes:
         tag,a,at = n.tag,n.a,n.where()
         def sample(code,value,test,watch=False):
@@ -209,15 +208,6 @@ def attributes(review, path, doc, navigation, business):
                     parent=parent.parent
                 review.labelled_buttons[path].add(tuple(chain))
                 sample('U43',[sorted(chain[0]),stamp(label)],lambda _: '')
-        if page and (tag=='button' or a.get('role')=='button' or tag=='a' and 'download' in a):
-            action=(n.label().strip() or a.get('aria-label','')).strip()
-            if 'download' in a or re.match(r'^(?:导出|下载|export\b|download\b)',action,re.I):
-                sample('U17',['export',notice],lambda v:problem(not v[1],'导出入口未发现结果提示，请核对 09 或已有状态反馈'),True)
-            if re.match(r'^(?:复制|copy\b)',action,re.I) and not n.has('data-pds-option'):
-                ready=n.has('data-pds-copy') or n.has('data-feedback-run') or notice
-                sample('U17',['copy',ready],lambda v:problem(not v[1],'复制操作未发现结果反馈，请核对 60 或 09'),True)
-        if page and a.get('role')=='tablist':
-            sample('U17',n.contains('data-indicator'),lambda v:problem(not v,'标签切换未发现滑动指示条，请核对 18'),True)
         if n.has('data-pds-photo-grid'):
             sample('U25','photo-grid',lambda _: '',True)
         if n.has('data-pds-toast'):
@@ -746,7 +736,7 @@ def settings(review,system,path,config):
         review.add(code,path,'控件基准',[config.get('density'),overrides.get('button-height')],lambda _: '')
 
 
-def sample_baseline(review,path,system):
+def sample_baseline(review,path,system,geometry):
     """Frozen samples may intentionally lag. Report differences without rewriting them."""
     text=path.read_text(encoding='utf-8')
     guide=path.with_name('DESIGN.md').read_text(encoding='utf-8')
@@ -759,6 +749,9 @@ def sample_baseline(review,path,system):
         versions.append(match[1] if match else '未标明')
     review.add('U18',path,'独立样板版本',[system['version'],*versions],
                lambda v:problem(len(set(v))!=1,'样板样式、运行时、项目声明或取用记录与当前版本不同，核对冻结例外后再更新'))
+    if all(v==system['version'] for v in versions):
+        review.add('U18',path,'checkGeometry',bool(geometry and geometry in text),
+                   lambda current:problem(not current,'版本相同，但样板内嵌的几何自检与当前底座不同，先核对检查逻辑'))
     for code,names in [('U32',('button-height','radius-control','selection-inset')),
                        ('U33',('switch-width','switch-height','switch-inset','switch-off')),('U34',('search-line',))]:
         for key in names:
@@ -772,15 +765,25 @@ def sample_baseline(review,path,system):
         css(review,path,[layout[1]])
 
 
-def audit(site, pages, base, system, config, *, library=False, full=False):
+def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
     """Structural safety is enforced by the caller. These findings are advisory."""
     review=Review(site.root,system.get('feedback',{}))
-    nav=[]
+    nav, motion = [], []
+    geometry = ''
+    if library and sample_pages:
+        runtime=inside(base,base/'runtime.js').read_text(encoding='utf-8')
+        match=re.search(r'function checkGeometry\(.*?\n  \}',runtime,re.S)
+        geometry=match[0] if match else ''
+    catalog = json.loads(inside(base,base/'catalog.json').read_text(encoding='utf-8'))['cases'] if pages else []
     for path in sorted(pages):
         doc=Markup()
         doc.feed(site.overrides.get(path) if path in site.overrides else path.read_text(encoding='utf-8'))
         doc.close()
-        attributes(review,path,doc,nav,not library and path.name!='reference.html')
+        business = not library and path!=site.root/'design/reference.html'
+        attributes(review,path,doc,nav,business)
+        if business or path in sample_pages:
+            motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
+                                          selected=None if library else config.get('materials',[])))
     for path,at,brand,links,current in nav:
         review.add('U26',path,at,[brand,links,current,nav[0][2],nav[0][3]],
                    lambda v:problem(v[2]!=1 or v[:2]!=v[3:],'顶栏品牌、入口顺序、目标或当前页标记不一致'))
@@ -790,7 +793,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False):
         if path.suffix.lower() in ('.html','.htm') and path not in pages:
             continue
         if library and path.parent.parent==site.root/'整页样板':
-            sample_baseline(review,path,system)
+            sample_baseline(review,path,system,geometry)
             css(review,path,doc.css_blocks,motion_only=True)
             continue
         if not library or path in pages or path.name=='catalog.css':
@@ -798,6 +801,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False):
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
     shared(review,base,system)
     result=review.run(full,cache=CACHE if not library else 'pds-library-review.json')
+    result['motion']=motion
     if not library:
         result['geometryReview']=review.geometry
     return result
