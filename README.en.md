@@ -1,7 +1,7 @@
 # Personal Design System · 0.16.0
 
 <!-- pds:source -->
-**[Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [Latest release](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) · [Quick start](#quick-start) · [Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)
+**[Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [Quick start](#quick-start) · [Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -197,7 +197,7 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 ## Quick Start
 
 <!-- pds:source -->
-Use the source ZIP above or clone the repository. For a pinned version, open **Latest release** and download **Source code (zip)**. macOS and Windows use the same source tree. Extract it and open a terminal in the directory containing `AGENTS.md`.
+Use the source ZIP above or clone the repository. macOS and Windows use the same source tree. Extract it and open a terminal in the directory containing `AGENTS.md`.
 
 The `init` command below builds your project locally. The source archive includes compiled components. To rebuild those first, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
 <!-- /pds:source -->
@@ -309,5 +309,5 @@ The default check verifies local references and scope. Navigation and API reques
 | [LICENSE](LICENSE) | MIT License |
 
 <!-- pds:source -->
-> See the [Maintenance Guide (ZH)](工具/维护.md) for library development. To share offline bundles, run `python3 -B 工具/打包迁移库.py` from the source root (replace `python3` with `py -3` on Windows). Both ZIPs appear in `output/delivery/`.
+> See the [Maintenance Guide (ZH)](工具/维护.md) for library development.
 <!-- /pds:source -->

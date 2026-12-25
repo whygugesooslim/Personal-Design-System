@@ -1,7 +1,7 @@
 # 个人前端审美基准库 · 0.16.0
 
 <!-- pds:source -->
-**[下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [最新正式版](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) · [快速开始](#快速开始) · [在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)
+**[下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [快速开始](#快速开始) · [在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -197,7 +197,7 @@ flowchart LR
 ## 快速开始
 
 <!-- pds:source -->
-下载页首的源码 ZIP 或克隆仓库。要固定版本，打开「最新正式版」，选择 **Source code (zip)**。Mac 和 Windows 共用同一份源码。解压后，在含 `AGENTS.md` 的根目录打开终端。
+下载页首的源码 ZIP 或克隆仓库。Mac 和 Windows 共用同一份源码。解压后，在含 `AGENTS.md` 的根目录打开终端。
 
 下方的 `init` 会在本机搭建独立项目。源码里已包含编译好的组件。若要先自行编译组件，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
 <!-- /pds:source -->
@@ -309,5 +309,5 @@ if ($LASTEXITCODE -eq 0) {
 | [LICENSE](LICENSE) | MIT 开源许可 |
 
 <!-- pds:source -->
-> 维护原库请看 [维护指南](工具/维护.md)。如需转交离线包，在源码根目录运行 `python3 -B 工具/打包迁移库.py`（Windows 用 `py -3` 替换 `python3`），两份 ZIP 会生成在 `output/delivery/`。
+> 维护原库请看 [维护指南](工具/维护.md)。
 <!-- /pds:source -->

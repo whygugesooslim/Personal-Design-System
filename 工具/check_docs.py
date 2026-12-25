@@ -57,7 +57,7 @@ RECORDINGS = {
     ORDER_SAMPLE: f'{RELEASES}/download/v0.15.0/work-orders.webm',
     LIVE_SAMPLE: f'{RELEASES}/download/v0.15.0/motion-library.webm',
 }
-PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO, SOURCE_ZIP, RELEASES+'/latest', *RECORDINGS.values())
+PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO, SOURCE_ZIP, *RECORDINGS.values())
                 for name in READMES}
 PUBLIC_LINKS.update({folder/'DESIGN.md':(url,) for folder,url in RECORDINGS.items()})
 
