@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       rebuild: ${{ steps.checks.outputs.rebuild }}
+      source_setup: ${{ steps.checks.outputs.source_setup }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,6 +55,9 @@ jobs:
           rebuild = (touched(workflow, "工具/requirements-dev.txt") or any(
               f.startswith(("个人设计系统/", "动效演示台-v1/")) and not f.endswith(".md") for f in files))
           tests = {
+              "source_project": ("README", ".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/project.py",
+                                 "个人设计系统/export.py", "个人设计系统/templates/", "个人设计系统/source/system.json",
+                                 "个人设计系统/build.py", "个人设计系统/pds_local.py", "个人设计系统/pds_links.py"),
               "independent_projects": (".agents/", ".workbuddy/", "AGENTS.md", "工具/打包迁移库.py", "工具/check_docs.py",
                                        "个人设计系统/project.py", "个人设计系统/export.py", "个人设计系统/templates/",
                                        "个人设计系统/source/system.json", "个人设计系统/build.py"),
@@ -65,6 +69,7 @@ jobs:
               "write_boundary": ("个人设计系统/pds_local.py", "个人设计系统/export.py", "个人设计系统/project.py"),
               "documents": ("工具/check_docs.py", "README", "AGENTS.md"),
               "cache_files": ("工具/check_docs.py",),
+              "optional_exports": ("工具/check_docs.py", "工具/打包迁移库.py"),
               "case_scope": ("个人设计系统/pds_review.py",),
               "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py"),
           }
@@ -73,6 +78,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               print("rebuild="+str(rebuild).lower(),file=out)
               print("tests="+" ".join(selected),file=out)
+              print("source_setup="+str("Baseline.test_source_project" in selected).lower(),file=out)
           PY
 
       - name: Check documents, sources and generated pages
@@ -197,7 +203,7 @@ jobs:
 
   windows:
     needs: build
-    if: needs.build.outputs.rebuild == 'true'
+    if: needs.build.outputs.rebuild == 'true' || needs.build.outputs.source_setup == 'true'
     runs-on: windows-latest
     env:
       PYTHONIOENCODING: utf-8
@@ -207,7 +213,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check source setup with the Python standard library
+        if: needs.build.outputs.source_setup == 'true'
+        run: python -S -B 工具/test_baseline.py Baseline.test_source_project
       - name: Verify preview generation without UTF-8 mode
+        if: needs.build.outputs.rebuild == 'true'
         run: |
           python -m pip install -r 工具/requirements-dev.txt
           python -X utf8=0 -B -c "import sys; sys.path.insert(0,'工具'); from check_docs import rebuild; rebuild()"

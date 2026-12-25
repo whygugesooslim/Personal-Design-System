@@ -48,15 +48,15 @@ SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
 PUBLIC_DEMO = 'https:'+'//whygugesooslim.github.io/Personal-Design-System/'
-RELEASES = 'https:'+'//github.com/whygugesooslim/Personal-Design-System/releases'
-PUBLISHED = '0.15.0'
-PACKAGES = tuple(f'{RELEASES}/download/v{PUBLISHED}/pds-{PUBLISHED}-{os_name.lower()}.zip' for os_name in PLATFORMS)
+REPOSITORY = 'https:'+'//github.com/whygugesooslim/Personal-Design-System'
+SOURCE_ZIP = REPOSITORY+'/archive/refs/heads/main.zip'
+RELEASES = REPOSITORY+'/releases'
 # Recordings stay with the release that actually hosts them, independent of later builds.
 RECORDINGS = {
     ORDER_SAMPLE: f'{RELEASES}/download/v0.15.0/work-orders.webm',
     LIVE_SAMPLE: f'{RELEASES}/download/v0.15.0/motion-library.webm',
 }
-PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO, f'{RELEASES}/tag/v{PUBLISHED}', *PACKAGES, *RECORDINGS.values())
+PUBLIC_LINKS = {ROOT/name:(PUBLIC_DEMO, SOURCE_ZIP, RELEASES+'/latest', *RECORDINGS.values())
                 for name in READMES}
 PUBLIC_LINKS.update({folder/'DESIGN.md':(url,) for folder,url in RECORDINGS.items()})
 
@@ -174,11 +174,12 @@ def targets():
     return {os_name:DELIVERY/f'个人前端双基准库_{version}_{os_name}.zip' for os_name in PLATFORMS}
 
 
-def check_tree(files):
+def check_tree(files, *, packaging=False):
     boundary(ROOT)
     expected = files | set(targets().values())
     folders = {p for file in expected for p in file.parents if p.is_relative_to(ROOT)}
     scratch, history = 0, 0
+    local_kit = None
     for base, dirs, names in os.walk(ROOT):
         folder = Path(base)
         if folder == ROOT and '.git' in dirs:
@@ -194,6 +195,13 @@ def check_tree(files):
                 continue
             inside(ROOT, f)
             if name=='.DS_Store' or name=='Thumbs.db':
+                continue
+            if folder==DELIVERY and name in names:
+                # A local export may predate the checkout. Keep a single named pair, outside the build.
+                kit=re.fullmatch(r'个人前端双基准库_(\d+\.\d+\.\d+)_(Mac|Windows)\.zip',name)
+                require(kit and local_kit in (None,kit[1]),f'离线包文件名或版本混杂：{rel}')
+                local_kit=kit[1]
+                require(not packaging or f in expected,'打包前请归档 output/delivery 下的旧版本。')
                 continue
             if f.name=='__pycache__' and name in dirs and folder in folders:
                 continue
@@ -579,17 +587,9 @@ def package_current(archive, entries):
         return False
 
 
-def check(*, delivery=True, full=False):
-    kit = inventory()
-    files = source_files(kit)
-    result = {**check_tree(files), **check_documents(files,full=full)}
-    if delivery:
-        stale = [platform for platform,target in targets().items()
-                 if target.is_file() and not package_current(target,delivery_entries(kit,delivery_guides(platform)))]
-        if stale:
-            result['需重新打包']=stale
-    return result
-
+def check(*, packaging=False, full=False):
+    files = source_files(inventory())
+    return {**check_tree(files,packaging=packaging), **check_documents(files,full=full)}
 
 
 if __name__=='__main__':

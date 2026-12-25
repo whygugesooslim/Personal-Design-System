@@ -9,7 +9,7 @@ from pds_local import inside, write_bytes
 
 
 def package():
-    print('源工程', check(delivery=False))
+    print('源工程', check(packaging=True))
     files=inventory()
     built = {}
     for platform, target in targets().items():
@@ -23,6 +23,7 @@ def package():
     inside(ROOT,DELIVERY).mkdir(parents=True,exist_ok=True)
     for target, data in built.items():
         write_bytes(ROOT,target,data)
+        require(target.read_bytes()==data, f'写入后核对失败：{target.name}')
         print(f'{target.name} · {len(files)} 项 · {len(data)} 字节')
 
 

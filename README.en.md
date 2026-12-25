@@ -1,7 +1,7 @@
 # Personal Design System · 0.15.0
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Release 0.15.0](https://github.com/whygugesooslim/Personal-Design-System/releases/tag/v0.15.0) · [Mac ZIP](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-mac.zip) · [Windows ZIP](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-windows.zip)
+**[Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [Latest release](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) · [Quick start](#quick-start) · [Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -172,77 +172,67 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 
 ## Quick Start
 
-Python 3.10+ is used only for querying, initializing, compiling, and checking. **Generated projects run with zero Python and zero connection to this library.** Keep the hidden `.agents` and `.workbuddy` folders when cloning or extracting.
+<!-- pds:source -->
+Use the source ZIP above or clone the repository. For a pinned version, open **Latest release** and download **Source code (zip)**. macOS and Windows use the same source tree. Extract it and open a terminal in the directory containing `AGENTS.md`.
 
-### Option 1: Hand Directly to Your AI Agent (Recommended)
+The `init` command below builds your project locally. The source archive includes compiled components. To rebuild those first, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
+<!-- /pds:source -->
 
-In Claude Code, Cursor, or another agent, start with [AGENTS.md](AGENTS.md) and run the commands below from the library root. Tools with skill support can use [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
+Keep `.agents` and `.workbuddy` when extracting. Setup uses only Python 3.10+ and its standard library. The generated frontend runs without Python or the original repository.
 
-**New Project (Migrate the baseline and build)**
+### Start with an AI agent
 
-> Clone the `Personal-Design-System` repository locally (keeping hidden folders like `.agents`) and read its [AGENTS.md](AGENTS.md) first. Run `pds.py brief` for my requirements to select the applicable rules and materials, then run `pds.py init` to copy the standalone baseline bundle into `<target-directory>` so the project runs independently even after removing the downloaded repo. Build the frontend on top of that local copy, and verify with `pds.py check` and `PersonalDesign.checkGeometry()` before finishing.
->
-> My project requirements: `<Describe your app or page here, e.g., a desktop operations console with a resizable sidebar, search filtering, and bulk actions>`
+In Claude Code, Cursor or another agent, point to [AGENTS.md](AGENTS.md). Tools with skill support can also use [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
 
-**Existing Project (Adopt the aesthetic rules or merge components)**
+> Read AGENTS.md. Run the local `pds.py brief` for `<task>` and use `init` to copy the selected components to `<new directory>`. Work from that project's own copy. Verify with `check` and `PersonalDesign.checkGeometry()` after moving the source folder away.
 
-> Clone the `Personal-Design-System` repository locally and read [AGENTS.md](AGENTS.md). Run `pds.py brief` to pull the typography, theme, 42px control geometry, and interaction rules for my current project. If reusing the bundled components, run `pds.py init` into a clean directory first and review overlapping files before merging; otherwise apply the rules directly to refactor my existing UI and verify against the checklist.
+### Set up a project in the terminal
 
-### Option 2: CLI Query & Standalone Setup
-
-Run `brief` and `init` at the library root, then use the project's local script. Try `brief "tabs and drawer" --compact`. Pass `--known-rules <rulesId>` only after reading that version. Changed rules are returned automatically. `describe` keeps a single top-level `portable` object. Errors go to stderr as JSON with exit code 1 for execution errors or 2 for argument errors.
+Run the commands for your system from the library root. `init` creates a sibling directory named `my-project`. If it already exists, replace both occurrences of `../my-project` with the same new path. The commands switch into the project, generate its reference page and check the local files.
 
 <!-- pds:Mac -->
 #### macOS Terminal
 
 ```sh
-# 1. At the library root: query rules and matching materials for your task
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, button, field, table, effect-53"
-python3 -B .agents/skills/personal-frontend/scripts/pds.py describe field --example
-
-# 2. Copy selected materials into a standalone project (Clay default; add --theme neutral for Gray)
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, search and bulk selection" --compact
 python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project \
-  --id my-project \
-  --materials page-layouts,button,field,table,effect-53 \
-  --purpose "Document triage and bulk archiving"
-
-# 3. Inside the new project: render a white search field, compile assets, generate preview, and check
-python3 -B .agents/skills/personal-frontend/scripts/pds.py render field --props '{}'
-python3 -B .agents/skills/personal-frontend/scripts/pds.py build
-python3 -B .agents/skills/personal-frontend/scripts/pds.py preview
+  --id my-project --purpose "Organize documents in bulk" \
+  --materials page-layouts,button,field,table,effect-53 &&
+cd ../my-project &&
+python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check
 ```
+
+To view your project reference, run `python3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
 #### Windows PowerShell
 
 ```powershell
-# 1. At the library root: query rules and matching materials for your task
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, button, field, table, effect-53"
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py describe field --example
-
-# 2. Copy selected materials into a standalone project (Clay default; add --theme neutral for Gray)
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, search and bulk selection" --compact
 py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project `
-  --id my-project `
-  --materials page-layouts,button,field,table,effect-53 `
-  --purpose "Document triage and bulk archiving"
-
-# 3. Inside the new project: render a white search field, compile assets, generate preview, and check
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py render field --props '{}'
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py build
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
+  --id my-project --purpose "Organize documents in bulk" `
+  --materials page-layouts,button,field,table,effect-53
+if ($LASTEXITCODE -eq 0) {
+    Set-Location -LiteralPath ../my-project -ErrorAction Stop
+    py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
+    py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
+}
 ```
+
+To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
 <!-- /pds:Windows -->
 
+The generated `design/project.json` pins the local copy under `system/`. Run `build` after changing the configuration. Use `describe field --example` to inspect a component and `render field --props '{}'` to generate its markup. For motion patterns, `describe effect-53 --example` returns integration details in the top-level `portable` field. Pass `--known-rules <rulesId>` to `brief` after reading that version. Errors use JSON on stderr, with exit code 1 for execution errors or 2 for invalid arguments.
+
 - **Themes & density**: Clay (`clay`) is the default; pass `--theme neutral` for Neutral Gray, and `--density compact` for a tighter `36px` control height.
-- **Integrating into existing apps**: Run `init` into an empty directory first, then review overlapping files before merging.
+- **Integrating into existing apps**: Run `init` with a new directory path, then review overlapping files before merging.
 - **Aesthetic-only adoption**: Using React, Vue, or another stack? You can still run `brief` for the design rules, tokens, and checklists without adopting the bundled HTML/JS runtime.
 
 ### Minimal HTML Starter
 
-Place this file at your new project root, match `data-pds-project` to your project ID, and serve over local HTTP. Call `destroy(root)` before unmounting dynamic views:
+Save this as `index.html` in the project root. Match `data-pds-project` to your project ID. With the server above running, open `localhost:8000`. Call `destroy(root)` before unmounting dynamic views.
 
 ```html
 <!doctype html>
@@ -295,5 +285,5 @@ The default check verifies local references and scope. Navigation and API reques
 | [LICENSE](LICENSE) | MIT License |
 
 <!-- pds:source -->
-> Before modifying shared sources, rebuilding previews, or packaging offline bundles, read the [Maintenance Guide (ZH)](工具/维护.md).
+> See the [Maintenance Guide (ZH)](工具/维护.md) for library development. To share offline bundles, run `python3 -B 工具/打包迁移库.py` from the source root (replace `python3` with `py -3` on Windows). Both ZIPs appear in `output/delivery/`.
 <!-- /pds:source -->

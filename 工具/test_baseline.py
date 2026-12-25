@@ -2,6 +2,7 @@
 """Small offline regression test. Work exclusively in a disposable project directory."""
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -184,6 +185,61 @@ class Baseline(unittest.TestCase):
             with self.subTest(query=query):
                 result=json.loads(command(ROOT,'search',query))['results']
                 self.assertEqual([r['id'] for r in result[:len(expected)]],[f'effect-{n:02}' for n in expected])
+
+    def test_source_project(self):
+        # Exercise the public source path without a checkout, prebuilt dist, or migration ZIPs.
+        src=self.root/'源码 副本'
+        for name in ('.agents','.workbuddy','个人设计系统'):
+            shutil.copytree(ROOT/name,src/name,ignore=shutil.ignore_patterns('dist','design','index.html','__pycache__'))
+        shutil.copyfile(ROOT/'AGENTS.md',src/'AGENTS.md')
+        cli=CLI.as_posix()
+        pages={}
+        for name,html in [('README.md','index.html'),('README.en.md','en.html')]:
+            doc=(ROOT/name).read_text(encoding='utf-8')
+            page=re.search(r'```html\n(.*?)\n```',doc,re.S)
+            self.assertIsNotNone(page)
+            pages[html]=page[1]
+            for platform,change in [('Mac','cd ../my-project'),('Windows','Set-Location -LiteralPath ../my-project')]:
+                block=marked(doc,platform)[1]
+                for step in (cli+' brief ',cli+' init ../my-project',change,cli+' preview',cli+' check'):
+                    self.assertIn(step,block,f'{name} / {platform}')
+                    block=block.split(step,1)[1]
+        self.assertFalse((src/'个人设计系统/dist').exists())
+        subprocess.run([sys.executable,'-S','-B','个人设计系统/build.py'],cwd=src,check=True,stdout=subprocess.PIPE)
+        command(src,'init','../my-project','--id','my-project','--purpose','批量整理资料',
+                '--materials','page-layouts,button,field,table,effect-53')
+        project=self.root/'my-project'
+        shutil.rmtree(src)
+        self.assertEqual(json.loads(command(project,'status'))['mode'],'project-copy')
+        self.assertTrue(json.loads(command(project,'preview'))['preview'])
+        self.assertTrue((project/'design/reference.html').is_file())
+        for filename,markup in pages.items():
+            write(project,project/filename,markup)
+        report=json.loads(command(project,'check','--profile','offline'))
+        self.assertTrue(report['ok'])
+        self.assertEqual(set(report['businessPages']),set(pages))
+        self.assertFalse(report['warnings'])
+
+    def test_optional_exports(self):
+        folder=self.root/'output/delivery'
+        folder.mkdir(parents=True)
+        current=folder/'个人前端双基准库_1.2.3_Mac.zip'
+        old=folder/'个人前端双基准库_1.2.2_Mac.zip'
+        with patch('check_docs.ROOT',self.root),patch('check_docs.DELIVERY',folder), \
+             patch('check_docs.targets',return_value={'Mac':current}):
+            check_tree(set())
+            write(self.root,old,'previous local build')
+            check_tree(set())
+            with self.assertRaisesRegex(ValueError,'归档'):
+                check_tree(set(),packaging=True)
+            write(self.root,current,'current local build')
+            with self.assertRaisesRegex(ValueError,'版本混杂'):
+                check_tree(set())
+            old.unlink()
+            check_tree(set(),packaging=True)
+            write(self.root,folder/'extra.zip','unrelated')
+            with self.assertRaisesRegex(ValueError,'extra.zip'):
+                check_tree(set())
 
     def test_independent_projects(self):
         for platform,archive in targets().items():

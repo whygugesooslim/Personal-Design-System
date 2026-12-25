@@ -1,7 +1,7 @@
 # 个人前端审美基准库 · 0.15.0
 
 <!-- pds:source -->
-**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [正式版 0.15.0](https://github.com/whygugesooslim/Personal-Design-System/releases/tag/v0.15.0) · [Mac 迁移包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-mac.zip) · [Windows 迁移包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/pds-0.15.0-windows.zip)
+**[下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)** · [最新正式版](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) · [快速开始](#快速开始) · [在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -172,77 +172,67 @@ flowchart LR
 
 ## 快速开始
 
-使用本库需要 Python 3.10+（仅用于检索、初始化、编译和检查；**生成后的项目前端运行无需 Python 或原库**）。克隆或解压时请保留隐藏目录 `.agents` 与 `.workbuddy`。
+<!-- pds:source -->
+下载页首的源码 ZIP 或克隆仓库。要固定版本，打开「最新正式版」，选择 **Source code (zip)**。Mac 和 Windows 共用同一份源码。解压后，在含 `AGENTS.md` 的根目录打开终端。
 
-### 方式一：直接交给 AI Agent（推荐）
+下方的 `init` 会在本机搭建独立项目。源码里已包含编译好的组件。若要先自行编译组件，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
+<!-- /pds:source -->
 
-在 Claude Code、Cursor 或其他工具中，让 Agent 先读 [AGENTS.md](AGENTS.md)，从库根运行下方命令。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
+解压时保留隐藏目录 `.agents` 和 `.workbuddy`。搭建只用 Python 3.10 及以上版本的标准库。生成后的页面运行时无需 Python 和原库。
 
-**新建项目（迁移基准并开始开发）**
+### 交给 AI Agent
 
-> 请把 `Personal-Design-System` 仓库克隆到本地（保留 `.agents` 等隐藏目录），先阅读其中的 [AGENTS.md](AGENTS.md)。然后按我的项目需求运行 `pds.py brief` 匹配规则与材料，再用 `pds.py init` 把所需实现迁移复制到新项目目录 `<目标目录>`，确保移走原基准库后新项目仍可独立运行。之后基于这套本地副本完成界面开发，并在交付前用 `pds.py check` 与 `PersonalDesign.checkGeometry()` 自检。
->
-> 我的项目需求：`<在这里填写你的页面或产品需求，例如：一个桌面端工作台，支持左侧可调宽导航、搜索筛选与批量处理>`
+在 Claude Code、Cursor 等工具中指定 [AGENTS.md](AGENTS.md) 为入口。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
 
-**已有项目（引入审美规范或按需合入组件）**
+> 先读 AGENTS.md，针对〈项目需求〉用本地 `pds.py brief` 选材，再用 `init` 把所需实现复制到〈新目录〉。进入新项目后只使用项目副本，确认移走原库后仍可独立运行，交付前用 `check` 和 `PersonalDesign.checkGeometry()` 自检。
 
-> 请把 `Personal-Design-System` 仓库克隆到本地并阅读 [AGENTS.md](AGENTS.md)。针对我当前项目，先运行 `pds.py brief` 提取排版、配色、42px 控件几何与交互规则；如需直接复用组件实现，先用 `pds.py init` 在临时空目录生成副本、核对同名文件后再合入本项目，最后按基准规则重构并自检页面。
+### 在终端搭建
 
-### 方式二：命令行取用与项目接入
-
-在库根目录用 `brief` 查材料、`init` 复制。进入项目后用本地脚本。支持中英文检索，如 `brief "tabs and drawer" --compact`。已读本版规则时可加 `--known-rules <rulesId>`，规则变化会自动重发。`describe` 的取用资料在顶层 `portable`。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+从库根目录执行对应平台的命令。`init` 会在库目录旁新建 `my-project`。如目录已存在，请把命令中的两处 `../my-project` 换成相同的新路径。后续命令会切换到项目内，生成参考页并检查本地文件。
 
 <!-- pds:Mac -->
 #### Mac 终端
 
 ```sh
-# 1. 在基准库根目录：按任务查规则与材料
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "搜索和批量选择"
-python3 -B .agents/skills/personal-frontend/scripts/pds.py describe field --example
-
-# 2. 复制所需材料到全新的独立项目（默认陶土主题；加 --theme neutral 切换中性灰）
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏、搜索和批量选择" --compact
 python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project \
-  --id my-project \
-  --materials page-layouts,button,field,table,effect-53 \
-  --purpose "批量整理资料"
-
-# 3. 进入新项目后：生成白底搜索框、编译样式、生成参考页并执行静态自检
-python3 -B .agents/skills/personal-frontend/scripts/pds.py render field --props '{}'
-python3 -B .agents/skills/personal-frontend/scripts/pds.py build
-python3 -B .agents/skills/personal-frontend/scripts/pds.py preview
+  --id my-project --purpose "批量整理资料" \
+  --materials page-layouts,button,field,table,effect-53 &&
+cd ../my-project &&
+python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check
 ```
+
+查看参考页时，在新项目里运行 `python3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
 #### Windows PowerShell
 
 ```powershell
-# 1. 在基准库根目录：按任务查规则与材料
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "搜索和批量选择"
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py describe field --example
-
-# 2. 复制所需材料到全新的独立项目（默认陶土主题；加 --theme neutral 切换中性灰）
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏、搜索和批量选择" --compact
 py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project `
-  --id my-project `
-  --materials page-layouts,button,field,table,effect-53 `
-  --purpose "批量整理资料"
-
-# 3. 进入新项目后：生成白底搜索框、编译样式、生成参考页并执行静态自检
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py render field --props '{}'
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py build
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
+  --id my-project --purpose "批量整理资料" `
+  --materials page-layouts,button,field,table,effect-53
+if ($LASTEXITCODE -eq 0) {
+    Set-Location -LiteralPath ../my-project -ErrorAction Stop
+    py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
+    py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
+}
 ```
+
+查看参考页时，在新项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
 <!-- /pds:Windows -->
 
+项目用 `design/project.json` 记录版本和配置，所选实现放在 `system/`。改配置后用项目脚本执行 `build`。用 `describe field --example` 查参数，`render field --props '{}'` 生成结构。动效的取用资料在 `describe effect-53 --example` 的顶层 `portable` 字段。读过同版规则后，给 `brief` 加 `--known-rules <rulesId>` 可省略重复内容。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+
 - **主题与密度**：默认陶土主题（`clay`），加 `--theme neutral` 改用中性灰；需要高密度工作台时加 `--density compact`（统一外高缩至 `36px`）。
-- **接入已有工程**：建议先在空目录用 `init` 生成，核对同名文件后再合入现有代码库。
+- **接入已有工程**：用 `init` 创建临时项目，核对同名文件后再合入现有代码库。
 - **纯审美借鉴**：如果项目使用 React / Vue 等自有技术栈，也可以只运行 `brief` 参考审美规则与参数，无需强制使用内置 HTML/JS。
 
 ### 最小页面接入示例
 
-将以下示例放入新项目根目录并替换 `data-pds-project` 为你的项目 ID，通过任意本地 HTTP 服务打开即可运行；动态视图卸载前记得调用 `destroy(root)`：
+将下方内容保存为新项目根目录的 `index.html`，把 `data-pds-project` 改成项目 ID。保持上方服务运行，打开 `localhost:8000` 即可预览。动态视图卸载前调用 `destroy(root)`。
 
 ```html
 <!doctype html>
@@ -295,5 +285,5 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
 | [LICENSE](LICENSE) | MIT 开源许可 |
 
 <!-- pds:source -->
-> 维护原库、修改共用源码或重新打包离线迁移包前，请阅读 [维护指南](工具/维护.md)。
+> 维护原库请看 [维护指南](工具/维护.md)。如需转交离线包，在源码根目录运行 `python3 -B 工具/打包迁移库.py`（Windows 用 `py -3` 替换 `python3`），两份 ZIP 会生成在 `output/delivery/`。
 <!-- /pds:source -->
