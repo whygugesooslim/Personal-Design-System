@@ -205,10 +205,21 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
 .pds .pds-search>.pds-button[data-search-clear]:hover{color:var(--pds-ink);background-color:var(--pds-hover);text-decoration:none}
 .pds .pds-search>.pds-button[data-search-clear]:active{background-color:var(--pds-soft)}
 .pds .pds-search>.pds-button[data-search-clear]:focus-visible{box-shadow:var(--pds-focus-inset)}
-.pds-label{display:grid;gap:8px;font-size:var(--pds-control-font)}
+.pds-label{display:grid;min-width:0;gap:8px;font-size:var(--pds-control-font)}
+.pds-label>:is(.pds-input,.pds-slider,.pds-progress){min-width:0;max-width:100%}
+.pds-slider,.pds-progress{width:100%;margin:0;accent-color:var(--pds-accent)}
+.pds-slider{height:var(--pds-field-height);cursor:pointer}
+.pds-progress{height:6px;border:0;border-radius:999px;corner-shape:round;overflow:hidden}
+@media(forced-colors:none){
+  .pds-progress{appearance:none;background:var(--pds-control-track)}
+  .pds-progress::-webkit-progress-bar{background:var(--pds-control-track)}
+  .pds-progress::-webkit-progress-value{background:var(--pds-accent);border-radius:999px}
+  .pds-progress::-moz-progress-bar{background:var(--pds-accent);border-radius:999px}
+}
+.pds-label :is(.pds-input,.pds-slider):disabled{cursor:default;opacity:.55}
 .pds-input,.pds-select{font-size:var(--pds-field-font);line-height:var(--pds-field-leading);min-height:var(--pds-field-height);width:100%;padding:var(--pds-field-pad-y) var(--pds-field-pad-x);background:var(--pds-paper);border:1px solid var(--pds-control-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 .pds-input:not(textarea),.pds-select{height:var(--pds-field-height);padding-block:0}
-.pds textarea.pds-input{line-height:var(--pds-ui-leading)}
+.pds textarea.pds-input{line-height:var(--pds-ui-leading);resize:vertical}
 .pds-muted{color:var(--pds-muted)}
 .pds-eyebrow{font-size:13px;color:var(--pds-muted);letter-spacing:.02em}
 .pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
@@ -374,4 +385,22 @@ html[data-pds-focus=quiet] .pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus
   }
   .pds :is([data-pds-selection],.pds-tabs,.pds-field,.bar,[data-pds-title-list]) button:focus-visible,
   .pds [data-pds-title-list] a:focus-visible{outline-offset:-2px}
+}
+
+/* Effects inherit the business container. These aliases keep the original recipes local. */
+:is(.pds-feedback,.pds-sequence,.pds-material){
+  position:relative;min-width:0;width:100%;
+  --paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);
+  --ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);
+  --line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)
+}
+.pds-feedback{height:var(--pds-feedback-height,auto)}
+.pds-sequence{height:var(--pds-sequence-height,auto)}
+.pds-material-block,.pds-material{height:var(--pds-material-height,100%)}
+.pds-material>:first-child{position:relative;min-width:0;width:100%;height:100%}
+:is(.pds-feedback-block,.pds-material-block,.pds-sequence-block){min-width:0;width:100%}
+:is([data-pds-feedback="count-up"],[data-pds-feedback="progress-ring"],[data-pds-feedback="confetti"],
+    [data-pds-feedback="notification-badge"],[data-pds-sequence="ripple-button"],
+    [data-pds-material="magnetic"],[data-pds-material="gradient-text"],[data-pds-material="neumorphic"]){
+  width:fit-content;max-width:100%;height:auto;display:inline-block;vertical-align:middle
 }

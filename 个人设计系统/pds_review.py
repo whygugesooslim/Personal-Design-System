@@ -64,7 +64,7 @@ def channels(root):
     def ids(name):
         code=inside(root,root/name).read_text(encoding='utf-8')
         return set(re.findall(r"""['"](U\d{2,})['"]""",code))
-    static, browser = ids('pds_review.py') | ids('pds_motion.py'), ids('source/runtime.js')
+    static, browser = ids('pds_review.py') | ids('pds_motion.py'), ids('source/check-geometry.js')
     return {i:[label for label, group in (('check',static),('checkGeometry',browser)) if i in group]
             for i in static | browser}
 
@@ -233,7 +233,13 @@ def layout_inputs(sample, n):
     def shape():
         return [stamp(a.get('style','')),len(n.children),stamp(n.label())]
     if not n.has('data-pds-sidebar') and PANEL.search(names) and a.get('role')!='navigation':
-        sample('U49',shape(),lambda _: '',True)
+        # Only changes to visible neighbours can crowd an otherwise unchanged sidebar.
+        peers = [stamp([p.a,p.label(),len(p.children)]) for p in (n.parent.children if n.parent else [])
+                 if p is not n and p.tag not in ('nav','aside','header','footer','script','style','template')
+                 and 'hidden' not in p.a and not p.has('data-pds-sidebar')]
+        sample('U49',[shape(),peers],lambda _: '',True)
+    if n.has('data-pds-feedback') or n.has('data-pds-sequence'):
+        sample('U50',[shape(),a.get('data-pds-feedback'),a.get('data-pds-sequence')],lambda _: '',True)
     if COLLECTION.search(names) or n.tag in ('ol','ul','dl'):
         sample('U50',shape(),lambda _: '',True)
     states=('aria-current','aria-pressed','aria-selected','data-active')
@@ -613,6 +619,13 @@ def css(review,path,blocks,*,motion_only=False):
                 relevant={k:v for k,v in props.items() if k in keys}
                 if relevant:
                     review.add(code,path,at,relevant,probe)
+            # A wide data table or a canvas can scroll locally. Only inspect an unconditional page minimum.
+            if not at_stack and props.keys() & {'min-width','min-inline-size'} and any(
+                    re.fullmatch(r'(?:html|body|:root|#app|#root|\.pds)(?:[.#][\w-]+|\[[^]]+\])*',part)
+                    for part in split_selectors(raw_selector)):
+                check('U24',('min-width','min-inline-size'),lambda d:problem(
+                    any(float(m[1])>620 for v in d.values() if (m:=re.fullmatch(r'(\d+(?:\.\d+)?)px',v))),
+                    '页面最小宽度超过默认上限 620px。复查 1280 桌面放大 200% 后的主操作与返回，宽表可在局部滚动'))
             if path.name=='catalog.css' and selector.strip()=='#inspector':
                 check('U48',('position','width','grid-area','grid-column','grid-row'),
                       lambda d:problem(d.get('position') in ('absolute','fixed'),
@@ -656,12 +669,13 @@ def css(review,path,blocks,*,motion_only=False):
                         '下拉展开时箭头未转向，请检查 08'))
             if motion_only:
                 continue
-            if PANEL.search(selector) or ('grid-template-columns' in props and 'U49' in review.manual
-                                          and not COLLECTION.search(selector)):
+            if PANEL.search(selector) or ('U49' in review.manual and
+                    ('grid-template-columns' in props or COLLECTION.search(selector) or re.search(r'\bmain\b',selector))):
                 check('U49',('grid-template-columns','display','position','width','inline-size',
-                             'height','min-height','flex','flex-basis','max-width'),lambda _: '')
-            if COLLECTION.search(selector):
-                check('U50',('gap','row-gap','padding','font','font-size','line-height','height','width',
+                             'height','min-height','min-width','flex','flex-basis','max-width','overflow',
+                             'overflow-x','text-overflow','white-space'),lambda _: '')
+            if COLLECTION.search(selector) or re.search(r'pds-(feedback|sequence)\b',selector):
+                check('U50',('background','background-color','border','--pds-feedback-height','--pds-sequence-height','gap','row-gap','padding','font','font-size','line-height','height','width',
                              'max-width','min-height','grid-template-columns','white-space','overflow'),lambda _: '')
             if CURRENT.search(raw_selector) or '::before' in raw_selector or '::after' in raw_selector:
                 for part in split_selectors(raw_selector):
@@ -823,13 +837,6 @@ def shared(review,base,system):
     path=inside(base,base/'runtime.js')
     if path.is_file():
         js=path.read_text(encoding='utf-8')
-        if base.name=='dist':
-            # Track the advisory checks themselves only in this library, not every downstream project.
-            advice=geometry_source(js).partition('const modal =')[2]
-            common,*checks=re.split(r"(?=advise\('U\d+')",advice)
-            for part in checks:
-                case=part.split("'")[1]
-                review.add(case,path,'checkGeometry',stamp(common+part),lambda _: '')
         guard('U35',path,'placeSegment',js.partition('function placeSegment(')[2].partition('if (content || segmented)')[0],
               ('x + over','inset / 2','!reduced()'),'分段的回弹或减弱动效处理变化')
         guard('U39',path,'sidebar',js.partition("register('sidebar'")[2].partition('register(')[0],
@@ -874,6 +881,15 @@ def shared(review,base,system):
             stops=[c.strip() for c in palette[1].split(',')]
             review.add('U13',path,'password-strength',stops,
                        lambda v:problem(len(v)<5 or v[3] in (v[0],v[2],v[4]),'强度第三档须与待评估和相邻档位明确区分'))
+    checker=inside(base,base/'check-geometry.js')
+    if 'check-geometry.js' in system.get('fingerprints',{}):
+        source=checker.read_text(encoding='utf-8') if checker.is_file() else ''
+        body=geometry_source(source)
+        review.add('U18',checker,'checkGeometry',bool(body and 'PersonalDesign.checkGeometry = checkGeometry' in source),
+                   lambda current:problem(not current,'本地预览检查器缺失或未注册，请核对项目副本'))
+        for case,digest in geometry_cases(body).items():
+            if case in review.samples or base.name=='dist':
+                review.add(case,checker,'checkGeometry',digest,lambda _: '')
     for name,expected in sorted(system.get('fingerprints',{}).items()):
         path=inside(base,base/name)
         if path.is_file():
@@ -926,7 +942,22 @@ def geometry_source(text):
     return '\n'.join(line.strip() for line in body.splitlines() if line.strip())
 
 
-def sample_baseline(review,path,system,geometry):
+def geometry_cases(body):
+    """A local rule change affects its own callers. Shared measurements affect their group."""
+    prefix,_,advice=body.partition('const modal =')
+    setup,_,observers=prefix.partition('const visible = el =>')
+    common,_,controls=setup.partition('const controls = [')
+    parts=defaultdict(list)
+    for case in set(re.findall(r"'(U\d+)'",controls)):
+        parts[case].append(controls)
+    for group in (observers,advice):
+        helpers,*checks=re.split(r"(?=(?:observe|advise)\(\s*'U\d+')",group)
+        for check in checks:
+            parts[check.split("'")[1]].append(helpers+check)
+    return {case:stamp([common,*checks]) for case,checks in parts.items()}
+
+
+def sample_baseline(review,path,system,runtime):
     """Frozen samples may intentionally lag. Report differences without rewriting them."""
     text=path.read_text(encoding='utf-8')
     guide=path.with_name('DESIGN.md').read_text(encoding='utf-8')
@@ -940,8 +971,8 @@ def sample_baseline(review,path,system,geometry):
     review.add('U18',path,'独立样板版本',[system['version'],*versions],
                lambda v:problem(len(set(v))!=1,'样板样式、运行时、项目声明或取用记录与当前版本不同，核对冻结例外后再更新'))
     if all(v==system['version'] for v in versions):
-        review.add('U18',path,'checkGeometry',bool(geometry and geometry==geometry_source(text)),
-                   lambda current:problem(not current,'版本相同，但样板内嵌的几何自检与当前底座不同，先核对检查逻辑'))
+        review.add('U18',path,'独立运行时',bool(runtime and runtime in text and not geometry_source(text)),
+                   lambda current:problem(not current,'核对样板运行时与当前底座的差异，几何检查由本机预览加载'))
     for code,names in [('U28',('field-pad-x',)),('U32',('button-height','radius-control','selection-inset')),
                        ('U33',('switch-width','switch-height','switch-inset','switch-off')),('U34',('search-line',))]:
         for key in names:
@@ -959,10 +990,9 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     """Structural safety is enforced by the caller. These findings are advisory."""
     review=Review(site.root,system.get('feedback',{}))
     nav, motion = [], []
-    geometry = ''
+    runtime = ''
     if library and sample_pages:
-        runtime=inside(base,base/'runtime.js').read_text(encoding='utf-8')
-        geometry=geometry_source(runtime)
+        runtime=inside(base,base/'runtime.js').read_text(encoding='utf-8').strip()
     catalog_path = inside(base,base/'catalog.json')
     registry = json.loads(catalog_path.read_text(encoding='utf-8')) if pages else {}
     catalog = registry.get('cases',[])
@@ -989,7 +1019,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         if path.suffix.lower() in ('.html','.htm') and path not in pages:
             continue
         if library and path.parent.parent==site.root/'整页样板':
-            sample_baseline(review,path,system,geometry)
+            sample_baseline(review,path,system,runtime)
             css(review,path,doc.css_blocks,motion_only=True)
             continue
         if not library or path in pages or path.name=='catalog.css':

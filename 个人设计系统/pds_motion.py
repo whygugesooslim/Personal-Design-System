@@ -5,7 +5,7 @@ import re
 # Keep these patterns compatible with both Python and the gallery's RegExp.
 # ASCII boundaries let English commands sit next to Chinese text in either engine.
 FLAGS = re.I | re.ASCII
-EXCLUSION = re.compile(r'(?:不要|不需要|无需|不用|禁止|不做|不支持|\b(?:without|no|do not|exclude)\b)'
+EXCLUSION = re.compile(r'(?:不要|不需要|无需|不用|禁止|不做|不支持|\b(?:without|no(?![ -]results?\b)|do not|exclude)\b)'
                        r'([^,，、。;；\n]*?)(?=但|改为|而是|功能的|[,，、。;；\n]|$)', FLAGS)
 COUNT_CLAUSE = re.compile(r'[,，、。;；\n&+和与]|同时|并且|以及|但|(?:都|均|一律|全部)(?=不|禁止|无需)'
                           r'|\b(?:and|but|while|with)\b',FLAGS)
@@ -15,7 +15,8 @@ SUMMARY_COUNT = re.compile(r'汇总|统计数字|统计指标|关键指标|数�
                            r'|\b(?:kpi|count up|number counter|animated number|sales metrics|summary|totals?)\b',FLAGS)
 ACTIONS = {
     'dropdown': (
-        r'下拉(?:框|栏|菜单|选单|选择|箭头)|(?:状态|进度|排序)下拉|行内(?:状态|操作)菜单|\b(?:dropdowns?|select menu|select chevron)\b',
+        r'(?<!多选)下拉(?:框|栏|菜单|选单|选择|单选|箭头)|(?:单选|状态|进度|排序)下拉|行内(?:状态|操作)菜单'
+        r'|(?<!multi select )(?<!multi-select )(?<!multiselect )\b(?:dropdowns?|select (?:menu|box|chevron))\b|^\s*select\s*$',
         {'effect-08': '单选用 render select，操作菜单用 render dropdown。08 贴边翻转，箭头随开合原位转向，收起复位'}),
     'tabs': (
         r'标签页|同级选项卡|页签切换|\b(?:tabs|tab bar|tablist)\b',

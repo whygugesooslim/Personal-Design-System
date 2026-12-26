@@ -207,6 +207,17 @@
 .ref-component h2{font-size:17px}
 .ref-component header p{margin-top:9px;font-size:14px;line-height:1.8;color:var(--pds-muted)}
 .ref-component>.pds-reference-preview{border:0;padding:0}
+.ref-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--pds-space-5) var(--pds-space-6);max-width:calc(2 * var(--pds-search-width) + var(--pds-space-6))}
+.ref-fields .pds-field{min-width:0;width:100%;max-width:none}
+.ref-fields>label:has(textarea){grid-column:1/-1}
+.ref-switches+.pds-radio{margin-top:var(--pds-space-5);padding-top:var(--pds-space-4);border-top:1px solid var(--rule)}
+.ref-switches+.pds-radio legend{float:left;width:100%;color:var(--pds-muted);font-size:13px}
+.ref-switches+.pds-radio>div{clear:both}
+.ref-directory-list{list-style:none;margin:var(--pds-space-2) 0;padding:0}
+.ref-directory-list li{border-bottom:1px solid var(--rule)}
+.ref-directory-list a{display:inline-flex;align-items:center;min-height:var(--pds-button-height);font-size:var(--pds-control-font)}
+#reference-directory .pds-catalog-category{background:transparent}
+#reference-directory .pds-catalog-tools{max-width:var(--pds-search-width)}
 .ref-component>.pds-disclosure{grid-column:2;font-size:14px}
 .ref-component>.pds-disclosure>summary,.pds-reference-page .pds-disclosure-content{font-size:14px}
 .ref-switches{display:grid;grid-template-columns:minmax(210px,.8fr) 1fr;gap:20px}
@@ -240,6 +251,7 @@
 }
 
 @container studio (max-width:760px){
+  .ref-fields{grid-template-columns:1fr;max-width:var(--pds-search-width)}
   .color-controls,.color-feedback{grid-template-columns:repeat(2,minmax(0,1fr))}
   .color-sample code{white-space:normal}
   .ref-type .pds-reference-type-scale li{grid-template-columns:minmax(0,1fr) max-content;gap:9px 12px;padding-block:16px}
@@ -248,6 +260,8 @@
   .ref-type .pds-reference-type-text{grid-column:1/-1}
 }
 @container studio (max-width:640px){
+  .ref-component,.studio-main .pds-material-reference{grid-template-columns:minmax(0,1fr)}
+  .ref-component>.pds-disclosure{grid-column:1}
   .size-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
   .size-list h3{margin-top:8px}
   .size-sample{height:110px}
@@ -261,7 +275,6 @@
 }
 
 .studio-action .pds-sequence-block{width:max-content}
-.studio-action .pds-sequence{background:none;overflow:visible;border:0;border-radius:0}
 .studio-action .pds-sequence .d-link{padding:0;gap:0}
 .studio-action .pds-sequence .d-link .lk{
   display:inline-flex;align-items:center;gap:6px;max-width:none;

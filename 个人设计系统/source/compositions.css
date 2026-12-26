@@ -1,12 +1,11 @@
-.pds-sequence{position:relative;width:100%;min-width:0;height:var(--pds-sequence-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--card:var(--pds-paper);--paper:var(--pds-canvas);--red:var(--pds-accent);--line:var(--pds-line);--line2:var(--pds-line);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-.pds-sequence-block{width:100%;min-width:0}.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
+.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
 .pds-sequence .d-bento{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);
     gap:8px;padding:14px;height:100%}
 .pds-sequence .d-bento i{background:var(--pds-line);display:block;transition:transform .45s var(--ease),background .45s var(--ease),box-shadow .45s var(--ease)}
 .pds-sequence .d-bento i:nth-child(1){grid-column:span 2;grid-row:span 2}
 .pds-sequence .d-bento i:nth-child(4){grid-column:span 2}
 .pds-sequence .d-bento i:hover{background:var(--ink);transform:scale(1.02);box-shadow:0 10px 24px -8px rgba(22,21,15,.35)}
-.pds-sequence .d-swiss{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.pds-sequence .d-swiss{position:relative;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
 .pds-sequence .d-swiss .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}
 .pds-sequence .d-swiss .blocks i{background:var(--pds-line);display:block}
 .pds-sequence .d-swiss .trig{position:static;align-self:flex-start}
@@ -31,7 +30,9 @@
 .pds-sequence .pds-grid-item{padding:12px;overflow-wrap:anywhere;color:var(--ink);min-width:0}.pds-sequence .pds-grid-item :is(p,h3){margin-block:0 8px}.pds-sequence .pds-grid-item a{color:inherit}
 .pds-sequence .d-swiss .blocks{grid-template-columns:repeat(var(--pds-grid-columns,3),minmax(0,1fr))}.pds-sequence .d-swiss .pds-grid-item{background:var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}.pds-sequence [data-grid-lines]{position:absolute;inset:0;pointer-events:none}
 .pds-sequence .d-mas{columns:var(--pds-grid-columns,4)}.pds-sequence .d-mas>.pds-grid-item{display:block;break-inside:avoid;margin-bottom:8px;background:var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}.pds-sequence .d-mas>.pds-grid-item:nth-child(3n){background:var(--pds-control-line)}.pds-sequence .d-mas>.pds-grid-item:nth-child(4n){background:var(--ink);color:var(--paper)}
-.pds-sequence[data-natural] .d-bento{height:auto;grid-template-rows:repeat(3,minmax(min-content,1fr))}.pds-sequence[data-natural] .d-swiss{position:relative;min-height:230px}.pds-sequence[data-natural] .d-swiss .blocks{grid-auto-rows:minmax(72px,auto)}.pds-sequence[data-natural] .d-mas{position:relative;inset:auto;padding:14px}
+.pds-sequence[data-natural] .d-bento{height:auto;grid-template-rows:repeat(3,minmax(min-content,1fr))}.pds-sequence[data-natural] .d-swiss{position:relative;padding:0}.pds-sequence[data-natural] .d-swiss .blocks{grid-auto-rows:minmax(72px,auto)}.pds-sequence[data-natural] .d-mas{position:relative;inset:auto;padding:0}
 @media(max-width:600px){.pds-sequence .d-bento:not([data-illustration]){grid-template-columns:repeat(2,minmax(0,1fr))}.pds-sequence .d-swiss:not([data-illustration]) .blocks{grid-template-columns:repeat(min(2,var(--pds-grid-columns,3)),minmax(0,1fr))}.pds-sequence .d-mas:not([data-illustration]){columns:min(2,var(--pds-grid-columns,4))}}
 @media(max-width:350px){.pds-sequence .d-bento:not([data-illustration]){grid-template-columns:minmax(0,1fr)}.pds-sequence .d-bento:not([data-illustration])>*{grid-column:auto;grid-row:auto}.pds-sequence .d-swiss:not([data-illustration]) .blocks{grid-template-columns:minmax(0,1fr)}.pds-sequence .d-mas:not([data-illustration]){columns:1}}
 html[data-motion=reduced] .pds-sequence .d-bento>*{transition:none;transform:none}@media(prefers-reduced-motion:reduce){.pds-sequence .d-bento>*{transition:none;transform:none}}
+
+.pds-sequence[data-natural] .d-bento{padding:0}

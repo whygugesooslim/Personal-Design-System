@@ -99,7 +99,7 @@ def source_files(kit):
     files.update(LAB/name for name in ('comparison.html','source/app.js','source/comparison.js','source/catalog.css'))
     files.update(DIST/name for name in ('effects.css','fragments.json','portable-fragments.json'))
     files.update(SYSTEM/'materials'/name for name in ('catalog.json','effects.css','harmony.css'))
-    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','system.json','handbook-cover.jpg'))
+    files.update(SYSTEM/'source'/name for name in ('site-navigation.json','lessons.json','system.json','handbook-cover.jpg','stage-preview.css'))
     files.update(SYSTEM/'source'/p.name for p in kit if p.parent==DIST and p.suffix in {'.js','.css','.svg'} and p.name!='tokens.css')
     return files
 
@@ -283,10 +283,10 @@ def review_targets(changes):
     """Prompt a semantic review only when a related document was not touched."""
     changed = set(changes)
     shared = {p for p in changed if p.parent==SYSTEM/'source' and p.suffix in {'.css','.js','.svg'}}
-    contracts = {SYSTEM/'materials/catalog.json', SYSTEM/'pds_markup.py'}
+    contracts = {SYSTEM/'pds_markup.py'}
     commands = {ROOT/h/'skills/personal-frontend/scripts/pds.py' for h in HOSTS}
     groups = [
-        (shared | contracts, SYSTEM/'材料采用.md', '接口、状态和示例'),
+        (shared | contracts, SYSTEM/'materials/catalog.json', '涉及的动效契约和示例'),
         (shared | {SYSTEM/'source/system.json'}, SYSTEM/'手册.md', '设计理由和例外'),
         ({SYSTEM/'source/lessons.json', SYSTEM/'source/system.json'} | shared, ROOT/'AGENTS.md', '跨任务要求'),
         (commands | {SYSTEM/'project.py',SYSTEM/'export.py'}, ROOT/'README.md', '调用示例'),
@@ -396,16 +396,28 @@ def check_materials(site, shipped):
     ids={case['id'] for case in cases}
     require(len(ids)==len(cases) and ids==set(portable), '材料编号重复或存在未登记的实现')
     chapters={ch['id'] for ch in catalog['chapters']}
+    from project import effect_names
+    import inspect
+    registered = set()
     require(chapters=={c['chapter'] for c in cases},'存在空分类或未归类材料')
     for case in cases:
         for name in ('scenes','intents'):
             words=case.get(name,[])
             require(words and all(w.strip() for w in words) and len(words)==len(set(words)),f"场景或检索词有误：{case['id']}")
         entry=portable[case['id']]
+        require(all(case.get(k) for k in ('request','boundary','adoption')),f"缺少用途、取用条件或层级：{case['id']}")
         require(entry==case['portable'], f"材料契约不一致：{case['id']}")
         factory=entry['factory'].split('.')[-1]
         require(callable(getattr(pds_markup,factory,None)),f'缺少结构工厂：{factory}')
-        site.link(SYSTEM/'材料采用.md',entry['contract'])
+        names=set(effect_names(entry))
+        require(not registered & names,f"取用名称重复：{case['id']}")
+        registered.update(names)
+        for spec in [entry,*entry.get('variants',{}).values()]:
+            func=getattr(pds_markup,spec['factory'].rsplit('.',1)[-1])
+            require(spec['contract'].strip() and '.md#' not in spec['contract'],f"缺少行为契约：{case['id']}")
+            props=spec['props'] if spec is not entry else case['props']
+            inspect.signature(func).bind(**props)
+            require(func(**props),f"取用示例无输出：{case['id']}")
     for row in [*cases,*system['foundations'],*system['rules']]:
         terms=row.get('intents',row.get('terms',[]))
         require(any(t.isascii() and re.search('[a-z]',t) for t in terms),f"缺少英文检索词：{row['id']}")

@@ -123,7 +123,7 @@ function contains(text, phrase) {
 function score(c, word, genres) {
   const code = word.match(/^(?:effect[-_ ]?|#)?(\d{1,2})$/);
   if (code) return c.number === Number(code[1]) ? 120 : 0;
-  const titles = [c.id, c.name, c.english, c.portable.factory].map(s => s.toLowerCase());
+  const titles = [c.id, c.name, c.english, ...c.names, ...c.names.map(s => s.replaceAll('_', '-'))].map(s => s.toLowerCase());
   const scopes = [...c.scenes, ...Object.keys(c.applications)];
   if (titles.includes(word)) return 110;
   if (word === c.intents[0]) return 100;
@@ -465,6 +465,8 @@ function markdown(entries = data.cases) {
         '- 参数　' + c.keywords.join(' · '),
         '- 状态　' + c.states.join(' / '),
         '- 结构工厂　' + c.portable.factory,
+        '- 行为契约　' + c.portable.contract,
+        ...Object.entries(c.portable.variants || {}).map(([key, spec]) => '- ' + key + '　' + spec.contract),
         ...Object.entries(c.applications).map(([name, action]) => '- 《' + name + '》' + action)
       ].join('\n')
     )
@@ -476,8 +478,8 @@ function adoptionText(c) {
     ...new Set(['tokens.css', 'primitives.css', 'choice.css', ...c.portable.css, ...c.portable.js])
   ];
   const fragment = data.adoptionFragments[c.id];
-  const links = fragment.includes('href="#foundation-')
-    ? ' 示例内的 #foundation- 链接应换成本项目的实际目标。'
+  const links = /(?:href|src)="(?:#|images\/)/.test(fragment)
+    ? ' 请替换示例中的本地图像或跳转目标。'
     : '';
   const command = ' -B .agents/skills/personal-frontend/scripts/pds.py describe ' + c.id + ' --example';
   return [

@@ -95,7 +95,7 @@ class Baseline(unittest.TestCase):
             ('普通按钮的按压反馈', {'button'}, 'G03'),
             ('侧边栏宽度', {'page-layouts'}, 'G02'),
             ('搜索框', {'field'}, 'G03'),
-            ('开关尺寸', {'switch','effect-52'}, 'G03'),
+            ('开关尺寸', {'effect-52'}, 'G03'),
             ('陶土', {'semantic-tokens'}, 'G04'),
             ('切换工单状态', {'effect-18','effect-62'}, 'C02'),
             ('工单列表，侧栏、批量选择和状态切换', {'table','page-layouts','effect-18','effect-53'}, 'G02'),
@@ -127,7 +127,30 @@ class Baseline(unittest.TestCase):
                 marked(broken,'rules')
 
     def test_agent_queries(self):
-        for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'switch','effect-52'}),
+        # The same vocabulary feeds search, brief and the local reference, without a new motion ID.
+        cli=run_path(str(ROOT/CLI))
+        index=cli['inventory']()
+        with patch.dict(cli['brief'].__globals__,inventory=lambda:index):
+            for phrase,renderer in [('输入框','input'),('多行输入框','textarea'),('text area','textarea'),
+                                   ('搜索输入框','field'),('单选按钮','radio'),('radio group','radio'),
+                                   ('滑块','slider'),('日期选择器','input'),('单选下拉','select'),
+                                   ('select','select'),('下拉菜单','dropdown'),('无结果','empty'),
+                                   ('no results','empty'),('面包屑','breadcrumb'),('下一页','pagination'),
+                                   ('进度条','progress')]:
+                with self.subTest(phrase=phrase):
+                    first=cli['brief'](phrase)['materials'][0]
+                    self.assertEqual(first['render'],renderer)
+                    self.assertEqual(cli['search'](phrase,1)['results'][0]['render'],renderer)
+                    self.assertIn('render '+renderer,first['example'])
+            for phrase,number in [('滚动加载下一页',61),('滚动进度条',45),('环形进度',54),('select all rows',53),
+                                  ('自动补全',64),('图片对比滑块',69),('气泡提示',6),('确认对话框',2)]:
+                self.assertEqual(cli['brief'](phrase)['materials'][0]['id'],f'effect-{number:02d}',phrase)
+            for phrase in ['多选下拉','multi-select dropdown','文件上传','日期范围','图表','树形菜单']:
+                first=cli['brief'](phrase)['materials'][0]
+                self.assertEqual(first.get('status'),'composition',phrase)
+                self.assertNotIn('render',first)
+            self.assertFalse(cli['brief']('no tabs')['materials'])
+        for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'effect-52'}),
                           ('export data',{'effect-09'}),('export PNG',{'effect-09','effect-59'}),
                           ('table',{'table'}),('search',{'field'})]:
             result=json.loads(command(ROOT,'brief',words))
@@ -293,12 +316,28 @@ class Baseline(unittest.TestCase):
         self.assertFalse((src/'个人设计系统/dist').exists())
         subprocess.run([sys.executable,'-S','-B','个人设计系统/build.py'],cwd=src,check=True,stdout=subprocess.PIPE)
         command(src,'init','../my-project','--id','my-project','--purpose','批量整理资料',
-                '--materials','page-layouts,button,field,table,effect-53')
+                '--materials','page-layouts,button,input,textarea,radio,table,effect-53,popover,08,59,copy_button')
         project=self.root/'my-project'
         shutil.rmtree(src)
         self.assertEqual(json.loads(command(project,'status'))['mode'],'project-copy')
         self.assertTrue(json.loads(command(project,'preview'))['preview'])
         self.assertTrue((project/'design/reference.html').is_file())
+        for material in ('button','checkbox','switch','input','textarea','radio','slider','progress','empty','breadcrumb','pagination'):
+            info=json.loads(command(project,'describe',material,'--example'))
+            result=command(project,'render',material,'--props',json.dumps(info['props'],ensure_ascii=False))
+            self.assertEqual(result.strip(),info['example'],material)
+            self.assertNotIn('type="search"',result)
+        # The same props must work under the public name and the numbered entry, after removing the source.
+        for alias,number in [('popover','05'),('dropdown','effect-08'),('loading','59'),('copy_button','60')]:
+            info=json.loads(command(project,'describe',alias,'--example'))
+            self.assertEqual(info,json.loads(command(project,'describe',number,'--example')))
+            for key in (alias,number):
+                output=command(project,'render',key,'--props',json.dumps(info['props'])).strip()
+                self.assertEqual(output,info['example'],key)
+                self.assertNotIn('230px',output)
+        select=json.loads(command(project,'describe','select','--example'))
+        self.assertEqual(select['id'],'effect-08')
+        self.assertIn('<select ',select['example'])
         for filename,markup in pages.items():
             write(project,project/filename,markup)
         report=json.loads(command(project,'check','--profile','offline'))
@@ -407,7 +446,10 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(report['businessPages'],['index.html'])
                 self.assertEqual(report['geometryReview'],[])
                 self.assertIn('PersonalDesign.checkGeometry()',report['remaining'])
-                self.assertIn('checkGeometry',runtime)
+                self.assertNotIn('checkGeometry',runtime)
+                self.assertIn('PersonalDesign.checkGeometry = checkGeometry',
+                              (dest/'system/check-geometry.js').read_text(encoding='utf-8'))
+                self.assertIn('await import("../system/check-geometry.js")', (dest/'design/index.js').read_text(encoding='utf-8'))
                 page=dest/'index.html'
                 original=page.read_text(encoding='utf-8')
                 self.assertIn('data-pds-search',original)
@@ -589,6 +631,15 @@ class Baseline(unittest.TestCase):
         normal=inspect()
         self.assertFalse(normal['warnings'])
         self.assertTrue({'U49','U50','U51'} <= {w['id'] for w in normal['manual']})
+        checker=dest/'system/check-geometry.js'
+        source_text=checker.read_text(encoding='utf-8')
+        write(dest,checker,source_text.replace('相比相邻项同时增加底色','相比相邻项增加底色'))
+        affected=inspect()
+        self.assertEqual(affected['ran'],['U18','U51'])
+        self.assertEqual({m['id'] for m in affected['warnings']},{'U18'})
+        self.assertEqual(inspect()['ran'],[])
+        write(dest,checker,source_text)
+        self.assertEqual(inspect()['warnings'],[])
         bar='border-inline-start:3px solid var(--pds-accent)'
         flagged=inspect(bar)
         self.assertTrue(flagged['ok'])
@@ -599,7 +650,8 @@ class Baseline(unittest.TestCase):
         self.assertEqual(same['ran'],[])
         self.assertEqual(same['warnings'],flagged['warnings'])
         self.assertEqual(inspect(bar,'已选记录')['ran'],['U49'])
-        self.assertEqual(inspect(bar,'已选记录','对象名称')['ran'],['U50'])
+        self.assertEqual(inspect(bar,'已选记录','对象名称')['ran'],['U49','U50'])
+        self.assertEqual(inspect(bar,'已选记录','对象名称','main{overflow-x:auto}')['ran'],['U49'])
         self.assertFalse(inspect('border-left:3px solid transparent')['warnings'])
         marker='content:"";position:absolute;left:0;width:3px;top:8px;bottom:8px;background:var(--pds-accent)'
         current='.entry[aria-pressed=true]'
@@ -768,7 +820,7 @@ class Baseline(unittest.TestCase):
             review=Review(self.root,{})
             hints=inspect_actions(review,self.root/'index.html',doc,catalog)
             return hints,review
-        for key,html in portable_examples().items():
+        for key,html in portable_examples(catalog).items():
             self.assertIn(int(key[-2:]),inspect(html)[0]['detected'],key)
         controls='''<main><div role="status">共 8 条</div><button id="save">把本月明细存成 CSV</button>
           <button id="send" aria-label="Copy order number"></button><button id="help">查看计费规则</button>
@@ -863,6 +915,23 @@ class Baseline(unittest.TestCase):
     def test_render_inputs(self):
         import io
         import pds_markup as markup
+        for factory in (markup.checkbox,markup.switch):
+            self.assertIn('value="0" checked',factory('开关',name='choice',value=0,checked=True))
+            with self.assertRaises(ValueError):factory('开关',disabled='false')
+        for factory in (markup.floating_field,markup.validation_field):
+            html=factory('检索',input_type='search',value='资料',disabled=True,required=True)
+            for attr in ('data-pds-search','data-search-clear','type="search"',' required disabled'):
+                self.assertIn(attr,html)
+        self.assertIn('value="0"',markup.text_input('金额',input_type='number',value=0))
+        self.assertIn('value="0"',markup.slider('比例',value=0))
+        self.assertIn('value="0" checked',markup.radio('等级',[{'label':'低','value':0},'高'],name='level',value=0))
+        self.assertIn('&lt;/textarea&gt;',markup.textarea('描述',value='</textarea>'))
+        self.assertIn('&lt;内容&gt;',markup.empty_state('<内容>'))
+        for invalid in [lambda:markup.text_input('查找',input_type='search'),lambda:markup.textarea('备注',rows=0),
+                        lambda:markup.radio('等级',['a','a'],name='level'),lambda:markup.slider('比例',step=0),
+                        lambda:markup.progress('进度',101),lambda:markup.pagination([{'label':'1'}],current=1),
+                        lambda:markup.breadcrumb([{'label':'站外','href':'//invalid.example'},{'label':'当前'}])]:
+            with self.assertRaises(ValueError):invalid()
         markup._symbols.cache_clear()
         with patch.object(markup.ET,'parse',wraps=markup.ET.parse) as parse:
             markup.icon('check',check_frame=True)
@@ -1019,9 +1088,9 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         self.assertTrue(any('活动文档' in msg for msg in budgets(files,overrides=sample_total(95))['nearLimit']))
         with self.assertRaisesRegex(ValueError,'活动文档'):
             budgets(files,overrides=sample_total(101))
-        self.assertIn('个人设计系统/材料采用.md',review_targets({SYSTEM/'pds_markup.py':1}))
-        self.assertNotIn('个人设计系统/材料采用.md',
-                         review_targets({SYSTEM/'pds_markup.py':1,SYSTEM/'材料采用.md':0}))
+        self.assertIn('个人设计系统/materials/catalog.json',review_targets({SYSTEM/'pds_markup.py':1}))
+        self.assertNotIn('个人设计系统/materials/catalog.json',
+                         review_targets({SYSTEM/'pds_markup.py':1,SYSTEM/'materials/catalog.json':0}))
         synthetic=sample_total(95)
         repeated='在不同文件里出现同一整句时，应该给出复核位置并保留原文。\n'
         agents=ROOT/'AGENTS.md'
@@ -1085,11 +1154,14 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
     def test_scope_and_css_parser(self):
         from build import scope_css
         from pds_review import css as check_css, css_rules, shared, geometry_source
-        runtime=(SYSTEM/'source/runtime.js').read_text(encoding='utf-8')
+        runtime=(SYSTEM/'source/check-geometry.js').read_text(encoding='utf-8')
         self.assertTrue(geometry_source(runtime))
         self.assertEqual(geometry_source(runtime),geometry_source(runtime.replace('\n  ','\n    ')))
         self.assertFalse(geometry_source(runtime.replace('check-geometry:end','removed')))
         for rules,alerts in [
+            ('body.pds{min-width:720px}',{'U24'}),
+            ('.pds[data-pds-project]{min-inline-size:621px}',{'U24'}),
+            ('body{min-width:620px} .grid{min-width:900px} @media(min-width:960px){body{min-width:900px}}',set()),
             ('@media(min-width:1650px){body.pds{--row-h:65px;--font:15px}}',{'U47'}),
             ('@media(min-width:1650px){body.pds[data-density=compact]{--row-h:44px;--font:13px}}',set()),
             ('@media(max-width:1179px){#inspector{position:absolute}}',{'U48'}),

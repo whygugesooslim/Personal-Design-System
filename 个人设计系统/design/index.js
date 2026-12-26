@@ -1,5 +1,12 @@
 /* Generated project entry. */
 import "../dist/runtime.js";
+const inspect = new URLSearchParams(location.search).get('pds-check');
+if (inspect === '1' || (inspect === null && (
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
+    location.pathname.endsWith('/design/reference.html')))) {
+  try { await import("../dist/check-geometry.js"); }
+  catch (error) { console.warn('本地几何自检未加载', error); }
+}
 import "../dist/results.js";
 export const project = Object.freeze({"id": "handbook", "version": "0.16.0", "release": "0.16.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "table", "specimen", "panel-notice", "context-actions", "checkbox", "disclosure", "overlay-panel", "page-layouts", "switch", "effect-04", "effect-18", "effect-47", "effect-60", "effect-62"], "assets": {}});
 export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}

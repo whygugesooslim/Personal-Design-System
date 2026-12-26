@@ -172,7 +172,10 @@
       "kind": "layout"
     },
     "radius-control": {
-      "heightRatio": [14, 48.5],
+      "heightRatio": [
+        14,
+        48.5
+      ],
       "role": "连续圆角的基准半径，随统一外高缩放",
       "kind": "shape"
     },
@@ -367,7 +370,7 @@
       "kind": "space"
     },
     "ui-body": {
-      "value": "16px",
+      "value": "14px",
       "role": "工具正文",
       "kind": "type"
     },
@@ -382,7 +385,7 @@
       "kind": "type"
     },
     "field-font": {
-      "value": "15px",
+      "value": "14px",
       "role": "输入文字",
       "kind": "type"
     },
@@ -402,12 +405,18 @@
       "kind": "space"
     },
     "field-height": {
-      "heightRatio": [1, 1],
+      "heightRatio": [
+        1,
+        1
+      ],
       "role": "单行输入与下拉框外高",
       "kind": "layout"
     },
     "field-shell-height": {
-      "heightRatio": [1, 1],
+      "heightRatio": [
+        1,
+        1
+      ],
       "role": "搜索框整体外高",
       "kind": "layout"
     },
@@ -437,7 +446,10 @@
       "kind": "space"
     },
     "tabs-height": {
-      "heightRatio": [1, 1],
+      "heightRatio": [
+        1,
+        1
+      ],
       "role": "标签按钮高度",
       "kind": "layout"
     },
@@ -452,7 +464,10 @@
       "kind": "space"
     },
     "segment-height": {
-      "heightRatio": [5, 6],
+      "heightRatio": [
+        5,
+        6
+      ],
       "role": "分段底板高度，扣除上下内缩",
       "kind": "layout"
     },
@@ -462,7 +477,10 @@
       "kind": "space"
     },
     "selection-inset": {
-      "heightRatio": [1, 12],
+      "heightRatio": [
+        1,
+        12
+      ],
       "role": "分段底板四边等距内缩",
       "kind": "space"
     },
@@ -552,17 +570,26 @@
       "kind": "space"
     },
     "switch-width": {
-      "heightRatio": [36, 42],
+      "heightRatio": [
+        36,
+        42
+      ],
       "role": "开关轨道宽度",
       "kind": "layout"
     },
     "switch-height": {
-      "heightRatio": [20, 42],
+      "heightRatio": [
+        20,
+        42
+      ],
       "role": "开关轨道高度，点击区至少为控件基准高度",
       "kind": "layout"
     },
     "switch-inset": {
-      "heightRatio": [2, 42],
+      "heightRatio": [
+        2,
+        42
+      ],
       "role": "开关圆钮与轨道端部的等距内缩",
       "kind": "space"
     },
@@ -643,6 +670,10 @@
     },
     {
       "id": "button",
+      "sampleProps": {
+        "label": "新建记录",
+        "variant": "primary"
+      },
       "name": "按钮与稳定反馈",
       "implementation": ".pds-button，主操作叠加 .pds-button--primary，辅助操作用 .pds-button--quiet",
       "boundary": "纯图标可用方形点击区，带文字时按内容扩宽。主次按钮无可见描边，静止时轻微外凸。按住收回投影，上暗下亮，图文下沉。松开或移出复原，选中与展开不保持凹陷。禁用、忙碌不响应。辅助动作可用平面。",
@@ -694,31 +725,244 @@
     },
     {
       "id": "field",
-      "name": "输入与搜索外框",
-      "implementation": "搜索用 pds_markup.search_field + mount，普通输入用 pds-input / pds-label",
-      "boundary": "两套主题的搜索框始终纯白，与按钮等高。复用整框，包含图标、输入、清空和键盘焦点。清空回焦并触发 input。",
+      "name": "输入与搜索",
+      "implementation": "搜索用 search_field + mount，普通表单用 text_input / textarea / slider。",
+      "boundary": "搜索框两主题纯白，保留清空与 Esc 回焦。单行和搜索与按钮等高，多行按内容留行，原生类型保留键盘和表单值。",
       "verification": "输入后查尾钮三边等距，按 Esc 清空。结果数与列表同帧更新。",
+      "controls": [
+        {
+          "render": "field",
+          "terms": [
+            "搜索框",
+            "搜索输入框",
+            "搜索栏",
+            "搜索字段",
+            "检索框",
+            "搜索",
+            "检索",
+            "search",
+            "search input",
+            "search field"
+          ],
+          "props": {
+            "label": "搜索资料",
+            "ident": "search"
+          },
+          "factory": "search_field"
+        },
+        {
+          "render": "input",
+          "terms": [
+            "输入框",
+            "单行输入",
+            "普通输入",
+            "文本框",
+            "文本输入",
+            "input",
+            "text field",
+            "text input",
+            "单行文本",
+            "文本输入框",
+            "普通输入框"
+          ],
+          "props": {
+            "label": "名称",
+            "name": "title"
+          },
+          "use": "普通单行输入与按钮等高，保留原生类型、值和标签。",
+          "factory": "text_input"
+        },
+        {
+          "render": "input",
+          "terms": [
+            "日期输入",
+            "日期框",
+            "日期选择",
+            "日期选择器",
+            "date input",
+            "date picker"
+          ],
+          "props": {
+            "label": "日期",
+            "name": "date",
+            "input_type": "date"
+          },
+          "use": "单日用原生 date，日期格式随浏览器。",
+          "factory": "text_input"
+        },
+        {
+          "render": "input",
+          "terms": [
+            "时间选择器",
+            "时间输入",
+            "time input",
+            "time picker"
+          ],
+          "props": {
+            "label": "时间",
+            "name": "time",
+            "input_type": "time"
+          },
+          "use": "时间输入使用原生 time。",
+          "factory": "text_input"
+        },
+        {
+          "render": "input",
+          "terms": [
+            "数字输入",
+            "数值输入",
+            "number input",
+            "numeric input"
+          ],
+          "props": {
+            "label": "数量",
+            "name": "quantity",
+            "input_type": "number",
+            "min": 0
+          },
+          "use": "数字输入保留原生范围、步长与零值。",
+          "factory": "text_input"
+        },
+        {
+          "render": "input",
+          "terms": [
+            "密码框",
+            "密码输入",
+            "password field",
+            "password input"
+          ],
+          "props": {
+            "label": "密码",
+            "name": "password",
+            "input_type": "password"
+          },
+          "use": "密码用原生输入类型和对应的 autocomplete。",
+          "factory": "text_input"
+        },
+        {
+          "render": "textarea",
+          "terms": [
+            "多行输入",
+            "多行文本",
+            "文本域",
+            "留言框",
+            "备注框",
+            "textarea",
+            "text area",
+            "multiline input",
+            "multiline text",
+            "多行输入框",
+            "多行备注",
+            "多行文本框",
+            "multiline text field",
+            "multiline text input"
+          ],
+          "props": {
+            "label": "备注",
+            "name": "note",
+            "rows": 3
+          },
+          "use": "多行按 rows 留行，可纵向调整，不压成单行控件高度。"
+        },
+        {
+          "render": "slider",
+          "terms": [
+            "滑块",
+            "滑杆",
+            "滑动条",
+            "数值滑块",
+            "slider",
+            "range input"
+          ],
+          "props": {
+            "label": "音量",
+            "name": "volume",
+            "value": 40
+          },
+          "use": "单值范围用原生 range，保留方向键和表单值。"
+        },
+        {
+          "terms": [
+            "日历",
+            "calendar"
+          ],
+          "use": "单日输入用原生 date。月历排布、事件和范围交互由项目实现。"
+        },
+        {
+          "terms": [
+            "日期范围",
+            "日期区间",
+            "区间日历",
+            "日期段",
+            "date range",
+            "range calendar"
+          ],
+          "use": "用起止两个原生日期输入，业务校验先后顺序。库内没有区间日历。"
+        },
+        {
+          "terms": [
+            "文件上传",
+            "上传文件",
+            "文件选择",
+            "拖放上传",
+            "拖拽上传",
+            "file upload",
+            "file picker",
+            "dropzone"
+          ],
+          "use": "用按钮关联原生文件输入。选择文件后再处理校验和上传，拖放需业务接入。"
+        }
+      ],
       "intents": [
-        "输入框",
-        "搜索框",
-        "搜索字段",
-        "搜索栏",
-        "检索框",
-        "检索",
         "清空按钮",
-        "输入边框",
-        "search",
-        "search field",
-        "input",
-        "text field"
+        "输入边框"
       ]
     },
     {
       "id": "selection",
-      "name": "标签与分段",
-      "implementation": "pds-tabs / pds-segment + PersonalDesign.mount；pds_markup.tabs / segment；内容型采用choice.css",
+      "name": "单选、标签与分段",
+      "implementation": "表单用 radio，标签页与分段用 tabs / segment + mount。",
       "boundary": "标签页切同级内容，分段控件改互斥设置。背景、轨道、白底板分层，底板按实际宽度滑动并轻微回弹一次。紧凑导航用边缘淡化提示溢出，支持键盘和滚动。",
       "verification": "两种主题下看首尾和中间项，检查轨道与背景、白底板的明暗差。",
+      "controls": [
+        {
+          "render": "radio",
+          "terms": [
+            "单选框",
+            "单选组",
+            "单选按钮",
+            "单选项",
+            "单选控件",
+            "radio",
+            "radio group",
+            "radiogroup",
+            "radio button"
+          ],
+          "props": {
+            "label": "发送方式",
+            "name": "delivery",
+            "options": [
+              "站内",
+              "邮件"
+            ]
+          },
+          "use": "同组互斥表单值，用同名原生 radio，保留方向键、禁用与重置。"
+        },
+        {
+          "terms": [
+            "多选下拉",
+            "多选下拉框",
+            "下拉多选",
+            "多选选择器",
+            "multi-select",
+            "multiselect",
+            "multi select dropdown",
+            "multi-select dropdown",
+            "multiselect dropdown"
+          ],
+          "use": "多选用复选框组，浮层可组合 05。08 的 select 仅支持单选，筛选与批量操作由业务实现。"
+        }
+      ],
       "intents": [
         "选中指示",
         "选择器",
@@ -765,6 +1009,36 @@
       "name": "表面与结果提示",
       "implementation": "pds-panel / pds-notice",
       "boundary": "状态文字持续，轮廓与轻微层次共用",
+      "controls": [
+        {
+          "terms": [
+            "头像",
+            "头像组",
+            "avatar"
+          ],
+          "use": "使用本地图片与姓名，缺图可用姓名缩写。头像组展开与成员选择由项目实现。"
+        },
+        {
+          "terms": [
+            "状态标签",
+            "状态徽标",
+            "标签胶囊",
+            "chip",
+            "status tag",
+            "status badge"
+          ],
+          "use": "静态状态用 .pds-chip，文字写清状态，通知数量用 67。"
+        },
+        {
+          "terms": [
+            "提示条",
+            "行内提示",
+            "alert",
+            "inline notice"
+          ],
+          "use": "持续提示用 .pds-notice。短暂的结果反馈另用 09。"
+        }
+      ],
       "intents": [
         "提示面板",
         "结果提示",
@@ -814,10 +1088,16 @@
         "多选框",
         "checkbox",
         "multi select"
-      ]
+      ],
+      "effect": "effect-53"
     },
     {
       "id": "disclosure",
+      "sampleProps": {
+        "label": "查看说明",
+        "content": "仅显示与当前操作有关的内容。",
+        "ident": "details"
+      },
       "name": "行内资料展开",
       "implementation": "pds-disclosure / pds-reveal-body；pds_markup.disclosure；PersonalDesign.mount；pds_markup.accordion；choice.css",
       "source": "effect-04",
@@ -855,6 +1135,136 @@
     {
       "id": "page-layouts",
       "name": "页面排版与任务布局",
+      "controls": [
+        {
+          "render": "empty",
+          "terms": [
+            "空状态",
+            "空态",
+            "空白页",
+            "空列表",
+            "空数据",
+            "暂无数据",
+            "无结果",
+            "无搜索结果",
+            "搜索无结果",
+            "没有结果",
+            "搜索为空",
+            "empty state",
+            "no results",
+            "empty list"
+          ],
+          "props": {
+            "message": "没有匹配的记录"
+          },
+          "use": "空状态只解释结果。可用 action 和 href 提供真实恢复入口。",
+          "factory": "empty_state"
+        },
+        {
+          "render": "breadcrumb",
+          "terms": [
+            "面包屑",
+            "路径导航",
+            "breadcrumb",
+            "breadcrumb trail"
+          ],
+          "props": {
+            "items": [
+              {
+                "label": "项目",
+                "href": "./index.html"
+              },
+              {
+                "label": "详情"
+              }
+            ]
+          },
+          "use": "当前位置在末项，之前各层用有效站内链接。"
+        },
+        {
+          "render": "pagination",
+          "terms": [
+            "分页",
+            "翻页按钮",
+            "页码",
+            "上一页",
+            "下一页",
+            "pagination",
+            "page numbers",
+            "next page",
+            "previous page",
+            "页码导航"
+          ],
+          "props": {
+            "items": [
+              {
+                "label": "1"
+              },
+              {
+                "label": "2",
+                "href": "?page=2"
+              }
+            ],
+            "current": 0
+          },
+          "use": "只传可见页和真实链接，current 是从 0 起的当前项索引。"
+        },
+        {
+          "render": "progress",
+          "terms": [
+            "进度条",
+            "进度指示",
+            "线性进度",
+            "任务进度条",
+            "progress bar",
+            "linear progress",
+            "横向进度条"
+          ],
+          "props": {
+            "label": "导出进度",
+            "value": 65
+          },
+          "use": "线性进度跟随真实任务值。阅读位置用 45，环形进度用 54。"
+        },
+        {
+          "terms": [
+            "树形菜单",
+            "树形导航",
+            "树形控件",
+            "树形目录",
+            "tree view",
+            "treeview"
+          ],
+          "use": "层级展开可组合 disclosure。方向键、跨级选择和节点焦点需项目实现。"
+        },
+        {
+          "terms": [
+            "图表",
+            "折线图",
+            "柱状图",
+            "饼图",
+            "chart",
+            "line chart",
+            "bar chart"
+          ],
+          "use": "参考「刻度」的趋势、汇总与明细。图表由项目绘制，62 只切换粒度。"
+        },
+        {
+          "terms": [
+            "滚动条",
+            "局部滚动",
+            "scrollbar"
+          ],
+          "use": "用 .pds-scroll-region，保留原生滚动和键盘访问。"
+        },
+        {
+          "terms": [
+            "工具栏",
+            "toolbar"
+          ],
+          "use": "用 .pds-task-tools 分组操作，按钮按内容定宽，随宽度调整分组。"
+        }
+      ],
       "intents": [
         "侧边栏",
         "侧栏",
@@ -883,6 +1293,16 @@
         "标题单行",
         "目录宽度",
         "右侧正文",
+        "留白",
+        "空间利用率",
+        "详情区空置",
+        "右栏空置",
+        "页面利用率",
+        "页面过满",
+        "布局太空",
+        "white space",
+        "whitespace",
+        "space usage",
         "信息密度",
         "详情栏",
         "右侧栏",
@@ -904,8 +1324,8 @@
         "工务": "常用视图与楼栋",
         "动效库": "素材分类与使用场景"
       },
-      "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation",
-      "boundary": "按对照频率和实有信息分配空间。稀疏区可分块、并入正文或按需展开。开合右栏保留左宽、选择和位置。",
+      "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation。",
+      "boundary": "保留阅读、构图和分组留白。主区受挤再试合并或收起低频区域，不设填充率。开合右栏保留左宽、选择和位置。",
       "example": "<div style=\"display:flex\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\" style=\"flex:1;min-width:0\"></main></div>",
       "verification": "空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
     },
@@ -921,7 +1341,8 @@
         "switch",
         "switch size",
         "toggle switch"
-      ]
+      ],
+      "effect": "effect-52"
     }
   ],
   "project": {

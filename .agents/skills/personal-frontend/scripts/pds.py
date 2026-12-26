@@ -54,7 +54,7 @@ try:
     from pds_local import boundary, creating, inside, local_file, marked, write
     from pds_links import Site
     from pds_review import audit
-    from project import project_root, project_entries, material_files
+    from project import project_root, project_entries, material_files, effect_names
     from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
@@ -101,27 +101,78 @@ def inventory():
 def selected(text):
     return list(dict.fromkeys(x.strip() for x in text.split(',') if x.strip()))
 
-COMPONENTS = {'tabs':'effect-18', 'segment':'effect-62', 'accordion':'effect-04',
-              'dropdown':'effect-08', 'select':'effect-08',
-              'toast':'effect-09', 'copy':'effect-60', 'loading':'effect-59', 'popover':'effect-05'}
-BASE_FACTORIES = {'button':'button', 'field':'search_field', 'disclosure':'disclosure',
-                  'switch':'switch', 'checkbox':'checkbox'}
 SCOPE = {'default-candidate':'常用','conditional':'按场景','topic':'专题专用'}
 
-def component(ident):
-    return next((name for name,key in COMPONENTS.items() if key==ident),ident)
+def renderer_names(item):
+    if 'number' not in item:
+        return []
+    return item.get('names',[])
 
-def find(ident):
+
+def aliases(system, cases):
+    """Numeric IDs, public names and factory names all resolve against this copy."""
+    table = {c['render']:item['id'] for item in system['foundations']
+             for c in item.get('controls',[]) if 'render' in c}
+    for row in cases:
+        number = row['number']
+        for name in [str(number), f'{number:02}', f'effect-{number}', *renderer_names(row)]:
+            table[name] = table[name.replace('_','-')] = row['id']
+    return table
+
+
+def lookup_items(system, catalog):
+    # A foundation may be the same native control as a numbered effect.
+    return [f for f in system['foundations'] if not f.get('effect')] + catalog['cases']
+
+
+def foundation_factory(item, name):
+    control = next((c for c in item.get('controls',[]) if c.get('render')==name),None)
+    if control:
+        return control.get('factory',name), control
+    if 'sampleProps' in item and name==item['id']:
+        return name, {'props':item['sampleProps']}
+    return None, {}
+
+
+def effect_factory(spec, requested):
+    name=requested.replace('-','_')
+    for key,variant in spec.get('variants',{}).items():
+        if name in (key,variant['factory'].rsplit('.',1)[-1]):
+            return key,variant
+    return effect_names(spec)[0],spec
+
+
+def control_matches(item, query):
+    """Prefer the specific operation, e.g. 多行输入框 over 输入框. Keep distinct requests."""
+    ranked=[]
+    for control in item.get('controls',[]):
+        hits=[term for term in control['terms'] if contains(query,term)]
+        if hits:
+            ranked.append((max(hits,key=len),control))
+    matches=[]
+    covered=[]
+    for word,control in sorted(ranked,key=lambda hit:-len(hit[0])):
+        if not any(word in other for other in covered):
+            matches.append(control)
+            covered.append(word)
+    return matches
+
+def requested_names(query):
+    return {s.replace('-','_') for s in re.findall(r'(?<![a-z0-9_-])[a-z][a-z0-9_-]*(?![a-z0-9_-])',query.lower())}
+
+
+def select_intent(query):
+    return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选)|(?:单选|状态|进度)下拉|\b(?:status dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
+
+def find(requested):
     release, system, catalog, portable = inventory()
+    ident = aliases(system,catalog['cases']).get(requested,requested)
     entry = next((x for x in catalog['cases']+system['foundations'] if x['id'] == ident), None)
     if entry is None:
-        raise Failure('unknown-material', '未知材料：'+ident)
+        raise Failure('unknown-material','未知材料：'+ident)
     status = availability(entry, config['materials'] if LOCAL else None)
     return entry, status, portable.get(ident), release
 
-def signature(entry, base):
-    factory = entry['factory'].split('.')[-1]
-    return factory, str(inspect.signature(getattr(module(base/'pds_markup.py'), factory)))
 
 def normalized(text):
     """Fold common English plurals without treating 'tab' as part of 'table'."""
@@ -169,7 +220,7 @@ def purpose(item, picks, implied):
         return implied[item['id']]
     example = picks.get(item['number'])
     use = item.get('applications',{}).get(example)
-    return f'{example} · {use}' if use else item['intents'][0]
+    return f'{example} · {use}' if use else item.get('boundary',item['intents'][0])
 
 def search_score(item, word, genres=()):
     """Rank the catalog's task phrases before descriptive text. Same levels in the browser."""
@@ -177,7 +228,7 @@ def search_score(item, word, genres=()):
     if code:
         return 120 if item.get('number') == int(code[1]) else 0
     titles = [item['id'],item['name'].lower(),item.get('english','').lower(),
-              item.get('portable',{}).get('factory','').lower()]
+              *renderer_names(item), *(s.replace('_','-') for s in renderer_names(item))]
     intents = item.get('intents',[])
     scopes = item.get('scenes',[]) + list(item.get('applications',{}))
     if word in titles: return 110
@@ -205,12 +256,15 @@ def search(query, limit):
     picks = scenarios(query,catalog)
     genres = {t.lower() for p in catalog['profiles'].values() for t in p['terms']} if picks else set()
     results = []
-    for item in catalog['cases']+system['foundations']:
+    for item in lookup_items(system,catalog):
         if item['id'] in blocked: continue
+        controls=control_matches(item,query)
         scores = [[search_score(item, word, genres) for word in words] for words in groups]
         rank = max((sum(group) for group in scores if all(group)),default=0)
         if item['id'] in implied:
             rank = max(rank,99)
+        if controls:
+            rank=max(rank,105 if query in controls[0]['terms'] else 85)
         if item.get('number') in picks:
             rank = max(rank,75-list(picks).index(item['number']))
         if item.get('number')==41 and count_intent(query)==(True,False):
@@ -219,10 +273,17 @@ def search(query, limit):
         ident = item['id']
         result = {'id':ident, 'name':item['name'], 'status':availability(item,config['materials'] if LOCAL else None),
                   'purpose':item.get('request', item.get('boundary') or item['intents'][0])}
+        if controls:
+            if 'render' in controls[0]:result['render']=controls[0]['render']
+            if 'use' in controls[0]:result['purpose']=controls[0]['use']
+        elif renderer_names(item):result['render']=renderer_names(item)[0]
+        elif 'sampleProps' in item:result['render']=ident
+        if ident=='effect-08':result['render']='select' if select_intent(query) else 'dropdown'
         if 'number' in item:
             result['scope'] = SCOPE[item['adoption']]
         if item.get('intents'):
             result['scenario'] = purpose(item,picks,implied) if 'number' in item else item['intents'][0]
+            if controls:result['scenario']=controls[0]['terms'][0]
             if item.get('scenes'): result['scenes'] = item['scenes']
             if item.get('applications'): result['examples'] = list(item['applications'])
         results.append((rank,result))
@@ -248,22 +309,29 @@ def task_materials(query, items, picks=None, profiles=None):
             for term in sorted(profile['terms'],key=len,reverse=True):
                 if contains(intent,term.lower()):
                     intent = intent.replace(term.lower(),' ')
-    explicit = set(re.findall(r'(?<![a-z0-9-])[a-z][a-z0-9-]*(?![a-z0-9-])', q))
+    explicit = requested_names(q)
     numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
     if re.fullmatch(r'\d{1,2}', q):
         numbers.add(int(q))
     # Generic nouns (“侧边栏”, “搜索框”) identify foundations, not a request
     # for an additional drawer or autocomplete motion.
     basics = {word for item in items if 'number' not in item for word in item.get('intents',[])}
+    exact = any(intent in c['terms'] for item in items for c in item.get('controls',[]))
+    exact_motion = any('number' in item and intent in item.get('intents',[]) for item in items)
     ranked = []
     for item in items:
         ident = item['id']
         number = item.get('number')
         phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
         matches = [t.lower() for t in phrases if len(t)>=2 and contains(intent,t.lower())]
+        if (exact or (exact_motion and item.get('controls'))) and intent not in matches:
+            matches = []
         if 'number' in item:
             matches = [t for t in matches if t not in basics or t == item['name'].lower() or ident=='effect-52' and t in ('switch','toggle switch')]
-        if ident in explicit or item.get('number') in numbers:
+        if q.replace('-','_') in renderer_names(item):
+            score = 220
+        elif ident.replace('-','_') in explicit or item.get('number') in numbers or any(
+                '_' in key and key in explicit for key in renderer_names(item)):
             score = 200
         elif number==41 and count_intent(q)==(True,False):
             continue
@@ -333,7 +401,7 @@ def brief(query, known_rules=None):
                 path = ('整页样板/'+folder if folder else '动效演示台-v1')+'/index.html'
                 if inside(LIBRARY,LIBRARY/path).is_file():
                     page['sample'] = path
-    items = task_materials(query, system['foundations']+catalog['cases'],picks,profiles)
+    items = task_materials(query, lookup_items(system,catalog),picks,profiles)
     layout_index = next((i for i,item in enumerate(items[:5]) if item['id']=='page-layouts'),None)
     page_task = bool(picks) and layout_index is not None
     materials = []
@@ -348,8 +416,10 @@ def brief(query, known_rules=None):
             material.update(use=item.get('request',implied.get(ident,item['intents'][0])),when=purpose(item,picks,implied),
                             scope=SCOPE[item['adoption']],status=availability(item,config['materials'] if LOCAL else None))
             if ident in portable:
-                material.update(entry=portable[ident]['factory'],render=component(ident))
+                material.update(entry=portable[ident]['factory'],render=renderer_names(item)[0])
                 if ident=='effect-08':
+                    if select_intent(positive(query)):
+                        material.update(entry='pds_markup.select_control',render='select')
                     material['example']='单选 render select --props \'{"label":"进度","options":["未发放","已收回"]}\'，动作菜单 render dropdown'
             elif ident=='effect-47' and LOCAL and 'button' in config['materials']:
                 material['alternative']='文字入口已有基础实现，可用 render button 的 quiet 样式。'
@@ -366,16 +436,33 @@ def brief(query, known_rules=None):
             params.update({k:values[k] for k in ('switch-width','switch-height','switch-inset','switch-off')})
         if ident in {'semantic-tokens','table','field'}:
             params.update({k:values[k] for k in ('hover','soft','checked','search-line')})
-        if ident=='field':
-            material['example']='render field --props \'{"label":"搜索资料","ident":"search"}\''
         if ident=='page-layouts':
             params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
             if not picks:
                 material['example'] = item['example']
         if ident=='button':
-            material['example']='render button --props \'{"label":"新建记录","variant":"primary"}\''
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
+        controls=control_matches(item,positive(query).lower())
+        if not controls and 'sampleProps' in item:
+            controls=[{'render':ident,'props':item['sampleProps']}]
+        if not controls and ident=='field' and query.strip()=='field':
+            controls=item['controls'][:1]
+        if controls:
+            control=controls[0]
+            if 'use' in control:
+                material['use']=control['use']
+            if 'render' in control:
+                render=control['render']
+                props=json.dumps(control['props'],ensure_ascii=False,separators=(',',':'))
+                material.update(render=render,entry='pds_markup.'+control.get('factory',render),
+                                example="render "+render+" --props '"+props+"'")
+            else:
+                material.pop('example',None)
+                material.pop('entry',None)
+                material['status']='composition'
+            others=list(dict.fromkeys(c['render'] for c in controls if 'render' in c and c['render']!=material.get('render')))
+            if others:material['alsoRender']=others
         materials.append(material)
     result.update(parameters=params,materials=materials)
     instant = count_intent(query)[0]
@@ -469,75 +556,45 @@ def brief(query, known_rules=None):
 
 
 
-def usage(portable):
-    # Only the selected family is returned; the signature and registry stay authoritative.
-    hints={
-      'choice.css':'items含label/value；tabs和accordion另含可信content HTML；accordion可含open/disabled。保留原生表单值、reset和实例退出。',
-      'overlay.css':'label/content/trigger对应真实业务；sheet另需background。确认以pds:action.respondWith连接真实结果；local仅限定预览，业务默认视口。',
-      'anchored.css':'菜单items含唯一value/label及可选disabled；popover的content为可信HTML，tooltip为纯文字；动作以pds:action.respondWith连接，保留长按释放保护。',
-      'actions.css':'命令items含value/label及keywords/shortcut；灯箱items含src/thumb/alt/caption；toast以show(message,{duration})显示真实结果；命令和悬浮动作以pds:action.respondWith连接。',
-      'list-gestures.css':'items含唯一value/label与可信content；排序回传真实顺序。删除以pds:action.respondWith连接实际结果，Signal用于取消，保留恢复路径。',
-      'media-gestures.css':'双击点赞传content/value/liked；图像对比的before/after含src/alt，value为0至100。以pds事件回传真实值，不重写手势。',
-      'refresh.css':'content为可信业务HTML；pds:action.respondWith连接实际刷新结果，Signal用于退出取消，等待期间保持下拉位置。',
-      'scroll.css':'滚屏items含唯一value/label/content；滚动正文content为可信HTML，滚动揭示items为HTML字符串，视差items为卡片HTML并可选background；粘底actions含value/label/primary。height为120至2400的px数。',
-      'continuous.css':'rows为纯文字行，durations为每行秒数；实际宽度决定循环周期，不重写时间线。',
-      'carousel.css':'items含唯一value/label/content；以真实内容尺寸建立吸附点和边界，不固定假步距。',
-      'infinite.css':'pds:action(load-more)返回{items,cursor,done}；value非空且唯一，content按文本写入，富内容用已构造的node。cursor为字符串、done为布尔值，Signal取消迟到结果。',
-      'surfaces.css':'按签名传可信content或三层layers；active为布尔值，gradient_text的text为纯文字。保留原材质和运动配方。',
-      'pointer.css':'content为可信HTML，按钮label为纯文字；已有指针几何及进入/退出机制直接复用。',
-      'reveals.css':'before/after/front/back为可信HTML；图片使用真实src和纯文字alt/caption。保留双面、焦点与退出关系。',
-      'cursor.css':'使用正式容器和原指针控制器，不另写移动脚本或变更颜色；系统指针效果须在实际环境确认。',
-      'results.css':'骨架屏content默认纯文本，富内容用setNode；load/submit以pds:action.respondWith连接实际结果；copy_button的text为实际纯文字。',
-      'forms.css':'使用真实输入与name/value；自动补全items含唯一value/label及可选disabled，异步query通过Signal取消，区分查询文字与选中值；强度只呈现项目给定0至4等级和描述，通知为实际数量。',
-      'steps.css':'items为真实步骤，保留首末步边界及明确完成状态；异步切换以pds:action.respondWith连接，不自动假称业务完成。',
-      'compositions.css':'items含可信content和可选height；默认自然高度，illustration仅供参考图示，不用于真实项目占位。',
-      'timing.css':'items按签名传内容；easing_compare的项含easing/label/content，stagger可含content/opacity；保留既有时间参数和pds:activate动作。',
-      'shared-object.css':'src/alt/content对应同一真实对象；setOpen保持对象身份及正文状态，直接复用连续开合。',
-      'text-effects.css':'text和lines为纯文字；链接items含label/href；保留完整字素、原生导航和既有节奏。'
-    }
-    # More specific actions override their overlay dependency.
-    names=list(portable.get('css',[]));primary=next((n for n in names if n!='overlay.css' and n in hints),next((n for n in names if n in hints),None))
-    return 'JSON键直接对应signature；普通文字自动转义，HTML内容仅传可信业务模板。'+hints.get(primary,'按签名提供真实内容与状态，保留既有结构、运动和生命周期。')
-
-def describe(ident, example=False):
-    select = ident=='select'
-    ident = COMPONENTS.get(ident,ident)
-    entry, status, portable, release = find(ident)
-    entry = entry.copy()
-    sample = entry.pop('example', None)
-    data = {'id':ident, 'status':status, 'version':release['version'], 'contract':entry}
+def describe(requested, example=False):
+    row, status, portable, release = find(requested)
+    entry = row.copy()
+    sample = entry.pop('example',None)
+    for key in ('portable','sampleProps','props','controls','layout','marker'):
+        entry.pop(key,None)
+    data = {'id':row['id'], 'status':status, 'version':release['version'], 'contract':entry}
     if status=='indexed':
         data['next']='仅有检索索引，须另取该编号实现到项目内。当前副本不能生成或运行它。'
         return data
-    if sample and example:
-        data['example'] = sample
-    if ident in BASE_FACTORIES:
-        factory = getattr(module(SOURCE/'pds_markup.py'), BASE_FACTORIES[ident])
-        data.update(signature=factory.__name__+str(inspect.signature(factory)),render=ident)
-        if ident=='button' and example:
-            data['example']=factory('统计口径',variant='quiet',symbol='info')
-    if ident=='field':
-        field = module(SOURCE/'pds_markup.py').search_field
-        data.update(signature='search_field'+str(inspect.signature(field)),
-                    props='只传业务文案和属性。监听 input 更新结果，清空和 Esc 由控件处理。')
-        if example:
-            data['example'] = field('搜索资料',ident='search')
     if portable:
-        if entry.get('portable') == portable:
-            entry.pop('portable')
-        factory, args = signature(portable, SOURCE)
-        data.update(portable=portable, signature=factory+args,render=component(ident),
-                    props=usage(portable))
-        if example:
-            data['example'] = module(SOURCE/'foundation_examples.py').portable_examples()[ident]
-        if select:
-            factory = module(SOURCE/'pds_markup.py').select_control
-            data.update(portable=dict(portable,factory='pds_markup.select_control'),render='select',
-                        signature='select_control'+str(inspect.signature(factory)),
-                        props='保留原生 select 的值与 input/change 事件。挂载 08，支持键盘选择、长列表和表单重置。')
-            if example:
-                data['example']=factory(['未发放','进行中','已收回'],label='进度',ident='progress')
+        render,spec=effect_factory(portable,requested)
+        factory=spec['factory'].rsplit('.',1)[-1]
+        props=spec.get('props',row['props'])
+        data['portable']={k:v for k,v in portable.items() if k!='variants'}
+        if 'states' in portable:entry.pop('states',None)
+        if spec is not portable:
+            data['portable'].update(factory=spec['factory'],contract=spec['contract'])
+        if 'variants' in portable:
+            entry['renderers']=[effect_names(portable)[0],*portable['variants']]
+    else:
+        render=requested
+        factory,control=foundation_factory(row,requested)
+        keys=list(dict.fromkeys(c['render'] for c in row.get('controls',[]) if 'render' in c))
+        if keys:entry['renderers']=keys
+        if not factory:
+            if example and sample:data['example']=sample
+            return data
+        props=control['props']
+        if 'use' in control:entry['boundary']=control['use']
+        if requested!=row['id']:
+            entry.update(implementation='pds_markup.'+factory,intents=control['terms'])
+            entry.pop('verification',None)
+    fn=getattr(module(SOURCE/'pds_markup.py'),factory)
+    data.update(render=render,signature=fn.__name__+str(inspect.signature(fn)),props=props)
+    if example:
+        data['example']=fn(**props)
     return data
+
 
 def resolve_project(path):
     root = boundary(path)
@@ -599,16 +656,23 @@ def init_project(args):
         raise Failure('target-exists','目标已存在；未覆盖。已有项目先inspect或connect。')
     release, system, catalog, portable = inventory()
     picks = scenarios(positive(args.purpose).lower(),catalog)
-    candidates = task_materials(args.purpose, system['foundations']+catalog['cases'],picks)
+    candidates = task_materials(args.purpose, lookup_items(system,catalog),picks)
     implied = action_materials(args.purpose)
     # An explicit list is authoritative. Without one, only include unambiguous actions.
     if args.materials is None:
         request = positive(args.purpose).lower()
-        named = {c['id'] for c in candidates if 'number' in c and
-                 (contains(request,c['id']) or c['name'].lower()==request)}
-        ids = ['button','field','selection'] + sorted(c['id'] for c in candidates if c['id'] in implied or c['id'] in named)
+        ids = ['button','field','selection']
+        for item in candidates:
+            if 'number' not in item:
+                continue
+            explicit = (contains(request,item['id']) or contains(request,item['name'].lower())
+                        or not requested_names(request).isdisjoint(renderer_names(item))
+                        or request in (str(item['number']),str(item['number']).zfill(2)))
+            if item['id'] in implied or explicit:
+                ids.append(item['id'])
     else:
-        ids = list(dict.fromkeys(COMPONENTS.get(i,i) for i in selected(args.materials)))
+        options = aliases(system,catalog['cases'])
+        ids = list(dict.fromkeys(options.get(i,i) for i in selected(args.materials)))
     if 'page-layouts' not in ids:
         ids.append('page-layouts')
     if not re.fullmatch(r'[a-z][a-z0-9-]*', args.id):
@@ -699,6 +763,8 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         remaining='只核对本轮受影响处，无需全页几何检查。'
     else:
         remaining='案例输入无变化，无需重复回归。'
+    if browser or review['mode']=='full':
+        remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。'
     if set(browser).intersection({'U49','U50','U51'}):
         remaining+='用真实数据核对布局和状态，几何结果的 warnings 仅供判断，保留有意设计。'
     if review['warnings']:
@@ -722,12 +788,16 @@ def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)
     entry = module(SOURCE/'project.py').project_entries(config_path)
     portable = entry['portable']
-    ident = COMPONENTS.get(args.material,args.material)
+    cases = [dict(id=k, names=effect_names(v), number=int(k[-2:])) for k,v in portable.items()]
+    ident = aliases(entry['system'],cases).get(args.material,args.material)
+    factory = None
     if ident in portable and (ident in config['materials'] or not any(material_files(portable,[ident]))):
-        factory = 'select_control' if args.material=='select' else portable[ident]['factory'].split('.')[-1]
-    elif ident in BASE_FACTORIES and (ident in config['materials'] or ident in ('checkbox','switch')):
-        factory = BASE_FACTORIES[ident]
-    else:
+        _,spec = effect_factory(portable[ident],args.material)
+        factory = spec['factory'].rsplit('.',1)[-1]
+    elif ident in config['materials']:
+        item=next((f for f in entry['system']['foundations'] if f['id']==ident),{})
+        factory,_=foundation_factory(item,args.material)
+    if not factory:
         raise Failure('not-adopted', '该材料未被本项目固定采用：'+ident+'。请先取用所需实现。')
     props = json_object(args.props, '--props')
     cues = actions(str(props.get('trigger',props.get('label',''))))
@@ -738,8 +808,6 @@ def render(args):
             props.setdefault('quiet',True)
     if factory=='button' and cues & {'link','explain'}:
         props.setdefault('variant','quiet')
-    if args.material in ('copy','loading'):
-        props.setdefault('inline',True)
     factory_root = SOURCE if base == (SOURCE/'dist').resolve() else base
     build_markup = getattr(module(factory_root/'pds_markup.py'), factory)
     try:

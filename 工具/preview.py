@@ -6,6 +6,7 @@ from http.client import HTTPConnection, HTTPException
 from urllib.parse import quote, unquote, urlsplit
 import argparse,json,os,socket,subprocess,sys,time,webbrowser
 from contextlib import contextmanager
+from io import BytesIO
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode=True
@@ -106,6 +107,19 @@ def serve(port):
             if path is None:
                 self.send_error(404);return None
             self.target=str(path)
+            # Keep the standalone samples independent. Only this local response gets a checker.
+            if path.suffix=='.html' and path.relative_to(ROOT).as_posix() in SAMPLE_FILES:
+                checker=public_file('/个人设计系统/dist/check-geometry.js')
+                if checker is None:
+                    self.send_error(404,'Missing local check-geometry.js');return None
+                # Standalone pages only permit inline scripts. Leave their CSP intact.
+                script=b'<script data-pds-inspect>'+checker.read_bytes()+b'</script>'
+                body=path.read_bytes().replace(b'</body>',script+b'</body>',1)
+                self.send_response(200)
+                self.send_header('Content-Type','text/html; charset=utf-8')
+                self.send_header('Content-Length',str(len(body)))
+                self.end_headers()
+                return BytesIO(body)
             return super().send_head()
         def translate_path(self, path):
             return self.target

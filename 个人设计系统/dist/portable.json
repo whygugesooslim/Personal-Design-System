@@ -19,7 +19,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#功能浮层"
+    "contract": "overlay 打开筛选或详情，默认覆盖视口。仅嵌入预览传 local；关闭后恢复焦点和滚动。"
   },
   "effect-02": {
     "factory": "pds_markup.dialog",
@@ -41,7 +41,8 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#功能浮层"
+    "contract": "overlay 确认前展示对象与后果，pds:action 等待业务响应，失败时保留面板与退出入口。",
+    "alias": "modal"
   },
   "effect-03": {
     "factory": "pds_markup.sheet",
@@ -63,7 +64,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#功能浮层"
+    "contract": "overlay 由底部打开，background 传随面板缩放的真实背景，保留关闭和反向动作。"
   },
   "effect-04": {
     "factory": "pds_markup.accordion",
@@ -80,7 +81,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#选择与展开"
+    "contract": "items 用 label、content，可设 open、disabled。展开推动后文，箭头随 aria-expanded 原位旋转，关闭移出焦点。"
   },
   "effect-05": {
     "factory": "pds_markup.popover",
@@ -100,7 +101,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "anchored 解释性文字入口用 quiet。内容锚定触发器，翻转后跟随开合方向，Esc 和外部点击退出。"
   },
   "effect-06": {
     "factory": "pds_markup.tooltip",
@@ -120,7 +121,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用 05。"
   },
   "effect-07": {
     "factory": "pds_markup.command_palette",
@@ -144,7 +145,8 @@
       "busy",
       "error"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "command 的 items 支持 value、label、keywords、shortcut、disabled。保留中文输入法、方向键与无结果，shortcut 为空时关闭全局快捷键。",
+    "alias": "command"
   },
   "effect-08": {
     "factory": "pds_markup.dropdown",
@@ -166,7 +168,22 @@
       "busy",
       "error"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "anchored 的操作菜单接受唯一 value、label 和可选 disabled。箭头保留内缩、原位旋转，方向键导航，Esc 返回入口。",
+    "variants": {
+      "select": {
+        "factory": "pds_markup.select_control",
+        "contract": "原生单选保留表单值、禁用与 reset。最长值避开箭头，方向键导航、回车确认、Esc 收起，变更依次触发 input、change。多选或展开式列表保留原生行为。",
+        "props": {
+          "label": "进度",
+          "name": "status",
+          "options": [
+            "未发放",
+            "进行中",
+            "已收回"
+          ]
+        }
+      }
+    }
   },
   "effect-09": {
     "factory": "pds_markup.toast",
@@ -186,7 +203,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "toast.show(message,{duration}) 复用同一时钟显示剩余时间，连续触发替换旧任务。默认 3000ms，手动关闭或减少动效时隐藏底线。"
   },
   "effect-10": {
     "factory": "pds_markup.lightbox",
@@ -210,7 +227,7 @@
       "image-loading",
       "image-error"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "lightbox.open(index)/close/load/getIndex。每项给出本地 src、thumb、alt、caption，多图支持左右键，加载失败可重试。"
   },
   "effect-11": {
     "factory": "pds_markup.press_menu",
@@ -232,25 +249,25 @@
       "busy",
       "error"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "anchored 接受操作列表。长按 550ms 或 Shift+F10 进入，移动 12px 取消，保留释放后的防误触保护。"
   },
   "effect-12": {
-    "factory": "bento_grid",
+    "factory": "pds_markup.bento_grid",
     "css": [
       "compositions.css"
     ],
     "js": [],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "items 传真实 content，按内容自然排布。仅演示可开启 illustration。"
   },
   "effect-13": {
-    "factory": "hairline_grid",
+    "factory": "pds_markup.hairline_grid",
     "css": [
       "compositions.css"
     ],
     "js": [
       "compositions.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "按实际列数和间隙绘制辅助线。items 用 content，展示用切换控件按需启用。"
   },
   "effect-14": {
     "factory": "pds_markup.scroll_story",
@@ -271,15 +288,15 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "scroll-story.measure/getValue/getIndex。各段提供唯一 value、label、content，在真实滚动区域更新当前段落。"
   },
   "effect-15": {
-    "factory": "masonry_layout",
+    "factory": "pds_markup.masonry_layout",
     "css": [
       "compositions.css"
     ],
     "js": [],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "items 传 content，按列宽和真实高度排列，图片加载后重测。仅演示可开启 illustration。"
   },
   "effect-16": {
     "factory": "pds_markup.continuous_rows",
@@ -302,7 +319,7 @@
       "paused",
       "loop-seam"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "continuous.pause/resume/setOffscreen/getPaused/getDistances。rows 传文字，durations 用秒。实际宽度决定周期，保留手动暂停与减少动效时的完整内容。"
   },
   "effect-17": {
     "factory": "pds_markup.snap_carousel",
@@ -324,7 +341,7 @@
       "destroy-remount",
       "no-scroll-range"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "carousel.next/previous/goTo(value)/getIndex。按 items 的唯一 value、label、content 和真实吸附点定位，首末禁用越界操作。"
   },
   "effect-18": {
     "factory": "pds_markup.tabs",
@@ -341,7 +358,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#选择与展开"
+    "contract": "标签传 value、label 及 content，共用一条指示线，直接平移到新位置。选中后显示对应内容，保留方向键和焦点。"
   },
   "effect-19": {
     "factory": "pds_markup.scroll_header",
@@ -362,7 +379,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "scroll-header.measure/getState。根据容器滚动范围收缩标题，无可滚内容时保持可见。"
   },
   "effect-20": {
     "factory": "pds_markup.scroll_hiding_header",
@@ -384,7 +401,7 @@
       "destroy-remount",
       "no-scroll-range"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "scroll-header.measure/getState。按滚动方向隐藏与恢复导航，顶部和键盘操作时保留入口。"
   },
   "effect-21": {
     "factory": "pds_markup.fab",
@@ -406,7 +423,7 @@
       "busy",
       "error"
     ],
-    "contract": "材料采用.md#锚点与动作入口"
+    "contract": "fab.open/close/getOpen/getBusy/run。按 value、label 提供真实操作，关闭时隐藏项立即退出交互。"
   },
   "effect-22": {
     "factory": "pds_markup.surface_elevation",
@@ -426,7 +443,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，文字置于各层可见区域，内部层级互相隔离，保留三层亮度及-10/-4px层距。"
   },
   "effect-23": {
     "factory": "pds_markup.inner_highlight",
@@ -446,7 +463,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "通过 active 或 material-surfaces.setActive 切换效果。保留内高光和 450ms 过渡。"
   },
   "effect-24": {
     "factory": "pds_markup.ambient_shadow",
@@ -466,7 +483,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "通过 active 或 material-surfaces.setActive 切换效果。保留接触阴影和环境阴影。"
   },
   "effect-25": {
     "factory": "pds_markup.glass_panel",
@@ -486,7 +503,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "通过 active 或 material-surfaces.setActive 切换效果。background 提供真实背景，保留模糊与不支持时的可读性。"
   },
   "effect-26": {
     "factory": "pds_markup.grain_surface",
@@ -506,7 +523,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "通过 active 或 material-surfaces.setActive 切换效果。纹理层不拦截内容操作。"
   },
   "effect-27": {
     "factory": "pds_markup.aurora_surface",
@@ -526,7 +543,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，原色组、46px模糊和9/11/13秒交替循环。"
   },
   "effect-28": {
     "factory": "pds_markup.gradient_border",
@@ -546,7 +563,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，原1px渐变边界、6秒线性周期。"
   },
   "effect-29": {
     "factory": "pds_markup.spotlight",
@@ -566,7 +583,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "pointer，真实对象坐标、离开/取消复位、触摸不劫持滚动。"
   },
   "effect-30": {
     "factory": "pds_markup.tilt_card",
@@ -586,7 +603,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "pointer，真实区域坐标、700px透视、±7°和250ms。"
   },
   "effect-31": {
     "factory": "pds_markup.neumorphic_button",
@@ -606,7 +623,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，中性凸凹配方、原生按钮及280ms，pds:material返回active/value。"
   },
   "effect-32": {
     "factory": "pds_markup.gradient_text",
@@ -626,7 +643,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，280%纹理、原色标，35/9秒线性周期，位移155.555555556%闭合，保持原推进速度。"
   },
   "effect-33": {
     "factory": "pds_markup.shine_surface",
@@ -646,7 +663,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "surfaces，原斜向光泽、3秒和停留段。"
   },
   "effect-34": {
     "factory": "pds_markup.clip_reveal",
@@ -666,7 +683,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "reveals，真实双层内容、700ms，悬停/焦点/点击/Enter/Space/Esc，隐藏层inert。"
   },
   "effect-35": {
     "factory": "pds_markup.cursor_surface",
@@ -686,47 +703,47 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "cursor，原控制器字节保持，灰色混合源、46/30px、200ms、透明原生指针与捕获释放。"
   },
   "effect-36": {
-    "factory": "easing_compare",
+    "factory": "pds_markup.easing_compare",
     "css": [
       "timing.css"
     ],
     "js": [
       "timing.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "items 包含 easing、label 与可选 content。比较同一对象等距运动，演示时提供重播。"
   },
   "effect-37": {
-    "factory": "spring_drop",
+    "factory": "pds_markup.spring_drop",
     "css": [
       "timing.css"
     ],
     "js": [
       "timing.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "对真实 content 触发一次回弹，保留减少动效终态。按需调用 replay。"
   },
   "effect-38": {
-    "factory": "stagger_reveal",
+    "factory": "pds_markup.stagger_reveal",
     "css": [
       "timing.css"
     ],
     "js": [
       "timing.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "items 支持 content 和 opacity，按顺序进入，保留间隔与最长延迟。replay/cancel 控制重播与取消。"
   },
   "effect-39": {
-    "factory": "shared_object",
+    "factory": "pds_markup.shared_object",
     "css": [
       "shared-object.css"
     ],
     "js": [
       "shared-object.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "setOpen/open/close/toggle 使 src、alt 对应的同一对象连续展开。正文不缩放，关闭立即取消正文交互。"
   },
   "effect-40": {
     "factory": "pds_markup.magnetic_button",
@@ -746,7 +763,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "pointer，90px邻近范围、0.22系数、±12px和350ms，pds:activate返回真实value。"
   },
   "effect-41": {
     "factory": "pds_markup.count_up",
@@ -769,17 +786,17 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "count-up 提供 setValue/getValue/getTarget/replay/cancel，汇总统计沿用 1400ms 立方缓出。即时数量用 `auto=False` 和 `setValue(n,{animate:false})`。"
   },
   "effect-42": {
-    "factory": "text_scramble",
+    "factory": "pds_markup.text_scramble",
     "css": [
       "text-effects.css"
     ],
     "js": [
       "text-effects.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "按字素逐步还原 text，保留完整可访问名称。支持 replay/cancel，减少动效时直接显示终态。"
   },
   "effect-43": {
     "factory": "pds_markup.skeleton_card",
@@ -802,17 +819,17 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。"
   },
   "effect-44": {
-    "factory": "ripple_button",
+    "factory": "pds_markup.ripple_button",
     "css": [
       "timing.css"
     ],
     "js": [
       "timing.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "原生按钮保持键盘焦点和禁用状态，pds:activate 回传 value，涟漪由实际触点决定。"
   },
   "effect-45": {
     "factory": "pds_markup.scroll_progress",
@@ -834,25 +851,25 @@
       "destroy-remount",
       "no-scroll-range"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "scroll-progress.measure/getValue 返回 0 到 1。根据正文实际滚动范围计算，无滚动时为 0。"
   },
   "effect-46": {
-    "factory": "masked_lines",
+    "factory": "pds_markup.masked_lines",
     "css": [
       "text-effects.css"
     ],
     "js": [
       "text-effects.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "lines 传逐行文字，按行揭示。保留完整可访问内容，支持 replay/cancel。"
   },
   "effect-47": {
-    "factory": "underline_links",
+    "factory": "pds_markup.underline_links",
     "css": [
       "text-effects.css"
     ],
     "js": [],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，互斥标签改用 18。"
   },
   "effect-48": {
     "factory": "pds_markup.confetti_action",
@@ -875,7 +892,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "confetti 提供 run/celebrate/cancel，实际动作成功后18片无绿色彩纸，原820至1240ms与下坠，减少动效保留功能。"
   },
   "effect-49": {
     "factory": "pds_markup.scroll_reveal",
@@ -896,7 +913,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "scroll-reveal.getMode。items 为内容列表，优先使用原生滚动时间线，缺失时由实例观察器降级。减少动效直接可读。"
   },
   "effect-50": {
     "factory": "pds_markup.flip_card",
@@ -916,7 +933,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "reveals，原900px透视、750ms双面，键盘/触摸切换及背面可达管理。"
   },
   "effect-51": {
     "factory": "pds_markup.card_stack",
@@ -936,7 +953,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "stack.getOrder/advance/reset。传唯一 value、label、content。释放后 pds:stack 从底到顶回传顺序，末项在最上方。"
   },
   "effect-52": {
     "factory": "pds_markup.switch",
@@ -953,7 +970,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#选择与展开"
+    "contract": "原生 checkbox 保留 name、value、checked、disabled 和 reset。点击区独立于胶囊轨道，滑块随当前值移动。"
   },
   "effect-53": {
     "factory": "pds_markup.checkbox",
@@ -968,7 +985,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#选择与展开"
+    "contract": "原生 checkbox 保留表单值、键盘与 reset。勾线跟随 checked，批量选择时即时更新数量。"
   },
   "effect-54": {
     "factory": "pds_markup.progress_ring",
@@ -991,7 +1008,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "progress-ring 提供 setValue/getValue/getTarget/replay/cancel，0至100，1300ms，数字与弧线同一时钟，不硬编码72%。"
   },
   "effect-55": {
     "factory": "pds_markup.reorder_list",
@@ -1011,7 +1028,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "reorder.getOrder/setOrder/reset/cancel。各项 value 唯一，完成后 pds:reorder 回传顺序。取消恢复起点，保存失败用 setOrder 回退。"
   },
   "effect-56": {
     "factory": "pds_markup.swipe_list",
@@ -1034,7 +1051,7 @@
       "error",
       "restore"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "swipe.open/close/remove/restore/syncRemoved。展开后才可删除，pds:action 成功后移除，restore 恢复原项，syncRemoved 同步已移除的值。"
   },
   "effect-57": {
     "factory": "pds_markup.double_like",
@@ -1054,7 +1071,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "like.getLiked/setLiked。双击或键盘点赞，单击无效。状态变化时 pds:like 回传 liked 与 value。保存失败用 setLiked 恢复原值。"
   },
   "effect-58": {
     "factory": "pds_markup.validation_field",
@@ -1077,7 +1094,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "默认嵌入宿主表单，原生校验失败关联错误提示。独立提交可传 action_label。validation-field 提供 validate/clearError/getValue/cancel，保留 420ms 抖动。"
   },
   "effect-59": {
     "factory": "pds_markup.loading_button",
@@ -1100,7 +1117,8 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联 09，失败保留重试机会。",
+    "alias": "loading"
   },
   "effect-60": {
     "factory": "pds_markup.copy_button",
@@ -1123,7 +1141,8 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "copy-button 提供 copy/setText/cancel，复用PersonalDesign.copy，真实成功后1700ms勾线反馈，失败不冒称复制。",
+    "alias": "copy"
   },
   "effect-61": {
     "factory": "pds_markup.infinite_list",
@@ -1149,7 +1168,7 @@
       "done",
       "no-scroll-range"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "infinite.load/reset/getValues/getCursor/getDone/getBusy。挂载前绑定 load-more，响应 {items,cursor,done}。value 唯一，content 按纯文本，富内容传 node。错误后由用户重试。"
   },
   "effect-62": {
     "factory": "pds_markup.segment",
@@ -1166,7 +1185,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#选择与展开"
+    "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。"
   },
   "effect-63": {
     "factory": "pds_markup.stepper",
@@ -1189,7 +1208,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "stepper 提供 setIndex/getIndex/next/previous/cancel。items 的 value 唯一，保留真实表单值、异步前置检查、首尾边界和 reset。需要内置前后操作时开启 controls。"
   },
   "effect-64": {
     "factory": "pds_markup.autocomplete_field",
@@ -1212,7 +1231,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "autocomplete.query/close/getValue/getSelectedValue/setItems/cancel。选项含 value、label、disabled。输入文字与已选值分开，保留 IME、键盘和 reset。query 使用 signal 取消过期结果。"
   },
   "effect-65": {
     "factory": "pds_markup.floating_field",
@@ -1235,7 +1254,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "floating-field 提供 getValue/setValue，原生输入、label关联、默认/焦点/有值/禁用及reset，不另造浮标状态。"
   },
   "effect-66": {
     "factory": "pds_markup.password_strength",
@@ -1258,7 +1277,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "password-strength 提供 setLevel/getLevel，0至4，强用强调色，很强用正文色，labels 可传五档文案，展示项目评估，不内置臆定密码安全保证。"
   },
   "effect-67": {
     "factory": "pds_markup.notification_badge",
@@ -1281,7 +1300,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#结果与输入"
+    "contract": "notification-badge 提供 setCount/getCount，真实数量、0隐藏、上限显示与完整可访问名称，原220ms回收轻弹，不恢复已停用脉冲。"
   },
   "effect-68": {
     "factory": "pds_markup.hover_zoom",
@@ -1301,7 +1320,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#材质指针与悬停内容"
+    "contract": "reveals，真实图片及说明，原1.09倍率、600/450ms，键盘与触摸揭示。"
   },
   "effect-69": {
     "factory": "pds_markup.compare_images",
@@ -1321,7 +1340,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "compare.getValue/setValue 接受 0 至 100。before 和 after 分别传真实 src 与 alt。原生滑杆支持键盘、提交、重置和禁用。"
   },
   "effect-70": {
     "factory": "pds_markup.pull_refresh",
@@ -1344,7 +1363,7 @@
       "error",
       "restore"
     ],
-    "contract": "材料采用.md#手势与列表"
+    "contract": "refresh.refresh/getBusy/cancel。仅在顶部接管下拉，pds:action 的 refresh 等待真实结果，期间保持位置。销毁时终止 signal 对应的请求。"
   },
   "effect-71": {
     "factory": "pds_markup.parallax_scene",
@@ -1365,7 +1384,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "parallax.measure/getRange。按真实内容覆盖背景，保留 0.45、0.75、1 的相对层速，首尾不露缝。"
   },
   "effect-72": {
     "factory": "pds_markup.sticky_actions",
@@ -1389,16 +1408,16 @@
       "error",
       "no-scroll-range"
     ],
-    "contract": "材料采用.md#滚动与动态内容"
+    "contract": "sticky-actions.run/measure/getBusy。actions 提供 value、label 及可选 primary，按容器真实底边保持动作可用。"
   },
   "effect-73": {
-    "factory": "typewriter",
+    "factory": "pds_markup.typewriter",
     "css": [
       "text-effects.css"
     ],
     "js": [
       "text-effects.js"
     ],
-    "contract": "材料采用.md#布局与时间关系"
+    "contract": "text 按字素逐字显示，保留最终可访问名称。减少动效直接显示全文，支持 replay/cancel。"
   }
 }

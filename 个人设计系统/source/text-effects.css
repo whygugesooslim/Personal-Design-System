@@ -1,21 +1,20 @@
-.pds-sequence{position:relative;width:100%;min-width:0;height:var(--pds-sequence-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--card:var(--pds-paper);--paper:var(--pds-canvas);--red:var(--pds-accent);--line:var(--pds-line);--line2:var(--pds-line);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-.pds-sequence-block{width:100%;min-width:0}.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
-.pds-sequence .d-scr{position:absolute;inset:0;display:grid;place-items:center;
+.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
+.pds-sequence .d-scr{position:relative;display:grid;place-items:center;
     font-family:var(--mono);font-size:19px;letter-spacing:.12em}
-.pds-sequence .d-type{position:absolute;inset:0;display:grid;place-items:center}
+.pds-sequence .d-type{position:relative;display:grid;place-items:center}
 .pds-sequence .d-type .tw{font-family:var(--mono);font-size:16px;letter-spacing:.08em;color:var(--ink);
     white-space:nowrap;overflow:hidden;border-right:2px solid var(--red);
     animation:pds-effect-tw 4s steps(16) infinite,pds-effect-blink .8s step-end infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-tw{0%{width:0}40%{width:158px}75%{width:158px}100%{width:0}}
 @keyframes pds-effect-blink{50%{border-color:transparent}}
-.pds-sequence .d-rev{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 26px;gap:2px}
+.pds-sequence .d-rev{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .pds-sequence .d-rev span{display:block;overflow:hidden;height:36px}
 .pds-sequence .d-rev b{display:block;font-size:26px;line-height:36px;font-weight:600;letter-spacing:-.02em;
     transform:translateY(110%)}
 .pds-sequence .d-rev.in b{animation:pds-effect-lineUp .85s var(--ease) both;animation-delay:calc(var(--i) * 90ms)}
 @keyframes pds-effect-lineUp{from{transform:translateY(110%)}to{transform:none}}
-.pds-sequence .d-link{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-left:34px}
-.pds-sequence .d-link .lk{position:relative;width:max-content;font-size:17px;font-weight:500;color:var(--ink);
+.pds-sequence .d-link{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.pds-sequence .d-link .lk{position:relative;width:max-content;font-size:inherit;font-weight:500;color:var(--ink);
     cursor:pointer;padding-bottom:4px;text-decoration:none}
 .pds-sequence .d-rev b{font-size:25px;letter-spacing:0}
 .pds-sequence .d-scr{font-size:17px;letter-spacing:.06em}
@@ -23,9 +22,9 @@ html[data-motion=reduced] .pds-sequence .d-rev b,html[data-motion=reduced] .pds-
 @media(prefers-reduced-motion:reduce){.pds-sequence .d-rev b{opacity:1;transform:none;animation:none!important}
 .pds-sequence .d-type .tw{animation:none!important;width:auto}
 }
-.pds-sequence button.d-scr{border:0;padding:0;background:none;color:var(--ink);font-weight:400;line-height:inherit;cursor:pointer}.pds-sequence .d-scr>span{max-width:calc(100% - 40px);overflow-wrap:anywhere}
-.pds-sequence .d-rev span{height:auto;min-height:36px}.pds-sequence .d-rev{overflow-wrap:anywhere;cursor:pointer}.pds-sequence[data-natural] .d-rev{position:relative;padding-block:24px}
-.pds-sequence .d-link .lk{max-width:calc(100% - 34px);overflow-wrap:anywhere}.pds-sequence[data-natural] .d-link{position:relative;padding-block:20px}
+.pds-sequence button.d-scr{width:100%;border:0;padding:0;background:none;color:var(--ink);font-weight:400;line-height:inherit;cursor:pointer}.pds-sequence .d-scr>span{max-width:100%;overflow-wrap:anywhere}
+.pds-sequence .d-rev span{height:auto;min-height:36px}.pds-sequence .d-rev{overflow-wrap:anywhere;cursor:pointer}
+.pds-sequence .d-link .lk{max-width:100%;overflow-wrap:anywhere}
 .pds-sequence .d-type .tw{display:block;padding:0;background:transparent;border:0;border-right:2px solid var(--red);border-radius:0;font-weight:400;line-height:inherit;cursor:pointer;max-width:calc(100% - 32px);animation:none}.pds-sequence .d-type .tw span{white-space:nowrap}.pds-sequence .d-type.run .tw{animation:pds-measured-type 4s steps(var(--pds-type-steps,16)) infinite,pds-effect-blink .8s step-end infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-measured-type{0%{width:0}40%,75%{width:var(--pds-type-width)}100%{width:0}}
 .pds-sequence :is(.d-scr,.d-rev,.tw):focus-visible{outline:0;box-shadow:var(--pds-focus-ring)}

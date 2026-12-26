@@ -1,4 +1,4 @@
-.pds-continuous{position:relative;width:100%;min-width:0;contain:inline-size;min-height:var(--pds-scroll-height,230px);display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden}
+.pds-continuous{position:relative;width:100%;min-width:0;contain:inline-size;min-height:var(--pds-scroll-height,0px);display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden}
 .pds-loop-row{display:flex;overflow:hidden;border-top:1px solid var(--pds-line);border-bottom:1px solid var(--pds-line);padding:10px 0}
 .pds-loop-track{display:flex;flex:none;width:max-content;white-space:nowrap;font-family:var(--pds-mono);font-size:11px;letter-spacing:.1em;color:var(--pds-muted);will-change:transform}
 .pds-loop-group{display:block;flex:none;padding-right:32px}

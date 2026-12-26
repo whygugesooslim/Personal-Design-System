@@ -73,10 +73,10 @@
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
   --pds-button-fill-open:#f1e2d7;
   --pds-button-press-offset:1px;
-  --pds-ui-body:16px;
+  --pds-ui-body:14px;
   --pds-ui-leading:1.75;
   --pds-control-font:14px;
-  --pds-field-font:15px;
+  --pds-field-font:14px;
   --pds-button-height:42px;
   --pds-button-pad-y:9px;
   --pds-button-pad-x:18px;

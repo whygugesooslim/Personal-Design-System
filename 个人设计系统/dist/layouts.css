@@ -54,6 +54,14 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-task-grid .pds-table td:last-child{color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-empty-state{padding:var(--pds-space-8) var(--pds-space-4);color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-empty-state .pds-page-actions{margin-top:var(--pds-space-3)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:var(--pds-space-1);padding:0;margin:0;list-style:none;font-size:var(--pds-control-font);color:var(--pds-muted)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li{display:flex;align-items:center;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li+li::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);margin:0 var(--pds-space-3) 0 var(--pds-space-2)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li>*,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li>*{display:inline-flex;align-items:center;justify-content:center;min-height:var(--pds-button-height);text-decoration:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb [aria-current],:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
+@media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
 /* Baseline specimens use the same composition at a smaller available width. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-layout-sample{padding:var(--pds-space-4);background:var(--pds-stage);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);min-width:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-layout-sample+.pds-layout-sample{margin-top:var(--pds-space-4)}
@@ -147,7 +155,7 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
   --page-inset:clamp(24px,2.1vw,56px);
   --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
-  height:100dvh;min-width:720px;display:grid;grid-template-rows:auto minmax(0,1fr);
+  height:100dvh;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
   margin:0;background:var(--pds-paper);
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
@@ -175,4 +183,9 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
   body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{--page-inset:16px}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header-inner{grid-template-columns:max-content minmax(165px,1fr) max-content;gap:16px}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header .pds-page-nav{font-size:13px;gap:14px}
+}
+@media (max-width:735px){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header-inner{gap:12px;grid-template-columns:max-content minmax(0,1fr) max-content}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-brand span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-brand{height:var(--pds-button-height)}
 }

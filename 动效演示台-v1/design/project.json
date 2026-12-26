@@ -9,8 +9,7 @@
   "tokens": {
     "page": "1280px",
     "gutter": "40px",
-    "gutter-small": "18px",
-    "ui-body": "15px"
+    "gutter-small": "18px"
   },
   "materials": [
     "semantic-tokens",

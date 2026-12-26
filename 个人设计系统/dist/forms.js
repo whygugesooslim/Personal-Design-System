@@ -6,11 +6,11 @@
     'validation-field',
     '[data-pds-feedback="validation-field"]',
     (root, ctx, options) => {
-      const form = root.querySelector('form'),
+      const form = root.querySelector('.d-shake'),
         input = form.querySelector('input'),
         error = root.querySelector('[data-field-error]'),
         button = root.querySelector('[data-field-submit]'),
-        originalDisabled = button.disabled;
+        originalDisabled = button?.disabled;
       unique(root, 'pds-validation');
       unique(input, root.id + '-input');
       unique(error, root.id + '-error');
@@ -22,7 +22,7 @@
         pending.abort();
         pending = null;
         root.removeAttribute('aria-busy');
-        button.disabled = originalDisabled;
+        if (button) button.disabled = originalDisabled;
         return true;
       }
       function clear() {
@@ -69,7 +69,7 @@
             root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
           if (!handled) response = { valid: input.validity.valid, message: root.dataset.message };
           root.setAttribute('aria-busy', 'true');
-          button.disabled = true;
+          if (button) button.disabled = true;
           const result = await Promise.race([
             Promise.resolve(response),
             new Promise(resolve =>
@@ -80,12 +80,12 @@
           if (input.value !== value) {
             pending = null;
             root.removeAttribute('aria-busy');
-            button.disabled = originalDisabled;
+            if (button) button.disabled = originalDisabled;
             return false;
           }
           pending = null;
           root.removeAttribute('aria-busy');
-          button.disabled = originalDisabled;
+          if (button) button.disabled = originalDisabled;
           const valid = typeof result === 'boolean' ? result : result?.valid;
           if (typeof valid !== 'boolean') throw new Error('校验结果无效，请重试。');
           paint(valid, result?.message);
@@ -94,20 +94,28 @@
           if (!ctx.alive || controller.signal.aborted) return false;
           pending = null;
           root.removeAttribute('aria-busy');
-          button.disabled = originalDisabled;
+          if (button) button.disabled = originalDisabled;
           paint(false, e?.message || '校验未完成，请重试。');
           return false;
         }
       }
-      ctx.on(form, 'submit', e => {
-        e.preventDefault();
-        validate();
-      });
+      if (button) {
+        ctx.on(form, 'submit', e => {
+          e.preventDefault();
+          validate();
+        });
+      } else {
+        // Use the host's native validation and submission. Never insert a second form.
+        ctx.on(input, 'invalid', () => paint(false, root.dataset.message));
+        ctx.on(input, 'blur', () => {
+          if (input.value && !input.validity.valid && !input.hasAttribute('aria-invalid')) validate();
+        });
+      }
       ctx.on(input, 'input', () => {
         cancel();
         clear();
       });
-      ctx.on(form, 'reset', e =>
+      if (input.form) ctx.on(input.form, 'reset', e =>
         ctx.frame(() => {
           if (!e.defaultPrevented) {
             cancel();

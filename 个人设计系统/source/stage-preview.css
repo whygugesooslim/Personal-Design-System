@@ -1,0 +1,79 @@
+/* Specimen framing belongs to the gallery and project reference only. */
+:is(.pds-demo,.pds-material-reference) :is(.pds-material,.pds-feedback,.pds-sequence){
+  height:230px;isolation:isolate;overflow:hidden;
+  background:var(--pds-stage);border:1px solid var(--pds-stage-line);
+  border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)
+}
+:is(.pds-demo,.pds-material-reference) :is(.pds-material-block,.pds-feedback-block,.pds-sequence-block){display:block;width:100%;height:auto}
+:is(.pds-demo,.pds-material-reference) :is(.pds-material,.pds-feedback,.pds-sequence)>:first-child{position:absolute;inset:0;height:auto;aspect-ratio:auto;min-height:0}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-mas{inset:14px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-bento{position:relative;height:100%}
+.pds-material-reference .pds-sequence[data-natural]:has(:is(.d-bento,.d-swiss,.d-mas,.d-stag,.d-link)){height:auto}
+.pds-material-reference .pds-sequence[data-natural] :is(.d-bento,.d-swiss,.d-mas,.d-stag,.d-link){position:relative;inset:auto;height:auto}
+:is(.pds-demo,.pds-material-reference) :is(.pds-continuous,.pds-carousel,.pds-scroll-story,.pds-scroll-header,.pds-scroll-progress,.pds-scroll-reveal,.pds-infinite,.pds-parallax,.pds-sticky){--pds-scroll-height:230px}
+:is(.pds-demo,.pds-material-reference) .pds-carousel-track{padding:16px 16px 58px}
+:is(.pds-demo,.pds-material-reference) .pds-carousel-slide{height:100%}
+:is(.pds-demo,.pds-material-reference) .pds-carousel-nav{position:absolute;bottom:12px;right:14px}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-shake .field{width:224px;max-width:calc(100% - 32px)}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-auto{padding:20px}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-auto ul{position:static;max-height:calc(100% - var(--pds-field-shell-height) - 6px)}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-float .fw{width:min(260px,calc(100% - 40px))}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-pass{padding:0 30px}
+:is(.pds-demo,.pds-material-reference) .pds-feedback :is(.d-load,.d-copy,.d-conf)>.btn{max-width:calc(100% - 32px)}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-step{padding:0 20px}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-sk{padding:20px;display:flex}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-sk .real{position:absolute;inset:20px}
+:is(.pds-demo,.pds-material-reference) .pds-feedback .d-count b{font-size:44px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-link{gap:22px;padding-left:34px}
+.pds-material-reference .pds-sequence[data-natural] .d-link{padding-block:20px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-link .lk{font-size:17px;max-width:calc(100% - 34px)}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-rev{padding:0 26px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-ripple .r{width:180px;padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-mag .m{width:118px;padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-in .box{width:230px;height:112px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-sh .b{width:150px;height:86px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-glass .p{height:104px;left:32px;right:32px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-gb .b{width:240px;height:116px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-shine .b{width:240px;height:120px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-spot .c{width:260px;height:120px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-tilt .c{width:230px;height:120px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-clip .w{width:252px;height:132px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-flip .fc{width:204px;height:126px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-zoom .ph{width:212px;height:126px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-el .stack{width:250px;height:120px}
+:is(.pds-demo,.pds-material-reference) .pds-material :is(.d-el .stack,.d-in .box,.d-spot .c,.d-clip .w,.d-flip .fc,.d-zoom .ph){max-width:calc(100% - 32px)}
+@media(max-width:400px){
+  :is(.pds-demo,.pds-material-reference) .pds-feedback .d-auto{padding:16px}
+  :is(.pds-demo,.pds-material-reference) .pds-material :is(.d-gb .b,.d-shine .b){max-width:calc(100% - 32px)}
+}
+:is(.pds-demo,.pds-material-reference) .pds-carousel-slide{padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-carousel-count{left:16px;bottom:21px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence[data-natural] .d-race{padding:36px 20px 10px}
+:is(.pds-demo,.pds-material-reference) .pds-sequence[data-natural] .d-race .lane{min-height:0}
+.pds-material-reference .pds-sequence[data-natural] .d-stag{padding:24px 20px}
+.pds-material-reference .pds-sequence[data-natural] .d-swiss{padding:18px 20px}
+.pds-material-reference .pds-sequence[data-natural] :is(.d-bento,.d-mas){padding:14px}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-el .stack{min-height:0}
+:is(.pds-demo,.pds-material-reference) .pds-material :is(.d-glass,.d-grain,.d-aur){border-radius:0}
+:is(.pds-demo,.pds-material-reference) .pds-material :is(.d-gb .b,.d-shine .b,.d-spot .c,.d-tilt .c){padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-neu{background:var(--paper2)}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-neu .pad{width:130px;height:130px;padding-inline:0;border-radius:var(--pds-corner-nested)}
+:is(.pds-demo,.pds-material-reference) .pds-sequence .d-scr>span{max-width:calc(100% - 40px)}
+:is(.pds-demo,.pds-material-reference) .pds-sequence-block[data-pds-sequence="shared-object"] .pds-sequence{height:230px}
+/* Gesture samples have their own demonstration area. */
+.pds-demo .stage>:is(.pds-stack,.pds-reorder,.pds-swipe,.pds-like,.pds-refresh){position:absolute;inset:0;min-height:0;max-height:none}
+.pds-material-reference :is(.pds-stack,.pds-like,.pds-refresh){height:230px}
+:is(.pds-demo,.pds-material-reference) .pds-stack{padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-stack-card{width:min(184px,calc(100% - 32px));height:120px;padding:0}
+:is(.pds-demo,.pds-material-reference) .pds-stack-card span{font-family:var(--pds-mono);font-size:26px;color:var(--pds-muted)}
+:is(.pds-demo,.pds-material-reference) .pds-reorder{padding:16px}
+:is(.pds-demo,.pds-material-reference) .pds-reorder-item span{font-family:var(--pds-mono);font-size:9px;color:var(--pds-muted)}
+:is(.pds-demo,.pds-material-reference) .pds-reorder-item[data-dragging] span{color:#8E8A7C}
+:is(.pds-demo,.pds-material-reference) .pds-swipe{padding:14px}
+.pds-demo .pds-swipe-empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+:is(.pds-demo,.pds-material-reference) .pds-swipe-content b{font-weight:500}
+:is(.pds-demo,.pds-material-reference) .pds-swipe-content span{font-size:12px;color:var(--pds-muted)}
+:is(.pds-demo,.pds-material-reference) .pds-like-target{width:min(206px,calc(100% - 32px));height:130px;background:linear-gradient(140deg,#C6C0AF,#6F6A5C);color:rgba(255,255,255,.8);font-family:var(--pds-mono);font-size:11px}
+.pds-demo:has([data-pds-compare]) .stage{display:grid;place-items:center}
+:is(.pds-demo,.pds-material-reference) .pds-compare-images{width:min(232px,100%);height:128px}
+:is(.pds-demo,.pds-material-reference) .pds-refresh-content{padding:16px 18px}

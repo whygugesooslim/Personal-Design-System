@@ -53,7 +53,7 @@ def button(label, *, variant='secondary', symbol='', ident='', disabled=False, s
     return f'<button type="{kind}" class="{classes}"{attrs}>{glyph}{text}</button>'
 
 def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut='', keys='',
-                 maxlength=None, value='', listbox='', extra_class=''):
+                 maxlength=None, value='', listbox='', extra_class='', required=False, disabled=False):
     """One search shell for content, toolbars and command lists. The caller owns filtering."""
     if not isinstance(label,str) or not label.strip():
         raise ValueError('搜索框需要可识别的名称')
@@ -64,6 +64,7 @@ def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut=
     if listbox:
         attrs.update({'role':'combobox','aria-controls':listbox,'aria-expanded':'true','aria-autocomplete':'list'})
     extra = ''.join(f' {k}="{escape(str(v),quote=True)}"' for k,v in attrs.items() if v or v == 0)
+    extra += _flags(required=required,disabled=disabled)
     hint = '<kbd>'+escape(shortcut)+'</kbd>' if shortcut else ''
     cls = 'pds-field pds-search'+(' '+escape(extra_class,quote=True) if extra_class else '')
     return ('<div class="'+cls+'" data-pds-search'+('' if listbox else ' role="search"')+'>'+icon('search')+
@@ -71,11 +72,68 @@ def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut=
             hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="清空搜索">'+
             icon('close')+'</button></div>')
 
+def _label_text(label):
+    if not isinstance(label,str) or not label.strip():
+        raise ValueError('控件需要可识别的名称')
+    return escape(label)
+
+def _attrs(**attrs):
+    """Only factory-defined attribute names. Preserve numeric zero and empty form values."""
+    return ''.join(f' {k}="{escape(str(v),quote=True)}"' for k,v in attrs.items()
+                   if v is not None and (v!='' or k=='value'))
+
+def _flags(**flags):
+    return ''.join(' '+k for k,v in flags.items() if _boolean(v))
+
+def _labelled(label, control):
+    return '<label class="pds-label">'+_label_text(label)+control+'</label>'
+
+def text_input(label, *, input_type='text', ident='', name='', value='', placeholder='', autocomplete='',
+               required=False, disabled=False, readonly=False, min=None, max=None, step=None):
+    """Native single-line fields. Search has its own clearable shell."""
+    if input_type not in ('text','email','tel','url','password','number','date','time','datetime-local','month'):
+        raise ValueError('输入类型无效。搜索请用 field，多行请用 textarea')
+    attrs=_attrs(type=input_type,id=ident,name=name,value=value,placeholder=placeholder,
+                 autocomplete=autocomplete,min=min,max=max,step=step)
+    flags=_flags(required=required,disabled=disabled,readonly=readonly)
+    return _labelled(label,'<input class="pds-input"'+attrs+flags+'>')
+
+def textarea(label, *, ident='', name='', value='', placeholder='', rows=3,
+             required=False, disabled=False, readonly=False):
+    if type(rows) is not int or rows<1:
+        raise ValueError('rows 须为正整数')
+    attrs=_attrs(id=ident,name=name,placeholder=placeholder,rows=rows)
+    flags=_flags(required=required,disabled=disabled,readonly=readonly)
+    # The HTML parser discards the first newline immediately after <textarea>.
+    return _labelled(label,'<textarea class="pds-input"'+attrs+flags+'>\n'+escape(str(value))+'</textarea>')
+
+def slider(label, *, name='', ident='', value=None, min=0, max=100, step=1, disabled=False):
+    if _finite(min)>=_finite(max) or _finite(step)<=0:
+        raise ValueError('滑块范围或步长无效')
+    if value is not None:_finite(value,min,max)
+    attrs=_attrs(id=ident,name=name,min=min,max=max,step=step,value=value)
+    return _labelled(label,'<input class="pds-slider" type="range"'+attrs+_flags(disabled=disabled)+'>')
+
+def radio(label, options, *, name, value=None, required=False, disabled=False):
+    """Native groups share the caller's form name, including on reset and arrow keys."""
+    if not isinstance(name,str) or not name.strip() or not isinstance(options,(list,tuple)) or not options:
+        raise ValueError('单选组需要 name 和非空 options')
+    rows=[]; seen=set()
+    for option in options:
+        if isinstance(option,str):option={'label':option,'value':option}
+        _require_items([option],'label','value')
+        key=str(option['value'])
+        if key in seen:raise ValueError('单选组的选项值不能重复')
+        seen.add(key)
+        attrs=_attrs(name=name,value=key)+_flags(required=required,checked=value is not None and key==str(value),
+                                                 disabled=option.get('disabled',False))
+        rows.append('<label><input type="radio"'+attrs+'><span>'+_label_text(option['label'])+'</span></label>')
+    if value is not None and str(value) not in seen:raise ValueError('单选组未找到初始值')
+    return ('<fieldset class="pds-radio"'+_flags(disabled=disabled)+'><legend>'+_label_text(label)+
+            '</legend><div>'+''.join(rows)+'</div></fieldset>')
+
 def checkbox(label, *, ident='', name='', value='on', checked=False, disabled=False, extra_class=''):
-    attrs = (' id="'+escape(ident, quote=True)+'"') if ident else ''
-    if name:attrs += ' name="'+escape(name,quote=True)+'" value="'+escape(value,quote=True)+'"'
-    if checked:attrs += ' checked'
-    if disabled:attrs += ' disabled'
+    attrs=_attrs(id=ident,name=name,value=value if name or value!='on' else None)+_flags(checked=checked,disabled=disabled)
     return ('<label class="pds-checkbox '+escape(extra_class, quote=True)+'">'
             '<input type="checkbox"'+attrs+'>'+icon('check','pds-checkmark',check_frame=True)+
             '<span>'+escape(label)+'</span></label>')
@@ -133,11 +191,8 @@ def disclosure(label, content, *, trusted_html=False, opened=False, ident=None, 
 
 def switch(label, *, ident='', name='', value='on', checked=False, disabled=False, visible_label=True):
     attrs=(' id="'+escape(ident,quote=True)+'"' if ident else '')+' role="switch" aria-label="'+escape(label,quote=True)+'"'
-    if name:attrs+=' name="'+escape(name,quote=True)+'"'
-    attrs+=' value="'+escape(value,quote=True)+'"'
-    if checked:attrs+=' checked'
-    if disabled:attrs+=' disabled'
-    return '<label class="pds-switch"><input type="checkbox"'+attrs+'><span class="pds-switch-track sw" aria-hidden="true"><i></i></span>'+('<span>'+escape(label)+'</span>' if visible_label else '')+'</label>'
+    attrs+=_attrs(name=name,value=value)+_flags(checked=checked,disabled=disabled)
+    return '<label class="pds-switch"><input type="checkbox"'+attrs+'><span class="pds-switch-track sw" aria-hidden="true"><i></i></span>'+('<span>'+escape(label)+'</span>' if _boolean(visible_label) else '')+'</label>'
 
 def accordion(items, *, trusted_html=False, ident=None, single=True):
     _require_items(items,'label','content')
@@ -191,20 +246,20 @@ def _overlay(kind, label, content, *, trigger, background='', ident=None, local=
         ('<div class="pds-overlay-handle" aria-hidden="true"></div>' if kind=='sheet' else '')+'<h3 id="'+key+'-title">'+escape(label)+'</h3><div class="pds-overlay-content">'+content+'</div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p><div class="pds-overlay-actions">'+actions+'</div></section></div>')
     return '<div'+attrs+'><div class="pds-overlay-viewport">'+bg+layer+'</div><button class="pds-button" type="button" data-overlay-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="'+key+'-panel">'+escape(trigger)+'</button></div>'
 
-def drawer(label, content, *, trusted_html=False, trigger='打开抽屉', close_label='完成筛选', background='', ident=None, local=False):
+def drawer(label, content, *, trusted_html=False, trigger='', close_label='完成', background='', ident=None, local=False):
     content=_content(content,trusted_html)
     background=_content(background,trusted_html)
-    return _overlay('drawer',label,content,trigger=trigger,close_label=close_label,background=background,ident=ident,local=local)
+    return _overlay('drawer',label,content,trigger=trigger or label,close_label=close_label,background=background,ident=ident,local=local)
 
-def dialog(label, content, *, trusted_html=False, trigger='打开对话框', confirm_label='确认', cancel_label='取消', action='confirm', danger=False, background='', ident=None, local=False):
+def dialog(label, content, *, trusted_html=False, trigger='', confirm_label='确认', cancel_label='取消', action='confirm', danger=False, background='', ident=None, local=False):
     content=_content(content,trusted_html)
     background=_content(background,trusted_html)
-    return _overlay('dialog',label,content,trigger=trigger,confirm_label=confirm_label,cancel_label=cancel_label,action=action,danger=danger,background=background,ident=ident,local=local)
+    return _overlay('dialog',label,content,trigger=trigger or label,confirm_label=confirm_label,cancel_label=cancel_label,action=action,danger=danger,background=background,ident=ident,local=local)
 
-def sheet(label, content, *, trusted_html=False, background, trigger='拉起面板', close_label='完成分享', ident=None, local=False):
+def sheet(label, content, *, trusted_html=False, background='', trigger='', close_label='完成', ident=None, local=False):
     content=_content(content,trusted_html)
     background=_content(background,trusted_html)
-    return _overlay('sheet',label,content,trigger=trigger,close_label=close_label,background=background,ident=ident,local=local)
+    return _overlay('sheet',label,content,trigger=trigger or label,close_label=close_label,background=background,ident=ident,local=local)
 
 # The remaining B2 factories share business structure with the human specimens.
 def _key(ident, prefix):
@@ -229,8 +284,9 @@ def _anchor(kind, label, content, *, trigger, ident=None, local=False, placement
             '<button class="'+classes+'" type="button" data-anchor-trigger'+semantics+' aria-label="'+escape(trigger,quote=True)+'">'+(trigger_content or escape(trigger))+'</button>'+
             '<div class="pds-anchor-panel" id="'+key+'-panel" data-anchor-panel popover="manual" role="'+('tooltip' if tip else 'menu' if menu else 'dialog')+'" aria-label="'+escape(label,quote=True)+'" hidden aria-hidden="true" tabindex="-1">'+content+('' if tip else '<p data-anchor-status class="pds-anchor-status" role="alert" hidden></p>')+'</div></div>')
 
-def popover(label, content, *, trusted_html=False, trigger_symbol='', trigger='点我弹出', ident=None, local=False, placement='top-start', quiet=False):
+def popover(label, content, *, trusted_html=False, trigger_symbol='', trigger='', ident=None, local=False, placement='top-start', quiet=False):
     content=_content(content,trusted_html)
+    trigger=trigger or label
     return _anchor('popover',label,'<b>'+escape(label)+'</b>'+content,trigger=trigger,ident=ident,local=local,placement=placement,quiet=_boolean(quiet),
                    trigger_content=icon(trigger_symbol)+escape(trigger) if trigger_symbol else '')
 
@@ -352,10 +408,15 @@ def pull_refresh(content, *, trusted_html=False, label='刷新资料', ident=Non
 
 # B4: viewport sizes are material inputs, not alternate page themes.
 def _scroll_attrs(ident, prefix, label, height, *, area='scroll'):
-    if isinstance(height,bool) or not isinstance(height,(int,float)) or not 120<=height<=2400:raise ValueError('滚动视口高度须在120至2400px')
-    return ' id="'+_key(ident,prefix)+'" aria-label="'+escape(label,quote=True)+'" style="--pds-'+area+'-height:'+str(height)+'px"'
+    attrs=' id="'+_key(ident,prefix)+'" aria-label="'+escape(label,quote=True)+'"'
+    if height is None:
+        return attrs
+    minimum=120 if area=='scroll' else 1
+    if isinstance(height,bool) or not isinstance(height,(int,float)) or not minimum<=height<=2400:
+        raise ValueError(f'高度须在{minimum}至2400px')
+    return attrs+' style="--pds-'+area+'-height:'+str(height)+'px"'
 
-def scroll_story(items, *, trusted_html=False, label='滚动章节', height=230, ident=None):
+def scroll_story(items, *, trusted_html=False, label='滚动章节', height=None, ident=None):
     items=_content_items(items,trusted_html)
     rows=_records(items)
     if not rows:raise ValueError('滚动章节至少一项')
@@ -366,14 +427,14 @@ def scroll_story(items, *, trusted_html=False, label='滚动章节', height=230,
         steps.append('<section class="pds-story-step" data-value="'+escape(value,quote=True)+'" data-marker="'+escape(str(item.get('marker',str(index+1).zfill(2))),quote=True)+'" data-tone="'+tone+'">'+item.get('content','<h4>'+escape(item['label'])+'</h4>')+'</section>')
     return '<div class="pds-scroll-story" data-pds-scroll-story tabindex="0" role="region"'+_scroll_attrs(ident,'pds-story',label,height)+'><div class="pds-story-inner"><div class="pds-story-marker" aria-hidden="true"></div><div class="pds-story-steps">'+''.join(steps)+'</div></div></div>'
 
-def continuous_rows(rows, *, label='连续滚动资料', height=230, durations=None, ident=None):
+def continuous_rows(rows, *, label='连续滚动资料', height=None, durations=None, ident=None):
     if not rows or any(not isinstance(row,str) or not row.strip() for row in rows):raise ValueError('连续滚动须提供非空文字行')
     if durations is None:durations=[16 if i%2==0 else 20 for i in range(len(rows))]
     if len(durations)!=len(rows) or any(not isinstance(v,(int,float)) or isinstance(v,bool) or not 1<=v<=600 for v in durations):raise ValueError('每行须提供1至600秒周期')
     markup=''.join('<div class="pds-loop-row" data-duration="'+str(durations[i])+'" data-reverse="'+str(i%2==1).lower()+'"><div class="pds-loop-track"><span class="pds-loop-group" data-loop-original>'+escape(text)+'</span></div></div>' for i,text in enumerate(rows))
     return '<div class="pds-continuous" data-pds-continuous tabindex="0" role="region"'+_scroll_attrs(ident,'pds-continuous',label,height)+'>'+markup+'</div>'
 
-def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=230, ident=None):
+def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=None, ident=None):
     items=_content_items(items,trusted_html)
     rows=_records(items)
     if not rows:raise ValueError('轮播至少需要一张卡片')
@@ -384,16 +445,16 @@ def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=230
         cards.append('<div class="pds-carousel-slide" role="group" aria-roledescription="幻灯片" aria-label="'+escape(item['label'],quote=True)+'" data-value="'+escape(value,quote=True)+'" data-tone="'+tone+'">'+item.get('content',escape(item['label']))+'</div>')
     return '<div class="pds-carousel" data-pds-carousel role="region" aria-roledescription="轮播"'+_scroll_attrs(ident,'pds-carousel',label,height)+'><div class="pds-carousel-track" tabindex="0">'+''.join(cards)+'</div><span class="pds-carousel-count" aria-live="polite"></span><div class="pds-carousel-nav"><button class="pds-button" type="button" data-carousel-prev aria-label="上一张">←</button><button class="pds-button" type="button" data-carousel-next aria-label="下一张">→</button></div></div>'
 
-def scroll_header(label, content, *, trusted_html=False, mode='shrink', height=230, ident=None):
+def scroll_header(label, content, *, trusted_html=False, mode='shrink', height=None, ident=None):
     content=_content(content,trusted_html)
     if mode not in ['shrink','hide']:raise ValueError('滚动导航模式须为shrink或hide')
     return '<div class="pds-scroll-header" data-pds-scroll-header="'+mode+'" role="region" tabindex="0"'+_scroll_attrs(ident,'pds-scroll-header',label,height)+'><div class="pds-scroll-heading"><b>'+escape(label)+'</b></div><div class="pds-scroll-body">'+content+'</div></div>'
 
-def scroll_progress(content, *, trusted_html=False, label='阅读进度', height=230, ident=None):
+def scroll_progress(content, *, trusted_html=False, label='阅读进度', height=None, ident=None):
     content=_content(content,trusted_html)
     return '<div class="pds-scroll-progress" data-pds-scroll-progress'+_scroll_attrs(ident,'pds-scroll-progress',label,height)+'><div class="pds-progress-viewport" role="region" tabindex="0" aria-label="'+escape(label,quote=True)+'"><div class="pds-progress-content">'+content+'</div></div><div class="pds-progress-track" role="progressbar" aria-label="'+escape(label,quote=True)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>'
 
-def scroll_reveal(items, *, trusted_html=False, label='滚动内容', height=230, ident=None):
+def scroll_reveal(items, *, trusted_html=False, label='滚动内容', height=None, ident=None):
     items=_content_list(items,trusted_html)
     if not items:raise ValueError('滚动驱动至少一项')
     return '<div class="pds-scroll-reveal" data-pds-scroll-reveal role="region" tabindex="0"'+_scroll_attrs(ident,'pds-scroll-reveal',label,height)+'><div class="pds-reveal-items">'+''.join('<p class="pds-scroll-reveal-item">'+text+'</p>' for text in items)+'</div></div>'
@@ -402,7 +463,7 @@ def _feed_template(value='', index='', body=''):
     return (f'<div class="pds-infinite-item" data-value="{escape(value,quote=True)}">'
             f'<i data-feed-index>{index}</i><span data-feed-content>{body}</span></div>')
 
-def infinite_list(items, *, trusted_html=False, label='持续加载资料', cursor='', done=False, height=230, manual=True, ident=None):
+def infinite_list(items, *, trusted_html=False, label='持续加载资料', cursor='', done=False, height=None, manual=True, ident=None):
     if not isinstance(done,bool) or not isinstance(manual,bool):raise ValueError('done和manual须为布尔值')
     rows=_records(items);template=_feed_template();markup=[]
     allow_markup=_boolean(trusted_html)
@@ -413,12 +474,12 @@ def infinite_list(items, *, trusted_html=False, label='持续加载资料', curs
         markup.append(_feed_template(value,str(i+1).zfill(2),body))
     return '<div class="pds-infinite" data-pds-infinite data-cursor="'+escape(str(cursor),quote=True)+'" data-done="'+str(done).lower()+'" data-manual="'+str(manual).lower()+'" role="region" aria-busy="false" tabindex="0"'+_scroll_attrs(ident,'pds-infinite',label,height)+'><div class="pds-infinite-items" role="list">'+''.join(markup)+'</div><div class="pds-infinite-footer"><span class="pds-infinite-loader" hidden aria-hidden="true"><i></i><i></i><i></i></span><button class="pds-button pds-button--quiet" type="button" data-feed-load'+(' hidden' if done or not manual else '')+'>加载更多</button><p class="pds-infinite-status" data-feed-status role="status" hidden></p></div><template data-feed-template>'+template+'</template></div>'
 
-def parallax_scene(items, *, trusted_html=False, label='分层资料', height=230, background='', ident=None):
+def parallax_scene(items, *, trusted_html=False, label='分层资料', height=None, background='', ident=None):
     items=_content_list(items,trusted_html)
     background=_content(background,trusted_html)
     return '<div class="pds-parallax" data-pds-parallax role="region" tabindex="0"'+_scroll_attrs(ident,'pds-parallax',label,height)+'><div class="pds-parallax-layers" aria-hidden="true"><div class="pds-parallax-bg">'+background+'</div><div class="pds-parallax-mid"></div></div><div class="pds-parallax-content">'+''.join('<div class="pds-parallax-card">'+content+'</div>' for content in items)+'</div></div>'
 
-def sticky_actions(label, content, actions, *, trusted_html=False, height=230, ident=None):
+def sticky_actions(label, content, actions, *, trusted_html=False, height=None, ident=None):
     content=_content(content,trusted_html)
     buttons=[]
     for value,item in _records(actions):
@@ -426,7 +487,7 @@ def sticky_actions(label, content, actions, *, trusted_html=False, height=230, i
     if not buttons:raise ValueError('吸底操作至少一个动作')
     return '<div class="pds-sticky" data-pds-sticky role="region" tabindex="0"'+_scroll_attrs(ident,'pds-sticky',label,height)+'><div class="pds-sticky-content">'+content+'</div><div class="pds-sticky-actions"><div class="pds-sticky-buttons">'+''.join(buttons)+'</div><p data-sticky-status class="pds-sticky-status" role="alert" hidden></p></div></div>'
 
-def scroll_hiding_header(label, content, *, trusted_html=False, height=230, ident=None):
+def scroll_hiding_header(label, content, *, trusted_html=False, height=None, ident=None):
     return scroll_header(label,content,mode='hide',height=height,ident=ident,trusted_html=trusted_html)
 
 
@@ -439,73 +500,73 @@ def _material(body, kind, label, height, ident, *, controls='', active=False):
     attrs=_scroll_attrs(ident,'pds-'+kind,label,height,area='material')
     return '<div class="pds-material-block" data-pds-material="'+kind+'" data-active="'+str(active).lower()+'" role="region"'+attrs+'><div class="pds-material">'+body+'</div>'+('<div class="pds-material-controls">'+controls+'</div>' if controls else '')+'</div>'
 
-def surface_elevation(layers, *, trusted_html=False, label='分层内容', height=230, ident=None):
+def surface_elevation(layers, *, trusted_html=False, label='分层内容', height=None, ident=None):
     layers=_content_list(layers,trusted_html)
     if not isinstance(layers,list) or len(layers)!=3 or not all(isinstance(v,str) for v in layers):raise ValueError('layers须为三层内容')
     body='<div class="d-el" tabindex="0" data-material-target><div class="stack">'+''.join('<div class="s s'+str(i)+'"><div data-material-content>'+v+'</div></div>' for i,v in enumerate(layers,1))+'</div></div>'
     return _material(body,'elevation',label,height,ident)
 
-def inner_highlight(content, *, trusted_html=False, label='内高光内容', active=False, height=230, ident=None):
+def inner_highlight(content, *, trusted_html=False, label='内高光内容', active=False, controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
-    return _material('<div class="d-in'+(' lit' if active else '')+'"><div class="box">'+_material_copy(content)+'</div></div>','inner-highlight',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">切换内高光</button>')
+    return _material('<div class="d-in'+(' lit' if active else '')+'"><div class="box">'+_material_copy(content)+'</div></div>','inner-highlight',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">切换内高光</button>' if _boolean(controls) else '')
 
-def ambient_shadow(content, *, trusted_html=False, label='阴影层次', active=True, height=230, ident=None):
+def ambient_shadow(content, *, trusted_html=False, label='阴影层次', active=True, controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
-    return _material('<div class="d-sh'+(' layered' if active else '')+'"><div class="b">'+_material_copy(content)+'</div></div>','ambient-shadow',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('切换为单层阴影' if active else '切换为多层阴影')+'</button>')
+    return _material('<div class="d-sh'+(' layered' if active else '')+'"><div class="b">'+_material_copy(content)+'</div></div>','ambient-shadow',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('切换为单层阴影' if active else '切换为多层阴影')+'</button>' if _boolean(controls) else '')
 
-def glass_panel(content, *, trusted_html=False, background='', label='毛玻璃内容', active=True, height=230, ident=None):
+def glass_panel(content, *, trusted_html=False, background='', label='毛玻璃内容', active=True, controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
     background=_content(background,trusted_html)
-    return _material('<div class="d-glass'+('' if active else ' off')+'"><div class="pds-material-backdrop">'+background+'</div><div class="p">'+content+'</div></div>','glass',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('关掉模糊' if active else '打开模糊')+'</button>')
+    return _material('<div class="d-glass'+('' if active else ' off')+'"><div class="pds-material-backdrop">'+background+'</div><div class="p">'+content+'</div></div>','glass',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('关掉模糊' if active else '打开模糊')+'</button>' if _boolean(controls) else '')
 
-def grain_surface(content, *, trusted_html=False, label='噪点材质', active=False, height=230, ident=None):
+def grain_surface(content, *, trusted_html=False, label='噪点材质', active=False, controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
-    return _material('<div class="d-grain'+(' on' if active else '')+'"><div data-material-content>'+_material_copy(content)+'</div></div>','grain',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('去掉噪点' if active else '叠加噪点')+'</button>')
+    return _material('<div class="d-grain'+(' on' if active else '')+'"><div data-material-content>'+_material_copy(content)+'</div></div>','grain',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+('去掉噪点' if active else '叠加噪点')+'</button>' if _boolean(controls) else '')
 
-def aurora_surface(content, *, trusted_html=False, label='极光内容', height=230, ident=None):
+def aurora_surface(content, *, trusted_html=False, label='极光内容', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-aur"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>'+content+'</span></div>','aurora',label,height,ident)
 
-def gradient_border(content, *, trusted_html=False, label='渐变描边内容', height=230, ident=None):
+def gradient_border(content, *, trusted_html=False, label='渐变描边内容', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-gb"><div class="b">'+content+'</div></div>','gradient-border',label,height,ident)
 
-def spotlight(content, *, trusted_html=False, label='聚光内容', height=230, ident=None):
+def spotlight(content, *, trusted_html=False, label='聚光内容', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-spot"><div class="c" tabindex="0" data-material-target>'+content+'</div></div>','spotlight',label,height,ident)
 
-def tilt_card(content, *, trusted_html=False, label='倾斜卡片', height=230, ident=None):
+def tilt_card(content, *, trusted_html=False, label='倾斜卡片', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-tilt" tabindex="0" data-material-target><div class="c">'+content+'</div></div>','tilt',label,height,ident)
 
-def neumorphic_button(label, *, value='press', active=False, disabled=False, height=230, ident=None):
+def neumorphic_button(label, *, value='press', active=False, disabled=False, height=None, ident=None):
     return _material('<div class="d-neu"><button class="pad'+(' is-active' if active else '')+'" type="button" data-material-target data-material-toggle data-value="'+escape(str(value),quote=True)+'" aria-pressed="'+str(active).lower()+'"'+(' disabled' if disabled else '')+'>'+escape(label)+'</button></div>','neumorphic',label,height,ident,active=active)
 
-def gradient_text(text, *, label='渐变文字', height=230, ident=None):
+def gradient_text(text, *, label='渐变文字', height=None, ident=None):
     return _material('<div class="d-gt"><b>'+escape(text)+'</b></div>','gradient-text',label,height,ident)
 
-def shine_surface(content, *, trusted_html=False, label='光泽内容', height=230, ident=None):
+def shine_surface(content, *, trusted_html=False, label='光泽内容', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-shine"><div class="b">'+content+'</div></div>','shine',label,height,ident)
 
-def clip_reveal(before, after, *, trusted_html=False, label='擦除对照', active=False, height=230, ident=None):
+def clip_reveal(before, after, *, trusted_html=False, label='擦除对照', active=False, height=None, ident=None):
     before=_content(before,trusted_html)
     after=_content(after,trusted_html)
     return _material('<div class="d-clip"><div class="w'+(' is-active' if active else '')+'" tabindex="0" role="button" data-material-target aria-expanded="'+str(active).lower()+'"><div class="base" data-material-face="before">'+_material_copy(before)+'</div><div class="rev" data-material-face="after">'+_material_copy(after)+'</div><div class="tag2">'+escape(label)+'</div></div></div>','clip-reveal',label,height,ident,active=active)
 
-def cursor_surface(content, *, trusted_html=False, label='自定义指针区域', height=230, ident=None):
+def cursor_surface(content, *, trusted_html=False, label='自定义指针区域', height=None, ident=None):
     content=_content(content,trusted_html)
     return _material('<div class="d-cursor" data-node="d-cursor"><div class="cur" aria-hidden="true"></div><div class="hint3">'+content+'</div></div>','cursor',label,height,ident)
 
-def magnetic_button(label, *, value='open', disabled=False, height=230, ident=None):
+def magnetic_button(label, *, value='open', disabled=False, height=None, ident=None):
     return _material('<div class="d-mag"><button class="m" type="button" data-material-target data-value="'+escape(str(value),quote=True)+'"'+(' disabled' if disabled else '')+'>'+escape(label)+'</button></div>','magnetic',label,height,ident)
 
-def flip_card(front, back, *, trusted_html=False, label='双面内容', active=False, height=230, ident=None):
+def flip_card(front, back, *, trusted_html=False, label='双面内容', active=False, height=None, ident=None):
     front=_content(front,trusted_html)
     back=_content(back,trusted_html)
     return _material('<div class="d-flip"><div class="fc'+(' is-active' if active else '')+'" tabindex="0" role="button" data-material-target aria-expanded="'+str(active).lower()+'"><div class="face f" data-material-face="before">'+front+'</div><div class="face b" data-material-face="after">'+back+'</div></div></div>','flip',label,height,ident,active=active)
 
-def hover_zoom(src, alt, caption, *, active=False, height=230, ident=None):
+def hover_zoom(src, alt, caption, *, active=False, height=None, ident=None):
     image='<img src="'+escape(local_url(src, image=True),quote=True)+'" alt="'+escape(alt,quote=True)+'" loading="lazy">' if src else '<i aria-hidden="true"></i>'
     return _material('<div class="d-zoom"><div class="ph'+(' is-active' if active else '')+'" tabindex="0" role="button" data-material-target aria-expanded="'+str(active).lower()+'">'+image+'<span>'+escape(caption)+'</span></div></div>','hover-zoom',alt,height,ident,active=active)
 
@@ -541,12 +602,12 @@ def _feedback_button(label, attr, *, disabled=False, submit=False, inline=False,
     return f'<button class="{classes}" type="{"submit" if submit else "button"}" {attr}{attrs}>{body}</button>'
 
 
-def count_up(value, label, *, from_value=0, decimals=0, auto=True, height=230, ident=None):
+def count_up(value, label, *, from_value=0, decimals=0, auto=True, height=None, ident=None):
     _finite(value);_finite(from_value)
     if isinstance(decimals,bool) or not isinstance(decimals,int) or not 0<=decimals<=6:raise ValueError('decimals须为0至6')
     return _feedback('<div class="d-count"><div><b data-count-value>'+format(value,',.'+str(decimals)+'f')+'</b><span>'+escape(label)+'</span></div></div>','count-up',label,height,ident,data={'value':value,'from':from_value,'decimals':decimals,'auto':_boolean(auto)})
 
-def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料', loaded=False, controls=True, height=230, ident=None):
+def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料', loaded=False, controls=False, height=None, ident=None):
     loaded=_boolean(loaded)
     if not _boolean(trusted_html):
         content=escape(content)
@@ -555,22 +616,39 @@ def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料
     body='<div class="d-sk'+(' done' if loaded else '')+'"'+(' data-simple' if not avatar else '')+'><div class="av shim" aria-hidden="true"></div><div class="lines" aria-hidden="true">'+''.join('<i class="ln shim '+('s ' if i else '')+'w'+str(w)+'"></i>' for i,w in enumerate([70,90,50,80]))+'</div><div class="real" data-skeleton-content'+('' if loaded else ' inert aria-hidden="true"')+'>'+source+'</div></div>'
     return _feedback(body,'skeleton',label,height,ident,data={'loaded':loaded},controls=_feedback_button('加载','data-feedback-run') if _boolean(controls) else '')
 
-def confetti_action(label, *, value='submit', disabled=False, height=230, ident=None):
-    return _feedback('<div class="d-conf">'+_feedback_button(label,'data-feedback-run',disabled=disabled)+'</div>','confetti',label,height,ident,data={'value':value})
+def confetti_action(label, *, value='submit', disabled=False, height=None, ident=None):
+    return _feedback('<div class="d-conf">'+_feedback_button(label,'data-feedback-run',disabled=disabled,inline=True)+'</div>','confetti',label,height,ident,data={'value':value})
 
-def progress_ring(value, *, label='进度', auto=True, controls=True, height=230, ident=None):
+def progress_ring(value, *, label='进度', auto=True, controls=False, height=None, ident=None):
     _finite(value,0,100)
     initial=0 if _boolean(auto) else value
     body='<div class="d-ring" role="progressbar" aria-label="'+escape(label,quote=True)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+str(initial)+'"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="bg" cx="48" cy="48" r="42"></circle><circle class="fg" cx="48" cy="48" r="42"></circle></svg><b>'+str(round(initial))+'%</b></div>'
     return _feedback(body,'progress-ring',label,height,ident,data={'value':value,'auto':_boolean(auto)},controls=_feedback_button('跑一次','data-feedback-replay') if _boolean(controls) else '')
 
-def validation_field(label, *, name='email', value='', input_type='email', required=True, disabled=False, visible_label=True, message='邮箱格式不正确', action_label='提交', height=230, ident=None):
-    if input_type not in ['text','email','url','tel','password','search']:raise ValueError('不支持的输入类型')
+def _feedback_input(label, field, name, value, input_type, required, disabled, *, floating=False):
+    if input_type=='search':
+        return search_field(label,ident=field,name=name,value=value,placeholder=' ' if floating else label,
+                            disabled=disabled,required=required)
+    if input_type not in ('text','email','url','tel','password'):
+        raise ValueError('不支持的输入类型')
+    attrs=_attrs(id=field,type=input_type,name=name,value=value,placeholder=' ' if floating else '')
+    attrs+=_flags(required=required,disabled=disabled)
+    if not floating:attrs+=' aria-label="'+_label_text(label)+'"'
+    return '<input class="pds-input"'+attrs+'>'
+
+def validation_field(label, *, name='email', value='', input_type='email', required=True, disabled=False, visible_label=True, message='邮箱格式不正确', action_label='', height=None, ident=None):
     key=_key(ident,'pds-validation');field=key+'-input';error=key+'-error'
-    body='<form class="d-shake" novalidate><div class="field">'+('<label class="pds-label" for="'+field+'">'+escape(label)+'</label>' if _boolean(visible_label) else '')+'<input id="'+field+'" type="'+input_type+'" name="'+escape(name,quote=True)+'" value="'+escape(value,quote=True)+'" aria-label="'+escape(label,quote=True)+'"'+(' required' if _boolean(required) else '')+(' disabled' if _boolean(disabled) else '')+'><span class="err" id="'+error+'" data-field-error aria-live="polite"></span></div>'+_feedback_button(action_label,'data-field-submit',disabled=disabled,submit=True)+'</form>'
+    caption='<label class="pds-label" for="'+field+'">'+_label_text(label)+'</label>' if _boolean(visible_label) else ''
+    start='<form class="d-shake" novalidate>' if action_label else '<div class="d-shake">'
+    end=(_feedback_button(action_label,'data-field-submit',disabled=disabled,submit=True)+'</form>'
+         if action_label else '</div>')
+    body=(start+'<div class="field">'+caption+
+          _feedback_input(label,field,name,value,input_type,required,disabled)+
+          '<span class="err" id="'+error+'" data-field-error aria-live="polite"></span></div>'+
+          end)
     return _feedback(body,'validation-field',label,height,key,data={'message':message})
 
-def loading_button(label, *, value='submit', disabled=False, height=230, ident=None, inline=False, result='',
+def loading_button(label, *, value='submit', disabled=False, height=None, ident=None, inline=True, result='',
                    success_label='', error_label=''):
     button=_feedback_button(label,'data-feedback-run',disabled=disabled,inline=inline,result=result,kind='loading')
     data={'value':value,**_labels(success=success_label,error=error_label)}
@@ -579,7 +657,7 @@ def loading_button(label, *, value='submit', disabled=False, height=230, ident=N
     return _feedback('<div class="d-load">'+button+'</div>','loading-button',label,height,ident,data=data)
 
 
-def copy_button(text, *, label='复制链接', disabled=False, height=230, ident=None, inline=False,
+def copy_button(text, *, label='复制链接', disabled=False, height=None, ident=None, inline=True,
                 success_label='', error_label=''):
     button=_feedback_button(label,'data-feedback-run',disabled=disabled,inline=inline,kind='copy')
     data={'copy-text':text,**_labels(success=success_label,error=error_label)}
@@ -588,28 +666,30 @@ def copy_button(text, *, label='复制链接', disabled=False, height=230, ident
     return _feedback('<div class="d-copy">'+button+'</div>','copy-button',label,height,ident,data=data)
 
 
-def stepper(items, *, index=0, name='step', label='办理步骤', previous_label='上一步', next_label='下一步', controls=True, height=230, ident=None):
+def stepper(items, *, index=0, name='step', label='办理步骤', previous_label='上一步', next_label='下一步', controls=False, height=None, ident=None):
     rows=_records(items)
     if not rows or isinstance(index,bool) or not isinstance(index,int) or not 0<=index<len(rows):raise ValueError('步骤或index无效')
     nodes=''.join('<div class="st'+(' on' if i<=index else '')+'" data-value="'+escape(value,quote=True)+'"'+(' aria-current="step"' if i==index else '')+'><b>'+str(i+1)+'</b><span>'+escape(item['label'])+'</span></div>' for i,(value,item) in enumerate(rows))
     actions=((_feedback_button(previous_label,'data-step-previous') if previous_label else '')+_feedback_button(next_label,'data-step-next')) if _boolean(controls) else ''
     return _feedback('<div class="d-step"><div class="track" aria-hidden="true"><i></i></div><div class="nodes">'+nodes+'</div><input type="hidden" name="'+escape(name,quote=True)+'" value="'+escape(rows[index][0],quote=True)+'" data-step-value></div>','stepper',label,height,ident,data={'index':index},controls=actions)
 
-def autocomplete_field(label, items, *, loading_label='', empty_label='', error_label='', name='selection', value='', selected_value='', minimum=2, disabled=False, height=230, ident=None):
+def autocomplete_field(label, items, *, loading_label='', empty_label='', error_label='', name='selection', value='', selected_value='', minimum=2, disabled=False, height=None, ident=None):
     import json
     rows=_records(items)
     if isinstance(minimum,bool) or not isinstance(minimum,int) or not 1<=minimum<=100:raise ValueError('minimum须为1至100')
-    key=_key(ident,'pds-autocomplete');data=[{'value':v,'label':item['label'],'disabled':bool(item.get('disabled',False))} for v,item in rows]
+    key=_key(ident,'pds-autocomplete');data=[{'value':v,'label':item['label'],'disabled':_boolean(item.get('disabled',False))} for v,item in rows]
     source=json.dumps(data,ensure_ascii=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
     body='<div class="d-auto"><div class="ip"><input id="'+key+'-input" role="combobox" aria-label="'+escape(label,quote=True)+'" aria-autocomplete="list" aria-controls="'+key+'-list" aria-expanded="false" value="'+escape(value,quote=True)+'" autocomplete="off"'+(' disabled' if _boolean(disabled) else '')+'></div><ul id="'+key+'-list" role="listbox" hidden></ul><p class="pds-copy-status" data-query-status role="status" hidden></p><input type="hidden" data-auto-value name="'+escape(name,quote=True)+'" value="'+escape(selected_value,quote=True)+'"><script type="application/json" data-auto-items>'+source+'</script></div>'
     return _feedback(body,'autocomplete',label,height,key,data={'minimum':minimum,**_labels(loading=loading_label,empty=empty_label,error=error_label)})
 
-def floating_field(label, *, name='email', value='', input_type='email', required=False, disabled=False, height=230, ident=None):
-    if input_type not in ['text','email','url','tel','password','search']:raise ValueError('不支持的输入类型')
+def floating_field(label, *, name='email', value='', input_type='email', required=False, disabled=False, height=None, ident=None):
     key=_key(ident,'pds-floating');field=key+'-input'
-    return _feedback('<div class="d-float"><div class="fw"><input id="'+field+'" name="'+escape(name,quote=True)+'" type="'+input_type+'" value="'+escape(value,quote=True)+'" placeholder=" "'+(' required' if _boolean(required) else '')+(' disabled' if _boolean(disabled) else '')+'><label for="'+field+'">'+escape(label)+'</label></div></div>','floating-field',label,height,key)
+    body=('<div class="d-float"><div class="fw">'+
+          _feedback_input(label,field,name,value,input_type,required,disabled,floating=True)+
+          '<label for="'+field+'">'+_label_text(label)+'</label></div></div>')
+    return _feedback(body,'floating-field',label,height,key)
 
-def password_strength(level=0, description='', *, labels=None, next_label='变强一档', label='密码强度', controls=False, height=230, ident=None):
+def password_strength(level=0, description='', *, labels=None, next_label='变强一档', label='密码强度', controls=False, height=None, ident=None):
     _finite(level,0,4)
     if not isinstance(level,int):raise ValueError('level须为整数')
     data={'level':level,'description':description}
@@ -621,7 +701,7 @@ def password_strength(level=0, description='', *, labels=None, next_label='变�
     body='<div class="d-pass" role="meter" aria-label="'+escape(label,quote=True)+'" aria-valuemin="0" aria-valuemax="4" aria-valuenow="'+str(level)+'"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="plabel"><b>'+escape(current)+'</b><span>'+escape(description)+'</span></div>'+(_feedback_button(next_label,'data-strength-next') if _boolean(controls) else '')+'</div>'
     return _feedback(body,'password-strength',label,height,ident,data=data)
 
-def notification_badge(count=0, *, label='通知', maximum=99, disabled=False, height=230, ident=None):
+def notification_badge(count=0, *, label='通知', maximum=99, disabled=False, height=None, ident=None):
     _finite(count,0);_finite(maximum,1)
     if not isinstance(count,int) or not isinstance(maximum,int):raise ValueError('数量和显示上限须为整数')
     bell='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>'
@@ -629,9 +709,7 @@ def notification_badge(count=0, *, label='通知', maximum=99, disabled=False, h
 
 # B7: real compositions and time relationships; original illustrations use the same factories.
 def _sequence(body, kind, label, height, ident, *, controls='', data=None):
-    if height is not None: _scroll_attrs(ident,'sequence',label,height)
-    attrs=' id="'+_key(ident,'pds-'+kind)+'" aria-label="'+escape(label,quote=True)+'"'
-    attrs+=' style="--pds-sequence-height:'+('auto' if height is None else str(height)+'px')+'"'
+    attrs=_scroll_attrs(ident,'pds-'+kind,label,height,area='sequence')
     attrs+=''.join(' data-'+k+'="'+escape(str(v).lower() if isinstance(v,bool) else str(v),quote=True)+'"' for k,v in (data or {}).items())
     return '<div class="pds-sequence-block" data-pds-sequence="'+kind+'" role="region"'+attrs+'><div class="pds-sequence"'+(' data-natural' if height is None else '')+'>'+body+'</div>'+('<div class="pds-sequence-controls">'+controls+'</div>' if controls else '')+'</div>'
 
@@ -651,7 +729,7 @@ def bento_grid(items, *, trusted_html=False, label='资料网格', height=None, 
     items=_content_items(items,trusted_html,strings=True)
     return _sequence('<div class="d-bento"'+(' data-illustration' if _boolean(illustration) else '')+'>'+_composition_items(items,illustration)+'</div>','bento-grid',label,height,ident)
 
-def hairline_grid(items, *, trusted_html=False, label='资料栅格', columns=3, show_lines=False, controls=True, height=None, illustration=False, ident=None):
+def hairline_grid(items, *, trusted_html=False, label='资料栅格', columns=3, show_lines=False, controls=False, height=None, illustration=False, ident=None):
     items=_content_items(items,trusted_html,strings=True)
     if isinstance(columns,bool) or not isinstance(columns,int) or not 1<=columns<=8:raise ValueError('列数须为1至8')
     body='<div class="d-swiss'+(' on' if _boolean(show_lines) else '')+'"'+(' data-illustration' if _boolean(illustration) else '')+'><div class="blocks" style="--pds-grid-columns:'+str(columns)+'">'+_composition_items(items,illustration)+'</div><div data-grid-lines aria-hidden="true"></div></div>'
@@ -663,7 +741,7 @@ def masonry_layout(items, *, trusted_html=False, label='资料瀑布流', column
     if isinstance(columns,bool) or not isinstance(columns,int) or not 1<=columns<=8:raise ValueError('列数须为1至8')
     return _sequence('<div class="d-mas" style="--pds-grid-columns:'+str(columns)+'"'+(' data-illustration' if _boolean(illustration) else '')+'>'+_composition_items(items,illustration)+'</div>','masonry-layout',label,height,ident)
 
-def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=True, height=230, ident=None):
+def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=False, height=None, ident=None):
     items=_content_items(items,trusted_html)
     curves={'linear':1,'ease-in-out':2,'quintic-out':3,'back-out':4};rows=[]
     if not isinstance(items,(list,tuple)) or not items:raise ValueError('至少提供一条缓动内容')
@@ -672,11 +750,11 @@ def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=
         rows.append('<div class="lane l'+str(curves[item['easing']])+'"><div class="nm">'+escape(item.get('label',item['easing']))+'</div><div class="rail"><div class="ball"'+(' data-real-object' if item.get('content') else '')+'>'+item.get('content','')+'</div></div></div>')
     return _sequence('<div class="d-race">'+''.join(rows)+'</div>','easing-compare',label,height,ident,controls=_feedback_button('开跑','data-sequence-replay') if _boolean(controls) else '')
 
-def spring_drop(content, *, trusted_html=False, label='对象回弹', controls=True, height=230, ident=None):
+def spring_drop(content, *, trusted_html=False, label='对象回弹', controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
     return _sequence('<div class="d-spring"><div class="ball"'+(' data-real-object' if content else '')+'>'+content+'</div></div>','spring-drop',label,height,ident,controls=_feedback_button('落下','data-sequence-replay') if _boolean(controls) else '')
 
-def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', auto=True, controls=True, height=None, illustration=False, ident=None):
+def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', auto=True, controls=False, height=None, illustration=False, ident=None):
     items=_content_items(items,trusted_html,strings=True)
     if not isinstance(items,(list,tuple)):raise ValueError('items须为内容列表')
     rows=[]
@@ -690,26 +768,26 @@ def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', aut
 def _sequence_url(value):
     return local_url(value)
 
-def shared_object(src, alt, content, *, trusted_html=False, label='资料详情', opened=False, height=230, ident=None):
+def shared_object(src, alt, content, *, trusted_html=False, label='资料详情', opened=False, height=None, ident=None):
     content=_content(content,trusted_html)
     key=ident or 'pds-shared-'+uuid4().hex
     image='<img src="'+escape(local_url(src, image=True),quote=True)+'" alt="'+escape(alt,quote=True)+'">' if src else ''
     body='<div class="d-share'+(' open' if _boolean(opened) else '')+'"><div class="detail" id="'+escape(key,quote=True)+'-detail"'+('' if opened else ' inert aria-hidden="true"')+'>'+content+'</div><button class="thumb" type="button" data-share aria-label="'+escape(alt or label,quote=True)+'" aria-expanded="'+str(opened).lower()+'" aria-controls="'+escape(key,quote=True)+'-detail">'+image+'</button><button class="close-shared" type="button" aria-label="关闭详情"'+('' if opened else ' inert')+'>'+'×</button></div>'
     return _sequence(body,'shared-object',label,height,key,data={'open':opened})
 
-def text_scramble(text, *, label='文字揭示', auto=True, height=230, ident=None):
+def text_scramble(text, *, label='文字揭示', auto=True, height=None, ident=None):
     if not isinstance(text,str):raise ValueError('text须为文字')
     return _sequence('<button class="d-scr" type="button" aria-label="'+escape(text,quote=True)+'"><span aria-hidden="true">'+escape(text)+'</span></button>','text-scramble',label,height,ident,data={'text':text,'auto':_boolean(auto)})
 
-def ripple_button(label, *, value='activate', disabled=False, height=230, ident=None):
+def ripple_button(label, *, value='activate', disabled=False, height=None, ident=None):
     return _sequence('<div class="d-ripple"><button type="button" class="r"'+(' disabled' if _boolean(disabled) else '')+'>'+escape(label)+'</button></div>','ripple-button',label,height,ident,data={'value':value})
 
-def masked_lines(lines, *, label='文字蒙版揭示', auto=True, height=230, ident=None):
+def masked_lines(lines, *, label='文字蒙版揭示', auto=True, height=None, ident=None):
     if not isinstance(lines,(list,tuple)) or not all(isinstance(s,str) for s in lines):raise ValueError('lines须为文字列表')
     body='<div class="d-rev" role="button" tabindex="0" aria-label="'+escape('，'.join(lines),quote=True)+'">'+''.join('<span><b style="--i:'+str(i)+'">'+escape(s)+'</b></span>' for i,s in enumerate(lines))+'</div>'
     return _sequence(body,'masked-lines',label,height,ident,data={'auto':_boolean(auto)})
 
-def underline_links(items, *, label='资料链接', height=None, ident=None, inline=False):
+def underline_links(items, *, label='资料链接', height=None, ident=None, inline=True):
     if not isinstance(items,(list,tuple)):raise ValueError('items须为链接列表')
     rows=[]
     for item in items:
@@ -722,18 +800,53 @@ def underline_links(items, *, label='资料链接', height=None, ident=None, inl
         rows.append(f'<a class="lk"{attrs} href="{href}">{escape(item["label"])}{symbol}</a>')
     if _boolean(inline):
         key=_key(ident,'pds-underline')
-        return (f'<span class="pds-sequence-block" data-pds-sequence="underline-links" id="{key}" style="--pds-sequence-height:auto">'
+        return (f'<span class="pds-sequence-block" data-pds-sequence="underline-links" id="{key}">'
                 '<span class="pds-sequence" data-natural><span class="d-link">'+''.join(rows)+'</span></span></span>')
     return _sequence('<div class="d-link">'+''.join(rows)+'</div>','underline-links',label,height,ident)
 
 
-def typewriter(text, *, label='逐字文字', auto=True, width=None, steps=None, height=230, ident=None):
+def typewriter(text, *, label='逐字文字', auto=True, width=None, steps=None, height=None, ident=None):
     if not isinstance(text,str):raise ValueError('text须为文字')
     if width is not None:
         _finite(width,1,4000)
     if steps is not None and (isinstance(steps,bool) or not isinstance(steps,int) or not 1<=steps<=4000):raise ValueError('steps须为1至4000')
     return _sequence('<div class="d-type"><button class="tw" type="button" aria-label="'+escape(text,quote=True)+'"><span aria-hidden="true">'+escape(text)+'</span></button></div>','typewriter',label,height,ident,data={'text':text,'auto':_boolean(auto),'text-width':width or 0,'steps':steps or 0})
 
+
+def empty_state(message, *, action='', href=''):
+    """A quiet result, optionally with a real way back. Do not invent filler."""
+    if bool(action)!=bool(href):raise ValueError('恢复入口需同时提供 action 和 href')
+    link=('<div class="pds-page-actions"><a href="'+escape(local_url(href))+'"><span data-pds-sweep>'+
+          _label_text(action)+'</span></a></div>') if action else ''
+    return '<div class="pds-empty-state"><span role="status">'+_label_text(message)+'</span>'+link+'</div>'
+
+def progress(label, value, *, max=100, ident=''):
+    if _finite(max)<=0:raise ValueError('进度上限须大于零')
+    attrs=_attrs(id=ident,max=max,value=_finite(value,0,max))
+    return _labelled(label,'<progress class="pds-progress"'+attrs+'></progress>')
+
+def _trail(label, items, kind, current):
+    _require_items(items,'label')
+    if type(current) is not int or not 0<=current<len(items):
+        raise ValueError('请提供有效的当前项索引，从 0 开始')
+    rows=[]
+    for index,item in enumerate(items):
+        text=_label_text(item['label'])
+        if index==current:
+            body='<span aria-current="page">'+text+'</span>'
+        else:
+            href=escape(local_url(item.get('href')))
+            body='<a href="'+href+'"><span data-pds-sweep>'+text+'</span></a>'
+        rows.append('<li>'+body+'</li>')
+    return '<nav aria-label="'+_label_text(label)+'"><ol class="pds-'+kind+'">'+''.join(rows)+'</ol></nav>'
+
+def breadcrumb(items, *, label='当前位置'):
+    _require_items(items,'label')
+    return _trail(label,items,'breadcrumb',len(items)-1)
+
+def pagination(items, *, current, label='分页'):
+    """The caller supplies the visible page window and real local destinations."""
+    return _trail(label,items,'pagination',current)
 
 def page_navigation(items, *, label='项目导航', extra_class='', sliding=False):
     """Shared page navigation; native links and explicit current-page semantics."""
@@ -798,7 +911,7 @@ def select_control(options=(), *, label, ident='', name='', selected=None, disab
     attrs=' class="pds-select" aria-label="'+escape(label,quote=True)+'"'
     if ident:attrs+=' id="'+escape(ident,quote=True)+'"'
     if name:attrs+=' name="'+escape(name,quote=True)+'"'
-    if disabled:attrs+=' disabled'
+    if _boolean(disabled):attrs+=' disabled'
     rows=[]
     for i,item in enumerate(options,1):
         if isinstance(item,dict) and not {'label','value'}<=item.keys():

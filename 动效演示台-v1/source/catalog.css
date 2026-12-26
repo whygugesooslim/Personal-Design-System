@@ -129,7 +129,6 @@ body.pds-catalog{
 .lab-footer{flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--rule);margin-top:28px;padding:24px 0;color:var(--pds-muted);font-size:13px}
 .lab-footer>span{margin-right:auto}
 .pds .lab-link .pds-sequence-block{width:max-content}
-.pds .lab-link .pds-sequence{border:0;background:transparent;border-radius:0;overflow:visible}
 .pds .lab-link .pds-sequence .d-link{padding:0;gap:0}
 .pds .lab-link .pds-sequence .lk{white-space:nowrap;max-width:none;font:inherit;color:inherit;padding-bottom:1px}
 #lab-notice{position:absolute}
@@ -298,4 +297,12 @@ body.pds-catalog{
   .lab-rail{padding-top:12px}
   .lab-rail .pds-disclosure{margin-top:10px}
   .lab-tools{gap:10px}
+}
+
+@container lab (max-width:460px){
+  .lab-tools{gap:8px;--pds-button-pad-x:11px}
+  .lab-modes{gap:6px}
+  #adoption{gap:2px;--pds-tabs-pad-x:5px}
+  #adoption button{gap:3px}
+  #with-samples{flex:none;padding-right:0}
 }

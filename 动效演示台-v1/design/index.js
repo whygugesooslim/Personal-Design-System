@@ -1,5 +1,12 @@
 /* Generated project entry. */
 import "../../个人设计系统/dist/runtime.js";
+const inspect = new URLSearchParams(location.search).get('pds-check');
+if (inspect === '1' || (inspect === null && (
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
+    location.pathname.endsWith('/design/reference.html')))) {
+  try { await import("../../个人设计系统/dist/check-geometry.js"); }
+  catch (error) { console.warn('本地几何自检未加载', error); }
+}
 import "../../个人设计系统/dist/overlay.js";
 import "../../个人设计系统/dist/anchored.js";
 import "../../个人设计系统/dist/compositions.js";

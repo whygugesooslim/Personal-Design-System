@@ -59,25 +59,15 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。勾选复用53号同源结构，功能面板沿用中性承载面。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "详情或筛选临时占用侧边，关闭后回到列表原位置。需要持续对照时优先分栏。",
       "parameters": {
         "motionTokens": [
           "ease",
           "disclosure",
           "feedback",
           "indicator"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.drawer",
         "css": [
@@ -98,7 +88,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#功能浮层"
+        "contract": "overlay 打开筛选或详情，默认覆盖视口。仅嵌入预览传 local；关闭后恢复焦点和滚动。"
       },
       "scenes": [
         "查看详情",
@@ -140,6 +130,14 @@
         "刻度": "点击趋势图上的日期、图例或表格行，核对明细。",
         "叠印": "选半屏预览，点击工具栏的图层或属性图标打开抽屉。"
       },
+      "props": {
+        "label": "筛选资料",
+        "content": "按分类和日期筛选资料。",
+        "ident": "sample-01"
+      },
+      "names": [
+        "drawer"
+      ],
       "marker": "data-pds-overlay=drawer"
     },
     {
@@ -163,22 +161,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。确认动作连接真实处理程序；未连接时保持打开，不能假称删除成功。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "删除、覆盖等需要确认后再继续的动作。确认接真实处理程序，未连接时保持打开。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.dialog",
         "css": [
@@ -199,7 +187,8 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#功能浮层"
+        "contract": "overlay 确认前展示对象与后果，pds:action 等待业务响应，失败时保留面板与退出入口。",
+        "alias": "modal"
       },
       "scenes": [
         "查看详情",
@@ -224,12 +213,27 @@
         "永久移除",
         "清空前确认",
         "confirm removal",
-        "delete confirmation"
+        "delete confirmation",
+        "确认对话框",
+        "对话框"
       ],
       "applications": {
         "工务": "选择待分派工单，点分派，查看确认窗口。",
         "叠印": "在设置中还原初始海报，试试取消和确认。"
       },
+      "props": {
+        "label": "确认移除这条资料？",
+        "content": "<p>请核对对象；取消可保留当前资料。</p>",
+        "trusted_html": true,
+        "confirm_label": "移除资料",
+        "danger": true,
+        "trigger": "移除资料",
+        "ident": "sample-02"
+      },
+      "names": [
+        "modal",
+        "dialog"
+      ],
       "marker": "data-pds-overlay=dialog"
     },
     {
@@ -253,25 +257,15 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂用于视口或明确的局部容器；内容与动作由项目提供，背景、方向、焦点和退出由同一个实例管理。勾选复用53号同源结构，功能面板沿用中性承载面。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "从当前内容拉起一组短操作，如分享。背景随面板变化时传入本页真实内容。勾选复用 53，操作面板保持中性。",
       "parameters": {
         "motionTokens": [
           "ease",
           "disclosure",
           "feedback",
           "indicator"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.sheet",
         "css": [
@@ -292,7 +286,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#功能浮层"
+        "contract": "overlay 由底部打开，background 传随面板缩放的真实背景，保留关闭和反向动作。"
       },
       "scenes": [
         "查看详情",
@@ -314,6 +308,15 @@
         "share sheet"
       ],
       "applications": {},
+      "props": {
+        "label": "分享资料",
+        "content": "选择要分享的内容。",
+        "trusted_html": true,
+        "ident": "sample-03"
+      },
+      "names": [
+        "sheet"
+      ],
       "marker": "data-pds-overlay=sheet"
     },
     {
@@ -338,22 +341,12 @@
         "reduced-motion"
       ],
       "boundary": "同组资料可按需展开，打开一项可同步收起其他项。单独一段说明使用同源的 disclosure，正文按实际高度展开。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
       "parameters": {
         "motionTokens": [
           "ease",
           "disclosure"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.accordion",
         "css": [
@@ -369,7 +362,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#选择与展开"
+        "contract": "items 用 label、content，可设 open、disabled。展开推动后文，箭头随 aria-expanded 原位旋转，关闭移出焦点。"
       },
       "scenes": [
         "查看详情",
@@ -404,6 +397,24 @@
         "动效库": "展开左栏的素材分类，或收起这里的实现参数。",
         "叠印": "在设置中展开键盘操作，查看快捷键。"
       },
+      "props": {
+        "items": [
+          {
+            "label": "项目说明",
+            "content": "<p>先固定本项目的内容与设计基准，再组合页面。</p>",
+            "open": true
+          },
+          {
+            "label": "使用与维护",
+            "content": "<p>共用问题修回材料来源，再由项目明确采用修复版本。</p>"
+          }
+        ],
+        "trusted_html": true,
+        "ident": "sample-04"
+      },
+      "names": [
+        "accordion"
+      ],
       "builtin": true,
       "marker": "data-pds-accordion"
     },
@@ -428,22 +439,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "紧邻触发器显示少量说明或选项。解释性文字入口用轻量样式和 47，长表单改用抽屉。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.popover",
         "css": [
@@ -462,7 +463,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "anchored 解释性文字入口用 quiet。内容锚定触发器，翻转后跟随开合方向，Esc 和外部点击退出。"
       },
       "scenes": [
         "查看详情",
@@ -494,6 +495,16 @@
         "光册": "点击照片旁的信息图标，查看原题和馆藏编号。",
         "刻度": "打开统计口径，查看销售额和环比的算法。"
       },
+      "props": {
+        "label": "资料说明",
+        "content": "<p>实际内容和操作由项目提供。</p>",
+        "trusted_html": true,
+        "quiet": true,
+        "ident": "sample-05"
+      },
+      "names": [
+        "popover"
+      ],
       "marker": "data-pds-anchor=popover"
     },
     {
@@ -517,22 +528,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "为含义不明的图标补一行说明。提示内需要链接或操作时选 05。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.tooltip",
         "css": [
@@ -551,7 +552,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用 05。"
       },
       "scenes": [
         "查看详情"
@@ -575,9 +576,19 @@
         "创作工具",
         "toolbar hints",
         "icon help",
-        "keyboard shortcut hint"
+        "keyboard shortcut hint",
+        "气泡提示",
+        "按钮提示"
       ],
       "applications": {},
+      "props": {
+        "label": "查看提示",
+        "content": "资料会保存在本项目内。",
+        "ident": "sample-06"
+      },
+      "names": [
+        "tooltip"
+      ],
       "marker": "data-pds-anchor=tooltip"
     },
     {
@@ -601,22 +612,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "命令较多且跨区域时供键盘检索，保留常用操作的常规入口。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.command_palette",
         "css": [
@@ -639,7 +640,8 @@
           "busy",
           "error"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "command 的 items 支持 value、label、keywords、shortcut、disabled。保留中文输入法、方向键与无结果，shortcut 为空时关闭全局快捷键。",
+        "alias": "command"
       },
       "scenes": [
         "查找与筛选",
@@ -668,6 +670,24 @@
       "applications": {
         "工务": "用快捷操作查找逾期工单。"
       },
+      "props": {
+        "label": "搜索项目命令",
+        "items": [
+          {
+            "value": "new",
+            "label": "新建记录"
+          },
+          {
+            "value": "export",
+            "label": "导出记录"
+          }
+        ],
+        "ident": "sample-07"
+      },
+      "names": [
+        "command",
+        "command_palette"
+      ],
       "marker": "data-pds-overlay=command"
     },
     {
@@ -691,23 +711,13 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。 菜单危险项常态中性，风险确认由项目明确安排。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "单选字段用 select，含即时操作的列表用 dropdown。危险项常态中性，在确认时说明后果。",
       "parameters": {
         "motionTokens": [
           "ease",
           "disclosure"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.dropdown",
         "css": [
@@ -728,7 +738,22 @@
           "busy",
           "error"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "anchored 的操作菜单接受唯一 value、label 和可选 disabled。箭头保留内缩、原位旋转，方向键导航，Esc 返回入口。",
+        "variants": {
+          "select": {
+            "factory": "pds_markup.select_control",
+            "contract": "原生单选保留表单值、禁用与 reset。最长值避开箭头，方向键导航、回车确认、Esc 收起，变更依次触发 input、change。多选或展开式列表保留原生行为。",
+            "props": {
+              "label": "进度",
+              "name": "status",
+              "options": [
+                "未发放",
+                "进行中",
+                "已收回"
+              ]
+            }
+          }
+        }
       },
       "scenes": [
         "查找与筛选",
@@ -761,7 +786,13 @@
         "admin panel",
         "management console",
         "row actions",
-        "sort options"
+        "sort options",
+        "下拉选择",
+        "下拉选择器",
+        "select box",
+        "单选下拉",
+        "原生下拉",
+        "下拉单选"
       ],
       "applications": {
         "工务": "打开排序，或在新建工单时选择楼栋和负责人。",
@@ -769,6 +800,25 @@
         "刻度": "切换门店或月份，核对图表和明细一起更新。",
         "叠印": "选中文字图层，在属性面板切换字体与字重。"
       },
+      "props": {
+        "label": "资料操作",
+        "items": [
+          {
+            "value": "rename",
+            "label": "重命名"
+          },
+          {
+            "value": "share",
+            "label": "分享资料"
+          }
+        ],
+        "ident": "sample-08"
+      },
+      "names": [
+        "dropdown",
+        "select",
+        "select_control"
+      ],
       "marker": "data-pds-anchor=dropdown"
     },
     {
@@ -792,22 +842,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "短暂确认已发生的结果。需处理的错误在原处保留，持续任务用真实进度。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.toast",
         "css": [
@@ -826,7 +866,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "toast.show(message,{duration}) 复用同一时钟显示剩余时间，连续触发替换旧任务。默认 3000ms，手动关闭或减少动效时隐藏底线。"
       },
       "scenes": [
         "反馈与进度"
@@ -883,6 +923,14 @@
         "刻度": "导出 CSV，观察提示底部的倒计时线随剩余时间缩短。",
         "叠印": "导出 PNG 后，核对提示中的画幅尺寸。"
       },
+      "props": {
+        "message": "状态由业务结果提供。",
+        "trigger": "查看提示",
+        "ident": "sample-09"
+      },
+      "names": [
+        "toast"
+      ],
       "marker": "data-pds-toast"
     },
     {
@@ -907,21 +955,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "从缩略图查看原图，关闭后回到原图所在位置。保留图片说明与前后浏览。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -947,7 +986,7 @@
           "image-loading",
           "image-error"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "lightbox.open(index)/close/load/getIndex。每项给出本地 src、thumb、alt、caption，多图支持左右键，加载失败可重试。"
       },
       "scenes": [
         "浏览图片",
@@ -982,6 +1021,21 @@
         "间页": "点正文照片放大，按 Esc 回到原图。",
         "光册": "点击照片进入灯箱，放大拖动，再按 Esc 返回当前作品。"
       },
+      "props": {
+        "label": "项目图片",
+        "items": [
+          {
+            "src": "images/sunrise.jpg",
+            "thumb": "images/sunrise-small.jpg",
+            "alt": "山间日出",
+            "caption": "晨雾"
+          }
+        ],
+        "ident": "sample-10"
+      },
+      "names": [
+        "lightbox"
+      ],
       "marker": "data-pds-overlay=lightbox"
     },
     {
@@ -1005,22 +1059,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。 保留550ms、420ms与释放后320ms保护；键盘不受指针保护阻塞。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "为图片或对象补充次要操作，保留键盘入口。常用操作直接显示，更多操作可用 08。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.press_menu",
         "css": [
@@ -1041,7 +1085,7 @@
           "busy",
           "error"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "anchored 接受操作列表。长按 550ms 或 Shift+F10 进入，移动 12px 取消，保留释放后的防误触保护。"
       },
       "scenes": [
         "浏览图片",
@@ -1063,6 +1107,24 @@
         "image context menu"
       ],
       "applications": {},
+      "props": {
+        "label": "记录操作",
+        "items": [
+          {
+            "value": "save",
+            "label": "保存图片"
+          },
+          {
+            "value": "copy",
+            "label": "复制链接"
+          }
+        ],
+        "content": "长按当前记录",
+        "ident": "sample-11"
+      },
+      "names": [
+        "press_menu"
+      ],
       "marker": "data-pds-anchor=press"
     },
     {
@@ -1086,29 +1148,19 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "内容有明确主次、适合不同跨度时组合卡片。等权项目便于逐行比较时用规则网格。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "bento_grid",
+        "factory": "pds_markup.bento_grid",
         "css": [
           "compositions.css"
         ],
         "js": [],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "items 传真实 content，按内容自然排布。仅演示可开启 illustration。"
       },
       "scenes": [
         "组织内容"
@@ -1132,6 +1184,26 @@
         "summary cards"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "content": "本季新书"
+          },
+          {
+            "content": "编辑推荐"
+          },
+          {
+            "content": "作者访谈"
+          },
+          {
+            "content": "独立出版"
+          }
+        ],
+        "ident": "sample-12"
+      },
+      "names": [
+        "bento_grid"
+      ],
       "marker": "data-pds-sequence=bento-grid"
     },
     {
@@ -1155,31 +1227,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "多列项目需要沿共同边线对齐。边线表达分组，避免给每个字段再包一层框。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "hairline_grid",
+        "factory": "pds_markup.hairline_grid",
         "css": [
           "compositions.css"
         ],
         "js": [
           "compositions.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "按实际列数和间隙绘制辅助线。items 用 content，展示用切换控件按需启用。"
       },
       "scenes": [
         "组织内容"
@@ -1200,6 +1262,26 @@
         "comparison grid"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "content": "本季新书"
+          },
+          {
+            "content": "编辑推荐"
+          },
+          {
+            "content": "作者访谈"
+          },
+          {
+            "content": "独立出版"
+          }
+        ],
+        "ident": "sample-13"
+      },
+      "names": [
+        "hairline_grid"
+      ],
       "marker": "data-pds-sequence=hairline-grid"
     },
     {
@@ -1227,21 +1309,14 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "章节与固定索引需要同步阅读，滚动区域容得下主要段落。",
       "trigger": "在真实章节区域滚动，或用PageDown/Home/End阅读。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
-        "local": "章节按真实位置切换；默认左栏90px、窄屏64px，默认章节高度230px，色面500ms连续变化。"
+        "local": "章节高度跟随本项滚动视口，按实际位置切换，色面 500ms 连续变化。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -1264,7 +1339,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "scroll-story.measure/getValue/getIndex。各段提供唯一 value、label、content，在真实滚动区域更新当前段落。"
       },
       "scenes": [
         "切换与导航",
@@ -1286,6 +1361,30 @@
         "sticky chapters"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "value": "1",
+            "label": "第一步 · 滚动",
+            "content": "<h4>第一步 · 滚动</h4><p>左侧 sticky 钉住视口，只有右边在动。</p>"
+          },
+          {
+            "value": "2",
+            "label": "第二步 · 切换",
+            "content": "<h4>第二步 · 切换</h4><p>滚到下一段，左侧状态随之变化。</p>"
+          },
+          {
+            "value": "3",
+            "label": "第三步 · 收束",
+            "content": "<h4>第三步 · 收束</h4><p>滚动进度驱动视觉，而不是时间轴。</p>"
+          }
+        ],
+        "trusted_html": true,
+        "ident": "sample-14"
+      },
+      "names": [
+        "scroll_story"
+      ],
       "marker": "data-pds-scroll-story"
     },
     {
@@ -1309,29 +1408,19 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "图文高低差异较大且扫描顺序灵活。要求逐行对照的资料用表格。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "masonry_layout",
+        "factory": "pds_markup.masonry_layout",
         "css": [
           "compositions.css"
         ],
         "js": [],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "items 传 content，按列宽和真实高度排列，图片加载后重测。仅演示可开启 illustration。"
       },
       "scenes": [
         "组织内容",
@@ -1354,6 +1443,26 @@
         "uneven image heights"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "content": "本季新书"
+          },
+          {
+            "content": "编辑推荐"
+          },
+          {
+            "content": "作者访谈"
+          },
+          {
+            "content": "独立出版"
+          }
+        ],
+        "ident": "sample-15"
+      },
+      "names": [
+        "masonry_layout"
+      ],
       "marker": "data-pds-sequence=masonry-layout"
     },
     {
@@ -1383,7 +1492,7 @@
         "paused",
         "loop-seam"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "仅展示可暂停、可重复的短内容，关键信息保留静态阅读方式。",
       "trigger": "悬停或聚焦暂停；空格切换，明确resume可继续。",
       "parameters": {
         "motionTokens": [
@@ -1391,13 +1500,6 @@
         ],
         "local": "32px连接间距；默认两行16s/20s反向，短内容补足可见范围，减少动效保留完整静态文字。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -1422,7 +1524,7 @@
           "paused",
           "loop-seam"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "continuous.pause/resume/setOffscreen/getPaused/getDistances。rows 传文字，durations 用秒。实际宽度决定周期，保留手动暂停与减少动效时的完整内容。"
       },
       "scenes": [
         "组织内容",
@@ -1444,6 +1546,16 @@
         "logo marquee"
       ],
       "applications": {},
+      "props": {
+        "rows": [
+          "新书发布 · 作者访谈 · 读书会",
+          "编辑手记 · 专题 · 书单"
+        ],
+        "ident": "sample-16"
+      },
+      "names": [
+        "continuous_rows"
+      ],
       "marker": "data-pds-continuous"
     },
     {
@@ -1472,7 +1584,7 @@
         "destroy-remount",
         "no-scroll-range"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "同组内容可横向连续浏览，首尾可辨。需要同时比较全部对象时用网格。",
       "trigger": "使用箭头按钮、原生横向滚动或轨道左右/Home/End键。",
       "parameters": {
         "motionTokens": [
@@ -1480,13 +1592,6 @@
         ],
         "local": "150px卡片、10px间距，按真实中心吸附位置移动；首尾及无可滚范围禁用对应按钮，计数随实际位置变化。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -1510,7 +1615,7 @@
           "destroy-remount",
           "no-scroll-range"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "carousel.next/previous/goTo(value)/getIndex。按 items 的唯一 value、label、content 和真实吸附点定位，首末禁用越界操作。"
       },
       "scenes": [
         "切换与导航",
@@ -1534,6 +1639,44 @@
         "swipe gallery"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "value": "1",
+            "label": "资料 1",
+            "content": "01",
+            "tone": "paper"
+          },
+          {
+            "value": "2",
+            "label": "资料 2",
+            "content": "02",
+            "tone": "line"
+          },
+          {
+            "value": "3",
+            "label": "资料 3",
+            "content": "03",
+            "tone": "paper"
+          },
+          {
+            "value": "4",
+            "label": "资料 4",
+            "content": "04",
+            "tone": "ink"
+          },
+          {
+            "value": "5",
+            "label": "资料 5",
+            "content": "05",
+            "tone": "paper"
+          }
+        ],
+        "ident": "sample-17"
+      },
+      "names": [
+        "snap_carousel"
+      ],
       "marker": "data-pds-carousel"
     },
     {
@@ -1558,21 +1701,11 @@
         "reduced-motion"
       ],
       "boundary": "用于同层内容切换。保留选中项、键盘方向键与各自面板的关联。切换互斥的显示设置可选 62。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
       "parameters": {
         "motionTokens": [
           "indicator"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.tabs",
         "css": [
@@ -1588,7 +1721,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#选择与展开"
+        "contract": "标签传 value、label 及 content，共用一条指示线，直接平移到新位置。选中后显示对应内容，保留方向键和焦点。"
       },
       "scenes": [
         "切换与导航",
@@ -1636,6 +1769,26 @@
         "刻度": "在门店表现、品类表现与每日销售间切换。",
         "叠印": "切换图层和素材，或在属性与设置间切换。"
       },
+      "props": {
+        "items": [
+          {
+            "label": "项目概览",
+            "value": "overview",
+            "content": "<p>本项目使用同一份字体、颜色角色与组件基准。</p>"
+          },
+          {
+            "label": "使用记录",
+            "value": "records",
+            "content": "<p>记录实际问题、采用版本与修复来源。</p>"
+          }
+        ],
+        "trusted_html": true,
+        "label": "项目资料",
+        "ident": "sample-18"
+      },
+      "names": [
+        "tabs"
+      ],
       "builtin": true,
       "marker": "data-pds-tabs"
     },
@@ -1664,7 +1817,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "滚动后仍需标题或上下文，收缩时避免正文跳动。",
       "trigger": "在容器内向下滚动收缩，回到顶部恢复。",
       "parameters": {
         "motionTokens": [
@@ -1672,13 +1825,6 @@
         ],
         "local": "12px阈值、56→38px、350ms高度/阴影和300ms字号变化；默认内缩16px，防滚动锚定反馈。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -1701,7 +1847,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "scroll-header.measure/getState。根据容器滚动范围收缩标题，无可滚内容时保持可见。"
       },
       "scenes": [
         "切换与导航"
@@ -1721,6 +1867,15 @@
         "collapse header"
       ],
       "applications": {},
+      "props": {
+        "label": "产品文档",
+        "content": "<p>城市与书店</p><p>新书上架</p><p>读书会</p><p>五月选书</p><p>夏季书展</p><p>作者访谈</p><p>编辑手记</p>",
+        "trusted_html": true,
+        "ident": "sample-19"
+      },
+      "names": [
+        "scroll_header"
+      ],
       "marker": "data-pds-scroll-header=shrink"
     },
     {
@@ -1749,7 +1904,7 @@
         "destroy-remount",
         "no-scroll-range"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "浏览时需要腾出纵向空间，上滚即可恢复导航。提交和返回始终可达。",
       "trigger": "向下滚动隐藏，向上滚动恢复；顶部保持显示。",
       "parameters": {
         "motionTokens": [
@@ -1757,13 +1912,6 @@
         ],
         "local": "顶部24px内显示，超过1px才按方向切换；40px导航、14px内缩、350ms位移，边界夹在真实范围。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -1787,7 +1935,7 @@
           "destroy-remount",
           "no-scroll-range"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "scroll-header.measure/getState。按滚动方向隐藏与恢复导航，顶部和键盘操作时保留入口。"
       },
       "scenes": [
         "切换与导航"
@@ -1807,6 +1955,15 @@
         "reveal header on scroll"
       ],
       "applications": {},
+      "props": {
+        "label": "产品文档",
+        "content": "<p>城市与书店</p><p>新书上架</p><p>读书会</p><p>五月选书</p><p>夏季书展</p><p>作者访谈</p><p>编辑手记</p>",
+        "trusted_html": true,
+        "ident": "sample-20"
+      },
+      "names": [
+        "scroll_hiding_header"
+      ],
       "marker": "data-pds-scroll-header=hide"
     },
     {
@@ -1830,22 +1987,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "通过公开结构工厂提供真实内容和动作，独立项目不依赖演示舞台；定位、状态与清理由同一实例管理。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
+      "boundary": "同一对象有几个次要快捷动作，展开后避开内容、底栏和固定操作。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.fab",
         "css": [
@@ -1866,7 +2013,7 @@
           "busy",
           "error"
         ],
-        "contract": "材料采用.md#锚点与动作入口"
+        "contract": "fab.open/close/getOpen/getBusy/run。按 value、label 提供真实操作，关闭时隐藏项立即退出交互。"
       },
       "scenes": [
         "切换与导航",
@@ -1887,6 +2034,27 @@
         "speed dial"
       ],
       "applications": {},
+      "props": {
+        "label": "展开项目操作",
+        "items": [
+          {
+            "value": "share",
+            "label": "分享"
+          },
+          {
+            "value": "save",
+            "label": "收藏"
+          },
+          {
+            "value": "edit",
+            "label": "编辑"
+          }
+        ],
+        "ident": "sample-21"
+      },
+      "names": [
+        "fab"
+      ],
       "marker": "data-pds-fab"
     },
     {
@@ -1910,21 +2078,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "表达实际层级或前后关系，平铺记录沿用相同深度。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -1946,7 +2105,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，文字置于各层可见区域，内部层级互相隔离，保留三层亮度及-10/-4px层距。"
       },
       "scenes": [
         "组织内容",
@@ -1967,6 +2126,17 @@
         "surface depth"
       ],
       "applications": {},
+      "props": {
+        "layers": [
+          "归档来源",
+          "采用记录",
+          "当前资料"
+        ],
+        "ident": "sample-22"
+      },
+      "names": [
+        "surface_elevation"
+      ],
       "marker": "data-pds-material=elevation"
     },
     {
@@ -1990,22 +2160,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于材质表面的细微受光，普通输入框沿用标准边界。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.inner_highlight",
         "css": [
@@ -2024,7 +2184,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "通过 active 或 material-surfaces.setActive 切换效果。保留内高光和 450ms 过渡。"
       },
       "scenes": [
         "视觉表现"
@@ -2044,6 +2204,14 @@
         "inner rim"
       ],
       "applications": {},
+      "props": {
+        "content": "资料内容与内高光",
+        "ident": "sample-23",
+        "active": true
+      },
+      "names": [
+        "inner_highlight"
+      ],
       "marker": "data-pds-material=inner-highlight"
     },
     {
@@ -2067,22 +2235,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "浮层或选中对象需要与底面分离。正文列表优先用间距分组。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.ambient_shadow",
         "css": [
@@ -2101,7 +2259,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "通过 active 或 material-surfaces.setActive 切换效果。保留接触阴影和环境阴影。"
       },
       "scenes": [
         "视觉表现"
@@ -2121,6 +2279,13 @@
         "floating panel shadow"
       ],
       "applications": {},
+      "props": {
+        "content": "当前资料",
+        "ident": "sample-24"
+      },
+      "names": [
+        "ambient_shadow"
+      ],
       "marker": "data-pds-material=ambient-shadow"
     },
     {
@@ -2144,21 +2309,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "叠在图片上的短工具栏需要保留背景线索，核对浅色与深色图片上的可读性。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -2180,7 +2336,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "通过 active 或 material-surfaces.setActive 切换效果。background 提供真实背景，保留模糊与不支持时的可读性。"
       },
       "scenes": [
         "视觉表现"
@@ -2200,6 +2356,13 @@
         "blurred navigation"
       ],
       "applications": {},
+      "props": {
+        "content": "春季书单",
+        "ident": "sample-25"
+      },
+      "names": [
+        "glass_panel"
+      ],
       "marker": "data-pds-material=glass"
     },
     {
@@ -2223,22 +2386,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于需要纸张或印刷质感的局部图面，保留正文和图表的清晰度。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.grain_surface",
         "css": [
@@ -2257,7 +2410,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "通过 active 或 material-surfaces.setActive 切换效果。纹理层不拦截内容操作。"
       },
       "scenes": [
         "视觉表现"
@@ -2277,6 +2430,14 @@
         "paper texture"
       ],
       "applications": {},
+      "props": {
+        "content": "真实内容与原噪点材质",
+        "ident": "sample-26",
+        "active": true
+      },
+      "names": [
+        "grain_surface"
+      ],
       "marker": "data-pds-material=grain"
     },
     {
@@ -2300,22 +2461,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "仅用于明确要求动态色彩的展示区域，避开正文和高频操作。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.aurora_surface",
         "css": [
@@ -2334,7 +2485,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，原色组、46px模糊和9/11/13秒交替循环。"
       },
       "scenes": [
         "视觉表现"
@@ -2354,6 +2505,13 @@
         "flowing light background"
       ],
       "applications": {},
+      "props": {
+        "content": "资料专题 · 缓慢流动的色团",
+        "ident": "sample-27"
+      },
+      "names": [
+        "aurora_surface"
+      ],
       "marker": "data-pds-material=aurora"
     },
     {
@@ -2377,22 +2535,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "单个专题入口需要持续强调边界时使用，常规焦点与选中沿用组件状态。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.gradient_border",
         "css": [
@@ -2411,7 +2559,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，原1px渐变边界、6秒线性周期。"
       },
       "scenes": [
         "视觉表现"
@@ -2430,6 +2578,13 @@
         "glowing outline"
       ],
       "applications": {},
+      "props": {
+        "content": "资料专题 · 流动描边",
+        "ident": "sample-28"
+      },
+      "names": [
+        "gradient_border"
+      ],
       "marker": "data-pds-material=gradient-border"
     },
     {
@@ -2453,22 +2608,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "指针探索局部图像或材质细节，移开后信息仍可读。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.spotlight",
         "css": [
@@ -2487,7 +2632,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "pointer，真实对象坐标、离开/取消复位、触摸不劫持滚动。"
       },
       "scenes": [
         "视觉表现"
@@ -2507,6 +2652,13 @@
         "follow pointer light"
       ],
       "applications": {},
+      "props": {
+        "content": "资料焦点与局部光照",
+        "ident": "sample-29"
+      },
+      "names": [
+        "spotlight"
+      ],
       "marker": "data-pds-material=spotlight"
     },
     {
@@ -2530,22 +2682,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "物件或收藏卡需要展示空间感时启用，密集列表保持稳定。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.tilt_card",
         "css": [
@@ -2564,7 +2706,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "pointer，真实区域坐标、700px透视、±7°和250ms。"
       },
       "scenes": [
         "视觉表现"
@@ -2584,6 +2726,13 @@
         "pointer tilt"
       ],
       "applications": {},
+      "props": {
+        "content": "项目资料卡片",
+        "ident": "sample-30"
+      },
+      "names": [
+        "tilt_card"
+      ],
       "marker": "data-pds-material=tilt"
     },
     {
@@ -2607,21 +2756,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "专题表面需要可按压的材质时使用，保留原生按钮和可辨的选中状态。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -2643,7 +2783,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，中性凸凹配方、原生按钮及280ms，pds:material返回active/value。"
       },
       "scenes": [
         "视觉表现"
@@ -2661,6 +2801,14 @@
         "soft relief"
       ],
       "applications": {},
+      "props": {
+        "label": "标记资料",
+        "value": "mark",
+        "ident": "sample-31"
+      },
+      "names": [
+        "neumorphic_button"
+      ],
       "marker": "data-pds-material=neumorphic"
     },
     {
@@ -2684,26 +2832,16 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于专题短语或品牌字。页面标题保持静止，核对两端颜色的可读性。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。",
         "textureSize": "280% 100%",
         "duration": "35/9s",
         "distance": "155.555555556%",
         "speed": "0.72 container-width/s"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.gradient_text",
         "css": [
@@ -2722,7 +2860,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，280%纹理、原色标，35/9秒线性周期，位移155.555555556%闭合，保持原推进速度。"
       },
       "scenes": [
         "视觉表现"
@@ -2742,6 +2880,13 @@
         "color fade lettering"
       ],
       "applications": {},
+      "props": {
+        "text": "资料专题",
+        "ident": "sample-32"
+      },
+      "names": [
+        "gradient_text"
+      ],
       "marker": "data-pds-material=gradient-text"
     },
     {
@@ -2765,22 +2910,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于单个展示物的反光质感，任务等待用真实进度或 59。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本surfaces.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.shine_surface",
         "css": [
@@ -2799,7 +2934,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "surfaces，原斜向光泽、3秒和停留段。"
       },
       "scenes": [
         "视觉表现"
@@ -2820,6 +2955,13 @@
         "light sweep"
       ],
       "applications": {},
+      "props": {
+        "content": "重点资料",
+        "ident": "sample-33"
+      },
+      "names": [
+        "shine_surface"
+      ],
       "marker": "data-pds-material=shine"
     },
     {
@@ -2843,22 +2985,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于揭示同一位置的第二层内容。用户需要控制对照位置时用 69。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.clip_reveal",
         "css": [
@@ -2877,7 +3009,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "reveals，真实双层内容、700ms，悬停/焦点/点击/Enter/Space/Esc，隐藏层inert。"
       },
       "scenes": [
         "浏览图片",
@@ -2898,6 +3030,16 @@
         "reveal on hover"
       ],
       "applications": {},
+      "props": {
+        "before": "<p>采用前资料</p>",
+        "after": "<p>采用后资料</p>",
+        "trusted_html": true,
+        "label": "资料对照",
+        "ident": "sample-34"
+      },
+      "names": [
+        "clip_reveal"
+      ],
       "marker": "data-pds-material=clip-reveal"
     },
     {
@@ -2921,13 +3063,11 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。35控制器原样保留；网页截图不证明原生指针是否闪现，沿用用户确认的原实现。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "仅在指定展示区替换指针。保留原控制器，实机验证移入、捕获、释放和离开。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
-        "local": "实际参数来自固定版本cursor.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。",
         "blendSource": "var(--pds-cursor-blend-source)",
         "diameters": [
           46,
@@ -2936,14 +3076,6 @@
         "transition": "200ms",
         "nativeCursor": "existing transparent PNG path"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.cursor_surface",
         "css": [
@@ -2962,7 +3094,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "cursor，原控制器字节保持，灰色混合源、46/30px、200ms、透明原生指针与捕获释放。"
       },
       "scenes": [
         "视觉表现"
@@ -2981,6 +3113,13 @@
         "replace cursor"
       ],
       "applications": {},
+      "props": {
+        "content": "把鼠标移到这块区域",
+        "ident": "sample-35"
+      },
+      "names": [
+        "cursor_surface"
+      ],
       "marker": "data-pds-material=cursor"
     },
     {
@@ -3004,31 +3143,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "并列比较同一位移的不同缓动，适合参数选择或教学演示。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "easing_compare",
+        "factory": "pds_markup.easing_compare",
         "css": [
           "timing.css"
         ],
         "js": [
           "timing.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "items 包含 easing、label 与可选 content。比较同一对象等距运动，演示时提供重播。"
       },
       "scenes": [
         "视觉表现"
@@ -3048,6 +3177,30 @@
         "easing demo"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "easing": "linear",
+            "label": "linear"
+          },
+          {
+            "easing": "ease-in-out",
+            "label": "ease-in-out"
+          },
+          {
+            "easing": "quintic-out",
+            "label": "quintic-out ★"
+          },
+          {
+            "easing": "back-out",
+            "label": "back-out"
+          }
+        ],
+        "ident": "sample-36"
+      },
+      "names": [
+        "easing_compare"
+      ],
       "marker": "data-pds-sequence=easing-compare"
     },
     {
@@ -3071,31 +3224,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "明确强调单个对象的进入或落位，普通按钮使用共用按压反馈。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "spring_drop",
+        "factory": "pds_markup.spring_drop",
         "css": [
           "timing.css"
         ],
         "js": [
           "timing.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "对真实 content 触发一次回弹，保留减少动效终态。按需调用 replay。"
       },
       "scenes": [
         "视觉表现"
@@ -3115,6 +3258,13 @@
         "object bounce"
       ],
       "applications": {},
+      "props": {
+        "content": "已采用",
+        "ident": "sample-37"
+      },
+      "names": [
+        "spring_drop"
+      ],
       "marker": "data-pds-sequence=spring-drop"
     },
     {
@@ -3139,34 +3289,24 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "首次展示一组有关联的对象，限制等待。高频筛选和逐字搜索即时更新。",
       "parameters": {
         "motionTokens": [
           "stagger",
           "staggerGap",
           "staggerCap",
           "staggerOffset"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "stagger_reveal",
+        "factory": "pds_markup.stagger_reveal",
         "css": [
           "timing.css"
         ],
         "js": [
           "timing.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "items 支持 content 和 opacity，按顺序进入，保留间隔与最长延迟。replay/cancel 控制重播与取消。"
       },
       "scenes": [
         "组织内容"
@@ -3195,6 +3335,26 @@
         "工务": "查看详情中依次出现的处理记录。",
         "光册": "切到网格，观察照片按行出现。"
       },
+      "props": {
+        "items": [
+          {
+            "content": "本季新书"
+          },
+          {
+            "content": "编辑推荐"
+          },
+          {
+            "content": "作者访谈"
+          },
+          {
+            "content": "独立出版"
+          }
+        ],
+        "ident": "sample-38"
+      },
+      "names": [
+        "stagger_reveal"
+      ],
       "marker": "data-pds-sequence=stagger-reveal"
     },
     {
@@ -3218,34 +3378,25 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "同一图像从缩略图展开为详情时保留位置联系，关闭后回到来源。",
       "parameters": {
         "motionTokens": [
           "shared",
           "sharedDelay"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
       "portable": {
-        "factory": "shared_object",
+        "factory": "pds_markup.shared_object",
         "css": [
           "shared-object.css"
         ],
         "js": [
           "shared-object.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "setOpen/open/close/toggle 使 src、alt 对应的同一对象连续展开。正文不缩放，关闭立即取消正文交互。"
       },
       "scenes": [
         "查看详情",
@@ -3267,6 +3418,16 @@
         "expand thumbnail"
       ],
       "applications": {},
+      "props": {
+        "src": "images/photo.jpg",
+        "alt": "展开项目详情",
+        "content": "<strong>同一对象，连续展开</strong><p>正文保持阅读尺寸，实际操作由项目提供。</p><a href=\"#foundation-specimen\">查看同源材料</a>",
+        "trusted_html": true,
+        "ident": "sample-39"
+      },
+      "names": [
+        "shared_object"
+      ],
       "marker": "data-pds-sequence=shared-object"
     },
     {
@@ -3290,22 +3451,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "仅在空间充足的展示区吸附单个目标，旁边有密集操作时保持按钮位置稳定。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本pointer.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.magnetic_button",
         "css": [
@@ -3324,7 +3475,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "pointer，90px邻近范围、0.22系数、±12px和350ms，pds:activate返回真实value。"
       },
       "scenes": [
         "视觉表现"
@@ -3343,6 +3494,14 @@
         "button attraction"
       ],
       "applications": {},
+      "props": {
+        "label": "查看资料",
+        "value": "open",
+        "ident": "sample-40"
+      },
+      "names": [
+        "magnetic_button"
+      ],
       "marker": "data-pds-material=magnetic"
     },
     {
@@ -3366,22 +3525,13 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
+      "boundary": "汇总统计切换口径时使用，搜索结果、勾选数和筛选数量即时更新。",
       "trigger": "展示统计可重播已确定的目标值。即时计数用 auto=False 和 setValue(n,{animate:false})。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.count_up",
         "css": [
@@ -3403,7 +3553,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "count-up 提供 setValue/getValue/getTarget/replay/cancel，汇总统计沿用 1400ms 立方缓出。即时数量用 `auto=False` 和 `setValue(n,{animate:false})`。"
       },
       "scenes": [
         "反馈与进度"
@@ -3443,6 +3593,14 @@
         "工务": "搜索或筛选工单，结果数量随列表即时更新。",
         "刻度": "切换月份或门店，观察四项经营指标更新。"
       },
+      "props": {
+        "value": 18420,
+        "label": "采用资料数量",
+        "ident": "sample-41"
+      },
+      "names": [
+        "count_up"
+      ],
       "marker": "data-pds-feedback=count-up"
     },
     {
@@ -3466,31 +3624,22 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "用于明确要求文字解码效果的短句，标题、表单和操作反馈保持可读。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
         "local": "真实文字、固定字形位置、整句后缀扰动与前缀逐步解码、80ms最低刷新间隔、900—1600ms过程与110ms收尾；重复触发不重置，颜色/字体及其他材料不变。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "text_scramble",
+        "factory": "pds_markup.text_scramble",
         "css": [
           "text-effects.css"
         ],
         "js": [
           "text-effects.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "按字素逐步还原 text，保留完整可访问名称。支持 replay/cancel，减少动效时直接显示终态。"
       },
       "scenes": [
         "视觉表现"
@@ -3509,6 +3658,13 @@
         "scrambled letters"
       ],
       "applications": {},
+      "props": {
+        "text": "设计落实在每一次真实使用中",
+        "ident": "sample-42"
+      },
+      "names": [
+        "text_scramble"
+      ],
       "marker": "data-pds-sequence=text-scramble"
     },
     {
@@ -3532,22 +3688,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "数据尚未到达且结构已知时预留真实位置。空结果和加载失败给出相应状态。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.skeleton_card",
         "css": [
@@ -3569,7 +3715,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。"
       },
       "scenes": [
         "反馈与进度",
@@ -3589,9 +3735,17 @@
         "首屏加载",
         "异步列表占位",
         "loading skeleton",
-        "content placeholder"
+        "content placeholder",
+        "加载中"
       ],
       "applications": {},
+      "props": {
+        "content": "新增 12 本书",
+        "ident": "sample-43"
+      },
+      "names": [
+        "skeleton_card"
+      ],
       "marker": "data-pds-feedback=skeleton"
     },
     {
@@ -3615,31 +3769,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "仅在需要标出点击落点的交互表面使用，普通按钮保留统一按压。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "ripple_button",
+        "factory": "pds_markup.ripple_button",
         "css": [
           "timing.css"
         ],
         "js": [
           "timing.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "原生按钮保持键盘焦点和禁用状态，pds:activate 回传 value，涟漪由实际触点决定。"
       },
       "scenes": [
         "反馈与进度",
@@ -3657,6 +3801,14 @@
         "click wave"
       ],
       "applications": {},
+      "props": {
+        "label": "标记这项资料",
+        "value": "review-record",
+        "ident": "sample-44"
+      },
+      "names": [
+        "ripple_button"
+      ],
       "marker": "data-pds-sequence=ripple-button"
     },
     {
@@ -3685,7 +3837,7 @@
         "destroy-remount",
         "no-scroll-range"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "正文可滚动且阅读位置有意义。业务完成度用线性进度或 54。",
       "trigger": "滚动实际正文区域，进度同步反映当前比例。",
       "parameters": {
         "motionTokens": [
@@ -3693,13 +3845,6 @@
         ],
         "local": "3px进度条，0至1只映射scaleX，范围变化重测，无可滚内容为0。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -3723,7 +3868,7 @@
           "destroy-remount",
           "no-scroll-range"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "scroll-progress.measure/getValue 返回 0 到 1。根据正文实际滚动范围计算，无滚动时为 0。"
       },
       "scenes": [
         "切换与导航",
@@ -3746,6 +3891,14 @@
       "applications": {
         "间页": "滚动正文，观察页首的阅读进度。"
       },
+      "props": {
+        "content": "<p>城市与书店</p><p>新书上架</p><p>读书会</p><p>五月选书</p><p>夏季书展</p><p>作者访谈</p><p>编辑手记</p>",
+        "trusted_html": true,
+        "ident": "sample-45"
+      },
+      "names": [
+        "scroll_progress"
+      ],
       "marker": "data-pds-scroll-progress"
     },
     {
@@ -3769,31 +3922,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "用于专题短文分行揭示，保持常规标题、正文和工具区稳定。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "masked_lines",
+        "factory": "pds_markup.masked_lines",
         "css": [
           "text-effects.css"
         ],
         "js": [
           "text-effects.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "lines 传逐行文字，按行揭示。保留完整可访问内容，支持 replay/cancel。"
       },
       "scenes": [
         "视觉表现"
@@ -3813,6 +3956,17 @@
         "masked headline"
       ],
       "applications": {},
+      "props": {
+        "lines": [
+          "从既有基准开始",
+          "把问题修回来源",
+          "让项目保持一致"
+        ],
+        "ident": "sample-46"
+      },
+      "names": [
+        "masked_lines"
+      ],
       "marker": "data-pds-sequence=masked-lines"
     },
     {
@@ -3836,29 +3990,19 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "用于单个文字入口的悬停和聚焦。标签切换用 18 的共享指示线。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "underline_links",
+        "factory": "pds_markup.underline_links",
         "css": [
           "text-effects.css"
         ],
         "js": [],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，互斥标签改用 18。"
       },
       "scenes": [
         "切换与导航"
@@ -3914,6 +4058,18 @@
         "光册": "悬停网格中的作品题名，点击回到单张。",
         "叠印": "悬停文件名或预览，键盘聚焦时也显示扫线。"
       },
+      "props": {
+        "items": [
+          {
+            "label": "阅读下一篇",
+            "href": "#next"
+          }
+        ],
+        "ident": "sample-47"
+      },
+      "names": [
+        "underline_links"
+      ],
       "marker": "data-pds-sequence=underline-links"
     },
     {
@@ -3937,22 +4093,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "只在值得庆祝的里程碑确实完成后播放一次，普通保存用行内反馈或 09。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.confetti_action",
         "css": [
@@ -3974,7 +4120,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "confetti 提供 run/celebrate/cancel，实际动作成功后18片无绿色彩纸，原820至1240ms与下坠，减少动效保留功能。"
       },
       "scenes": [
         "反馈与进度",
@@ -3996,6 +4142,14 @@
         "milestone celebration"
       ],
       "applications": {},
+      "props": {
+        "label": "确认当前资料",
+        "value": "preview-submit",
+        "ident": "sample-48"
+      },
+      "names": [
+        "confetti_action"
+      ],
       "marker": "data-pds-feedback=confetti"
     },
     {
@@ -4023,7 +4177,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "滚动至对应段落时逐项揭示，减少动效时仍能直接完整阅读。",
       "trigger": "在容器内滚动，内容随view timeline变化；降级路径仍可读。",
       "parameters": {
         "motionTokens": [
@@ -4031,13 +4185,6 @@
         ],
         "local": "19px文字、22px位移，entry 5%至cover 45%；默认18px间距和150px尾留白，小视口尾部自适应。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -4060,7 +4207,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "scroll-reveal.getMode。items 为内容列表，优先使用原生滚动时间线，缺失时由实例观察器降级。减少动效直接可读。"
       },
       "scenes": [
         "组织内容",
@@ -4081,6 +4228,18 @@
         "scroll into view"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          "到店",
+          "浏览书架",
+          "加入书单",
+          "结账"
+        ],
+        "ident": "sample-49"
+      },
+      "names": [
+        "scroll_reveal"
+      ],
       "marker": "data-pds-scroll-reveal"
     },
     {
@@ -4104,21 +4263,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "同一对象正反面有互补信息，翻回入口可见。需要同时核对时并列展示。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -4140,7 +4290,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "reveals，原900px透视、750ms双面，键盘/触摸切换及背面可达管理。"
       },
       "scenes": [
         "查看详情",
@@ -4160,6 +4310,15 @@
         "reveal answer"
       ],
       "applications": {},
+      "props": {
+        "front": "<span>项目概览</span>",
+        "back": "<span>采用版本与来源记录</span>",
+        "trusted_html": true,
+        "ident": "sample-50"
+      },
+      "names": [
+        "flip_card"
+      ],
       "marker": "data-pds-material=flip"
     },
     {
@@ -4169,7 +4328,7 @@
       "name": "卡片堆叠",
       "english": "Swipe Stack",
       "request": "「三张卡叠在一起，可以把最上面那张拖走，下面的自动补位。」",
-      "implementation": "pds_markup.card_stack；list-gestures.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.card_stack；list-gestures.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "translate + rotate",
         "阈值 80px 飞出",
@@ -4186,7 +4345,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "独立卡片容器内裁切，传入唯一value与真实content；order按从底到顶返回，顶部卡片为最后一项。",
+      "boundary": "适合逐张查看、可轮换顺序的短卡片。需要同时对照多项内容时用平铺列表。",
       "trigger": "拖动顶部卡片或用方向键/Enter翻卡。",
       "parameters": {
         "motionTokens": [
@@ -4194,13 +4353,6 @@
         ],
         "local": "9px层距、0.045层级缩放、80px阈值、250ms退出、450ms落位。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -4222,7 +4374,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "stack.getOrder/advance/reset。传唯一 value、label、content。释放后 pds:stack 从底到顶回传顺序，末项在最上方。"
       },
       "scenes": [
         "浏览图片",
@@ -4242,6 +4394,30 @@
         "stack of photos"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "value": "3",
+            "label": "卡片 3",
+            "content": "<span>03</span>"
+          },
+          {
+            "value": "2",
+            "label": "卡片 2",
+            "content": "<span>02</span>"
+          },
+          {
+            "value": "1",
+            "label": "卡片 1",
+            "content": "<span>01</span>"
+          }
+        ],
+        "trusted_html": true,
+        "ident": "sample-51"
+      },
+      "names": [
+        "card_stack"
+      ],
       "marker": "data-pds-stack"
     },
     {
@@ -4266,21 +4442,11 @@
         "reduced-motion"
       ],
       "boundary": "用于立即生效的开关，保留原生表单值和禁用状态。多条记录独立选择用 53。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.switch",
         "css": [
@@ -4296,7 +4462,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#选择与展开"
+        "contract": "原生 checkbox 保留 name、value、checked、disabled 和 reset。点击区独立于胶囊轨道，滑块随当前值移动。"
       },
       "scenes": [
         "选择与编辑"
@@ -4320,13 +4486,26 @@
         "偏好设置",
         "设置页面",
         "settings page",
-        "enable notifications"
+        "enable notifications",
+        "开关滑块",
+        "开关控件",
+        "设置开关",
+        "开关尺寸",
+        "switch size"
       ],
       "applications": {
         "工务": "在显示选项中开关工单摘要。",
         "动效库": "切换左下角的“减少动效”。",
         "叠印": "在设置中切换点阵和吸附参考线。"
       },
+      "props": {
+        "label": "接收更新提醒",
+        "name": "updates",
+        "ident": "sample-52"
+      },
+      "names": [
+        "switch"
+      ],
       "builtin": true,
       "marker": ".pds-switch"
     },
@@ -4352,23 +4531,13 @@
         "reduced-motion"
       ],
       "boundary": "用于多选和独立勾选，保留原生表单值和键盘操作。初始勾选静态显示，减少动效时直接显示终态。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
       "parameters": {
         "motionTokens": [
           "ease",
           "feedback",
           "indicator"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.checkbox",
         "css": [],
@@ -4382,7 +4551,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#选择与展开"
+        "contract": "原生 checkbox 保留表单值、键盘与 reset。勾线跟随 checked，批量选择时即时更新数量。"
       },
       "scenes": [
         "选择与编辑",
@@ -4422,12 +4591,24 @@
         "admin panel",
         "management console",
         "select all rows",
-        "multi select records"
+        "multi select records",
+        "复选",
+        "多选框",
+        "checkbox",
+        "multi select"
       ],
       "applications": {
         "工务": "勾选两条待分派工单，批量分派。",
         "动效库": "勾选“有整页实例”，只看已用于样板的动效。"
       },
+      "props": {
+        "label": "记住这台设备",
+        "name": "remember-device",
+        "ident": "sample-53"
+      },
+      "names": [
+        "checkbox"
+      ],
       "builtin": true,
       "marker": ".pds-checkbox"
     },
@@ -4452,22 +4633,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "有真实比例且空间适合圆形时使用。并排比较进度时优先共用起点的线性进度。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.progress_ring",
         "css": [
@@ -4489,7 +4660,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "progress-ring 提供 setValue/getValue/getTarget/replay/cancel，0至100，1300ms，数字与弧线同一时钟，不硬编码72%。"
       },
       "scenes": [
         "反馈与进度"
@@ -4520,6 +4691,13 @@
       "applications": {
         "工务": "对待验收工单确认通过，查看今日完成率。"
       },
+      "props": {
+        "value": 72,
+        "ident": "sample-54"
+      },
+      "names": [
+        "progress_ring"
+      ],
       "marker": "data-pds-feedback=progress-ring"
     },
     {
@@ -4529,7 +4707,7 @@
       "name": "拖动排序",
       "english": "Drag to Reorder",
       "request": "「按住列表项拖动，其它项自动让位，松手就落到虚线标出的那个位置。」",
-      "implementation": "pds_markup.reorder_list；list-gestures.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.reorder_list；list-gestures.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "虚线槽 = 落点",
         "FLIP 让位",
@@ -4546,7 +4724,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "同一列表中的真实value排序；取消回到起始顺序，业务保存失败可setOrder回退。",
+      "boundary": "同一列表中需要手动调整优先级或展示顺序。按日期或数值自动排序时用排序控件。",
       "trigger": "拖动条目或Alt加上下键调整顺序。",
       "parameters": {
         "motionTokens": [
@@ -4554,14 +4732,6 @@
         ],
         "local": "5px启动、300ms让位、340ms落位；取消/失去指针/滚屏不提交。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.reorder_list",
         "css": [
@@ -4580,7 +4750,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "reorder.getOrder/setOrder/reset/cancel。各项 value 唯一，完成后 pds:reorder 回传顺序。取消恢复起点，保存失败用 setOrder 回退。"
       },
       "scenes": [
         "选择与编辑",
@@ -4611,6 +4781,35 @@
       "applications": {
         "叠印": "拖动左栏图层改变叠放顺序，或聚焦后按 Alt 加上下方向键。"
       },
+      "props": {
+        "items": [
+          {
+            "value": "1",
+            "label": "交互结构",
+            "content": "<span>01</span>交互结构"
+          },
+          {
+            "value": "2",
+            "label": "视觉层级",
+            "content": "<span>02</span>视觉层级"
+          },
+          {
+            "value": "3",
+            "label": "排版细节",
+            "content": "<span>03</span>排版细节"
+          },
+          {
+            "value": "4",
+            "label": "动效质感",
+            "content": "<span>04</span>动效质感"
+          }
+        ],
+        "trusted_html": true,
+        "ident": "sample-55"
+      },
+      "names": [
+        "reorder_list"
+      ],
       "marker": "data-pds-reorder"
     },
     {
@@ -4620,7 +4819,7 @@
       "name": "左滑删除",
       "english": "Swipe to Delete",
       "request": "「列表项向左滑露出删除按钮，滑不够就弹回去。」",
-      "implementation": "pds_markup.swipe_list；list-gestures.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.swipe_list；list-gestures.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "translateX 跟手",
         "阈值 46px 吸附",
@@ -4640,7 +4839,7 @@
         "error",
         "restore"
       ],
-      "boundary": "仅主动展开后执行删除，pds:action接真实结果；syncRemoved同步持久数据，restore恢复原对象。",
+      "boundary": "同类记录需要快捷移除时使用，保留可直接发现的删除入口。不可撤销的操作先确认。",
       "trigger": "向左滑或回车/向左键展开；Esc收起。",
       "parameters": {
         "motionTokens": [
@@ -4648,14 +4847,6 @@
         ],
         "local": "92px动作宽、132px上限、380ms开合、350ms拖后点击保护。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.swipe_list",
         "css": [
@@ -4677,7 +4868,7 @@
           "error",
           "restore"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "swipe.open/close/remove/restore/syncRemoved。展开后才可删除，pds:action 成功后移除，restore 恢复原项，syncRemoved 同步已移除的值。"
       },
       "scenes": [
         "选择与编辑"
@@ -4697,6 +4888,31 @@
         "slide to remove"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "value": "1042",
+            "label": "订单 #1042",
+            "content": "<b>订单 #1042</b><span>已发货</span>"
+          },
+          {
+            "value": "1043",
+            "label": "订单 #1043",
+            "content": "<b>订单 #1043</b><span>待付款</span>"
+          },
+          {
+            "value": "1044",
+            "label": "订单 #1044",
+            "content": "<b>订单 #1044</b><span>已完成</span>"
+          }
+        ],
+        "trusted_html": true,
+        "label": "示例订单",
+        "ident": "sample-56"
+      },
+      "names": [
+        "swipe_list"
+      ],
       "marker": "data-pds-swipe"
     },
     {
@@ -4706,7 +4922,7 @@
       "name": "双击点赞",
       "english": "Double Tap Like",
       "request": "双击图片，爱心在舞台中心出现后淡出；减少动效时保留点赞结果。",
-      "implementation": "pds_markup.double_like；media-gestures.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.double_like；media-gestures.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "scale 0 → 1.2 → 1",
         "600ms fade",
@@ -4723,7 +4939,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "真实liked状态与value回传；业务保存由采用项目处理，可setLiked回退。",
+      "boundary": "适用于图片点赞。双击已有缩放或打开原图的含义时，改用独立点赞按钮。",
       "trigger": "双击/双轻点或Enter/空格点赞；单击不触发。",
       "parameters": {
         "motionTokens": [
@@ -4731,14 +4947,6 @@
         ],
         "local": "800ms原中心浮心；减少动效仅保留实际状态。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.double_like",
         "css": [
@@ -4757,7 +4965,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "like.getLiked/setLiked。双击或键盘点赞，单击无效。状态变化时 pds:like 回传 liked 与 value。保存失败用 setLiked 恢复原值。"
       },
       "scenes": [
         "浏览图片",
@@ -4777,6 +4985,14 @@
         "double tap favorite"
       ],
       "applications": {},
+      "props": {
+        "content": "喜欢这本书",
+        "value": "sample",
+        "ident": "sample-57"
+      },
+      "names": [
+        "double_like"
+      ],
       "marker": "data-pds-like"
     },
     {
@@ -4800,22 +5016,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "用于明确需要加强提示的校验失败。保留字段值与文字错误，避免每次输入都触发。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.validation_field",
         "css": [
@@ -4837,7 +5043,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "默认嵌入宿主表单，原生校验失败关联错误提示。独立提交可传 action_label。validation-field 提供 validate/clearError/getValue/cancel，保留 420ms 抖动。"
       },
       "scenes": [
         "选择与编辑",
@@ -4860,6 +5066,14 @@
         "invalid field shake"
       ],
       "applications": {},
+      "props": {
+        "label": "工作邮箱",
+        "name": "email",
+        "ident": "sample-58"
+      },
+      "names": [
+        "validation_field"
+      ],
       "marker": "data-pds-feedback=validation-field"
     },
     {
@@ -4884,22 +5098,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "单个提交或导出确实需要等待时使用。以请求结束为准，即时操作直接反馈。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.loading_button",
         "css": [
@@ -4921,7 +5125,8 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联 09，失败保留重试机会。",
+        "alias": "loading"
       },
       "scenes": [
         "选择与编辑",
@@ -4956,6 +5161,15 @@
         "光册": "选择本机照片后，读取期间“打开照片”保持原宽并防止重复操作。",
         "叠印": "导出 PNG，生成期间锁定按钮，文件生成后恢复。"
       },
+      "props": {
+        "label": "保存资料",
+        "value": "save",
+        "ident": "sample-59"
+      },
+      "names": [
+        "loading",
+        "loading_button"
+      ],
       "marker": "data-pds-feedback=loading-button"
     },
     {
@@ -4979,22 +5193,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "剪贴板写入成功才显示确认，失败保留内容和再次复制的入口。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.copy_button",
         "css": [
@@ -5016,7 +5220,8 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "copy-button 提供 copy/setText/cancel，复用PersonalDesign.copy，真实成功后1700ms勾线反馈，失败不冒称复制。",
+        "alias": "copy"
       },
       "scenes": [
         "反馈与进度"
@@ -5046,6 +5251,14 @@
         "工务": "在详情中复制工单信息，查看反馈。",
         "动效库": "复制取用资料，观察按钮下方的结果。"
       },
+      "props": {
+        "text": "BK-026",
+        "ident": "sample-60"
+      },
+      "names": [
+        "copy",
+        "copy_button"
+      ],
       "marker": "data-pds-feedback=copy-button"
     },
     {
@@ -5078,7 +5291,7 @@
         "done",
         "no-scroll-range"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。 加载使用pds:action(action=load-more)响应{items,cursor,done}，不是定时制造数据。",
+      "boundary": "列表连续浏览且能按游标取下一批，绑定真实加载结果。按页定位用分页。",
       "trigger": "进入底部80px范围自动请求；也可按加载更多或容器Enter。",
       "parameters": {
         "motionTokens": [
@@ -5086,13 +5299,6 @@
         ],
         "local": "真实{items,cursor,done}；忙碌保持反馈区尺寸，失败可重试，结束停止；空内容自动补齐，reset/destroy取消Signal。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -5120,7 +5326,7 @@
           "done",
           "no-scroll-range"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "infinite.load/reset/getValues/getCursor/getDone/getBusy。挂载前绑定 load-more，响应 {items,cursor,done}。value 唯一，content 按纯文本，富内容传 node。错误后由用户重试。"
       },
       "scenes": [
         "切换与导航",
@@ -5129,7 +5335,7 @@
       "intents": [
         "滚到底部加载更多",
         "翻页加载",
-        "下一页",
+        "滚动加载下一页",
         "无限滚动",
         "列表加载",
         "滚动加载",
@@ -5142,6 +5348,35 @@
         "load next batch"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          {
+            "value": "1",
+            "label": "设计稿评审"
+          },
+          {
+            "value": "2",
+            "label": "组件库更新"
+          },
+          {
+            "value": "3",
+            "label": "动效走查"
+          },
+          {
+            "value": "4",
+            "label": "埋点核对"
+          },
+          {
+            "value": "5",
+            "label": "灰度发布"
+          }
+        ],
+        "cursor": "5",
+        "ident": "sample-61"
+      },
+      "names": [
+        "infinite_list"
+      ],
       "marker": "data-pds-infinite"
     },
     {
@@ -5166,21 +5401,11 @@
         "reduced-motion"
       ],
       "boundary": "用于互斥的视图或设置，保留选中值和键盘操作。切换整组内容可选 18。",
-      "trigger": "按案例内提示操作；重播控制位于独立控制区",
       "parameters": {
         "motionTokens": [
           "segment"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.segment",
         "css": [
@@ -5196,7 +5421,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#选择与展开"
+        "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。"
       },
       "scenes": [
         "切换与导航",
@@ -5239,6 +5464,24 @@
         "刻度": "将趋势从按日换到按周，或比较品类与渠道构成。",
         "叠印": "在选择和平移之间切换，观察工具底板滑动。"
       },
+      "props": {
+        "items": [
+          {
+            "label": "本周",
+            "value": "week"
+          },
+          {
+            "label": "全部记录",
+            "value": "all"
+          }
+        ],
+        "label": "记录范围",
+        "name": "range",
+        "value": "week"
+      },
+      "names": [
+        "segment"
+      ],
       "builtin": true,
       "marker": "data-pds-selection=segment"
     },
@@ -5263,22 +5506,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "流程有明确的有序阶段。能否前进取决于业务状态，普通视图切换用 18 或 62。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自steps.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.stepper",
         "css": [
@@ -5300,7 +5533,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "stepper 提供 setIndex/getIndex/next/previous/cancel。items 的 value 唯一，保留真实表单值、异步前置检查、首尾边界和 reset。需要内置前后操作时开启 controls。"
       },
       "scenes": [
         "反馈与进度",
@@ -5337,6 +5570,26 @@
       "applications": {
         "工务": "推进当前工单，观察处理步骤。"
       },
+      "props": {
+        "items": [
+          {
+            "value": "fill",
+            "label": "填写"
+          },
+          {
+            "value": "verify",
+            "label": "验证"
+          },
+          {
+            "value": "done",
+            "label": "完成"
+          }
+        ],
+        "ident": "sample-63"
+      },
+      "names": [
+        "stepper"
+      ],
       "marker": "data-pds-feedback=stepper"
     },
     {
@@ -5366,23 +5619,13 @@
         "selected",
         "outside-focus"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "输入值有可查询的候选项，保留键盘选择。仅过滤现有列表时用搜索框。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
-        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。",
         "queryMinLength": 2
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.autocomplete_field",
         "css": [
@@ -5404,7 +5647,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "autocomplete.query/close/getValue/getSelectedValue/setItems/cancel。选项含 value、label、disabled。输入文字与已选值分开，保留 IME、键盘和 reset。query 使用 signal 取消过期结果。"
       },
       "scenes": [
         "查找与筛选",
@@ -5430,6 +5673,27 @@
         "predictive search"
       ],
       "applications": {},
+      "props": {
+        "label": "搜索设计术语",
+        "items": [
+          {
+            "value": "design system",
+            "label": "design system"
+          },
+          {
+            "value": "design tokens",
+            "label": "design tokens"
+          },
+          {
+            "value": "design lexicon",
+            "label": "design lexicon"
+          }
+        ],
+        "ident": "sample-64"
+      },
+      "names": [
+        "autocomplete_field"
+      ],
       "marker": "data-pds-feedback=autocomplete"
     },
     {
@@ -5453,22 +5717,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "在字段空间紧凑时持续标明含义，检查已有值、自动填充和错误状态。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.floating_field",
         "css": [
@@ -5490,7 +5744,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "floating-field 提供 getValue/setValue，原生输入、label关联、默认/焦点/有值/禁用及reset，不另造浮标状态。"
       },
       "scenes": [
         "选择与编辑"
@@ -5513,6 +5767,13 @@
         "floating placeholder"
       ],
       "applications": {},
+      "props": {
+        "label": "邮箱地址",
+        "ident": "sample-65"
+      },
+      "names": [
+        "floating_field"
+      ],
       "marker": "data-pds-feedback=floating-field"
     },
     {
@@ -5536,22 +5797,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "创建或修改密码时即时说明强度与未满足条件，沿用真实校验要求。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自forms.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.password_strength",
         "css": [
@@ -5573,7 +5824,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "password-strength 提供 setLevel/getLevel，0至4，强用强调色，很强用正文色，labels 可传五档文案，展示项目评估，不内置臆定密码安全保证。"
       },
       "scenes": [
         "选择与编辑",
@@ -5596,6 +5847,14 @@
         "password complexity"
       ],
       "applications": {},
+      "props": {
+        "level": 1,
+        "description": "至少 8 位，加个大写字母",
+        "ident": "sample-66"
+      },
+      "names": [
+        "password_strength"
+      ],
       "marker": "data-pds-feedback=password-strength"
     },
     {
@@ -5619,22 +5878,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "公开工厂及真实状态接口可直接采用；保留原颜色、几何和节奏。演示业务与循环由预览适配提供，不进入共用材料。",
-      "trigger": "按真实输入、业务结果或公开值接口操作；重播只重播已确定的真实目标，不假称业务完成。",
+      "boundary": "对应确有未读状态的入口，数值随业务更新。普通统计用静态数字。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "原材料配方来自results.css/js；实际label/name/value/content由项目输入。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.notification_badge",
         "css": [
@@ -5656,7 +5905,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#结果与输入"
+        "contract": "notification-badge 提供 setCount/getCount，真实数量、0隐藏、上限显示与完整可访问名称，原220ms回收轻弹，不恢复已停用脉冲。"
       },
       "scenes": [
         "反馈与进度"
@@ -5677,6 +5926,13 @@
         "inbox badge"
       ],
       "applications": {},
+      "props": {
+        "count": 3,
+        "ident": "sample-67"
+      },
+      "names": [
+        "notification_badge"
+      ],
       "marker": "data-pds-feedback=notification-badge"
     },
     {
@@ -5700,22 +5956,12 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "同源工厂可直接采用，实际内容由项目传入；保留此材料既有颜色、材质和节奏。专题用途不自动用于页面常驻标题。",
-      "trigger": "按材料实例的悬停、焦点、切换按钮或指针操作；对应状态和退出由同一实例维护。",
+      "boundary": "用于缩略图的局部预览，放大留在原区域内。检查原图细节时用 10。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "实际参数来自固定版本reveals.css/js与公开工厂；颜色、几何与节奏不随迁移重新选择。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.hover_zoom",
         "css": [
@@ -5734,7 +5980,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#材质指针与悬停内容"
+        "contract": "reveals，真实图片及说明，原1.09倍率、600/450ms，键盘与触摸揭示。"
       },
       "scenes": [
         "浏览图片",
@@ -5759,6 +6005,15 @@
       "applications": {
         "光册": "在网格中悬停照片，查看画框内的局部。"
       },
+      "props": {
+        "src": "images/photo.jpg",
+        "alt": "资料图片",
+        "caption": "查看资料细节",
+        "ident": "sample-68"
+      },
+      "names": [
+        "hover_zoom"
+      ],
       "marker": "data-pds-material=hover-zoom"
     },
     {
@@ -5768,7 +6023,7 @@
       "name": "前后对比",
       "english": "Before / After Slider",
       "request": "「一条可拖动的分割线，左右露出修图前后的两张图。」",
-      "implementation": "pds_markup.compare_images；media-gestures.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.compare_images；media-gestures.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "clip-path: inset()",
         "range input",
@@ -5785,21 +6040,14 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "输入真实before/after图片src与alt，两层相同裁切；原生range参与表单、reset与disabled。",
+      "boundary": "两张图的主体、视角和比例相同时可拖动对照。内容位置无对应关系时并排查看。",
       "trigger": "拖动滑杆或方向键/Home/End调整0至100位置。",
       "parameters": {
         "motionTokens": [
           "ease"
         ],
-        "local": "默认232×128，可在窄容器缩小；位置0至100，默认50。"
+        "local": "图片跟随宿主大小并统一裁切，滑杆范围 0 至 100，默认 50。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。"
       ],
@@ -5821,7 +6069,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "compare.getValue/setValue 接受 0 至 100。before 和 after 分别传真实 src 与 alt。原生滑杆支持键盘、提交、重置和禁用。"
       },
       "scenes": [
         "浏览图片"
@@ -5841,9 +6089,27 @@
         "拖动查看前后",
         "修改前后效果",
         "before after slider",
-        "compare edits"
+        "compare edits",
+        "图片对比滑块",
+        "image comparison slider"
       ],
       "applications": {},
+      "props": {
+        "before": {
+          "src": "images/before.jpg",
+          "alt": "调整前"
+        },
+        "after": {
+          "src": "images/after.jpg",
+          "alt": "调整后"
+        },
+        "label": "对比滑杆",
+        "name": "compare",
+        "ident": "sample-69"
+      },
+      "names": [
+        "compare_images"
+      ],
       "marker": "data-pds-compare"
     },
     {
@@ -5853,7 +6119,7 @@
       "name": "下拉刷新",
       "english": "Pull to Refresh",
       "request": "「列表下拉到一定距离松手，触发刷新转圈。」",
-      "implementation": "pds_markup.pull_refresh；refresh.css/js；业务结果与生命周期见材料采用中的手势与列表。",
+      "implementation": "pds_markup.pull_refresh；refresh.css/js；业务结果与生命周期按本项契约接入。",
       "keywords": [
         "pointer drag",
         "threshold 60px",
@@ -5873,7 +6139,7 @@
         "error",
         "restore"
       ],
-      "boundary": "真实可滚动内容，仅顶部下拉接管；pds:action(action=refresh)等待实际结果，destroy取消Signal。",
+      "boundary": "列表停在顶部且下拉可更新已有内容时使用，保留主动刷新入口。追加下一批数据用 61。",
       "trigger": "顶部向下拖动释放，或聚焦容器按Enter/空格刷新。",
       "parameters": {
         "motionTokens": [
@@ -5881,14 +6147,6 @@
         ],
         "local": "60px触发阈值、90px拖动上限、0.6阻尼、54px忙碌位移；实际结束后回弹。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
         "factory": "pds_markup.pull_refresh",
         "css": [
@@ -5910,7 +6168,7 @@
           "error",
           "restore"
         ],
-        "contract": "材料采用.md#手势与列表"
+        "contract": "refresh.refresh/getBusy/cancel。仅在顶部接管下拉，pds:action 的 refresh 等待真实结果，期间保持位置。销毁时终止 signal 对应的请求。"
       },
       "scenes": [
         "切换与导航",
@@ -5930,6 +6188,13 @@
         "pull for updates"
       ],
       "applications": {},
+      "props": {
+        "content": "上次同步 10:30",
+        "ident": "sample-70"
+      },
+      "names": [
+        "pull_refresh"
+      ],
       "marker": "data-pds-refresh"
     },
     {
@@ -5957,7 +6222,7 @@
         "reduced-motion",
         "destroy-remount"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "仅为有分层图像的专题滚动提供空间关系，减少动效时保留静态画面。",
       "trigger": "滚动真实卡片内容，背景/中景保持相对层速。",
       "parameters": {
         "motionTokens": [
@@ -5965,13 +6230,6 @@
         ],
         "local": "0.45/0.75/1层速；背景按实际范围覆盖，图层裁切不反向增加滚动范围；默认120px内容起点、8px卡片间距。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
       ],
@@ -5994,7 +6252,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "parallax.measure/getRange。按真实内容覆盖背景，保留 0.45、0.75、1 的相对层速，首尾不露缝。"
       },
       "scenes": [
         "视觉表现"
@@ -6013,6 +6271,17 @@
         "parallax background"
       ],
       "applications": {},
+      "props": {
+        "items": [
+          "山间晨雾",
+          "林间小径",
+          "暮色"
+        ],
+        "ident": "sample-71"
+      },
+      "names": [
+        "parallax_scene"
+      ],
       "marker": "data-pds-parallax"
     },
     {
@@ -6043,7 +6312,7 @@
         "error",
         "no-scroll-range"
       ],
-      "boundary": "正式组件使用真实滚动容器与项目内容；标题及外壳保持静态，实例销毁释放监听、观察及异步任务。",
+      "boundary": "内容超过视口且提交或确认需要常驻，预留操作条空间，让末行滚动至可见位置。",
       "trigger": "在固定视口内滚动并选择实际业务按钮。",
       "parameters": {
         "motionTokens": [
@@ -6051,13 +6320,6 @@
         ],
         "local": "底部22px/12px内缩、8px按钮间距；短内容也贴底，实际异步结果、失败与取消由实例管理。"
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
       "exceptions": [
         "舞台内有明确用途的层叠，按实际可见内容判断，不按所有包围盒相交报警。",
         "局部滚动/裁切是案例机制；页面本身不得横向溢出。"
@@ -6084,7 +6346,7 @@
           "error",
           "no-scroll-range"
         ],
-        "contract": "材料采用.md#滚动与动态内容"
+        "contract": "sticky-actions.run/measure/getBusy。actions 提供 value、label 及可选 primary，按容器真实底边保持动作可用。"
       },
       "scenes": [
         "选择与编辑"
@@ -6104,6 +6366,26 @@
         "sticky submit"
       ],
       "applications": {},
+      "props": {
+        "label": "资料操作",
+        "content": "<p>城市与书店</p><p>新书上架</p><p>读书会</p><p>五月选书</p><p>夏季书展</p><p>作者访谈</p><p>编辑手记</p>",
+        "actions": [
+          {
+            "value": "save",
+            "label": "加入收藏"
+          },
+          {
+            "value": "buy",
+            "label": "立即购买",
+            "primary": true
+          }
+        ],
+        "trusted_html": true,
+        "ident": "sample-72"
+      },
+      "names": [
+        "sticky_actions"
+      ],
       "marker": "data-pds-sticky"
     },
     {
@@ -6127,31 +6409,21 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "可从固定版本结构工厂用于实际项目；普通标题保持静态，专题运动按用途采用。",
-      "trigger": "实际对象、输入或公开实例方法；演示控制位于独立控制区",
+      "boundary": "用于有明确逐字呈现需求的短句，最终文本可一次读出。导航、标题与数据保持静止。",
       "parameters": {
         "motionTokens": [
           "ease"
-        ],
-        "local": "舞台几何和专题时间由材料实现定义；不作为页面全局数值。"
+        ]
       },
-      "verification": [
-        "实际触发与可见结果",
-        "默认和打开/变化态",
-        "实际容器边界",
-        "正常速度或专题循环",
-        "减少动效"
-      ],
-      "exceptions": [],
       "portable": {
-        "factory": "typewriter",
+        "factory": "pds_markup.typewriter",
         "css": [
           "text-effects.css"
         ],
         "js": [
           "text-effects.js"
         ],
-        "contract": "材料采用.md#布局与时间关系"
+        "contract": "text 按字素逐字显示，保留最终可访问名称。减少动效直接显示全文，支持 replay/cancel。"
       },
       "scenes": [
         "视觉表现"
@@ -6171,6 +6443,13 @@
         "type out text"
       ],
       "applications": {},
+      "props": {
+        "text": "从共同基准开始",
+        "ident": "sample-73"
+      },
+      "names": [
+        "typewriter"
+      ],
       "marker": "data-pds-sequence=typewriter"
     }
   ],
@@ -6292,6 +6571,7 @@
         "数据看板",
         "经营看板",
         "仪表盘",
+        "图表看板",
         "analytics dashboard",
         "data visualization"
       ],

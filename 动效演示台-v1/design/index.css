@@ -29,7 +29,6 @@
   --pds-page:1280px;
   --pds-gutter:40px;
   --pds-gutter-small:18px;
-  --pds-ui-body:15px;
 }
 .pds[data-pds-project="motion-lab"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
 .pds[data-pds-project="motion-lab"][data-pds-theme="neutral"]{

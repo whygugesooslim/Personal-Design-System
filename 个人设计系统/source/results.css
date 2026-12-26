@@ -1,8 +1,8 @@
-.pds-feedback .d-count{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-.pds-feedback .d-count b{display:block;font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:-.03em;
+.pds-feedback .d-count{position:relative;display:grid;place-items:center;text-align:center}
+.pds-feedback .d-count b{display:block;font-family:var(--mono);font-size:inherit;font-weight:500;letter-spacing:-.03em;
     font-variant-numeric:tabular-nums}
 .pds-feedback .d-count span{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--ink3)}
-.pds-feedback .d-sk{position:absolute;inset:0;padding:20px;display:flex;gap:14px}
+.pds-feedback .d-sk{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
 .pds-feedback .d-sk .av{width:46px;height:46px;background:var(--pds-line);flex:none}
 .pds-feedback .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .pds-feedback .d-sk .shim{background:var(--pds-line);position:relative;overflow:hidden}
@@ -11,7 +11,7 @@
     transform:translateX(-100%);animation:pds-effect-sh 1.4s infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-sh{to{transform:translateX(100%)}}
 .pds-feedback .d-sk.done .shim::after{animation:none;opacity:0}
-.pds-feedback .d-ring{position:absolute;inset:0;display:grid;place-items:center}
+.pds-feedback .d-ring{position:relative;display:grid;place-items:center}
 .pds-feedback .d-ring svg{transform:rotate(-90deg)}
 .pds-feedback .d-ring circle{fill:none;stroke-width:6}
 .pds-feedback .d-ring .bg{stroke:var(--pds-line)}
@@ -19,10 +19,10 @@
 .pds-feedback .d-ring.run .fg{animation:pds-effect-ringIn 1.3s var(--ease) both}
 @keyframes pds-effect-ringIn{from{stroke-dashoffset:264}to{stroke-dashoffset:74}}
 .pds-feedback .d-ring b{position:absolute;font-family:var(--mono);font-size:16px;font-weight:500}
-.pds-feedback .d-conf{position:absolute;inset:0;display:grid;place-items:center}
+.pds-feedback .d-conf{position:relative;display:grid;place-items:center}
 .pds-feedback .d-conf i{position:absolute;width:6px;height:10px;border-radius:2px;corner-shape:round;pointer-events:none;
     will-change:transform,opacity}
-.pds-feedback .d-load{position:absolute;inset:0;display:grid;place-items:center}
+.pds-feedback .d-load{position:relative;display:grid;place-items:center}
 .pds-feedback .d-load .btn{position:relative;min-width:122px;height:var(--pds-button-height);display:grid;place-items:center}
 .pds-feedback .d-load .btn span{transition:opacity .2s}
 .pds-feedback .d-load .spin{position:absolute;width:14px;height:14px;border-radius:50%;corner-shape:round;
@@ -41,9 +41,9 @@
 [data-pds-inline=true] .d-load .btn:not(.loading) .spin{animation-play-state:paused}
 [data-pds-inline=true] .d-load .btn .spin{border-color:color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor}
 @media(forced-colors:active){[data-pds-inline=true] .d-load .btn .spin{border-color:GrayText;border-top-color:Highlight}}
-.pds-feedback .d-copy{position:absolute;inset:0;display:grid;place-items:center}
+.pds-feedback .d-copy{position:relative;display:grid;place-items:center}
 .pds-feedback .d-copy .btn{min-width:132px;height:var(--pds-button-height);display:flex;align-items:center;justify-content:center}
-/* Only the business button omits the preview stage. Keep 60's result and restore states. */
+
 .pds-feedback-block[data-pds-inline=true][data-pds-feedback=copy-button],
 [data-pds-inline=true][data-pds-feedback=copy-button] :is(.pds-feedback,.d-copy){display:contents}
 /* Reserve the three-character result, check mark, gap and transparent edges before clicking. */
@@ -54,7 +54,7 @@
 .pds-feedback .d-copy.done .ck{display:block;width:13px;margin-right:0;opacity:1}
 .pds-feedback .d-copy.done .ck path{stroke-dashoffset:0;animation:pds-check-draw var(--pds-indicator) var(--pds-ease) both}
 .pds-feedback .d-copy.done .btn{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.pds-feedback .d-badge{position:absolute;inset:0;display:grid;place-items:center}
+.pds-feedback .d-badge{position:relative;display:grid;place-items:center}
 .pds-feedback .d-badge .bell{position:relative;color:var(--pds-ink);width:var(--pds-button-height);height:var(--pds-button-height);border-radius:50%;corner-shape:round;border:1px solid var(--line);
     background:var(--card);display:grid;place-items:center;cursor:pointer}
 .pds-feedback .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;corner-shape:round;
@@ -69,13 +69,19 @@ html[data-motion=reduced] .pds-feedback .d-ring .fg{stroke-dashoffset:74}
 }
 .pds-feedback .d-sk>.av,.pds-feedback .d-sk>.lines{opacity:1;transition:opacity var(--pds-feedback) var(--ease)}
 .pds-feedback .d-sk.done>.av,.pds-feedback .d-sk.done>.lines{opacity:0;pointer-events:none}
-.pds-feedback .d-sk .real{position:absolute;inset:20px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;opacity:0;transition:opacity 300ms var(--ease);pointer-events:none}
+.pds-feedback .d-sk .real{position:relative;grid-area:1/1/2/-1;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;opacity:0;transition:opacity 300ms var(--ease);pointer-events:none}
 .pds-feedback .d-sk.done .real{opacity:1;transition-delay:var(--pds-feedback)}
 .pds-feedback .d-sk .real-avatar{width:46px;height:46px;display:grid;place-items:center;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--card);color:var(--ink2);font-size:20px}
 .pds-feedback .d-sk .real-copy b{font-size:14px;font-weight:600;line-height:1.5;display:block;margin:0 0 8px}
 .pds-feedback .d-sk .real-copy p{font-size:13px;line-height:1.85;margin:0;color:var(--ink2)}
 
 
-.pds-feedback .d-sk[data-simple] .real{grid-template-columns:minmax(0,1fr)}.pds-feedback .d-sk.done .real{pointer-events:auto}.pds-feedback .d-sk .real-copy{min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}.pds-feedback :is(.d-load,.d-copy,.d-conf)>.btn{max-width:calc(100% - 32px)}
+.pds-feedback .d-sk[data-simple] .real{grid-template-columns:minmax(0,1fr)}.pds-feedback .d-sk.done .real{pointer-events:auto}.pds-feedback .d-sk .real-copy{min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}
 
 .pds-feedback .d-sk .ln{display:block;height:6px;border-radius:6px;corner-shape:var(--pds-corner-profile)}.pds-feedback .d-sk .ln.s{height:4px}.pds-feedback .d-sk .w50{width:50%}.pds-feedback .d-sk .w70{width:70%}.pds-feedback .d-sk .w80{width:80%}.pds-feedback .d-sk .w90{width:90%}
+
+.pds-feedback .d-sk>.av{grid-area:1/1/2/2}
+.pds-feedback .d-sk>.lines{grid-area:1/2/2/3}
+.pds-feedback .d-sk[data-simple]>.lines{grid-column:1/-1}
+.pds-feedback .d-ring svg{max-width:100%;height:auto}
+.pds-feedback .d-sk[data-simple]>.av{display:none}

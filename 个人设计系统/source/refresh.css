@@ -1,5 +1,5 @@
-.pds-refresh{position:relative;overflow:auto;overscroll-behavior:contain;min-height:230px;max-height:360px;cursor:grab}
-.pds-refresh-content{position:relative;padding:16px 18px;display:flex;flex-direction:column;gap:9px;min-height:230px;transition:transform .45s var(--pds-ease);background:transparent}
+.pds-refresh{position:relative;overflow:auto;overscroll-behavior:contain;min-height:calc(2 * var(--pds-button-height));max-height:var(--pds-scroll-height,clamp(12rem,36vh,30rem));cursor:grab}
+.pds-refresh-content{position:relative;display:flex;flex-direction:column;gap:9px;min-height:100%;transition:transform .45s var(--pds-ease);background:transparent}
 .pds-refresh-spinner{position:absolute;left:50%;top:16px;width:20px;height:20px;margin-left:-10px;border:2px solid var(--pds-line);border-top-color:var(--pds-accent);border-radius:50%;corner-shape:round;transform:translateY(-42px);transition:transform .25s var(--pds-ease);pointer-events:none}
 .pds-refresh[aria-busy=true] .pds-refresh-spinner{transform:translateY(0);animation:pds-refresh-spin .8s linear infinite;animation-play-state:var(--pds-loop-state,running)}
 .pds-refresh[data-pulling] .pds-refresh-content{transition:none}
@@ -7,5 +7,3 @@
 @keyframes pds-refresh-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 html[data-motion=reduced] .pds-refresh-content,html[data-motion=reduced] .pds-refresh-spinner{transition:none;animation:none}
 @media(prefers-reduced-motion:reduce){.pds-refresh-content,.pds-refresh-spinner{transition:none!important;animation:none!important}}
-.pds-demo .stage>.pds-refresh{position:absolute;inset:0;min-height:0;max-height:none}
-.pds-demo .pds-refresh-content{min-height:100%}

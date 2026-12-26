@@ -43,7 +43,7 @@ def export(destination, materials):
     css, js = material_files(portable, subset)
     catalog = load_json(dist/'catalog.json')
     # Keep the full lookup vocabulary offline, never a second copy of optional code.
-    fields = ('id','number','chapter','name','english','adoption','intents','scenes','marker','applications')
+    fields = ('id','number','chapter','name','english','adoption','intents','scenes','marker','applications','names')
     catalog['cases'] = [item if item['id'] in subset else {k:item[k] for k in fields}
                         for item in catalog['cases']]
     files = {name: dist/name for name in set(CORE_FILES) | set(css) | set(js) if name != 'portable.json'}

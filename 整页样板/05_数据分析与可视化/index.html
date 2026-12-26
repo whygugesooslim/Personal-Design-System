@@ -82,10 +82,10 @@
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
   --pds-button-fill-open:#f1e2d7;
   --pds-button-press-offset:1px;
-  --pds-ui-body:16px;
+  --pds-ui-body:14px;
   --pds-ui-leading:1.75;
   --pds-control-font:14px;
-  --pds-field-font:15px;
+  --pds-field-font:14px;
   --pds-button-height:42px;
   --pds-button-pad-y:9px;
   --pds-button-pad-x:18px;
@@ -351,10 +351,21 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-search>.pds-button[data-search-clear]:hover{color:var(--pds-ink);background-color:var(--pds-hover);text-decoration:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-search>.pds-button[data-search-clear]:active{background-color:var(--pds-soft)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-search>.pds-button[data-search-clear]:focus-visible{box-shadow:var(--pds-focus-inset)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-label{display:grid;gap:8px;font-size:var(--pds-control-font)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-label{display:grid;min-width:0;gap:8px;font-size:var(--pds-control-font)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-label>:is(.pds-input,.pds-slider,.pds-progress){min-width:0;max-width:100%}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-slider,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress{width:100%;margin:0;accent-color:var(--pds-accent)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-slider{height:var(--pds-field-height);cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress{height:6px;border:0;border-radius:999px;corner-shape:round;overflow:hidden}
+@media(forced-colors:none){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress{appearance:none;background:var(--pds-control-track)}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress::-webkit-progress-bar{background:var(--pds-control-track)}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress::-webkit-progress-value{background:var(--pds-accent);border-radius:999px}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress::-moz-progress-bar{background:var(--pds-accent);border-radius:999px}
+}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-label :is(.pds-input,.pds-slider):disabled{cursor:default;opacity:.55}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select{font-size:var(--pds-field-font);line-height:var(--pds-field-leading);min-height:var(--pds-field-height);width:100%;padding:var(--pds-field-pad-y) var(--pds-field-pad-x);background:var(--pds-paper);border:1px solid var(--pds-control-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input:not(textarea),:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select{height:var(--pds-field-height);padding-block:0}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds textarea.pds-input{line-height:var(--pds-ui-leading)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds textarea.pds-input{line-height:var(--pds-ui-leading);resize:vertical}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-muted{color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-eyebrow{font-size:13px;color:var(--pds-muted);letter-spacing:.02em}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
@@ -522,6 +533,24 @@ html[data-pds-focus=quiet] :where(.pds[data-pds-project],.pds[data-pds-project] 
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] a:focus-visible{outline-offset:-2px}
 }
 
+/* Effects inherit the business container. These aliases keep the original recipes local. */
+:where(.pds[data-pds-project],.pds[data-pds-project] *):is(.pds-feedback,.pds-sequence,.pds-material){
+  position:relative;min-width:0;width:100%;
+  --paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);
+  --ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);
+  --line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)
+}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback{height:var(--pds-feedback-height,auto)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence{height:var(--pds-sequence-height,auto)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material-block,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material{height:var(--pds-material-height,100%)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material>:first-child{position:relative;min-width:0;width:100%;height:100%}
+:where(.pds[data-pds-project],.pds[data-pds-project] *):is(.pds-feedback-block,.pds-material-block,.pds-sequence-block){min-width:0;width:100%}
+:where(.pds[data-pds-project],.pds[data-pds-project] *):is([data-pds-feedback="count-up"],[data-pds-feedback="progress-ring"],[data-pds-feedback="confetti"],
+    [data-pds-feedback="notification-badge"],[data-pds-sequence="ripple-button"],
+    [data-pds-material="magnetic"],[data-pds-material="gradient-text"],[data-pds-material="neumorphic"]){
+  width:fit-content;max-width:100%;height:auto;display:inline-block;vertical-align:middle
+}
+
 /* Shared page compositions. Business content and data stay with each consumer. */
 /* sidebar:start */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where(:has(>[data-pds-sidebar])){
@@ -578,6 +607,14 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-task-grid .pds-table td:last-child{color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-empty-state{padding:var(--pds-space-8) var(--pds-space-4);color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-empty-state .pds-page-actions{margin-top:var(--pds-space-3)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:var(--pds-space-1);padding:0;margin:0;list-style:none;font-size:var(--pds-control-font);color:var(--pds-muted)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li{display:flex;align-items:center;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li+li::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);margin:0 var(--pds-space-3) 0 var(--pds-space-2)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb li>*,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li>*{display:inline-flex;align-items:center;justify-content:center;min-height:var(--pds-button-height);text-decoration:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-breadcrumb [aria-current],:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
+@media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
 /* Baseline specimens use the same composition at a smaller available width. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-layout-sample{padding:var(--pds-space-4);background:var(--pds-stage);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);min-width:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-layout-sample+.pds-layout-sample{margin-top:var(--pds-space-4)}
@@ -671,7 +708,7 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
   --page-inset:clamp(24px,2.1vw,56px);
   --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
-  height:100dvh;min-width:720px;display:grid;grid-template-rows:auto minmax(0,1fr);
+  height:100dvh;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
   margin:0;background:var(--pds-paper);
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
@@ -700,6 +737,11 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header-inner{grid-template-columns:max-content minmax(165px,1fr) max-content;gap:16px}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header .pds-page-nav{font-size:13px;gap:14px}
 }
+@media (max-width:735px){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-header-inner{gap:12px;grid-template-columns:max-content minmax(0,1fr) max-content}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-brand span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio .pds-site-brand{height:var(--pds-button-height)}
+}
 
 /* 04 / 18 / 52 / 62. Both segmented variants share sizing and the selection controller. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-accordion{min-width:0}
@@ -720,6 +762,12 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-choice-gap);min-width:var(--pds-button-height);min-height:var(--pds-button-height);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio{min-inline-size:0;margin:0;border:0;padding:0;font-size:var(--pds-control-font)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio legend{padding:0;margin-bottom:var(--pds-space-1)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio>div{display:flex;flex-wrap:wrap;gap:0 var(--pds-space-5)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio label{display:inline-flex;align-items:center;gap:var(--pds-choice-gap);min-height:var(--pds-button-height);cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio input{flex:none;width:calc(var(--pds-choice-size) * .75);aspect-ratio:1;margin:0;accent-color:var(--pds-accent);border-radius:50%;corner-shape:round;cursor:inherit}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio label:has(:disabled){opacity:.55;cursor:default}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(22,21,15,.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
@@ -814,7 +862,7 @@ html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-p
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{outline:2px solid Highlight;outline-offset:-2px}
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]{display:block;width:100%;min-height:var(--pds-button-height);padding:4px 12px;border:0;border-radius:var(--pds-menu-corner);corner-shape:var(--pds-corner-profile);background:none;color:var(--pds-muted);font:inherit;font-size:13px;line-height:1.75;text-align:left;cursor:pointer;overflow-wrap:anywhere}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:hover{background:rgba(22,21,15,.06);color:var(--pds-ink)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:not(:disabled):hover{background:var(--pds-hover);color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:disabled{opacity:.45;cursor:default}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[aria-disabled=true]{cursor:wait}
@@ -925,29 +973,27 @@ html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-p
 /* Real media follows its intrinsic ratio; preview cropping stays at the established 104px. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox[data-overlay-local] .pds-lightbox-frame{width:78%;max-width:none}
 
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback{position:relative;min-width:0;width:100%;height:var(--pds-feedback-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);--line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-block{width:100%;min-width:0}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-status[hidden]{display:none}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .pds-copy-status{margin-top:6px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback [hidden]{display:none!important}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-status[hidden]{display:none}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .pds-copy-status{margin-top:6px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback [hidden]{display:none!important}
 html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback *,html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback *,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback *::after{animation:none!important;transition:none!important}}
 
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence{position:relative;width:100%;min-width:0;height:var(--pds-sequence-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--card:var(--pds-paper);--paper:var(--pds-canvas);--red:var(--pds-accent);--line:var(--pds-line);--line2:var(--pds-line);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-block{width:100%;min-width:0}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence [hidden]{display:none!important}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr{position:absolute;inset:0;display:grid;place-items:center;
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence [hidden]{display:none!important}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr{position:relative;display:grid;place-items:center;
     font-family:var(--mono);font-size:19px;letter-spacing:.12em}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type .tw{font-family:var(--mono);font-size:16px;letter-spacing:.08em;color:var(--ink);
     white-space:nowrap;overflow:hidden;border-right:2px solid var(--red);
     animation:pds-effect-tw 4s steps(16) infinite,pds-effect-blink .8s step-end infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-tw{0%{width:0}40%{width:158px}75%{width:158px}100%{width:0}}
 @keyframes pds-effect-blink{50%{border-color:transparent}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 26px;gap:2px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev span{display:block;overflow:hidden;height:36px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev b{display:block;font-size:26px;line-height:36px;font-weight:600;letter-spacing:-.02em;
     transform:translateY(110%)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev.in b{animation:pds-effect-lineUp .85s var(--ease) both;animation-delay:calc(var(--i) * 90ms)}
 @keyframes pds-effect-lineUp{from{transform:translateY(110%)}to{transform:none}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-left:34px}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link .lk{position:relative;width:max-content;font-size:17px;font-weight:500;color:var(--ink);
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link .lk{position:relative;width:max-content;font-size:inherit;font-weight:500;color:var(--ink);
     cursor:pointer;padding-bottom:4px;text-decoration:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev b{font-size:25px;letter-spacing:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr{font-size:17px;letter-spacing:.06em}
@@ -955,9 +1001,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev b{opacity:1;transform:none;animation:none!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type .tw{animation:none!important;width:auto}
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence button.d-scr{border:0;padding:0;background:none;color:var(--ink);font-weight:400;line-height:inherit;cursor:pointer}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr>span{max-width:calc(100% - 40px);overflow-wrap:anywhere}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev span{height:auto;min-height:36px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev{overflow-wrap:anywhere;cursor:pointer}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence[data-natural] .d-rev{position:relative;padding-block:24px}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link .lk{max-width:calc(100% - 34px);overflow-wrap:anywhere}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence[data-natural] .d-link{position:relative;padding-block:20px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence button.d-scr{width:100%;border:0;padding:0;background:none;color:var(--ink);font-weight:400;line-height:inherit;cursor:pointer}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr>span{max-width:100%;overflow-wrap:anywhere}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev span{height:auto;min-height:36px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-rev{overflow-wrap:anywhere;cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-link .lk{max-width:100%;overflow-wrap:anywhere}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type .tw{display:block;padding:0;background:transparent;border:0;border-right:2px solid var(--red);border-radius:0;font-weight:400;line-height:inherit;cursor:pointer;max-width:calc(100% - 32px);animation:none}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type .tw span{white-space:nowrap}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-type.run .tw{animation:pds-measured-type 4s steps(var(--pds-type-steps,16)) infinite,pds-effect-blink .8s step-end infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-measured-type{0%{width:0}40%,75%{width:var(--pds-type-width)}100%{width:0}}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence :is(.d-scr,.d-rev,.tw):focus-visible{outline:0;box-shadow:var(--pds-focus-ring)}
@@ -972,11 +1018,11 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr [data-scrambling]>.pds-scramble-live{opacity:1}
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr :is(.pds-scramble-base,.pds-scramble-live){transition:none}}
 
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-count{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-count b{display:block;font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:-.03em;
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-count{position:relative;display:grid;place-items:center;text-align:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-count b{display:block;font-family:var(--mono);font-size:inherit;font-weight:500;letter-spacing:-.03em;
     font-variant-numeric:tabular-nums}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-count span{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--ink3)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk{position:absolute;inset:0;padding:20px;display:flex;gap:14px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .av{width:46px;height:46px;background:var(--pds-line);flex:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .shim{background:var(--pds-line);position:relative;overflow:hidden}
@@ -985,7 +1031,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
     transform:translateX(-100%);animation:pds-effect-sh 1.4s infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-sh{to{transform:translateX(100%)}}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done .shim::after{animation:none;opacity:0}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring svg{transform:rotate(-90deg)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring circle{fill:none;stroke-width:6}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring .bg{stroke:var(--pds-line)}
@@ -993,10 +1039,10 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring.run .fg{animation:pds-effect-ringIn 1.3s var(--ease) both}
 @keyframes pds-effect-ringIn{from{stroke-dashoffset:264}to{stroke-dashoffset:74}}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring b{position:absolute;font-family:var(--mono);font-size:16px;font-weight:500}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-conf{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-conf{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-conf i{position:absolute;width:6px;height:10px;border-radius:2px;corner-shape:round;pointer-events:none;
     will-change:transform,opacity}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-load{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-load{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-load .btn{position:relative;min-width:122px;height:var(--pds-button-height);display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-load .btn span{transition:opacity .2s}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-load .spin{position:absolute;width:14px;height:14px;border-radius:50%;corner-shape:round;
@@ -1015,9 +1061,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-inline=true] .d-load .btn:not(.loading) .spin{animation-play-state:paused}
 :where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-inline=true] .d-load .btn .spin{border-color:color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor}
 @media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-inline=true] .d-load .btn .spin{border-color:GrayText;border-top-color:Highlight}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy .btn{min-width:132px;height:var(--pds-button-height);display:flex;align-items:center;justify-content:center}
-/* Only the business button omits the preview stage. Keep 60's result and restore states. */
+
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback-block[data-pds-inline=true][data-pds-feedback=copy-button],
 :where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-inline=true][data-pds-feedback=copy-button] :is(.pds-feedback,.d-copy){display:contents}
 /* Reserve the three-character result, check mark, gap and transparent edges before clicking. */
@@ -1028,7 +1074,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy.done .ck{display:block;width:13px;margin-right:0;opacity:1}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy.done .ck path{stroke-dashoffset:0;animation:pds-check-draw var(--pds-indicator) var(--pds-ease) both}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-copy.done .btn{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-badge{position:absolute;inset:0;display:grid;place-items:center}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-badge{position:relative;display:grid;place-items:center}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-badge .bell{position:relative;color:var(--pds-ink);width:var(--pds-button-height);height:var(--pds-button-height);border-radius:50%;corner-shape:round;border:1px solid var(--line);
     background:var(--card);display:grid;place-items:center;cursor:pointer}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;corner-shape:round;
@@ -1043,16 +1089,22 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk>.av,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk>.lines{opacity:1;transition:opacity var(--pds-feedback) var(--ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done>.av,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done>.lines{opacity:0;pointer-events:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real{position:absolute;inset:20px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;opacity:0;transition:opacity 300ms var(--ease);pointer-events:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real{position:relative;grid-area:1/1/2/-1;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;opacity:0;transition:opacity 300ms var(--ease);pointer-events:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done .real{opacity:1;transition-delay:var(--pds-feedback)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real-avatar{width:46px;height:46px;display:grid;place-items:center;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--card);color:var(--ink2);font-size:20px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real-copy b{font-size:14px;font-weight:600;line-height:1.5;display:block;margin:0 0 8px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real-copy p{font-size:13px;line-height:1.85;margin:0;color:var(--ink2)}
 
 
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk[data-simple] .real{grid-template-columns:minmax(0,1fr)}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done .real{pointer-events:auto}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real-copy{min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback :is(.d-load,.d-copy,.d-conf)>.btn{max-width:calc(100% - 32px)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk[data-simple] .real{grid-template-columns:minmax(0,1fr)}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk.done .real{pointer-events:auto}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .real-copy{min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}
 
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .ln{display:block;height:6px;border-radius:6px;corner-shape:var(--pds-corner-profile)}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .ln.s{height:4px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .w50{width:50%}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .w70{width:70%}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .w80{width:80%}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk .w90{width:90%}
+
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk>.av{grid-area:1/1/2/2}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk>.lines{grid-area:1/2/2/3}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk[data-simple]>.lines{grid-column:1/-1}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-ring svg{max-width:100%;height:auto}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-feedback .d-sk[data-simple]>.av{display:none}
 
 .pds[data-pds-project="kedu"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
 .pds[data-pds-project="kedu"][data-pds-theme="neutral"]{
@@ -1159,7 +1211,7 @@ body.pds[data-pds-theme=neutral] {
 .overview .pds-select:hover{border-color:var(--pds-control-line)}
 #month{min-width:153px}
 #metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:var(--hairline)}
-.measure{position:relative;padding:21px var(--g);isolation:isolate}
+.measure{position:relative;padding:21px var(--g);isolation:isolate;display:flex;flex-direction:column;align-items:flex-start}
 .measure:first-child{padding-left:0}
 .measure:last-child{padding-right:0}
 .measure:not(:first-child)::before{content:"";position:absolute;left:0;top:18%;bottom:18%;border-left:var(--hairline)}
@@ -1170,7 +1222,6 @@ body.pds[data-pds-theme=neutral] {
 .metric-name{font-size:14px;font-weight:500;line-height:20px;color:var(--dim)}
 .metric-name span{font-size:12px;font-weight:400}
 .measure-pick:is([aria-pressed=true],:hover)~.metric-name{color:var(--tone)}
-.measure .pds-feedback-block,.measure .pds-feedback,.measure .d-count{display:contents;border:none;background:none}
 .measure .pds-feedback .d-count{text-align:left}
 .measure .pds-feedback .d-count b{width:max-content;font:540 36px/1.22 var(--pds-font);font-variant-numeric:tabular-nums;letter-spacing:-.036em;color:var(--ink);margin:7px 0 8px}
 .measure .pds-feedback .d-count span{display:none}
@@ -1303,7 +1354,6 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 @media(prefers-reduced-motion:reduce){.measure-pick::after,.ring path,.key-row{transition:none!important}}
 @media(forced-colors:active){.ring path{stroke:CanvasText}.dot{outline:1px solid CanvasText}#chart .line{stroke:CanvasText}#chart text{fill:CanvasText}}
 
-#records .pds-sequence,#records .d-link{display:contents;--red:var(--clay);--ease:var(--pds-ease)}
 #records .d-link .lk{font-size:inherit;font-weight:530;padding:0;height:42px;max-width:none}
 #records .d-link .lk::after{bottom:8px}
 @media(prefers-reduced-motion:reduce){#records .d-link .lk::after{transition:none}}
@@ -1331,25 +1381,25 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   <section id="metrics" aria-label="核心指标，选择指标查看趋势"><div class="measure" data-metric="sales" style="--tone:var(--series-0)">
       <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="true" aria-label="查看销售额趋势"></button>
       <span class="metric-name">销售额<span>（元）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-sales" aria-label="销售额" style="--pds-feedback-height:120px" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>销售额</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-sales" aria-label="销售额" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>销售额</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
       <div class="delta"></div>
       <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
     </div><div class="measure" data-metric="orders" style="--tone:var(--series-1)">
       <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看订单数趋势"></button>
       <span class="metric-name">订单数<span>（单）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-orders" aria-label="订单数" style="--pds-feedback-height:120px" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>订单数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-orders" aria-label="订单数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>订单数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
       <div class="delta"></div>
       <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
     </div><div class="measure" data-metric="price" style="--tone:var(--series-2)">
       <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看客单价趋势"></button>
       <span class="metric-name">客单价<span>（元）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-price" aria-label="客单价" style="--pds-feedback-height:120px" data-value="0" data-from="0" data-decimals="2" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0.00</b><span>客单价</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-price" aria-label="客单价" data-value="0" data-from="0" data-decimals="2" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0.00</b><span>客单价</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
       <div class="delta"></div>
       <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
     </div><div class="measure" data-metric="books" style="--tone:var(--series-3)">
       <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看售出册数趋势"></button>
       <span class="metric-name">售出册数<span>（册）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-books" aria-label="售出册数" style="--pds-feedback-height:120px" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>售出册数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-books" aria-label="售出册数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>售出册数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
       <div class="delta"></div>
       <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
     </div></section>
@@ -2521,818 +2571,6 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
     });
     return { getActive: () => active.size };
   });
-  // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
-  /* check-geometry:start */
-  function checkGeometry(root = document, cases = null) {
-    const filter = cases == null ? null : new Set(typeof cases === 'string' ? [cases] : cases);
-    const wanted = id => !filter || filter.has(id);
-    const forced = matchMedia('(forced-colors: active)').matches;
-    const settled = el => !el.getAnimations().some(a => a.playState === 'running');
-    const colorMatches = (actual, expected) => {
-      const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(expected);
-      return (
-        !hex ||
-        actual ===
-          'rgb(' +
-            hex
-              .slice(1)
-              .map(x => parseInt(x, 16))
-              .join(', ') +
-            ')'
-      );
-    };
-    const issues = [],
-      warnings = [],
-      pending = [],
-      profiles = CSS.supports('corner-shape:superellipse(1.375)');
-    const near = (a, b) => Math.abs(a - b) < 0.08;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const px = v => parseFloat(v) * (v.endsWith('rem') ? rem : v.endsWith('vw') ? innerWidth / 100 : 1);
-    const radius = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'];
-    // WebKit serializes the round keyword as superellipse(1). Keep the same radius and gap checks.
-    const rounded = (style, height) =>
-      (!profiles || style.cornerShape === 'round' || style.cornerShape === 'superellipse(1)') &&
-      radius.every(key => {
-        const r = style['border' + key + 'Radius'];
-        return parseFloat(r) >= (r.endsWith('%') ? 50 : height / 2);
-      });
-    // 普通分段控件用实际遮盖关系复核。图片、渐变等复杂底图留给目检。
-    const luminance = color => {
-      const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color);
-      const rgb = mixed || /^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/.exec(color);
-      if (!rgb) return null;
-      return rgb.slice(1).reduce((sum, n, i) => {
-        const c = mixed ? Number(n) : n / 255;
-        return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-      }, 0);
-    };
-    const contrast = (a, b) =>
-      a == null || b == null ? null : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    function surface(node) {
-      for (; node; node = node.parentElement) {
-        const s = getComputedStyle(node);
-        if (s.backgroundImage !== 'none') return null;
-        if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') return luminance(s.backgroundColor);
-      }
-      return 1;
-    }
-    const controls = [
-      wanted('U32') &&
-        '.pds-button,.pds-demo .btn,.pds-field,.pds-input:not(textarea),.pds-select,.pds-tabs>button,.pds-content-tabs>.bar>button',
-      wanted('U33') && '.pds-switch-track',
-      wanted('U34') && '.pds-field:has(>input[type=search]),input[type=search]:not(.pds-field>input)',
-      (wanted('U32') || wanted('U35')) && '[data-pds-selection="segment"]'
-    ]
-      .filter(Boolean)
-      .join(',');
-    let checked = 0;
-    for (const el of controls ? matches(root, controls) : []) {
-      const scope = el.closest('.pds');
-      if (
-        !scope ||
-        !el.getClientRects().length ||
-        el.closest('.pds-field>*') ||
-        el.checkVisibility?.({ visibilityProperty: true }) === false
-      )
-        continue;
-      const label = el.closest('label')?.querySelector('input');
-      const search = el.querySelector(':scope>input[type=search]');
-      const name =
-        el.id ||
-        el.getAttribute('aria-label') ||
-        search?.getAttribute('aria-label') ||
-        label?.id ||
-        label?.getAttribute('aria-label') ||
-        el.textContent.trim().slice(0, 30) ||
-        el.className;
-      const kind = el.matches('.pds-switch-track')
-        ? 'U33'
-        : search || el.matches('input[type=search]')
-          ? 'U34'
-          : el.dataset.pdsSelection === 'segment'
-            ? 'U35'
-            : 'U32';
-      const fail = (reason, id = kind) => {
-        if (wanted(id)) issues.push({ id, control: name, reason });
-      };
-      const style = getComputedStyle(el),
-        box = el.getBoundingClientRect();
-      const track = el.matches('.pds-switch-track'),
-        picker = !!el.closest('[data-pds-theme-picker]');
-      const base = getComputedStyle(scope),
-        token = key => base.getPropertyValue('--pds-' + key).trim();
-      const height = token('button-height');
-      checked++;
-      if (el.matches('input[type=search]')) {
-        fail('搜索须复用完整的白底搜索框');
-        continue;
-      }
-      const concentric = (other, gap) =>
-        style.cornerShape === other.cornerShape &&
-        radius.every(key => {
-          const prop = 'border' + key + 'Radius';
-          return near(parseFloat(style[prop]) - parseFloat(other[prop]), gap);
-        });
-      if (el.matches('.pds-field')) {
-        const button = el.querySelector(':scope > .pds-button:last-child');
-        const visible =
-          !!button?.getClientRects().length &&
-          button.checkVisibility?.({ visibilityProperty: true }) !== false;
-        if (search && wanted('U34')) {
-          if (
-            !el.matches('.pds-search[data-pds-search]') ||
-            !button?.matches('button[data-search-clear]') ||
-            !el.querySelector(':scope>.pds-icon')
-          )
-            fail('搜索框缺少共用结构、图标或清空按钮');
-          if (!forced) {
-            if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search) !== 1)
-              fail('搜索框在两套主题和聚焦时都应为纯白底');
-            if (
-              !el.matches(':focus-within,:hover') &&
-              settled(el) &&
-              (parseFloat(style.borderTopWidth) < 1 ||
-                !colorMatches(style.borderTopColor, token('search-line')))
-            )
-              fail('搜索框静息边线应使用 search-line');
-          }
-          if (visible !== (!!search.value && !search.matches(':disabled,[readonly]')))
-            fail('清空按钮应随搜索内容显隐');
-        }
-        if (visible) {
-          checked++;
-          const r = button.getBoundingClientRect(),
-            gap = px(token('selection-inset'));
-          if (
-            ![
-              r.top - box.top,
-              box.bottom - r.bottom,
-              style.direction === 'rtl' ? r.left - box.left : box.right - r.right
-            ].every(v => near(v, gap)) ||
-            !near(r.width, r.height) ||
-            !concentric(getComputedStyle(button), gap)
-          )
-            fail('输入框尾钮须为正方形，三边等距，圆角随外框内缩', wanted('U32') ? 'U32' : kind);
-        }
-      }
-      if (track) {
-        if (!near(box.width, px(token('switch-width'))) || !near(box.height, px(token('switch-height'))))
-          fail('开关轨道尺寸须跟随项目基准');
-        if (
-          !forced &&
-          label &&
-          !label.checked &&
-          settled(el) &&
-          !colorMatches(style.backgroundColor, token('switch-off'))
-        )
-          fail('开关关闭底色须跟随当前主题的 switch-off');
-        const hit = label?.getBoundingClientRect();
-        if (!hit || Math.min(hit.width, hit.height) + 0.5 < px(height))
-          fail('开关点击区宽高不得小于控件基准高度');
-      } else if (!near(parseFloat(style.height), px(height)))
-        fail('控件外高应为 ' + height + '，当前为 ' + style.height, 'U32');
-      if (!track && !picker && !el.matches('.pds-tabs>button,.pds-content-tabs>.bar>button')) {
-        const axis = px(token('radius-control')) * Number(token('corner-factor') || 1);
-        if (
-          (profiles && style.cornerShape !== token('corner-profile')) ||
-          !radius.every(key => near(parseFloat(style['border' + key + 'Radius']), axis))
-        )
-          fail('控件轮廓与项目圆角不一致', 'U32');
-      }
-      if (!track && el.dataset.pdsSelection !== 'segment') continue;
-      const face = el.querySelector(track ? ':scope>i' : ':scope>[data-indicator]');
-      if (!face) {
-        fail('缺少滑块或底板');
-        continue;
-      }
-      if (face.hidden) continue;
-      if (face.getAnimations().some(a => a.playState === 'running')) {
-        pending.push(name);
-        continue;
-      }
-      const inner = getComputedStyle(face),
-        rect = face.getBoundingClientRect(),
-        gap = rect.top - box.top;
-      if (gap <= 0 || !near(gap, box.bottom - rect.bottom)) fail('上下留白不等或底板越界');
-      if (track || picker) {
-        if (
-          !rounded(style, box.height) ||
-          !rounded(inner, rect.height) ||
-          !near(rect.width, rect.height) ||
-          !near(gap, Math.min(rect.left - box.left, box.right - rect.right))
-        )
-          fail('圆形滑块须与胶囊端部同心');
-        if (track) {
-          if (!near(gap, px(token('switch-inset')))) fail('开关圆钮内缩须跟随项目基准');
-          continue;
-        }
-      } else {
-        if (!concentric(inner, gap)) fail('内外须共用曲线，内半径扣除内缩量', wanted('U32') ? 'U32' : kind);
-        if (!wanted('U35')) continue;
-        if (
-          !forced &&
-          (inner.backgroundColor !== 'rgb(255, 255, 255)' ||
-            inner.boxShadow.includes('inset') ||
-            inner.outlineStyle !== 'none' ||
-            ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(inner['border' + side + 'Width']) > 0))
-        )
-          fail('常规分段使用纯白无描边底板，仅强制配色时增强选中标记');
-        const rail = surface(el),
-          white = surface(face);
-        const layers = [contrast(surface(el.parentElement), rail), contrast(rail, white)];
-        if (!forced && layers.some(r => r != null && r < 1.15))
-          fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
-        if (!forced && layers.includes(null)) pending.push(name + '（复杂底色需目检）');
-        for (const option of el.querySelectorAll(':scope>button:not(:disabled,[aria-disabled=true])')) {
-          const ratio = contrast(
-            luminance(getComputedStyle(option).color),
-            option.getAttribute('aria-checked') === 'true' ? white : rail
-          );
-          if (!forced && ratio != null && ratio < 4.5) {
-            fail('分段文字与所在底色的明暗比低于 4.5');
-            break;
-          }
-        }
-      }
-      const active = el.querySelector(':scope>button[aria-checked=true]');
-      if (!active) {
-        fail('底板没有对应选项');
-        continue;
-      }
-      const target = active.getBoundingClientRect(),
-        selected = getComputedStyle(active);
-      if (selected.cornerShape !== inner.cornerShape || selected.borderRadius !== inner.borderRadius)
-        fail('选项与底板的圆角不一致');
-      if (
-        el.scrollWidth <= el.clientWidth &&
-        active.matches(':first-of-type,:last-of-type') &&
-        !near(gap, Math.min(rect.left - box.left, box.right - rect.right))
-      )
-        fail('端部留白与上下不等');
-      if (
-        !near(rect.x, target.x) ||
-        !near(rect.width, target.width) ||
-        !near(rect.y, target.y) ||
-        !near(rect.height, target.height) ||
-        !near(gap, px(token('selection-inset'))) ||
-        !near(gap, parseFloat(style.paddingLeft)) ||
-        !near(gap, parseFloat(style.paddingRight))
-      )
-        fail('底板与选项或轨道未对齐');
-    }
-    // Read only the requested cases. Hidden and transitioning controls cannot prove a resting state.
-    const visible = el =>
-      el?.getClientRects().length && el.checkVisibility?.({ visibilityProperty: true }) !== false;
-    const rect = el => el.getBoundingClientRect();
-    const labelOf = el => el.id || el.getAttribute('aria-label') || el.closest('[id]')?.id || el.localName;
-    function observe(id, selector, test, results = issues) {
-      if (!wanted(id)) return;
-      for (const el of matches(root, selector)) {
-        if (!visible(el) || !el.closest('.pds')) continue;
-        const name = labelOf(el);
-        if (
-          el
-            .getAnimations()
-            .some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
-        ) {
-          if (results === issues) pending.push(name);
-          continue;
-        }
-        const reason = test(el, rect(el), getComputedStyle(el));
-        checked++;
-        if (reason) results.push({ id, control: name, reason });
-      }
-    }
-    observe(
-      'U01',
-      '[data-overlay-local][data-pds-overlay=sheet][data-open=true] .pds-overlay-surface',
-      (el, r) => {
-        const v = rect(el.closest('.pds-overlay-viewport'));
-        if (
-          Math.max(Math.abs(r.left - v.left), Math.abs(r.right - v.right), Math.abs(r.bottom - v.bottom)) >
-          1.1
-        )
-          return '贴边面板与承载区接缝未对齐';
-      }
-    );
-    observe('U02', '[data-pds-anchor][data-open=true] > [data-anchor-panel]', (el, r) => {
-      const trigger = el.parentElement.querySelector(':scope>[data-anchor-trigger]');
-      if (!visible(trigger)) return '浮层已打开但触发器不可见';
-      const t = rect(trigger);
-      if (Math.max(t.left - r.right, r.left - t.right, t.top - r.bottom, r.top - t.bottom) > 24)
-        return '浮层与触发器脱节';
-    });
-    observe('U05', '[data-pds-scroll-header] .pds-scroll-heading', (el, r) => {
-      const parent = el.closest('[data-pds-scroll-header]');
-      if (parent.clientWidth - r.width > 2) return '滚动头部没有铺满内容区';
-    });
-    observe('U09', '.d-stag.run', el => {
-      if (reduced()) return;
-      const delays = [...el.children]
-        .filter(visible)
-        .map(i => parseFloat(getComputedStyle(i).animationDelay));
-      if (delays.some((n, i) => i && n <= delays[i - 1])) return '交错入场存在同时起步的相邻项';
-    });
-    observe('U10', 'svg.pds-checkmark path', (el, r, s) => {
-      const frame = el.ownerSVGElement?.querySelector('.pds-check-frame');
-      if (!frame || !el.getBBox) return;
-      const f = frame.getBBox(),
-        p = el.getBBox(),
-        stroke = (parseFloat(s.strokeWidth) + parseFloat(getComputedStyle(frame).strokeWidth)) / 2;
-      const gaps = [p.x - f.x, p.y - f.y, f.x + f.width - p.x - p.width, f.y + f.height - p.y - p.height].map(
-        v => v - stroke
-      );
-      if (
-        Math.max(...gaps) - Math.min(...gaps) > 0.1 ||
-        Math.min(...gaps) <= 0 ||
-        s.strokeLinecap !== 'round'
-      )
-        return '勾线描边后的四边留白不一致或缺少圆头';
-    });
-    observe('U12', '.d-copy button:not(.done) > span', (el, r) => {
-      const b = el.parentElement;
-      if (visible(b.querySelector('svg')) || b.getAnimations({ subtree: true }).length) return;
-      if (Math.abs(r.left + r.right - rect(b).left - rect(b).right) > 2) return '复制文字没有在按钮内居中';
-    });
-    observe('U14', '[data-pds-refresh][aria-busy=true] .pds-refresh-content', (el, r) => {
-      const spinner = el.parentElement.querySelector('.pds-refresh-spinner');
-      if (visible(spinner) && rect(spinner).bottom > r.top + 1) return '刷新图标与正文重叠';
-    });
-    observe('U15', '[data-pds-parallax] .pds-parallax-bg', (el, r) => {
-      const box = el.closest('[data-pds-parallax]'),
-        v = rect(box);
-      if (
-        r.top > v.top + box.clientTop + 1 ||
-        r.bottom < v.top + box.clientTop + box.clientHeight - 1 ||
-        r.width + 1 < box.clientWidth
-      )
-        return '当前滚动位置的视差背景未覆盖视口';
-    });
-    observe('U19', '[data-pds-lightbox][data-open=true]', el => {
-      const panel = el.querySelector('.pds-overlay-surface'),
-        img = el.querySelector('.pds-lightbox-image');
-      if (
-        !visible(panel) ||
-        Math.min(rect(panel).width, rect(panel).height) < 16 ||
-        (img?.complete &&
-          img.naturalWidth &&
-          (!visible(img) || Math.min(rect(img).width, rect(img).height) < 4))
-      )
-        return '灯箱已打开，面板或已加载图片不可见';
-      if (
-        el.querySelectorAll('[data-lightbox-index]').length > 1 &&
-        (!visible(el.querySelector('[data-lightbox-prev]')) ||
-          !visible(el.querySelector('[data-lightbox-next]')))
-      )
-        return '多图灯箱打开后没有可见的前后翻页入口';
-    });
-    observe(
-      'U29',
-      '[data-pds-overlay]:not([data-overlay-local])[data-open=true] > .pds-overlay-viewport > [data-overlay-layer]',
-      (layer, r) => {
-        const page = layer.ownerDocument.documentElement;
-        if (r.left > 1 || r.top > 1 || r.right < page.clientWidth - 1 || r.bottom < page.clientHeight - 1)
-          return '全局浮层未覆盖视口，核对祖先裁切或改用局部展示';
-      }
-    );
-    observe(
-      'U20',
-      '[data-overlay-local][data-pds-overlay=drawer][data-open=true] .pds-overlay-surface',
-      (el, r) => {
-        const v = rect(el.closest('.pds-overlay-viewport'));
-        if (
-          Math.max(Math.abs(r.top - v.top), Math.abs(r.right - v.right), Math.abs(r.bottom - v.bottom)) > 1.1
-        )
-          return '抽屉贴边轮廓与承载区错位';
-      }
-    );
-    observe('U21', '.pds-switch + .pds-switch', (el, r) => {
-      const previous = el.previousElementSibling;
-      if (!visible(previous)) return;
-      const p = rect(previous);
-      if (
-        Math.min(r.bottom, p.bottom) > Math.max(r.top, p.top) &&
-        Math.max(r.left - p.right, p.left - r.right) < 4
-      )
-        return '同排开关组间距过小';
-    });
-    observe('U23', '.pds-scramble-glyph[data-scrambling]', el => {
-      const base = el.querySelector('.pds-scramble-base'),
-        live = el.querySelector('.pds-scramble-live');
-      if (
-        base &&
-        live &&
-        /\p{Script=Han}/u.test(base.textContent) &&
-        !/\p{Script=Han}/u.test(live.textContent)
-      )
-        return '中文扰动出现异类字符';
-    });
-    observe('U24', 'main', (el, r) => {
-      if (
-        !r.width ||
-        !r.height ||
-        (!el.innerText.trim() && !el.querySelector('img,video,canvas,iframe,svg,input'))
-      )
-        return '主内容区没有可见内容';
-    });
-    observe('U25', '.ref-component + .ref-component', (el, r) => {
-      const prev = el.previousElementSibling;
-      if (!visible(prev)) return;
-      const p = rect(prev);
-      if (Math.abs(p.left - r.left) < 2 && r.top - p.bottom > Math.max(120, p.height * 0.75))
-        return '相邻材料间存在异常大块空白';
-    });
-    observe('U25', '[data-pds-photo-grid]', el => {
-      if (el.querySelector('img') && !el.querySelector('[data-pds-photo-row]'))
-        return '照片网格缺少行标记，无法核对分行和行宽';
-    });
-    observe('U25', '[data-pds-photo-grid] [data-pds-photo-row]', (el, r) => {
-      const frames = [...el.children]
-        .map(card => card.querySelector('img')?.parentElement)
-        .filter(visible)
-        .map(rect);
-      if (!frames.length) return;
-      const top = frames[0].top,
-        height = frames[0].height;
-      if (frames.some(f => Math.abs(f.top - top) > 1 || Math.abs(f.height - height) > 1))
-        return '同排照片发生二次换行或高度不齐';
-      const used = Math.max(...frames.map(f => f.right)) - Math.min(...frames.map(f => f.left));
-      if (Math.abs(used - r.width) > 2) return '照片没有对齐预定行宽，检查比例分配与间隙';
-    });
-    observe('U27', '[role=tablist],.pds-tabs,[data-pds-selection=tabs]', group => {
-      if (group.matches('[aria-orientation=vertical],[data-pds-selection=segment]')) return;
-      const tabs = [...group.querySelectorAll(':scope > :is(button,[role=tab])')].filter(visible);
-      const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
-      if (!tabs.length) return;
-      const lines = group.querySelectorAll(':scope > [data-indicator]');
-      if (lines.length !== 1 || !visible(lines[0])) return '横向标签应共用一条可见的 18 指示线';
-      const line = lines[0];
-      if (!settled(line)) {
-        pending.push(labelOf(group));
-        return;
-      }
-      for (const tab of tabs) {
-        if (tab.matches('[data-pds-sweep],.lk') || tab.querySelector('[data-pds-sweep],.lk'))
-          return '横向标签不可叠加 47 扫线';
-        for (const pseudo of ['::before', '::after']) {
-          const bar = getComputedStyle(tab, pseudo);
-          if (
-            bar.content !== 'none' && bar.position === 'absolute' && parseFloat(bar.height) > 0 &&
-            parseFloat(bar.height) <= 3 && parseFloat(bar.width) >= tab.clientWidth / 2 &&
-            Math.abs(parseFloat(bar.bottom)) <= 3 && bar.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-            bar.display !== 'none' && bar.visibility !== 'hidden'
-          )
-            return '标签单独画了下划线，悬停和切换时只保留共用指示线';
-        }
-      }
-      if (!active) return;
-      const a = rect(active), b = rect(line), style = getComputedStyle(line);
-      if (!b.height || Math.abs(b.left - a.left) > 1.1 || Math.abs(b.right - a.right) > 1.1)
-        return '共用指示线未对齐当前项，请按实际位置和宽度落位';
-      const times = style.transitionDuration.split(',');
-      if (!reduced() && !style.transitionProperty.split(',').some((prop, i) =>
-        ['all', 'transform', 'translate'].includes(prop.trim()) && parseFloat(times[i % times.length]) > 0
-      ))
-        return '指示线缺少平移过渡，请实测 18 的正向与反向切换';
-    });
-    observe(
-      'U28',
-      'select:not([multiple]),[aria-haspopup=menu]:has(.pds-select-chevron),' +
-        '[data-pds-anchor=dropdown]>button[data-anchor-trigger]:not(:has(svg,img,[role=img]))',
-      (el, r, s) => {
-        const native = el.localName === 'select';
-        if (native && el.size > 1) return;
-        const shell = native ? el.parentElement : el;
-        const icon = shell.querySelector(':scope > .pds-select-chevron');
-        if (!native && !icon && !el.textContent.trim()) return;
-        if (native && (!shell.matches('.pds-select-wrap') || s.appearance !== 'none'))
-          return '系统下拉箭头不能独立内缩，请用 render select 和 08';
-        if (!visible(icon) || getComputedStyle(icon).pointerEvents !== 'none')
-          return '下拉缺少独立箭头，或箭头遮挡点击';
-        if (!settled(icon)) {
-          pending.push(labelOf(el));
-          return;
-        }
-        const host = native ? shell : el.parentElement;
-        const open = el.getAttribute('aria-expanded') === 'true';
-        if (el.getAttribute('aria-expanded') !== host.dataset.open)
-          return '08 下拉的展开状态与触发器不同步，请检查挂载和关闭路径';
-        const arrow = getComputedStyle(icon), times = arrow.transitionDuration.split(',');
-        if (!reduced() && !arrow.transitionProperty.split(',').some((prop, index) =>
-          ['all', 'transform', 'rotate'].includes(prop.trim()) && parseFloat(times[index % times.length]) > 0
-        )) return '下拉箭头缺少开合旋转过渡，请复用 08';
-        const matrix = new DOMMatrixReadOnly(arrow.transform === 'none' ? undefined : arrow.transform);
-        const angle = Math.atan2(matrix.b, matrix.a) + (parseFloat(arrow.rotate) || 0) * Math.PI / 180;
-        if (Math.cos(angle) * (open ? -1 : 1) < 0.999)
-          return open ? '08 展开后箭头应转向上方' : '08 收起后箭头应回到朝下状态';
-        const i = rect(icon),
-          end = s.direction === 'rtl' ? i.left - r.left : r.right - i.right,
-          pad = px(s.getPropertyValue('--pds-field-pad-x').trim()) || parseFloat(s.paddingInlineStart);
-        if (
-          !i.width || !i.height || Math.abs(i.top + i.bottom - (r.top + r.bottom)) > 2 ||
-          !pad || (native || arrow.position === 'absolute'
-            ? Math.abs(end - pad) > 1.1 || parseFloat(s.paddingInlineEnd) < i.width + 2 * pad - 1
-            : end < pad - 1)
-        )
-          return '下拉箭头未按字段内缩居中，或文字占用了箭头空间';
-        if (native) {
-          const menu = shell.querySelector(':scope > [data-anchor-panel][role=listbox]');
-          if (!menu || !shell.matches('[data-pds-anchor=dropdown]') || el.getAttribute('aria-controls') !== menu.id)
-            return '单选只有收起样式，未挂载 08 下拉菜单';
-          const panel = getComputedStyle(menu);
-          if (!['fixed', 'absolute'].includes(panel.position) ||
-              (!reduced() && !panel.transitionDuration.split(',').some(t => parseFloat(t) > 0)))
-            return '08 缺少定位或展开过渡，请核对菜单样式';
-          if (el.getAttribute('aria-expanded') === 'true' && !visible(menu))
-            return '单选已展开，但列表不可见';
-        }
-        if (forced || !el.closest('tr,[role=row]') || el.disabled) return;
-        const backdrop = surface(shell.parentElement), ratio = contrast(surface(el), backdrop);
-        if (ratio == null || ratio > 1.02) return;
-        const outlined = style => style.boxShadow !== 'none' || style.outlineStyle !== 'none' ||
-          ['Top', 'Bottom', 'Left', 'Right'].every(side =>
-            parseFloat(style['border' + side + 'Width']) > 0 &&
-            contrast(luminance(style['border' + side + 'Color']), backdrop) > 1.02
-          );
-        if (!outlined(s) && !(native && outlined(getComputedStyle(shell))))
-          return '下拉框与表格行融为同一底色，请核对常态和整行悬停时的边界';
-      }
-    );
-    observe('U30', '.size-list h3 > [data-pds-token-value]', (el, r) => {
-      const label = el.parentElement;
-      if (r.right > rect(label).right + 1 || label.scrollWidth > label.clientWidth + 1)
-        return '尺寸名称、数值或单位显示不全，请减少列数';
-    });
-    const typeTitle = ':is([data-type-token=display],[data-type-token=display-small],[data-type-token=heading],[data-type-token=subheading]) .pds-reference-type-text';
-    observe('U30', 'h1,h2,h3,h4,h5,h6,[role=heading],.pds-title,' + typeTitle, (el, r, s) => {
-      if (!el.textContent.trim()) return;
-      const h =
-        r.height -
-        ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(
-          (n, k) => n + parseFloat(s[k]),
-          0
-        );
-      const line = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.25;
-      if (h < 1.5 * line && !el.querySelector('br')) return;
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const rows = [...range.getClientRects()].filter(
-        box => box.width && box.height && box.height < 1.5 * line
-      );
-      if (el.querySelector('br') || rows.some(box => Math.abs(box.top - rows[0].top) > 0.65 * line))
-        return '标题实际换行，请保持单行并复核溢出';
-    });
-    observe(
-      'U31',
-      '.d-link .lk,a[rel~=next],a[rel~=prev],[data-pds-sweep],.pds-button--quiet',
-      (el, r, s) => {
-        const quiet = el.matches('.pds-button--quiet');
-        if (
-          quiet &&
-          (!el.textContent.trim() ||
-            el.matches(
-              '[aria-pressed],[data-pds-option],[data-feedback-run],[data-pds-copy],:disabled,[aria-disabled=true]'
-            ))
-        )
-          return;
-        if (s.textDecorationLine.includes('underline')) return '文字操作叠加了原生下划线';
-        if (!el.matches('.lk,[data-pds-sweep]') && el.querySelector('.lk,[data-pds-sweep]')) return;
-        const line = getComputedStyle(el, '::after');
-        if (
-          line.content === 'none' ||
-          line.display === 'none' ||
-          line.visibility === 'hidden' ||
-          !parseFloat(line.height) ||
-          parseFloat(line.width) < 1
-        )
-          return '文字操作缺少 47 扫线，图文混排时只标记文字';
-        const trigger = el.closest('button,a,[role=button]');
-        if (
-          trigger?.matches(
-            ':is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true])'
-          ) &&
-          (!Number(line.opacity) ||
-            (line.transform !== 'none' && new DOMMatrixReadOnly(line.transform).a < 0.98))
-        )
-          return '悬停或聚焦后 47 扫线未展开';
-        if (!reduced() && !line.transitionDuration.split(',').some(t => parseFloat(t) > 0))
-          return '扫线缺少过渡，请核对悬停和键盘聚焦';
-      }
-    );
-    observe('U36', '[data-step-next],[data-step-previous]', (el, r) => {
-      const face = el.closest('[data-pds-feedback=stepper]')?.querySelector('.pds-feedback');
-      if (face && visible(face) && r.top < rect(face).bottom - 1) return '步骤操作与步骤展示区发生重叠';
-    });
-    observe('U39', '[data-pds-sidebar]', (el, r, s) => {
-      const edge = el.querySelector(':scope>.pds-splitter');
-      if (!visible(edge) || getComputedStyle(edge).pointerEvents === 'none')
-        return '常驻侧栏没有可操作的拖动边界';
-      if (edge.textContent.trim()) return '侧栏边界存在可见拖动提示';
-      const target = Math.min(
-        px(s.getPropertyValue('--pds-rail').trim() || '20vw'),
-        px(s.getPropertyValue('--pds-rail-cap').trim() || '320px')
-      );
-      const initial = Math.max(parseFloat(s.minWidth), Math.min(parseFloat(s.maxWidth), target));
-      if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width - initial) > 1)
-        return '默认侧栏应按视口宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
-    });
-    observe('U40', '.pds-button:not(.pds-button--quiet,:disabled,[aria-disabled=true])', (el, r, s) => {
-      if (forced) return;
-      if (
-        parseFloat(s.borderTopWidth) > 0 &&
-        s.borderTopStyle !== 'none' &&
-        !/rgba\(.+,\s*0\)$/.test(s.borderTopColor)
-      )
-        return '按钮有可见描边，请核对主次样式';
-      if (el.matches(':active:is(:hover,:focus-visible):not([aria-busy=true])')) {
-        const face = getComputedStyle(el, '::before');
-        if (
-          !s.boxShadow.includes('inset') &&
-          !(face.content !== 'none' && Number(face.opacity) > 0 && face.boxShadow.includes('inset'))
-        )
-          return '按住时没有内凹阴影';
-      }
-    });
-    observe('U41', 'img[class*=cover],img[class*=hero],img[fetchpriority=high]', (el, r, s) => {
-      if (el.complete && !el.naturalWidth) return '主图加载失败';
-      if (/grayscale\(1\)/.test(s.filter)) return '主图被强制去色';
-    });
-    observe('U43', 'button,.pds-button,[role=button]', (el, r) => {
-      if (!el.textContent.trim() || el.closest('[data-pds-title-list]')) return;
-      const range = document.createRange();
-      for (const node of el.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          if (!node.textContent.trim()) continue;
-        } else if (
-          node.nodeType !== Node.ELEMENT_NODE ||
-          !visible(node) ||
-          ['absolute', 'fixed'].includes(getComputedStyle(node).position)
-        )
-          continue;
-        // Floating badges are outside the label. Measure in-flow text and icons only.
-        range.selectNode(node);
-        for (const box of range.getClientRects()) {
-          if (box.width && (box.left < r.left - 1 || box.right > r.right + 1))
-            return '按钮图文超出点击区，请按内容留宽并检查相邻标题';
-        }
-      }
-    });
-    observe('U44', '[data-pds-toast][data-open=true] [data-toast-surface]', (el, r, s) => {
-      const toast = el.closest('[data-pds-toast]');
-      const duration = get(toast, 'toast')?.getDuration?.() ?? Number(toast.dataset.duration);
-      if (!duration || reduced()) return;
-      const bar = el.querySelector('.pds-toast-progress');
-      if (!visible(bar) || !bar.offsetWidth || bar.offsetHeight < 2) return '限时提示未显示底部倒计时线';
-      const style = getComputedStyle(bar);
-      const ratio = contrast(luminance(style.backgroundColor), luminance(s.backgroundColor));
-      if (
-        Number(style.opacity) === 0 ||
-        style.backgroundColor === 'rgba(0, 0, 0, 0)' ||
-        (!forced && ratio != null && ratio < 3)
-      )
-        return '倒计时线与提示底色难以分辨，请在两套主题下复查';
-      if (!bar.getAnimations().some(a => a.playState === 'running' || a.playState === 'finished'))
-        return '倒计时线未随提示剩余时间变化';
-    });
-    observe('U47', '.pds-table td.number', (el, r) => {
-      if (el.childElementCount || !/^\S+$/.test(el.textContent.trim())) return;
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const lines = [...range.getClientRects()].filter(box => box.width);
-      if (lines.some(box => box.top > lines[0].top + 2 || box.right > r.right + 1))
-        return '表格编号断行或越界，请保留完整的单行编号';
-    });
-    // 下面的比例只筛出值得复看的画面，不参与排版，也不计入 issues。
-    const modal = ['U49','U50','U51'].some(wanted) && document.querySelector('dialog[open]:modal');
-    const advise = (id, selector, test) => observe(id, selector, (el, r, s) => {
-      if ((modal && !modal.contains(el)) || el.closest('[inert],[hidden],[aria-hidden=true],[aria-busy=true],.pds-demo') ||
-          r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight ||
-          !Number(s.opacity) || el.checkVisibility?.({opacityProperty:true}) === false) return;
-      return test(el, r, s, selector);
-    }, warnings);
-    const media = 'img,video,canvas,svg,[role=img],iframe';
-    // Merge vertical ranges of rendered text, controls and media. A stretched wrapper is not content.
-    function coverage(el, top, height) {
-      const bands = [], range = document.createRange();
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let node; (node = walker.nextNode()); ) {
-        if (!node.data.trim() || !visible(node.parentElement) || node.parentElement.closest('script,style')) continue;
-        range.selectNodeContents(node);
-        for (const box of range.getClientRects()) if (box.width) bands.push(box);
-      }
-      for (const child of el.querySelectorAll(media + ',input,select,textarea,button,[role=button]')) {
-        if (visible(child) && child.checkVisibility?.({ opacityProperty: true }) !== false) bands.push(rect(child));
-      }
-      let end = top, space = 0, gap = 0;
-      for (const b of bands.sort((a,b) => a.top - b.top)) {
-        if (b.bottom <= end || b.top >= top + height) continue;
-        gap = Math.max(gap, b.top - end);
-        space += Math.max(0, b.top - end);
-        end = Math.min(top + height, b.bottom);
-      }
-      const tail = top + height - end;
-      return { filled: 1 - (space + tail) / height, gap: Math.max(gap, tail) / height };
-    }
-    const controlsHeight = s => px(s.getPropertyValue('--pds-button-height').trim() || '42px');
-    const textSize = s => px(s.getPropertyValue('--pds-control-font').trim() || '14px');
-    const percent = n => Math.round(100 * n) + '%';
-    advise('U49', 'aside,[role=complementary],.right-panel,.detail-panel,.right-sidebar,.right-pane,.detail-pane,.inspector', (el, r, s) => {
-      if (!el.parentElement || el.closest('dialog,[role=dialog],[data-pds-sidebar],nav,[popover],[role=navigation]') ||
-          /absolute|fixed/.test(s.position) || /url\(|image-set\(/.test(s.backgroundImage) ||
-          el.querySelector('[aria-busy=true],[role=progressbar]')) return;
-      const peer = [...el.parentElement.children].filter(n => n !== el && visible(n)).map(rect)
-        .filter(b => b.right <= r.left + 1 && b.top < r.bottom && b.bottom > r.top)
-        .sort((a,b) => b.width - a.width)[0];
-      if (!peer || peer.width < r.width || r.width < peer.width * .2) return;
-      const top = Math.max(0, r.top, peer.top);
-      const height = Math.min(innerHeight, peer.bottom) - top;
-      if (height < controlsHeight(s) * 10) return;
-      // Independent, naturally sized blocks beside a long page leave useful whitespace.
-      if (s.backgroundColor === 'rgba(0, 0, 0, 0)' && !parseFloat(s.borderLeftWidth) &&
-          [...el.children].filter(n => visible(n) && (parseFloat(getComputedStyle(n).borderTopWidth) ||
-            getComputedStyle(n).backgroundColor !== 'rgba(0, 0, 0, 0)')).length >= 2) return;
-      const used = coverage(el, top, height);
-      // A single unused band can outweigh all the content even in an otherwise dense panel.
-      if (used.gap > .3 && (used.filled < .4 || used.gap > used.filled))
-        return '右栏占相邻两区宽度的 ' + percent(r.width / (r.width + peer.width)) + '，连续留空约 ' +
-          percent(used.gap) + '。核对少量与满载时是否需要常驻对照，可考虑分块或按需展开。';
-    });
-    advise('U50', 'tbody,ul,ol,[role=list],[role=grid],.list,.grid,.results,.cards,[class$="-list"],[class$="-grid"]', (el, r, s) => {
-      if (el.closest('nav,aside,[data-pds-sidebar],[data-pds-photo-grid],.pds-reading,[role=menu],[role=navigation]')) return;
-      const rows = [];
-      for (const n of el.children) {
-        if (!n.matches('li,tr,article,[role=row],[role=listitem],a,button,.card,.row,[class$="-card"],[class$="-row"]') ||
-            !visible(n) || n.closest('[aria-hidden=true],[aria-busy=true]')) continue;
-        const box = rect(n);
-        if (box.bottom > 0 && box.top < innerHeight) rows.push(n);
-        if (rows.length === 6) break;
-      }
-      if (rows.length < 3) return;
-      let sparse = 0, tiny = 0;
-      for (const row of rows) {
-        const box = rect(row), style = getComputedStyle(row);
-        const key = row.querySelector('h2,h3,h4,[role=heading],.pds-title,.title,[scope=row],strong') || row;
-        if (!key.textContent.trim() || !visible(key) || style.backgroundImage !== 'none') continue;
-        if (parseFloat(getComputedStyle(key).fontSize) < textSize(s) * .9) tiny++;
-        if (box.height >= controlsHeight(s) * 3 && !row.querySelector('img,video,canvas,figure,iframe') &&
-            coverage(row, box.top, box.height).filled < .27) sparse++;
-      }
-      if (tiny >= rows.length * 2 / 3) return '多条记录的主要文字小于常规控件文字，请核对相近记录能否直接辨认。';
-      if (sparse >= rows.length * 2 / 3) return '多条记录占用较大，文字和操作集中在少数几行。核对关键差异能否直接扫读。';
-    });
-    advise('U50', 'dialog[open],[role=dialog],.detail-panel', (el, r, s) => {
-      const fields = [...el.querySelectorAll('dd,td,[data-field],.detail-specs')].filter(visible);
-      if (fields.length < 3 || r.width * r.height >= innerWidth * innerHeight * .18) return;
-      const small = fields.filter(n => parseFloat(getComputedStyle(n).fontSize) < textSize(s));
-      if (small.length > fields.length / 2)
-        return '详情占视口约 ' + percent(r.width * r.height / (innerWidth * innerHeight)) +
-          '，过半字段小于控件正文。核对关键内容是否比列表更易辨认，次要注释可保留。';
-    });
-    advise('U50', '[role=toolbar],.filter-bar,.filters,[role=search]', (el, r, s) => {
-      const groups = [...el.children].filter(n => visible(n) && n.querySelectorAll('button,[role=tab],[role=radio]').length >= 2);
-      for (let i = 1; i < groups.length; i++) {
-        const a = rect(groups[i-1]), b = rect(groups[i]), gap = b.top - a.bottom;
-        if (gap >= 0 && gap < controlsHeight(s) * .15 && Math.min(a.right,b.right) > Math.max(a.left,b.left))
-          return '上下两组筛选只隔 ' + Math.round(gap) + 'px，核对组间层级与常用操作。';
-      }
-    });
-    advise('U51', '[aria-current=true],[aria-current=page],[aria-selected=true],[aria-pressed=true],[data-active=true],.is-active,.is-current,.is-selected,.selected,.active,.current', (el, r, s, current) => {
-      if (forced || !el.closest('nav,aside,[data-pds-sidebar],[data-pds-title-list],[role=navigation],[role=listbox]') ||
-          el.closest('table,[role=tablist],[data-pds-selection],[aria-multiselectable=true]') ||
-          el.matches(':focus-visible,[aria-invalid=true],[role=tab],[role=checkbox]') ||
-          el.querySelector('input[type=checkbox],[role=checkbox]') || s.backgroundImage !== 'none') return;
-      // Also handle list navigation where each link is wrapped in its own li.
-      const wrapper = el.parentElement;
-      if (!wrapper) return;
-      const peers = wrapper.matches('li') && wrapper.childElementCount === 1 && wrapper.parentElement ?
-        [...wrapper.parentElement.children].map(n => n.firstElementChild) : [...wrapper.children];
-      const peer = peers.find(n => {
-        if (n?.localName !== el.localName || n.matches(current + ',:hover') || !visible(n)) return false;
-        const b = rect(n);
-        return (b.bottom <= r.top + 1 || b.top >= r.bottom - 1) &&
-          Math.min(b.right,r.right) - Math.max(b.left,r.left) > Math.min(b.width,r.width) / 2;
-      });
-      if (!peer || (contrast(surface(el), surface(peer)) || 1) < 1.05) return;
-      const stripe = node => {
-        const style = getComputedStyle(node);
-        if (['Left','Right'].some(side => parseFloat(style['border'+side+'Width']) >= 2 &&
-            parseFloat(style['border'+side+'Width']) > parseFloat(style.borderTopWidth) &&
-            style['border'+side+'Color'] !== 'rgba(0, 0, 0, 0)')) return true;
-        if (/(?:^|\s)-?[2-5]px 0px 0px 0px inset\b/.test(style.boxShadow)) return true;
-        return ['::before','::after'].some(part => {
-          const mark = getComputedStyle(node, part);
-          return mark.content === '""' && mark.position === 'absolute' && mark.display !== 'none' &&
-            mark.visibility === 'visible' && Number(mark.opacity) > .5 &&
-            mark.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(mark.width) > 0 &&
-            parseFloat(mark.width) <= 5 && parseFloat(mark.height) >= 10 &&
-            (Math.abs(parseFloat(mark.left)) <= 5 || Math.abs(parseFloat(mark.right)) <= 5);
-        });
-      };
-      if (stripe(el) && !stripe(peer)) return '当前项相比相邻项同时增加底色和竖条。若表达同一状态，可去掉竖条，保留焦点和独立业务标记。';
-    });
-    return { checked, continuousCorners: profiles, pending, issues, warnings };
-  }
-  /* check-geometry:end */
   window.PersonalDesign = {
     version: release,
     release,
@@ -3345,8 +2583,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
     reduced,
     copy,
     replay,
-    setVisible,
-    checkGeometry
+    setVisible
   };
 })();
 

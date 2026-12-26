@@ -1,6 +1,5 @@
-.pds-sequence{position:relative;width:100%;min-width:0;height:var(--pds-sequence-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--card:var(--pds-paper);--paper:var(--pds-canvas);--red:var(--pds-accent);--line:var(--pds-line);--line2:var(--pds-line);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-.pds-sequence-block{width:100%;min-width:0}.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
-.pds-sequence .d-share{position:absolute;inset:0}
+.pds-sequence-controls{display:flex;gap:8px;padding-top:12px}.pds-sequence [hidden]{display:none!important}
+.pds-sequence .d-share{position:relative;height:100%;min-height:12rem;isolation:isolate}
 .pds-sequence .d-share .thumb{position:absolute;left:18px;top:96px;width:104px;height:64px;
     background:linear-gradient(140deg,#C6C0AF,#7E7868);cursor:zoom-in;z-index:3;
     transition:top .6s var(--ease),left .6s var(--ease),width .6s var(--ease),height .6s var(--ease),border-radius .6s var(--ease)}
@@ -26,3 +25,7 @@
 .pds-sequence .d-share.open .close-shared{opacity:1;pointer-events:auto}
 .pds-sequence .d-share .thumb{padding:0;border:0;color:inherit;overflow:hidden}.pds-sequence .d-share .thumb img{display:block;width:100%;height:100%;object-fit:cover}.pds-sequence .d-share .detail{overflow:auto;min-width:0;overflow-wrap:anywhere}.pds-sequence .d-share.open .detail{pointer-events:auto}.pds-sequence .d-share .detail[aria-hidden=true]{pointer-events:none}.pds-sequence .d-share .close-shared .pds-icon{width:16px;height:16px}.pds-sequence .d-share :is(.thumb,.close-shared):focus-visible{outline:0;box-shadow:var(--pds-focus-ring)}
 html[data-motion=reduced] .pds-sequence .d-share *{transition:none!important}@media(prefers-reduced-motion:reduce){.pds-sequence .d-share *{transition:none!important}}
+
+.pds-sequence-block[data-pds-sequence="shared-object"]{height:var(--pds-sequence-height,100%)}
+.pds-sequence-block[data-pds-sequence="shared-object"] .pds-sequence{height:100%}
+.pds-sequence .d-share:not(.open) .thumb{top:min(140px,calc(100% - 84px))}

@@ -28,6 +28,50 @@ document.querySelectorAll('[data-reference-context]').forEach(host => {
   update();
 });
 
+document.querySelectorAll('#reference-directory').forEach(root => {
+  const search = root.querySelector('input[type=search]');
+  const all = root.querySelector('[data-value=all]');
+  const rows = [...root.querySelectorAll('li[data-category]')];
+  const empty = root.querySelector('[data-no-results]');
+  const pages = [...root.querySelectorAll('[data-list-page]')];
+  const update = (requested = 1) => {
+    const group = root.querySelector('[aria-selected=true]').dataset.value;
+    const query = search.value.trim().toLowerCase();
+    const results = rows.filter(row =>
+      (group === 'all' || group === row.dataset.category) &&
+      (row.textContent + ' ' + row.dataset.terms).toLowerCase().includes(query)
+    );
+    const count = Math.ceil(results.length / 5);
+    const page = requested >= 1 && requested <= count ? requested : 1;
+    const visible = results.slice((page - 1) * 5, page * 5);
+    for (const row of rows) row.hidden = !visible.includes(row);
+    empty.hidden = results.length > 0;
+    for (const nav of pages) {
+      nav.hidden = count < 2 || Number(nav.dataset.listPage) !== page;
+      nav.querySelectorAll('li').forEach((item, i) => { item.hidden = i >= count; });
+    }
+  };
+  search.addEventListener('input', () => update());
+  root.addEventListener('pds:select', () => update());
+  root.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const link = event.target.closest('a');
+    if (link?.closest('[data-list-page]')) {
+      event.preventDefault();
+      update(Number(new URL(link.href).searchParams.get('page')));
+      const item = root.querySelector('.ref-directory-list li:not([hidden]) a');
+      item?.focus({ preventScroll: true });
+    } else if (link && empty.contains(link)) {
+      event.preventDefault();
+      search.value = '';
+      all.click();
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      search.focus();
+    }
+  });
+  update(Number(new URL(location.href).searchParams.get('page')));
+});
+
 // Explicit, non-destructive business handler for the human-readable confirmation specimen.
 document.querySelectorAll('#reference-dialog').forEach(root =>
   root.addEventListener('pds:action', event => {

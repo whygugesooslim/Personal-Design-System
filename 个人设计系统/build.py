@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
 from pds_review import channels, stamp, Markup
-from project import CORE_FILES, control_geometry, material_files, project_entries
+from project import CORE_FILES, control_geometry, material_files, project_entries, effect_names
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
 from foundation_examples import (portable_examples, reference_media,
@@ -62,7 +62,7 @@ def stage_content(case):
         background=''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="page"]'))
         actions=[{'label':v,'value':str(i)} for i,v in enumerate({8:['重命名','复制链接','移动到…','删除'],11:['保存图片','复制链接','举报'],21:['分享','收藏','编辑']}.get(n,[]))]
         if n in (5,8):
-            trigger=(popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',ident=ident,local=True,trusted_html=True)
+            trigger=(popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',trigger='点我弹出',ident=ident,local=True,trusted_html=True)
                      if n==5 else dropdown('资料操作',actions,ident=ident,local=True))
             markup=('<div class="pds-anchor-preview"><div class="stage">'+background+'</div>'+
                     '<div class="pds-demo-controls">'+trigger+'</div></div>')
@@ -78,9 +78,9 @@ def stage_content(case):
     if case['number'] in [1,2,3]:
         source=html.fromstring(case['stageHTML']);n=case['number'];ident='pds-'+case['id']+'-overlay'
         background=''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="page"]/*'))
-        if n==1:markup=drawer('筛选条件',checkbox('仅显示收藏',name='favorites',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True,trusted_html=True)
-        elif n==2:markup=dialog('确认删除？',''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="card"]/*[self::i]')),ident=ident,background=background,confirm_label='删除',action='demo-delete',danger=True,local=True,trusted_html=True)
-        else:markup=sheet('分享到',checkbox('附带项目说明',name='include-description',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True,trusted_html=True)
+        if n==1:markup=drawer('筛选条件',checkbox('仅显示收藏',name='favorites',checked=True,extra_class='demo-choice'),trigger='打开抽屉',close_label='完成筛选',ident=ident,background=background,local=True,trusted_html=True)
+        elif n==2:markup=dialog('确认删除？',''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="card"]/*[self::i]')),ident=ident,background=background,trigger='打开对话框',confirm_label='删除',action='demo-delete',danger=True,local=True,trusted_html=True)
+        else:markup=sheet('分享到',checkbox('附带项目说明',name='include-description',checked=True,extra_class='demo-choice'),trigger='拉起面板',close_label='完成分享',ident=ident,background=background,local=True,trusted_html=True)
         el=html.fromstring(markup);el.set('data-node',{1:'d-drawer',2:'d-modal',3:'d-sheet'}[n]);viewport=el.xpath('./div[@class="pds-overlay-viewport"]')[0];viewport.set('class','pds-overlay-viewport stage')
         for button in el.xpath('.//button'):button.set('class',button.get('class')+' btn')
         return etree.tostring(el,encoding='unicode',method='html')
@@ -165,11 +165,11 @@ def handbook_inline(text):
 
 def catalog_entries(catalog):
     cases=[]
-    examples=portable_examples()
+    examples=portable_examples(catalog['cases'])
     for case in catalog['cases']:
         entry = {key: value for key, value in case.items() if key not in {'stageHTML', 'source'}}
-        entry['implementation'] = case['implementation'].replace('source/', '').replace('按手册B3接入', '见材料采用中的手势与列表')
-        entry['verification'] = case['verification'].get('required', [])
+        entry['implementation'] = case['implementation'].replace('source/', '')
+        entry['names'] = effect_names(case['portable'])
         if not any(material_files({case['id']:case['portable']}, [case['id']])):
             entry['builtin'] = True
         # Derive the recognisable root from the real factory, never maintain a selector table.
@@ -266,6 +266,10 @@ def scope_css(css):
 def release_files():
     """Render the portable files in memory, also used to detect stale sources on entry."""
     system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
+    for item in system['foundations']:
+        terms = [word for control in item.get('controls',[]) for word in control['terms']]
+        if terms:
+            item['intents'] = list(dict.fromkeys(terms + item['intents']))
     for name, value in control_geometry(system, system['tokens']['button-height']['value']).items():
         system['tokens'][name]['value'] = value
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
@@ -285,6 +289,10 @@ def release_files():
         css.append(f'  --pds-{token_name(name)}:{v}{unit};')
     files[out/'tokens.css'] = '\n'.join(css+['}'])+'\n'
     cases = catalog_entries(catalog)
+    for foundation in system['foundations']:
+        if 'effect' in foundation:
+            effect=next(c for c in cases if c['id']==foundation['effect'])
+            effect['intents']=list(dict.fromkeys(effect['intents']+foundation['intents']))
     samples = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))['samples']
     profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority'],
                       'foundation':row['foundation'],'layout':row['layout'],'checks':row['checks']}
@@ -295,6 +303,8 @@ def release_files():
         if name == 'tokens.css' or name.endswith('.json'):
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
+        if name=='foundation-preview.css':
+            text+='\n'+(ROOT/'source/stage-preview.css').read_text(encoding='utf-8')
         if name.endswith('.css'):
             text = scope_css(text)
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
@@ -320,9 +330,9 @@ def main(showcase=False):
     print('已构建双基准库', system['version'], len(catalog['cases']), '项动效')
     if not showcase:
         return
-    write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text(encoding='utf-8')+'\n'+(ROOT/'materials/harmony.css').read_text(encoding='utf-8'))
+    write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text(encoding='utf-8')+'\n'+(ROOT/'materials/harmony.css').read_text(encoding='utf-8')+'\n'+scope_css((ROOT/'source/stage-preview.css').read_text(encoding='utf-8')))
     dump(out/'fragments.json', {case['id']: stage(case) for case in catalog['cases']})
-    dump(out/'portable-fragments.json', portable_examples())
+    dump(out/'portable-fragments.json', portable_examples(catalog['cases']))
     write(ROOT, ROOT/'index.html', handbook_page())
 
 

@@ -132,8 +132,8 @@ async function until(check, label) {
   throw Error('等待超时 ' + label);
 }
 
-async function viewport(width = 1512, height = 982) {
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+async function viewport(width = 1512, height = 982, deviceScaleFactor = 1) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
   await evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 }
 
@@ -169,24 +169,39 @@ async function layoutAdvice(ids) {
     }
     try {
       if (wanted.includes('U49')) {
-        const panel = (body, css = '', display = 'grid') => probe('U49',
-          '<div style="display:'+display+';grid-template-columns:2fr 1fr"><section style="height:640px">列表</section>' +
+        const wide = '<div style="width:800px">表格明细</div>';
+        const panel = (body, css = '', display = 'grid', main = wide) => probe('U49',
+          '<div style="display:'+display+';grid-template-columns:2fr 1fr"><section style="height:640px;min-width:0;overflow:auto">'+main+'</section>' +
           '<aside style="'+css+'">'+body+'</aside></div>');
         result.panel = [panel('详情'),panel('<canvas width="280" height="580"></canvas>'),
           panel('<section style="background:white">内容</section>'.repeat(2),'background:transparent'),
           panel('摘要','position:absolute'),panel('摘要','','block'),
-          panel('<canvas width="200" height="280"></canvas>')];
+          panel('<canvas width="200" height="280"></canvas>'),
+          panel('摘要','','grid','三条记录均可见'),
+          panel('摘要','','grid','<div class="pds-reading">'+wide+'</div>'),
+          panel('摘要','','grid','<div data-pds-photo-grid>'+wide+'</div>'),
+          panel('摘要','','grid','<div aria-busy="true">'+wide+'</div>'),
+          panel('摘要','','grid','<div class="pds-title" style="width:60px">跨门店月度结算数据</div>'),
+          panel('摘要','','grid','<ul>'+('<li style="height:120px">记录</li>').repeat(9)+'</ul>'),
+          panel('摘要','','grid','<div class="pds-empty-state">暂无数据</div>'),
+          panel('摘要','','grid','<div class="pds-reading">说明</div><div class="pds-table-wrap">'+wide+'</div>')];
         host.style.top = 'calc(100vh - 120px)';
         result.panel.push(panel('刚进入视口'));
         host.style.top = '20px';
       }
       if (wanted.includes('U50')) {
-        const list = css => probe('U50','<ul>'+('<li style="'+css+'">记录</li>').repeat(3)+'</ul>');
+        const list = (css,count=3) => probe('U50','<ul>'+('<li style="'+css+'">记录</li>').repeat(count)+'</ul>');
         const detail = font => probe('U50','<div role="dialog" style="width:320px;height:220px"><dl>'+
           ('<dt>地点</dt><dd style="font-size:'+font+'px">放映厅</dd>').repeat(3)+'</dl></div>');
         const toolbar = gap => probe('U50','<div role="toolbar" style="display:grid;gap:'+gap+'px">'+
           '<div><button>一</button><button>二</button></div>'.repeat(2)+'</div>');
-        result.density = [list('height:160px'),list('font-size:11px'),list('font-size:15px'),
+        const stage = (parent='', css='height:230px', kind='loading-button') => probe('U50',
+          '<div class="'+parent+'"><div data-pds-feedback="'+kind+'"><div class="pds-feedback" '+
+          'style="display:grid;place-items:center;background:var(--pds-stage);border:1px solid #ddd;'+css+'">'+
+          '<button style="height:42px">导出</button></div></div></div>');
+        result.stage=[stage(),stage('pds-demo'),stage('pds-material-reference'),stage('','height:42px'),
+          stage('','height:230px;border:none'),stage('',undefined,'skeleton')];
+        result.density = [list('height:160px',10),list('height:160px'),list('font-size:11px'),list('font-size:15px'),
           detail(11),detail(16),toolbar(2),toolbar(14)];
       }
       if (wanted.includes('U51')) {
@@ -208,8 +223,9 @@ async function layoutAdvice(ids) {
     }
   }, only);
   const r = await sample(ids);
-  if (ids.includes('U49')) assert.deepEqual(r.panel,[1,0,0,0,0,1,0],'U49');
-  if (ids.includes('U50')) assert.deepEqual(r.density,[1,1,0,1,0,1,0],'U50');
+  if (ids.includes('U49')) assert.deepEqual(r.panel,[1,0,0,0,0,1,0,0,0,0,1,0,0,1,0],'U49');
+  if (ids.includes('U50')) assert.deepEqual(r.stage,[1,0,0,0,0,0],'U50 演示区');
+  if (ids.includes('U50')) assert.deepEqual(r.density,[1,0,1,0,1,0,1,0],'U50');
   if (ids.includes('U51')) {
     assert.deepEqual(r.nav,[1,0,1,0],'U51');
     assert.deepEqual([r.single,r.mixed],[false,true],'U51 当前与批选');
@@ -358,6 +374,50 @@ async function selectChecks(name) {
       await until(() => evaluate(id => !document.getElementById(id).offsetHeight, fields[0]), '关闭 ' + show);
     }
   }
+}
+
+async function foundationControls() {
+  async function show(id) {
+    await evaluate(hash => { location.hash = hash; }, id);
+    await until(() => evaluate(hash => !!document.getElementById(hash)?.offsetHeight, id), id);
+  }
+  await show('foundation-group-controls');
+  const fields = await evaluate(() => {
+    const host = document.querySelector('.ref-fields');
+    const input = host.querySelector('input.pds-input'), slider = host.querySelector('[type=range]');
+    slider.focus();
+    return [input.offsetHeight, host.querySelector('.pds-search').offsetHeight, slider.offsetHeight,
+      !!input.labels[0], getComputedStyle(host.querySelector('textarea')).resize, slider.valueAsNumber];
+  });
+  assert.deepEqual(fields, [42,42,42,true,'vertical',40]);
+  await key('ArrowRight',39);
+  assert.equal(await evaluate(() => document.querySelector('.ref-fields [type=range]').valueAsNumber),41);
+  await show('ref-select');
+  await evaluate(() => document.querySelector('.pds-radio :checked').focus());
+  await key('ArrowRight',39);
+  assert.equal(await evaluate(() => document.querySelector('.pds-radio :checked').value),'每日汇总');
+  await key('ArrowRight',39);
+  assert.equal(await evaluate(() => document.querySelector('.pds-radio :checked').value),'实时');
+  await show('reference-directory');
+  const states = await evaluate(() => {
+    const root = document.querySelector('#reference-directory'), q = s => root.querySelector(s);
+    const visible = () => root.querySelectorAll('[data-category]:not([hidden])').length;
+    const search = q('input[type=search]');
+    const results = [visible()];
+    q('[data-list-page="1"] a').click();
+    results.push(!q('[data-list-page="2"]').hidden, root.contains(document.activeElement));
+    q('[data-value=controls]').click();
+    search.value='radio';
+    search.dispatchEvent(new Event('input',{bubbles:true}));
+    results.push(visible(),q('[data-category]:not([hidden]) a')?.hash);
+    search.value='查无此项';
+    search.dispatchEvent(new Event('input',{bubbles:true}));
+    results.push(visible(),!q('[data-no-results]').hidden);
+    q('[data-no-results] a').click();
+    results.push(visible(),search.value,document.activeElement===search,q('[aria-selected=true]').dataset.value);
+    return results;
+  });
+  assert.deepEqual(states,[5,true,true,1,'#foundation-selection',0,true,5,'',true,'all'],'基础材料分页、查询和恢复');
 }
 
 async function referenceChecks() {
@@ -522,6 +582,37 @@ async function layerChecks() {
 }
 
 // U36 只量演示台。按当前实际排的卡片分组，内嵌的长按、悬停目标无需移到操作行。
+// Two desktop zoom checks. At 200% a 1280×800 window has 640×400 CSS pixels,
+// with a little less room on systems that reserve space for the scrollbar.
+async function zoomChecks(name, width) {
+  const routes = {
+    '01': ['#focus', '#split', '#focus[aria-checked=true]'],
+    '02': ['#create [data-overlay-trigger]', '#create [data-overlay-dismiss=cancel]', '#create[data-open=true]'],
+    gallery: ['#compare-open', '#compare-close', '#compare-close'],
+    '04': ['#layout [data-value=grid]', '#layout [data-value=focus]', '#grid:not([hidden])'],
+    '05': ['#rules [data-anchor-trigger]', '#rules [data-anchor-trigger]', '#rules[data-open=true]'],
+    '06': ['#preview', '#leave', '#leave']
+  };
+  if (!routes[name]) return;
+  const [open, back, shown] = routes[name];
+  const visible = (button, opened) => evaluate(({button, shown, opened}) => {
+    const e = document.querySelector(button), current = document.querySelector(shown);
+    if (!e || Boolean(current?.getClientRects().length) !== opened) return false;
+    const r = e.getBoundingClientRect();
+    return document.documentElement.scrollWidth <= innerWidth + 1 &&
+      r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth &&
+      e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+  }, {button, shown, opened});
+  await viewport(width, 400, 2);
+  await until(() => visible(open, false), name + ' 缩放后入口');
+  if (name === '05' || name === '06') assert(await visible('#export', false), name + ' 导出入口');
+  await click(open);
+  await until(() => visible(back, true), name + ' 缩放后返回');
+  await click(back);
+  await until(() => visible(open, false), name + ' 缩放后还原');
+  await viewport();
+}
+
 async function previewRows() {
   for (const width of [1512, 1920, 2560]) {
     await viewport(width);
@@ -833,6 +924,8 @@ try {
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         name + ' 整页横向溢出'
       );
+      if (!cases || /\bU(?:24|47|48)\b/.test(process.env.PDS_CASES))
+        await zoomChecks(name, theme === 'clay' ? 640 : 620);
     }
     if (name === '05' && (!cases || cases.includes('U27') || cases.includes('U28'))) await selectionProbes();
     if (!cases || cases.includes('U28')) await selectChecks(name);
@@ -841,7 +934,10 @@ try {
       if (!cases || cases.includes('U28')) await dropdownPreview();
       await interactions();
     }
-    if (name === 'reference') await referenceChecks();
+    if (name === 'reference') {
+      if (!cases || cases.includes('U32') || cases.includes('U34')) await foundationControls();
+      await referenceChecks();
+    }
     if (name === '02') {
       const layout = ['U49','U50','U51'].filter(id => !cases || cases.includes(id));
       if (layout.length) await layoutAdvice(layout);

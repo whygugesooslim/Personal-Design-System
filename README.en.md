@@ -304,7 +304,7 @@ The default check verifies local references and scope. Navigation and API reques
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Primary agent entrypoint and cross-task non-negotiable rules (ZH) |
 | [Design Handbook](个人设计系统/手册.md) | Design rationale, layout trade-offs, color logic, and anti-patterns (ZH) |
-| [Material Contracts](个人设计系统/材料采用.md) | Integration contracts and states for all 14 foundations and 73 patterns (ZH) |
+| [Material Contracts](个人设计系统/材料采用.md) | Shared integration protocol (ZH). Use `describe ID` for each pattern. |
 | [Rules & Lessons](个人设计系统/经验与纠错.md) | Generated examples, checks and verification steps (ZH) |
 | [LICENSE](LICENSE) | MIT License |
 

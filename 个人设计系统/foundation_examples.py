@@ -112,6 +112,28 @@ def icon_sheet():
 
 
 
+def _catalog_sample(foundations,allowed):
+    """Browse real, locally available examples, including an empty search and return."""
+    rows=[]
+    for item in foundations:
+        key=item['id']
+        if key not in allowed:continue
+        group='controls' if key in ('button','field','selection','checkbox','switch','context-actions') else 'layout'
+        rows.append(f'<li data-category="{group}" data-terms="{escape(" ".join(item["intents"]))}">'
+                    f'<a href="#foundation-{key}"><span data-pds-sweep>{escape(item["name"])}</span></a></li>')
+    pages=[{'label':str(p+1),'href':f'?page={p+1}#reference-directory'} for p in range((len(rows)+4)//5)]
+    nav=''.join('<div hidden data-list-page="'+str(i+1)+'">'+_markup.pagination(pages,current=i)+'</div>'
+                for i in range(len(pages))) if len(pages)>1 else ''
+    return ('<div class="pds-layout-sample pds-catalog" id="reference-directory">'+
+            _markup.breadcrumb([{'label':'项目基准','href':'#foundations'},{'label':'材料目录'}])+
+            '<div class="pds-catalog-tools">'+_markup.search_field('目录布局样例搜索',placeholder='按名称或用途查找材料')+'</div>'
+            '<div class="pds-catalog-category"><div class="pds-tabs" data-pds-selection="tabs" aria-label="目录布局样例分类">'
+            '<i data-indicator aria-hidden="true"></i><button type="button" data-value="all" aria-selected="true">全部材料</button>'
+            '<button type="button" data-value="controls" aria-selected="false">常用控件</button>'
+            '<button type="button" data-value="layout" aria-selected="false">视觉与布局</button></div></div>'
+            '<ul class="ref-directory-list">'+''.join(rows)+'</ul><div hidden data-no-results>'+
+            _markup.empty_state('没有匹配的材料',action='查看全部材料',href='#reference-directory')+'</div>'+nav+'</div>')
+
 def render(system, *, catalog=None, materials=()):
     allowed={f['id'] for f in system['foundations']} if not materials else set(materials)|{'semantic-tokens','linear-icons','page-layouts'}
     segment=_markup.segment([{'label':'本周事项','value':'week'},{'label':'全部记录','value':'all'}],
@@ -123,13 +145,20 @@ def render(system, *, catalog=None, materials=()):
         'semantic-tokens': (palette(system['tokens']), ''),
         'linear-icons': (icon_sheet(),''),
         'button': ('<div class="pds-reference-actions"><button type="button" class="pds-button pds-button--primary" data-reference-copy>复制示例说明</button><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><button type="button" class="pds-button" disabled>暂不可用</button><p class="pds-copy-status" data-reference-result role="status"></p></div>', '按住深浅按钮观察内凹，松开或移出复原。也可用 Tab 聚焦，再按住空格。'),
-        'field': ('<div class="pds-label"><label for="reference-search">搜索设计材料</label>'+_markup.search_field('搜索设计材料',ident='reference-search',placeholder='输入名称或用途')+'</div>', '输入后试试清空按钮和 Esc。清空后可以继续输入。'),
-        'selection': ('<div class="ref-switches"><section><h3>分段控件</h3>'+segment+'</section><section><h3>内容标签</h3>'+tabs+'</section></div>', '分段控件用于切换互斥设置，标签页用于切换同层内容。可点击或用方向键切换。'),
+        'field': ('<div class="ref-fields"><div class="pds-label"><label for="reference-search">搜索设计材料</label>'+
+                  _markup.search_field('搜索设计材料',ident='reference-search',placeholder='输入名称或用途')+'</div>'+
+                  _markup.text_input('材料名称',name='title',placeholder='例如，工单状态标签')+
+                  _markup.textarea('使用说明',name='description',placeholder='说明适用场景',rows=2)+
+                  _markup.slider('预览音量',name='volume',value=40)+'</div>',
+                  '搜索框可按 Esc 清空。单行输入与按钮等高，多行输入可纵向调整。'),
+        'selection': ('<div class="ref-switches"><section><h3>分段控件</h3>'+segment+'</section><section><h3>内容标签</h3>'+tabs+'</section></div>'+
+                      _markup.radio('更新频率',['实时','每日汇总',{'label':'每周汇总','value':'weekly','disabled':True}],name='frequency',value='实时'),
+                      '分段控件切换设置，标签页切换内容。表单单选组可用方向键切换，跳过禁用项。'),
         'table': ('<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>任务</th><th>当前状态</th></tr></thead><tbody>'
                   '<tr data-id="01" aria-current="true"><td>'+_markup.checkbox('整理项目基准')+'</td><td>进行中</td></tr>'
                   '<tr data-id="02"><td>'+_markup.checkbox('核对材料来源',checked=True)+'</td><td>已完成</td></tr>'
                   '<tr data-id="03"><td>'+_markup.checkbox('复核选中状态')+'</td><td>待处理</td></tr></tbody></table></div>',
-                  '侧标指向当前项，复选框独立勾选。'),
+                  '底色标明当前行，勾选当前行时才加侧标。'),
         'specimen': ('<div class="pds-specimen"><div class="pds-reference-surface">'+checkbox('预览中的真实控件',checked=True)+'</div><div><h3>预览与说明相邻</h3><p>左右对照，便于一边操作一边查看说明。</p></div></div>', '预览使用真实材料，说明解释用途与状态；不另外绘制控件。'),
         'panel-notice': ('<div class="pds-panel"><strong>结果已保存</strong><p>状态以文字明确表达，成功无需绿色。</p></div><p class="pds-notice">补充说明进入安静提示区，与正文保持层次。</p>', '表面、圆角、描边与提示使用共用配方。'),
         'context-actions': ('<div data-reference-context><div class="pds-field-heading"><label for="reference-note">项目备注</label><div class="pds-field-actions"><button type="button" class="pds-button pds-button--quiet" data-reference-clear hidden>清空备注</button></div></div><input class="pds-input" id="reference-note" placeholder="输入后才出现清空动作"><p class="pds-caption" data-reference-context-status role="status">空值时没有清空动作。</p></div>', '输入文字后出现清空，清空后焦点回到输入；复用setVisible而非透明藏按钮。'),
@@ -140,17 +169,17 @@ def render(system, *, catalog=None, materials=()):
     scroll_rows=''.join('<tr><td>'+title+'</td><td>按实际内容核对</td></tr>' for title in ['真实资料来源','字体与中文换行','颜色角色','内缩和轮廓','默认与焦点','展开与退出','滚动及恢复','问题回修来源'])
     samples['table']=(samples['table'][0]+'<div class="pds-table-wrap pds-scroll-region" tabindex="0" role="region" aria-label="滚动条静默与操作示例" style="max-height:140px"><table class="pds-table"><thead><tr><th>检查对象</th><th>处理依据</th></tr></thead><tbody>'+scroll_rows+'</tbody></table></div>',samples['table'][1]+'悬停与勾选不改变当前项。表格局部滚动，指向、键盘定位或滚动时显示滚动条，轨道透明，内容宽度不跳动。')
     samples['disclosure'] = (samples['disclosure'][0]+_markup.accordion([{'label':'项目材料说明','content':'<p>这是与04号同源的手风琴结构，实际内容由项目提供。</p>','open':True},{'label':'采用与维护','content':'<p>打开另一项时连续收起前一项；同一核心也服务原生资料展开。</p>'}],ident='reference-accordion',trusted_html=True), '资料展开与手风琴分别采用对应结构，共用disclosure核心；可操作、可快速反向。')
-    samples['page-layouts'] = ('<div class="pds-layout-sample"><div class="pds-reading"><h3>阅读：内容有主次</h3><p>资料按用途分为项目说明、采用记录和归档来源。阅读时，中文正文保持舒适行长，读者可以沿章节找到需要的资料。</p></div></div><div class="pds-layout-sample"><h3>工作台：列表与表单协作</h3><div class="pds-task-grid"><div class="pds-table-wrap"><table class="pds-table"><tbody><tr><td>资料整理</td><td>进行中</td></tr><tr><td>设计接入</td><td>已完成</td></tr></tbody></table></div><div class="pds-task-form"><label class="pds-label">下一步<input class="pds-input" value="补充来源" readonly></label></div></div></div>', '阅读与工作台分别用于内容阅读和任务操作。两者取用 layouts.css，按可用空间分配各栏宽度。')
-    catalog_sample = '<div class="pds-layout-sample pds-catalog"><header class="pds-catalog-top"><div class="pds-catalog-top-inner"><strong class="pds-catalog-brand">材料目录</strong><span class="pds-caption">同源布局样例</span></div></header><div class="pds-catalog-tools">'+_markup.search_field('目录布局样例搜索',placeholder='输入材料名称')+''+disclosure('目录工具',checkbox('附带使用说明',name='layout-usage-demo'),ident='reference-catalog-tools',hint='查看设置',extra_class='pds-disclosure--panel',trusted_html=True)+'</div><div class="pds-catalog-category"><div class="pds-tabs" data-pds-selection="tabs" aria-label="目录布局样例分类"><i data-indicator aria-hidden="true"></i><button type="button" data-value="all" aria-selected="true">全部材料</button><button type="button" data-value="panels" aria-selected="false">浮层与面板</button><button type="button" data-value="controls" aria-selected="false">常用控件</button></div></div><div class="pds-catalog-result"><p>按内容组织目录，分类保持可访问。</p></div></div>'
+    samples['page-layouts'] = ('<div class="pds-layout-sample"><div class="pds-reading"><h3>阅读：内容有主次</h3><p>资料按用途分为项目说明、采用记录和归档来源。阅读时，中文正文保持舒适行长，读者可以沿章节找到需要的资料。</p></div></div><div class="pds-layout-sample"><h3>工作台：列表与表单协作</h3><div class="pds-task-grid"><div class="pds-table-wrap"><table class="pds-table"><tbody><tr><td>资料整理</td><td>进行中</td></tr><tr><td>设计接入</td><td>已完成</td></tr></tbody></table></div><div class="pds-task-form">'+_markup.text_input('下一步',value='补充来源',readonly=True)+_markup.progress('完成进度 · 1 / 2',1,max=2)+'</div></div></div>', '阅读与工作台分别用于内容阅读和任务操作。两者取用 layouts.css，按可用空间分配各栏宽度。')
+    catalog_sample = _catalog_sample(system['foundations'],allowed)
     samples['switch'] = ('<div class="pds-reference-actions">'+_markup.switch('接收项目更新',name='reference-switch')+_markup.switch('禁用开关',disabled=True,checked=True)+'</div>', '轨道与圆钮随基准高度缩放。整行可点击，支持键盘切换。')
     samples['page-layouts'] = (samples['page-layouts'][0]+catalog_sample, '阅读页优先保证正文行宽，工作台并置列表和当前任务，目录把分类与检索放在内容之前。')
     effect_samples={}
     overlays=[]
     if 'effect-01' in materials:effect_samples['effect-01']=_markup.drawer('筛选资料',checkbox('仅显示已收藏资料',name='reference-favorites'),background='<p>资料列表与当前筛选条件</p>',ident='reference-drawer',local=True,trusted_html=True)
-    if 'effect-02' in materials:effect_samples['effect-02']=_markup.dialog('确认当前选择？','<p>本例只演示确认与返回，不修改业务数据。</p>',background='<p>当前资料及其状态</p>',confirm_label='确认返回',action='reference-confirm',ident='reference-dialog',local=True,trusted_html=True)
+    if 'effect-02' in materials:effect_samples['effect-02']=_markup.dialog('确认当前选择？','<p>本例只演示确认与返回，不修改业务数据。</p>',background='<p>当前资料及其状态</p>',confirm_label='确认返回',action='reference-confirm',trigger='确认选择',ident='reference-dialog',local=True,trusted_html=True)
     if 'effect-03' in materials:effect_samples['effect-03']=_markup.sheet('分享资料',checkbox('附带资料说明',name='reference-description',checked=True),background='<p>分享前保留当前资料与页面关系。</p>',ident='reference-sheet',local=True,trusted_html=True)
     action_samples=[]
-    if 'effect-05' in materials:effect_samples['effect-05']=_markup.popover('资料说明','<p>贴近触发器，按真实边界向外展开。</p>',ident='reference-popover',trusted_html=True)
+    if 'effect-05' in materials:effect_samples['effect-05']=_markup.popover('资料说明','<p>贴近触发器，按真实边界向外展开。</p>',quiet=True,ident='reference-popover',trusted_html=True)
     if 'effect-06' in materials:effect_samples['effect-06']=_markup.tooltip('保存位置','资料保存在当前项目。',ident='reference-tooltip')
     if 'effect-07' in materials:effect_samples['effect-07']=_markup.command_palette('搜索命令',[{'value':'reference-open','label':'查看使用记录'},{'value':'reference-help','label':'查看采用说明'}],ident='reference-command',shortcut='')
     if 'effect-08' in materials:effect_samples['effect-08']=_markup.dropdown('资料操作',[{'value':'reference-open','label':'查看资料'},{'value':'reference-help','label':'查看说明'}],ident='reference-dropdown')
@@ -263,10 +292,10 @@ def scroll_examples(*, demo=False, prefix='reference-'):
 def material_examples(*, demo=False, prefix='reference-'):
     return {
       'effect-22':_markup.surface_elevation(['','',''] if demo else ['归档来源','采用记录','当前资料'],ident=prefix+'elevation'),
-      'effect-23':_markup.inner_highlight('' if demo else '资料内容与内高光',ident=prefix+'inner-highlight'),
-      'effect-24':_markup.ambient_shadow('' if demo else '当前资料',ident=prefix+'ambient-shadow'),
-      'effect-25':_markup.glass_panel('<b>BACKDROP BLUR 14px</b>' if demo else '<b>资料导航</b>',background='<i style="background:#16150F"></i><i style="background:#C6C0AF"></i><i style="background:#D33A1E"></i><i style="background:#8E8878"></i>',ident=prefix+'glass',trusted_html=True),
-      'effect-26':_markup.grain_surface('' if demo else '真实内容与原噪点材质',ident=prefix+'grain'),
+      'effect-23':_markup.inner_highlight('' if demo else '资料内容与内高光',controls=True,ident=prefix+'inner-highlight'),
+      'effect-24':_markup.ambient_shadow('' if demo else '当前资料',controls=True,ident=prefix+'ambient-shadow'),
+      'effect-25':_markup.glass_panel('<b>BACKDROP BLUR 14px</b>' if demo else '<b>资料导航</b>',background='<i style="background:#16150F"></i><i style="background:#C6C0AF"></i><i style="background:#D33A1E"></i><i style="background:#8E8878"></i>',controls=True,ident=prefix+'glass',trusted_html=True),
+      'effect-26':_markup.grain_surface('' if demo else '真实内容与原噪点材质',controls=True,ident=prefix+'grain'),
       'effect-27':_markup.aurora_surface('ANIMATED BLUR BLOBS' if demo else '资料专题 · 缓慢流动的色团',ident=prefix+'aurora'),
       'effect-28':_markup.gradient_border('CONIC-GRADIENT BORDER' if demo else '资料专题 · 流动描边',ident=prefix+'gradient-border'),
       'effect-29':_markup.spotlight('MOVE YOUR CURSOR' if demo else '资料焦点与局部光照',ident=prefix+'spotlight'),
@@ -285,13 +314,13 @@ def material_examples(*, demo=False, prefix='reference-'):
 def feedback_examples(*, demo=False, prefix='reference-'):
     return {
       'effect-41':_markup.count_up(18420,'USERS / MONTH' if demo else '采用资料数量',ident=prefix+'count'),
-      'effect-43':_markup.skeleton_card('<b>内容已就位</b><p>保持内容位置稳定，加载完成后再显示正文。</p>',trusted_html=True,avatar='设',ident=prefix+'skeleton'),
+      'effect-43':_markup.skeleton_card('<b>内容已就位</b><p>保持内容位置稳定，加载完成后再显示正文。</p>',trusted_html=True,avatar='设',controls=True,ident=prefix+'skeleton'),
       'effect-48':_markup.confetti_action('提交成功' if demo else '确认当前资料',value='preview-submit',ident=prefix+'confetti'),
-      'effect-54':_markup.progress_ring(72,ident=prefix+'ring'),
-      'effect-58':_markup.validation_field('邮箱',value='abc@',visible_label=False,ident=prefix+'validation'),
-      'effect-59':_markup.loading_button('提交订单' if demo else '保存资料',value='preview-save',ident=prefix+'loading'),
-      'effect-60':_markup.copy_button('__CURRENT_PAGE__' if demo else '从共同基准采用真实内容。',ident=prefix+'copy-feedback'),
-      'effect-63':_markup.stepper([{'value':v,'label':label} for v,label in [('fill','填写'),('verify','验证'),('done','完成')]],previous_label='',ident=prefix+'stepper'),
+      'effect-54':_markup.progress_ring(72,controls=True,ident=prefix+'ring'),
+      'effect-58':_markup.validation_field('邮箱',value='abc@',visible_label=False,action_label='提交',ident=prefix+'validation'),
+      'effect-59':_markup.loading_button('提交订单' if demo else '保存资料',value='preview-save',inline=False,ident=prefix+'loading'),
+      'effect-60':_markup.copy_button('__CURRENT_PAGE__' if demo else '从共同基准采用真实内容。',inline=False,ident=prefix+'copy-feedback'),
+      'effect-63':_markup.stepper([{'value':v,'label':label} for v,label in [('fill','填写'),('verify','验证'),('done','完成')]],previous_label='',controls=True,ident=prefix+'stepper'),
       'effect-64':_markup.autocomplete_field('搜索设计术语',[{'value':v,'label':v} for v in ['design system','design tokens','design lexicon']],value='de',ident=prefix+'autocomplete'),
       'effect-65':_markup.floating_field('邮箱地址',ident=prefix+'floating'),
       'effect-66':_markup.password_strength(1,'至少 8 位，加个大写字母',controls=True,ident=prefix+'strength'),
@@ -302,42 +331,21 @@ def sequence_examples(*, demo=False, prefix='reference-'):
     entries=[{'content':'<strong>'+label+'</strong><p>'+body+'</p>'} for label,body in [('采用范围','固定实际采用版本和材料。'),('字体','中文阅读与层级。'),('颜色','中性角色共同生效。'),('间距','按内容关系安排内缩。'),('控件','同源结构与真实状态。'),('动效','保持方向、层次和收尾。'),('纠错','问题修回对应来源。')]]
     return {
       'effect-12':_markup.bento_grid([{'content':''} for _ in range(7)] if demo else entries,height=230 if demo else None,illustration=demo,ident=prefix+'bento',trusted_html=True),
-      'effect-13':_markup.hairline_grid([{'content':''} for _ in range(6)] if demo else entries[:6],height=230 if demo else None,illustration=demo,ident=prefix+'hairline',trusted_html=True),
+      'effect-13':_markup.hairline_grid([{'content':''} for _ in range(6)] if demo else entries[:6],height=230 if demo else None,illustration=demo,controls=True,ident=prefix+'hairline',trusted_html=True),
       'effect-15':_markup.masonry_layout([{'content':'','height':h} for h in [30,42,26,38,34,48,28,40,24,36,32,44]] if demo else entries,height=230 if demo else None,illustration=demo,ident=prefix+'masonry',trusted_html=True),
-      'effect-36':_markup.easing_compare([{'easing':e,'label':l} for e,l in [('linear','linear'),('ease-in-out','ease-in-out'),('quintic-out','quintic-out ★'),('back-out','back-out')]],ident=prefix+'easing',trusted_html=True),
-      'effect-37':_markup.spring_drop('' if demo else '已采用',ident=prefix+'spring',trusted_html=True),
-      'effect-38':_markup.stagger_reveal([{'content':'','opacity':.22+i*.08,'height':h} for i,h in enumerate([30,42,34,56,44,66,52,74,62,84])] if demo else [x['content'] for x in entries],height=230 if demo else None,illustration=demo,ident=prefix+'stagger',trusted_html=True),
+      'effect-36':_markup.easing_compare([{'easing':e,'label':l} for e,l in [('linear','linear'),('ease-in-out','ease-in-out'),('quintic-out','quintic-out ★'),('back-out','back-out')]],controls=True,ident=prefix+'easing',trusted_html=True),
+      'effect-37':_markup.spring_drop('' if demo else '已采用',controls=True,ident=prefix+'spring',trusted_html=True),
+      'effect-38':_markup.stagger_reveal([{'content':'','opacity':.22+i*.08,'height':h} for i,h in enumerate([30,42,34,56,44,66,52,74,62,84])] if demo else [x['content'] for x in entries],height=230 if demo else None,illustration=demo,controls=True,ident=prefix+'stagger',trusted_html=True),
       'effect-39':_markup.shared_object('' if demo else reference_media()[0]['src'],'展开项目详情','<b style="font-size:13px">变成整页</b><i class="ln w80"></i><i class="ln w60"></i>' if demo else '<strong>同一对象，连续展开</strong><p>正文保持阅读尺寸，实际操作由项目提供。</p><a href="#foundation-specimen">查看同源材料</a>',ident=prefix+'shared',trusted_html=True),
       'effect-42':_markup.text_scramble('DESIGN IS A VERB' if demo else '设计落实在每一次真实使用中',ident=prefix+'scramble'),
       'effect-44':_markup.ripple_button('CLICK ANYWHERE' if demo else '标记这项资料',value='review-record',ident=prefix+'ripple'),
       'effect-46':_markup.masked_lines(['每一行文字','都从遮罩下面','推上来'] if demo else ['从既有基准开始','把问题修回来源','让项目保持一致'],ident=prefix+'mask'),
-      'effect-47':_markup.underline_links([{'label':'查看完整案例','href':'#effect-47'},{'label':'阅读设计手册','href':'../个人设计系统/index.html#guide-motion'}] if demo else [{'label':'阅读项目采用说明','href':'#foundation-specimen'},{'label':'查看同源控件','href':'#foundation-button'}],height=230,ident=prefix+'links'),
+      'effect-47':_markup.underline_links([{'label':'查看完整案例','href':'#effect-47'},{'label':'阅读设计手册','href':'../个人设计系统/index.html#guide-motion'}] if demo else [{'label':'阅读项目采用说明','href':'#foundation-specimen'},{'label':'查看同源控件','href':'#foundation-button'}],height=230,inline=False,ident=prefix+'links'),
       'effect-73':_markup.typewriter('DESIGN IS A VERB' if demo else '从共同基准开始',width=158 if demo else None,steps=16 if demo else None,ident=prefix+'typewriter')
     }
 
 
-def portable_examples():
-    """Business markup examples, generated only on request."""
-    return {
-        **gesture_examples(),
-        **scroll_examples(),
-        **material_examples(),
-        **feedback_examples(),
-        **sequence_examples(),
-        'effect-01':_markup.drawer('筛选资料',checkbox('仅显示已收藏资料',name='favorites'),ident='adopt-drawer',trusted_html=True),
-        'effect-02':_markup.dialog('确认移除这条资料？','<p>请核对对象；取消可保留当前资料。</p>',ident='adopt-dialog',confirm_label='移除资料',danger=True,trusted_html=True),
-        'effect-03':_markup.sheet('分享资料',checkbox('附带资料说明',name='include-description',checked=True),background='<p>当前资料及其说明</p>',ident='adopt-sheet',trusted_html=True),
-        'effect-05':_markup.popover('资料说明','<p>实际内容和操作由项目提供。</p>',ident='adopt-popover',trusted_html=True),
-        'effect-06':_markup.tooltip('查看提示','资料会保存在本项目内。',ident='adopt-tooltip'),
-        'effect-07':_markup.command_palette('搜索项目命令',[{'value':'new','label':'新建记录'},{'value':'export','label':'导出记录'}],ident='adopt-command'),
-        'effect-08':_markup.dropdown('资料操作',[{'value':'rename','label':'重命名'},{'value':'share','label':'分享资料'}],ident='adopt-dropdown'),
-        'effect-09':_markup.toast('状态由业务结果提供。',trigger='查看提示',ident='adopt-toast'),
-        'effect-10':_markup.lightbox('项目图片',reference_media(),ident='adopt-lightbox'),
-        'effect-11':_markup.press_menu('记录操作',[{'value':'save','label':'保存图片'},{'value':'copy','label':'复制链接'}],content='长按当前记录',ident='adopt-press',trusted_html=True),
-        'effect-21':_markup.fab('展开项目操作',[{'value':'share','label':'分享'},{'value':'save','label':'收藏'},{'value':'edit','label':'编辑'}],ident='adopt-fab'),
-        'effect-04':_markup.accordion([{'label':'项目说明','content':'<p>先固定本项目的内容与设计基准，再组合页面。</p>','open':True},{'label':'使用与维护','content':'<p>共用问题修回材料来源，再由项目明确采用修复版本。</p>'}],ident='adopt-accordion',trusted_html=True),
-        'effect-18':_markup.tabs([{'label':'项目概览','value':'overview','content':'<p>本项目使用同一份字体、颜色角色与组件基准。</p>'},{'label':'使用记录','value':'records','content':'<p>记录实际问题、采用版本与修复来源。</p>'}],label='项目资料',ident='adopt-tabs',trusted_html=True),
-        'effect-52':_markup.switch('接收更新提醒',name='updates'),
-        'effect-53':checkbox('记住这台设备',name='remember-device'),
-        'effect-62':_markup.segment([{'label':'本周','value':'week'},{'label':'全部记录','value':'all'}],label='记录范围',name='range',value='week')
-    }
+def portable_examples(cases):
+    """Use only the registered business inputs. Preview controls belong to the demo."""
+    return {row['id']: getattr(_markup, row['portable']['factory'].rsplit('.',1)[-1])(**row['props'])
+            for row in cases if 'portable' in row}

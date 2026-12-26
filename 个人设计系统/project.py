@@ -12,12 +12,20 @@ from pds_markup import theme_picker
 ROOT = Path(__file__).resolve().parent
 
 CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
-CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json', 'portable.json',
+CORE_FILES = (*CORE_CSS, 'runtime.js', 'check-geometry.js', 'icons.svg', 'system.json', 'release.json', 'portable.json',
               'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 
 
 def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
+
+
+def effect_names(entry):
+    """Public renderer first. The callable name and registered variants work offline too."""
+    name = entry['factory'].rsplit('.', 1)[-1]
+    variants = entry.get('variants',{})
+    return list(dict.fromkeys([entry.get('alias',name), name, *variants,
+                               *(v['factory'].rsplit('.',1)[-1] for v in variants.values())]))
 
 
 def material_files(portable, materials):
@@ -189,6 +197,15 @@ def project_entries(config_path):
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
     js = '/* Generated project entry. */\nimport ' + url('runtime.js') + ';\n'
+    # Only a local preview or an explicit inspection needs the browser checks.
+    js += """const inspect = new URLSearchParams(location.search).get('pds-check');
+if (inspect === '1' || (inspect === null && (
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
+    location.pathname.endsWith('/design/reference.html')))) {
+  try { await import(""" + url('check-geometry.js') + """); }
+  catch (error) { console.warn('本地几何自检未加载', error); }
+}
+"""
     js += 'export const project = Object.freeze(' + json.dumps(
         {'id': name, 'version': release['version'], 'release': release['version'],
          'theme': theme, 'themes': list(system['themes']), 'materials': materials, 'assets': assets}, ensure_ascii=False) + ');\n'
