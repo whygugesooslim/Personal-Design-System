@@ -2,11 +2,12 @@
 """Generate a scoped project entry from a fixed foundation."""
 from pathlib import Path
 from graphlib import TopologicalSorter
-import argparse, json, os, re, importlib.util, html, hashlib
+import argparse, json, os, re, importlib.util, html, hashlib, inspect
 
 import sys
 sys.dont_write_bytecode = True
 from pds_local import absolute, apply_files, boundary, file_bytes, inside, local_file, local_url
+import pds_markup
 from pds_markup import theme_picker
 
 ROOT = Path(__file__).resolve().parent
@@ -39,6 +40,7 @@ def load_json(path):
 
 LOCK = 'design/pds.lock.json'
 CONFIG = 'design/project.json'
+RUNTIME_FILES = ('design/index.css','design/index.js','design/icons.svg','design/LICENSE')
 
 
 def digest(data):
@@ -49,9 +51,18 @@ def json_bytes(data):
     return (json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
 
 
-def lock_bytes(mode, release, files):
-    return json_bytes({'format':1,'mode':mode,'version':release['version'],'revision':release['revision'],
-                       'files':dict(sorted(files.items()))})
+def lock_bytes(config_path, config, release, files, *, previous=None, upgrade=False):
+    """Keep the provenance of an unchanged delivery. Only upgrade migrates a v1 lock."""
+    mode=project_mode(config)
+    record=dict(format=1,mode=mode,version=release['version'],revision=release['revision'],
+                files=dict(sorted(files.items())))
+    if mode=='runtime' and (not previous or previous['format']==2 or upgrade):
+        materials=list(config['materials'])
+        inputs=runtime_inputs(config_path,materials,release['version'])
+        record.update(format=2,materials=materials,inputs=inputs)
+        if previous and record=={**previous,'revision':record['revision']}:
+            record['revision']=previous['revision']
+    return json_bytes(record)
 
 
 def project_mode(config):
@@ -61,13 +72,20 @@ def project_mode(config):
 def read_lock(raw,mode):
     if raw is None:
         if mode=='runtime':
-            raise ValueError('轻量项目缺少 design/pds.lock.json，无法确认构建。')
+            raise ValueError('轻量项目缺少 design/pds.lock.json，请从项目历史恢复原清单。')
         return None
     record=json.loads(raw)
-    if (not isinstance(record,dict) or record.get('format')!=1 or record.get('mode')!=mode
-            or not record.get('version') or not record.get('revision') or not isinstance(record.get('files'),dict)
-            or not all(isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in record['files'].values())):
+    def hashes(values):
+        return isinstance(values,dict) and values and all(
+            isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in values.values())
+    if (not isinstance(record,dict) or record.get('format') not in (1,2) or record.get('mode')!=mode
+            or not record.get('version') or not record.get('revision') or not hashes(record.get('files'))):
         raise ValueError('design/pds.lock.json 格式或交付方式不符。')
+    if mode=='runtime' and set(record['files'])!=set(RUNTIME_FILES):
+        raise ValueError('轻量交付清单的受管文件不符，请从项目历史恢复原清单。')
+    if record['format']==2 and (mode!='runtime' or not hashes(record.get('inputs'))
+            or not isinstance(record.get('materials'),list) or not all(isinstance(i,str) for i in record['materials'])):
+        raise ValueError('轻量清单缺少取用记录，请从项目历史恢复原清单。')
     return record
 
 
@@ -197,7 +215,7 @@ def project_palette(scope, system, values, density, overrides):
     return custom + theme_css(scope,system,values,density,overrides)
 
 
-def project_entries(config_path, *, candidate=None):
+def _compile_entries(config_path, *, candidate=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
@@ -219,10 +237,6 @@ def project_entries(config_path, *, candidate=None):
     system = load_json(base/'system.json')
     if release['version'] != baseline['version']:
         raise ValueError('固定基线版本不符；请明确选择要采用的版本。')
-    if runtime and candidate is None:
-        lock = read_lock(file_bytes(root,LOCK),'runtime')
-        if any(lock[key]!=release[key] for key in ('version','revision')):
-            raise ValueError('轻量项目与取用源构建不同，请使用匹配的取用源或先预演 upgrade。')
     density = config.get('density', 'comfortable')
     if density not in system['project']['densities']:
         raise ValueError('未知密度：' + str(density))
@@ -324,6 +338,89 @@ export function destroy(root=document){
             'preview_dir':dev, 'preview_source':base if candidate is not None else dev}
 
 
+def markup_contracts(entry):
+    """Probe real factories using the shipped deterministic examples, including variants."""
+    def sample(spec,props):
+        name=spec['factory'].rsplit('.',1)[-1]
+        fn=getattr(pds_markup,name)
+        return [name,str(inspect.signature(fn)),fn(**props)]
+    selected=set(entry['config']['materials'])
+    for item in entry['system']['foundations']:
+        if item['id'] not in selected:
+            continue
+        samples=[]
+        if 'sampleProps' in item:
+            samples.append(sample({'factory':item['id']},item['sampleProps']))
+        for control in item.get('controls',[]):
+            if 'render' in control:
+                spec={'factory':control.get('factory',control['render'])}
+                samples.append([control['render'],control.get('aliases',[]),sample(spec,control['props'])])
+        if samples:
+            yield item['id'],samples
+    base=entry['base']
+    for row in load_json(inside(base,base/'catalog.json'))['cases']:
+        key=row['id']
+        spec=entry['portable'][key]
+        if key in selected or not any(material_files(entry['portable'],[key])):
+            variants=spec.get('variants',{})
+            yield key,[effect_names(spec),sample(spec,row['props']),
+                       *[sample(v,v['props']) for v in variants.values()]]
+
+
+def runtime_inputs(config_path, materials, version):
+    """Compare the old selection in a fixed project, independent of host edits and paths."""
+    entry=_compile_entries(config_path,candidate=dict(schemaVersion=1,id='runtime',materials=materials,
+                            baseline=dict(mode='runtime',version=version)))
+    system,base=entry['system'],entry['base']
+    css,js=material_files(entry['portable'],materials)
+    inputs={}
+    for name in (*CORE_CSS,*css,'runtime.js',*js,'icons.svg'):
+        text=inside(base,base/name).read_text(encoding='utf-8')
+        inputs[name]=digest(text.encode())
+    # Test both entry generators, plus parameters which only affect non-default choices.
+    inputs['entry']=digest(json_bytes([css,js,entry['css'],entry['js']]))
+    inputs['theme']=digest(json_bytes([system['project'],system['themes'],
+        {k:[t['kind'],t['value'],t.get('heightRatio')] for k,t in system['tokens'].items()}]))
+    for key,samples in markup_contracts(entry):
+        inputs['render/'+key]=digest(json_bytes(samples))
+    return inputs
+
+
+def compatibility(config_path, lock, origin, target):
+    """Source identity, dependency compatibility and local edits are independent."""
+    same=bool(origin.get('revision')) and origin==target
+    if origin['version']!=target['version']:
+        affected=['version']
+    elif lock and lock['format']==2:
+        expected=lock['inputs']
+        actual=runtime_inputs(config_path,lock['materials'],target['version'])
+        changed={k for k in expected.keys()|actual.keys() if expected.get(k)!=actual.get(k)}
+        # File changes also change the compiled entry. Keep the more specific evidence.
+        if len(changed)>1:
+            changed.discard('entry')
+        affected=sorted(changed)
+    else:
+        affected=[] if same else ['revision']
+    return dict(sameSource=same,compatible=not affected,affected=affected)
+
+
+def require_compatible(state):
+    if not state['compatible']:
+        raise ValueError('取用源与项目不兼容，先预演 upgrade。变化项：'+'、'.join(state['affected']))
+
+
+def project_entries(config_path, *, candidate=None):
+    if candidate is None:
+        config_path=project_config(config_path)
+        if project_mode(load_json(config_path))=='runtime':
+            lock=read_lock(file_bytes(project_root(config_path),LOCK),'runtime')
+            origin={k:lock[k] for k in ('version','revision')}
+            base=inside(ROOT,ROOT/'dist')
+            target=load_json(inside(base,base/'release.json'))
+            require_compatible(compatibility(config_path,lock,origin,target))
+    return _compile_entries(config_path,candidate=candidate)
+
+
 def reference_page(entry, folder):
     config = entry['config']
     name, materials = config['id'], config.get('materials', [])
@@ -406,14 +503,14 @@ def build(config_path, *, preview=False):
         before[LOCK]=file_bytes(root,LOCK)
         lock=read_lock(before[LOCK],mode)
         if lock:
-            if any(lock[key]!=release[key] for key in ('version','revision')):
+            if mode=='full' and any(lock[key]!=release[key] for key in ('version','revision')):
                 raise ValueError('本地清单与固定包构建不同，请先核对。')
-            hashes=lock['files']
+            hashes=lock['files'].copy()
             for key,data in updates.items():
                 if before[key] is not None and hashes.get(key)!=digest(before[key]) and before[key]!=data:
                     raise ValueError('已有本地改动，未覆盖：'+key)
                 hashes[key]=digest(data)
-            updates[LOCK]=lock_bytes(mode,release,hashes)
+            updates[LOCK]=lock_bytes(config_path,entry['config'],release,hashes,previous=lock)
     apply_files(root,before,updates)
     return {'version':release['version'],'baselinePath':entry['config']['baseline'].get('path'),
             'mode':mode,'materials':entry['config'].get('materials',[]),

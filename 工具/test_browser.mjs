@@ -663,6 +663,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
 
 // Optional integration fixture. Normal library checks require neither npm nor React.
 async function reactHost() {
+  await viewport();
   const tmp = fs.mkdtempSync(path.join(work, 'react-'));
   const files = new Map(), server = serveFiles(files);
   const cli = (...args) => execFileSync('python3',

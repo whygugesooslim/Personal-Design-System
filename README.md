@@ -252,10 +252,10 @@ if ($LASTEXITCODE -eq 0) {
 
 - 用 `describe --summary` 浏览目录，按操作批查 `describe --summary field table checkbox loading toast`。先核对排除项和业务缺口，再用 `init --materials` 指定所需实现。
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
-- 在取用源运行 `status --project ../my-project`。同一构建用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`，保留其他材料仍用的依赖。
-- `upgrade ../my-project` 只列差异。核对后加 `--apply`，有冲突整批停止。`design/pds.lock.json` 登记受管文件，业务文件归项目管理。跨构建且无清单时加 `--from 可信旧库目录`，会调用该库的 CLI 复建旧文件。
+- 已有工程用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
+- 在取用源运行 `status --project ../my-project`。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。
+- `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。缺少 `design/pds.lock.json` 时，轻量项目从历史恢复，跨构建的完整副本用 `--from 可信旧库目录` 调用该库 CLI 复建。
 - `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略示例和次要推荐。自定义规则很长时仍保留原文。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了尚未重建的最新源码，按 `rebuild` 提示操作后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
-- 已有工程可用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从匹配的库运行 `build`、`render`、`check`，均加 `--project ../app`。页面可独立运行。
 
 ### 最小页面接入示例
 

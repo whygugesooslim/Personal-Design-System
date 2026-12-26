@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
 from pds_local import apply_files, boundary, creating, file_bytes, inside, local_file, write_bytes
 
-from project import (CONFIG, LOCK, CORE_FILES, PREVIEW_FILES, digest, json_bytes, load_json, lock_bytes,
-                     material_files, project_mode, project_outputs, read_lock)
+from project import (CONFIG, LOCK, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
+                     lock_bytes, material_files, project_mode, project_outputs, read_lock, require_compatible)
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
@@ -21,8 +21,8 @@ TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py'
 def ensure_current():
     # Development sources are intentionally absent from offline kits.
     if inside(ROOT, ROOT/'build.py').is_file():
-        from build import stale_files
-        stale = stale_files()
+        from build import query_snapshot
+        _,stale = query_snapshot()
         if stale:
             raise ValueError('来源已修改，以下文件尚未同步：'+'、'.join(stale)+
                              '。在原库运行 python3 -B 工具/check_docs.py --rebuild。')
@@ -82,7 +82,7 @@ def entry_files():
 def allowed_files(mode):
     names={'design/index.css','design/index.js'}
     if mode=='runtime':
-        return names | {'design/icons.svg','design/LICENSE'}
+        return set(RUNTIME_FILES)
     css,js=material_files(load_json(ROOT/'dist/portable.json'))
     names.update(ENTRIES)
     names.add(REFERENCE)
@@ -105,15 +105,14 @@ def delivery(root, config, *, installed=()):
         files.update({'design/preview/'+name:inside(ROOT,ROOT/'dist'/name).read_bytes() for name in PREVIEW_FILES})
         files.update(entry_files())
     else:
-        files['design/icons.svg']=inside(ROOT,ROOT/'dist/icons.svg').read_bytes()
-        files['design/LICENSE']=inside(ROOT.parent,ROOT.parent/'LICENSE').read_bytes()
+        files['design/icons.svg']=inside(ROOT,ROOT/'dist/icons.svg').read_text(encoding='utf-8').encode()
+        files['design/LICENSE']=inside(ROOT.parent,ROOT.parent/'LICENSE').read_text(encoding='utf-8').encode()
     files.update({path.relative_to(root).as_posix():text.encode() for path,text in outputs.items()})
     return files
 
 
-def with_lock(files,mode,release):
-    hashes={key:digest(data) for key,data in files.items()}
-    return {**files,LOCK:lock_bytes(mode,release,hashes)}
+def file_hashes(files):
+    return {key:digest(data) for key,data in files.items()}
 
 
 def verify_entries(root):
@@ -124,8 +123,8 @@ def verify_entries(root):
 
 
 def install(root,config):
-    mode=project_mode(config)
-    updates=with_lock(delivery(root,config),mode,load_json(ROOT/'dist/release.json'))
+    updates=delivery(root,config)
+    updates[LOCK]=lock_bytes(root/CONFIG,config,load_json(ROOT/'dist/release.json'),file_hashes(updates))
     updates[CONFIG]=json_bytes(config)
     apply_files(root,dict.fromkeys(updates),updates,writer=write_bytes,verify=lambda:verify_entries(root))
 
@@ -147,7 +146,7 @@ def source_record(root,config,old_raw):
             raise ValueError('项目清单与本地固定包构建不符。')
     if config['baseline']['version']!=release['version']:
         raise ValueError('项目配置与固定包版本不同。')
-    return lock,release
+    return lock,release,compatibility(root/CONFIG,lock,release,load_json(ROOT/'dist/release.json'))
 
 
 def changes(root, before, expected, files):
@@ -233,11 +232,11 @@ def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
         raise ValueError('找不到 design/project.json。')
     current=json.loads(before[CONFIG])
     mode=project_mode(current)
-    lock,origin=source_record(root,current,before[LOCK])
+    lock,origin,state=source_record(root,current,before[LOCK])
     target=load_json(ROOT/'dist/release.json')
     modifying=bool(add or remove)
-    if modifying and origin!=target:
-        raise ValueError('取用源与项目的构建不同，先预演 upgrade。')
+    if modifying:
+        require_compatible(state)
     selected=current['materials']
     added=[key for key in dict.fromkeys(add) if key not in selected]
     removed=[key for key in selected if key in remove]
@@ -251,12 +250,12 @@ def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
         installed=set(load_json(inside(root,root/'system/portable.json')))-set(removed)
     files=delivery(root,config,installed=installed)
     report=dict(project=str(root),mode=mode,source=origin,target=target,applied=False,changed=False,
-                added=added,removed=removed)
+                added=added,removed=removed,**state)
     if lock:
         expected=lock['files']
     elif origin==target:
         original=delivery(root,current,installed=set(load_json(inside(root,root/'system/portable.json'))))
-        expected={k:digest(v) for k,v in original.items()}
+        expected=file_hashes(original)
     else:
         expected,unknown=legacy_files(root,current,origin,old_source)
         if unknown:
@@ -267,7 +266,7 @@ def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
     if config!=current:
         updates[CONFIG]=json_bytes(config)
         diff['replace'].append(CONFIG)
-    new_lock=with_lock(files,mode,target)[LOCK]
+    new_lock=lock_bytes(root/CONFIG,config,target,file_hashes(files),previous=lock,upgrade=not modifying)
     if new_lock!=before[LOCK]:
         diff['create' if before[LOCK] is None else 'replace'].append(LOCK)
         updates[LOCK]=new_lock

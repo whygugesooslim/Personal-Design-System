@@ -414,7 +414,15 @@ class Baseline(unittest.TestCase):
         for name in ('个人设计系统','.agents'):
             shutil.copytree(ROOT/name,folder/name)
         shutil.copyfile(ROOT/'AGENTS.md',folder/'AGENTS.md')
+        shutil.copyfile(ROOT/'LICENSE',folder/'LICENSE')
         system = folder/'个人设计系统'
+        app=self.root/'runtime'
+        command(folder,'init',str(app),'--mode','runtime','--id','records','--materials','button,field,select','--purpose','筛选')
+        def state():
+            return json.loads(command(folder,'status','--project',str(app)))
+        def delivery():
+            return {p.name:p.read_bytes() for p in (app/'design').iterdir() if p.is_file()}
+        initial=delivery()
         command(folder,'brief','输入框')
         source = system/'source/lessons.json'
         lessons = json.loads(source.read_text(encoding='utf-8'))
@@ -431,16 +439,69 @@ class Baseline(unittest.TestCase):
             if args[0]=='brief':
                 self.assertIn(rule['check'],data['review']['G03'])
         self.assertEqual(previous,generated.read_bytes())
+        self.assertIn('尚未同步',command(folder,'build','--project',str(app),success=False))
+        self.assertEqual(delivery(),initial)
         command(folder,'init',str(folder/'new'),'--id','new','--purpose','测试','--materials','button',success=False)
         self.assertFalse((folder/'new').exists())
         command(folder,script=system/'build.py')
         self.assertIn(rule['check'],json.loads(command(folder,'brief','输入框'))['review']['G03'])
+        def still_compatible():
+            status=state()
+            self.assertFalse(status['sameSource'])
+            self.assertTrue(status['compatible'],status)
+            self.assertFalse(status['changedFiles'])
+            self.assertFalse(json.loads(command(folder,'upgrade',str(app)))['changed'])
+            command(folder,'build','--project',str(app))
+            command(folder,'check','--project',str(app))
+            self.assertIn('<select',command(folder,'render','select','--project',str(app),
+                                '--props',json.dumps(dict(label='组别',options=['一','二']))))
+            self.assertEqual(delivery(),initial)
+        still_compatible()
+        for path,extra in [(folder/CLI,'# extra usage note'),(system/'source/table.js','// table only')]:
+            write(folder,path,path.read_text(encoding='utf-8')+'\n'+extra+'\n')
+            command(folder,script=system/'build.py')
+            still_compatible()
+        # A new table depends on the current table.js. An existing project without it does not.
+        command(folder,'add',str(app),'--materials','table')
+        self.assertIn(b'// table only',delivery()['index.js'])
+        command(folder,'remove',str(app),'--materials','table')
+        self.assertEqual(delivery()['index.js'],initial['index.js'])
+        # Moving a kit or checking it out with CRLF is not a dependency change.
+        for name in ('icons.svg','runtime.js','anchored.css'):
+            path=system/'dist'/name
+            path.write_bytes(path.read_text(encoding='utf-8').replace('\n','\r\n').encode())
+        self.assertTrue(state()['compatible'])
+        self.assertFalse(json.loads(command(folder,'upgrade',str(app)))['changed'])
+        def needs_upgrade(key):
+            before=delivery()
+            status=state()
+            self.assertFalse(status['compatible'])
+            self.assertIn(key,status['affected'])
+            self.assertIn('upgrade',command(folder,'build','--project',str(app),success=False))
+            self.assertIn('upgrade',command(folder,'remove',str(app),'--materials','08',success=False))
+            plan=json.loads(command(folder,'upgrade',str(app)))
+            self.assertIn(key,plan['affected'])
+            self.assertTrue(plan['changed'])
+            self.assertEqual(delivery(),before)
+            self.assertTrue(json.loads(command(folder,'upgrade',str(app),'--apply'))['applied'])
+            self.assertFalse(json.loads(command(folder,'upgrade',str(app)))['changed'])
+            self.assertTrue(state()['compatible'])
+        js=system/'source/anchored.js'
+        write(folder,js,js.read_text(encoding='utf-8')+'\n// selected\n')
+        command(folder,script=system/'build.py')
+        needs_upgrade('anchored.js')
+        factory=system/'pds_markup.py'
+        write(folder,factory,factory.read_text(encoding='utf-8').replace('class="pds-input"','class="pds-input" data-example',1))
+        command(folder,script=system/'build.py')
+        needs_upgrade('render/field')
         css = system/'source/primitives.css'
         write(folder,css,css.read_text(encoding='utf-8')+'\n')
         self.assertIn('primitives.css',command(folder,'brief','按钮'))
         self.assertIn('primitives.css',command(folder,'add','new','--materials','08',success=False))
         command(folder,str(folder/'copy'),script=system/'export.py',success=False)
         self.assertFalse((folder/'copy').exists())
+        command(folder,script=system/'build.py')
+        needs_upgrade('primitives.css')
 
 
     def test_scenarios(self):
@@ -663,6 +724,20 @@ class Baseline(unittest.TestCase):
         self.assertEqual(initial,snapshot())
         lock=design/'pds.lock.json'
         data=json.loads(lock.read_bytes())
+        self.assertEqual(data['format'],2)
+        self.assertEqual(data['materials'],info['materials'])
+        self.assertIn('render/button',data['inputs'])
+        self.assertNotIn('table.js',data['inputs'])
+        # An old lock has no evidence of compatibility. Read it strictly until explicit migration.
+        data.pop('inputs')
+        data.pop('materials')
+        data['format']=1
+        write(root,lock,json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+        legacy=snapshot()
+        command(ROOT,'build','--project',str(root))
+        self.assertEqual(snapshot(),legacy)
+        self.assertEqual(json.loads(command(ROOT,'upgrade',str(root)))['replace'],['design/pds.lock.json'])
+        self.assertEqual(snapshot(),legacy)
         data['revision']='f'*24
         write(root,lock,json.dumps(data))
         previous=snapshot()
@@ -674,8 +749,35 @@ class Baseline(unittest.TestCase):
         self.assertEqual(snapshot(),previous)
         command(ROOT,'upgrade',str(root),'--apply')
         self.assertEqual(initial,snapshot())
+        lock.unlink()
+        self.assertIn('恢复原清单',command(ROOT,'upgrade',str(root),'--apply',success=False))
+        self.assertFalse(lock.exists())
+        lock.write_bytes(initial['design/pds.lock.json'])
+        config=design/'project.json'
+        settings=json.loads(config.read_bytes())
+        settings.update(density='compact',theme='neutral',tokens={'button-height':'40px'})
+        write(root,config,json.dumps(settings))
+        command(ROOT,'build','--project',str(root))
+        self.assertIn('--pds-button-height:40px;', (design/'index.css').read_text(encoding='utf-8'))
+        self.assertIn('"theme": "neutral"', (design/'index.js').read_text(encoding='utf-8'))
+        self.assertEqual(json.loads(lock.read_bytes())['inputs'],json.loads(initial['design/pds.lock.json'])['inputs'])
+        config.write_bytes(initial['design/project.json'])
+        command(ROOT,'build','--project',str(root))
+        self.assertEqual(snapshot(),initial)
+        import export
+        from pds_local import write_bytes
+        def interrupt(scope,path,content):
+            write_bytes(scope,path,content)
+            if path==lock:
+                raise OSError('模拟写入中断')
+        with patch.object(export,'write_bytes',side_effect=interrupt),self.assertRaisesRegex(OSError,'模拟写入中断'):
+            export.migrate(root,add=['effect-08'],apply=True)
+        self.assertEqual(snapshot(),initial)
         write(root,design/'index.js','业务改动')
         edited=snapshot()
+        status=json.loads(command(ROOT,'status','--project',str(root)))
+        self.assertTrue(status['compatible'])
+        self.assertEqual(status['changedFiles'],['design/index.js'])
         for name in ('build','check'):
             command(ROOT,name,'--project',str(root),success=False)
         self.assertIn('design/index.js',command(ROOT,'upgrade',str(root),'--apply',success=False))
