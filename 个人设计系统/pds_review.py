@@ -866,7 +866,7 @@ def shared(review,base,system,*,library=False):
             guard(code,path,'共用样式',part,markers,message)
     # Gesture behaviour is tested in a real browser. Changed implementations still queue review.
     for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29',)),
-                       ('anchored.js',('U29',)),('actions.js',('U29',))]:
+                       ('anchored.js',('U29',)),('actions.js',('U29',)),('table.js',('U37','U38','U47'))]:
         path=inside(base,base/name)
         if path.is_file():
             digest=stamp(path.read_text(encoding='utf-8'))
@@ -1067,8 +1067,12 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
     if embedded:
         entry=inside(site.root,site.root/'design/index.js')
-        for code in ('U29','U35','U39','U45'):
-            review.add(code,entry,'宿主交互',stamp(entry.read_text(encoding='utf-8')),lambda _: '',observe=True)
+        cases=['U29','U35','U39','U45']
+        if 'table' in config['materials']:
+            cases.extend(['U37','U38','U47'])
+        implementation=stamp(entry.read_text(encoding='utf-8'))
+        for code in cases:
+            review.add(code,entry,'宿主交互',implementation,lambda _: '',observe=True)
     else:
         shared(review,base,system,library=library)
     result=review.run(full,cache=None if embedded else 'pds-library-review.json' if library else CACHE)

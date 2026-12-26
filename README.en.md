@@ -1,4 +1,4 @@
-# Personal Design System · 0.16.0
+# Personal Design System · 0.17.0
 
 <!-- pds:source -->
 **[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Quick start](#quick-start) · [Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
@@ -19,7 +19,7 @@ Give AI agents a consistent starting point for typography, control sizes and int
     <td width="50%">
       <img src="整页样板/02_维修工单/桌面.jpg" alt="Gongwu — Work orders workbench reference" />
       <br />
-      <sub><strong>Gongwu · Operations Workbench</strong> — 3-column workflow, adaptive columns, 17 motion patterns</sub>
+      <sub><strong>Gongwu · Operations Workbench</strong> — Adaptive columns, bulk assignment and CSV export</sub>
     </td>
   </tr>
 </table>
@@ -70,7 +70,7 @@ See [Widescreen capture](整页样板/01_阅读与整理/宽屏.jpg) · [Design 
 
 ### 02 · Gongwu — Work Orders Workbench
 
-A high-density operations interface for facility teams comparing queues, locating equipment, and advancing tickets side by side. Columns expand automatically from laptop screens to ultrawide displays. Uses **17 motion patterns** in production while keeping hovered, active, and batch-checked rows unmistakably distinct.
+Facility teams can compare queues, locate equipment and update tickets on one screen. Wider screens reveal extra columns. The page uses **18 motion patterns** and distinguishes hovered, active and checked rows. Sort by priority or due date, then export all filtered results or just the checked tickets.
 
 ![Gongwu desktop workbench](整页样板/02_维修工单/桌面.jpg)
 

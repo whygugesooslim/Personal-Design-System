@@ -89,7 +89,7 @@ def effect_names(entry):
 
 
 # Public layout samples are optional foundations, not part of every project's CSS.
-FOUNDATION_FILES = {'specimen': {'css':['specimen.css']}}
+FOUNDATION_FILES = {'specimen': {'css':['specimen.css']}, 'table': {'js':['table.js']}}
 
 
 def material_files(portable, materials=None):

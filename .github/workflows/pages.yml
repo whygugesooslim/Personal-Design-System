@@ -101,6 +101,7 @@ jobs:
               "write_boundary": ("个人设计系统/pds_local.py", "个人设计系统/export.py", "个人设计系统/project.py"),
               "documents": ("工具/check_docs.py", "README", "AGENTS.md"),
               "cache_files": ("工具/check_docs.py",),
+              "sample_upgrade": ("工具/check_docs.py", "个人设计系统/project.py", "个人设计系统/build.py", "整页样板/"),
               "optional_exports": ("工具/check_docs.py", "工具/打包迁移库.py"),
               "review_cache": ("个人设计系统/pds_review.py",),
               "case_scope": ("个人设计系统/pds_review.py",),

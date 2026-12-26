@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
-<style id="personal-frontend-0.16.0">
+<style id="personal-frontend-0.17.0">
 /* pds:css b53f937c1f85912bcda9ed61 */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
@@ -1126,7 +1126,7 @@ body.pds .pds-table-wrap{border:0;border-radius:0}
 #records th:first-child{border-radius:var(--radius) 0 0 var(--radius)}
 #records th:last-child{border-radius:0 var(--radius) var(--radius) 0}
 #records th button{display:inline-flex;gap:5px;align-items:center;height:42px}
-#records th[aria-sort]:not([aria-sort=none]) button{color:var(--clay);font-weight:550}
+#records th[aria-sort] button{color:var(--clay);font-weight:550}
 #records th .sort{font-size:14px;display:block;opacity:.7}
 #records td{height:54px}
 #records tr:not(:last-child) td{border-bottom:var(--hairline)}
@@ -1272,7 +1272,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   <section id="table-area">
     <header class="row"><div class="pds-tabs" data-pds-selection="tabs" id="breakdown" aria-label="数据明细"><i data-indicator></i><button type="button" data-value="store" aria-selected="true">门店表现</button><button type="button" data-value="genre" aria-selected="false">品类表现</button><button type="button" data-value="day" aria-selected="false">每日销售</button></div><span class="muted" id="total"></span></header>
     <div class="pds-table-wrap">
-      <table id="records" class="pds-table"><caption class="sr">各项经营指标与上月对比</caption>
+      <table id="records" class="pds-table" data-pds-table><caption class="sr">各项经营指标与上月对比</caption>
         <thead></thead><tbody></tbody>
       </table>
     </div>
@@ -1285,10 +1285,10 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js 99b2f421c97ba105bee08e0a */
+/* pds:js ba9abb2cd161b097b691ad81 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '0.16.0';
+  const release = '0.17.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -4547,10 +4547,98 @@ const PersonalDesign = (() => {
   });
 })();
 
+/* Keep the native table. The application owns its records, comparison and rendering. */
+PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) => {
+  const buttons = () => [...table.querySelectorAll(':scope > thead > tr > th > button[data-sort]')];
+  const header = () => table.querySelector(':scope > thead [data-select-all]');
+  const emit = (type, detail) => table.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
+  let sort = null, current = null, selected = new Set();
+
+  function records() {
+    const seen = new Set();
+    return [...table.querySelectorAll(':scope > tbody > tr[data-id]')].map(row => {
+      const id = row.dataset.id;
+      if (!id || seen.has(id)) throw new Error('表格需要唯一的行 ID：' + id);
+      seen.add(id);
+      const box = row.querySelector('input[data-row-select]');
+      const eligible = box && !box.matches(':disabled') && !box.closest('[hidden],[inert]') &&
+        row.getClientRects().length && getComputedStyle(row).visibility === 'visible';
+      return { id, row, box, eligible };
+    });
+  }
+
+  function state() {
+    return { sort: sort && { ...sort }, current, selected: [...selected], count: selected.size };
+  }
+
+  function refresh(next = {}) {
+    const rows = records();
+    if ('sort' in next) sort = next.sort && { ...next.sort };
+    if ('current' in next) current = next.current == null ? null : String(next.current);
+    if ('selected' in next) selected = new Set([...next.selected].map(String));
+    const eligible = rows.filter(item => item.eligible);
+    selected = new Set(eligible.filter(item => selected.has(item.id)).map(item => item.id));
+    for (const { id, row, box } of rows) {
+      if (box) box.checked = selected.has(id);
+      if (id === current) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    }
+    const all = header();
+    if (all) {
+      all.checked = selected.size > 0 && selected.size === eligible.length;
+      all.indeterminate = selected.size > 0 && !all.checked;
+      all.disabled = !eligible.length;
+    }
+    for (const button of buttons()) {
+      const active = button.dataset.sort === sort?.key;
+      const cell = button.closest('th'), icon = button.querySelector('[data-sort-icon]');
+      if (active) cell.setAttribute('aria-sort', sort.direction);
+      else cell.removeAttribute('aria-sort');
+      if (icon) icon.textContent = !active ? '↕' : sort.direction === 'ascending' ? '↑' : '↓';
+    }
+    return state();
+  }
+
+  ctx.on(table, 'change', e => {
+    if (e.target.closest('table') !== table || e.target.matches(':disabled')) return;
+    if (e.target === header()) {
+      selected = new Set(e.target.checked ? records().filter(r => r.eligible).map(r => r.id) : []);
+    } else if (e.target.matches('input[data-row-select]')) {
+      const id = e.target.closest('tr').dataset.id;
+      if (e.target.checked) selected.add(id);
+      else selected.delete(id);
+    } else return;
+    emit('pds:selection', refresh());
+  });
+  ctx.on(table, 'click', e => {
+    const button = e.target.closest('button[data-sort]');
+    if (!button || !buttons().includes(button) || button.disabled) return;
+    const key = button.dataset.sort;
+    const direction = key === sort?.key
+      ? (sort.direction === 'ascending' ? 'descending' : 'ascending')
+      : (button.dataset.first === 'descending' ? 'descending' : 'ascending');
+    const focused = document.activeElement === button;
+    refresh({ sort: { key, direction } });
+    emit('pds:sort', { key, direction });
+    // A synchronous redraw can replace the entire thead. Keep the same keyboard target.
+    if (focused && !button.isConnected && document.activeElement === document.body)
+      buttons().find(b => b.dataset.sort === key)?.focus({ preventScroll: true });
+  });
+  const initial = records();
+  const active = buttons().find(b => b.parentElement.hasAttribute('aria-sort'));
+  refresh({
+    sort: active && { key: active.dataset.sort, direction: active.parentElement.getAttribute('aria-sort') },
+    current: initial.find(r => r.row.getAttribute('aria-current') === 'true')?.id,
+    selected: initial.filter(r => r.box?.checked).map(r => r.id),
+    ...options
+  });
+  return { refresh, getState: state };
+});
+
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "kedu", "version": "0.16.0", "release": "0.16.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}});
+const project = Object.freeze({"id": "kedu", "version": "0.17.0", "release": "0.17.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}});
 </script>
 <script id="page-behavior">
 (() => {
@@ -4629,7 +4717,7 @@ function delta(n){
     '<span class="sr">'+({up:'增长',down:'下降',same:'持平'})[dir]+'</span>'+pct(Math.abs(n))+'</span>';
 }
 let month=11,store='all',metric=0,granularity='day',dimension='genre',view='store';
-let sort={key:'sales',order:-1},tableRows=[],current,previous,buckets,priorBuckets,series,parts;
+let sort={key:'sales',direction:'descending'},tableRows=[],current,previous,buckets,priorBuckets,series,parts;
 const plot=$('.plot'),probe=$('#probe'),guide=$('.guide'),tip=$('.tip');
 function nameOf(dim,key){return dim==='day'?date(month,key):labels[dim][key]}
 function makeReport(){
@@ -4821,19 +4909,24 @@ function drawTable(){
     return {...r,name:r.key,diff:diff(r.sales,other?.sales),share:r.sales/current.sales*100};
   });
   const by=sort.key;
-  tableRows.sort((a,b)=>a[by]==null?1:b[by]==null?-1:sort.order*(a[by]-b[by])||a.key-b.key);
+  const sign=sort.direction==='ascending'?1:-1;
+  tableRows.sort((a,b)=>{
+    if(a[by]==null||b[by]==null)return Number(a[by]==null)-Number(b[by]==null)||a.key-b.key;
+    return sign*(a[by]-b[by])||a.key-b.key;
+  });
   const caption={store:'门店',genre:'品类',day:'日期'}[view];
   $('#total').textContent=tableRows.length+({store:' 家门店',genre:' 个品类',day:' 天'}[view]);
   head.innerHTML='<tr>'+fields.map(([id,label])=>{
-    const side=id===by?(sort.order===1?'ascending':'descending'):'none';
-    return '<th scope="col" aria-sort="'+side+'"><button type="button" class="plain" data-sort="'+id+'">'+(label||caption)+
-      '<span class="sort" aria-hidden="true">'+(side==='none'?'↕':sort.order===1?'↑':'↓')+'</span></button></th>';
+    const first=id==='name'?'ascending':'descending';
+    return '<th scope="col"><button type="button" class="plain" data-sort="'+id+'" data-first="'+first+'">'+(label||caption)+
+      '<span class="sort" data-sort-icon aria-hidden="true"></span></button></th>';
   }).join('')+'<th scope="col" class="more"><span class="sr">明细</span></th></tr>';
-  $('#records tbody').innerHTML=tableRows.map((r,i)=>'<tr data-pds-sweep-row data-id="'+i+'">'+
+  $('#records tbody').innerHTML=tableRows.map(r=>'<tr data-pds-sweep-row data-id="'+view+'-'+r.key+'">'+
     '<td><span class="pds-sequence"><span class="d-link"><button type="button" class="plain lk" aria-haspopup="dialog">'+nameOf(view,r.key)+'</button></span></span></td>'+
     '<td>'+currency(r.sales)+'</td><td>'+delta(r.diff)+'</td><td>'+sep.format(r.orders)+'</td><td>'+r.price.toFixed(2)+'</td><td>'+sep.format(r.books)+'</td>'+
     '<td><div class="share"><i><b style="width:'+r.share+'%"></b></i><span>'+pct(r.share)+'</span></div></td>'+
     '<td class="more">'+$('#icon-more').innerHTML+'</td></tr>').join('');
+  P.get($('#records'),'table').refresh({sort});
 }
 function openDetails(title,items,dim,m){
   const total=sum(items);
@@ -4851,14 +4944,14 @@ function openDetails(title,items,dim,m){
   P.get($('#detail'),'overlay').open();
   $('#detail .pds-overlay-content').scrollTop=0;
 }
+$('#records').addEventListener('pds:sort',e=>{
+  sort=e.detail;
+  drawTable();
+});
 $('#records').addEventListener('click',e=>{
-  const btn=e.target.closest('[data-sort]'),row=e.target.closest('tr[data-id]');
-  if(btn){
-    const key=btn.dataset.sort;
-    sort={key,order:sort.key===key?-sort.order:key==='name'?1:-1};
-    drawTable();$('[data-sort="'+key+'"]').focus({preventScroll:true});
-  }else if(row){
-    const r=tableRows[row.dataset.id];
+  const row=e.target.closest('tr[data-id]');
+  if(row){
+    const r=tableRows.find(item=>view+'-'+item.key===row.dataset.id);
     $('.lk',row).focus({preventScroll:true});
     openDetails(nameOf(view,r.key),r.items,view,month);
   }
@@ -4878,7 +4971,7 @@ $$('.measure-pick').forEach((button,i)=>button.addEventListener('click',()=>{
 $('#resolution').addEventListener('pds:select',e=>{granularity=e.detail.value;drawTrend()});
 $('#composition').addEventListener('pds:select',e=>{dimension=e.detail.value;drawMix()});
 $('#breakdown').addEventListener('pds:select',e=>{
-  view=e.detail.value;sort=view==='day'?{key:'name',order:1}:{key:'sales',order:-1};drawTable();
+  view=e.detail.value;sort=view==='day'?{key:'name',direction:'ascending'}:{key:'sales',direction:'descending'};drawTable();
 });
 P.mount(document);
 makeReport();

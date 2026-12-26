@@ -1,5 +1,5 @@
 {
-  "version": "0.16.0",
+  "version": "0.17.0",
   "tokens": {
     "canvas": {
       "value": "#f8f4ef",
@@ -1089,9 +1089,11 @@
     {
       "id": "table",
       "name": "数据表格",
-      "implementation": "pds-table-wrap / pds-table",
+      "implementation": "pds-table-wrap / pds-table / table.js",
+      "example": "<div class=\"pds-table-wrap\"><table class=\"pds-table\" data-pds-table><thead><tr><th scope=\"col\"><input type=\"checkbox\" data-select-all aria-label=\"全选当前结果\"></th><th scope=\"col\"><button type=\"button\" data-sort=\"due\">截止日期<span data-sort-icon aria-hidden=\"true\">↕</span></button></th></tr></thead><tbody><tr data-id=\"ticket-01\"><td><input type=\"checkbox\" data-row-select aria-label=\"选择工单 01\"></td><td>12 月 22 日</td></tr></tbody></table></div>",
+      "interaction": "可选 table[data-pds-table]。行用 tr[data-id]，表头 button[data-sort] 发出 pds:sort，业务按 detail.key 和 detail.direction（ascending 或 descending）比较并重画。输入用 data-select-all、data-row-select，pds:selection 给出当前可选的 selected 和 count。重画后调用 PersonalDesign.get(table, 'table').refresh({sort, current, selected})。",
       "boundary": "当前行用 aria-current 或 data-active，勾选用复选框和 checked 底色。二者重合时可加侧标。悬停只改普通行底色。表格局部滚动，紧凑时保留编号或位置。",
-      "verification": "同名行在各密度仍可区分。勾选后悬停、切换当前行、筛选，检查当前项与数量。",
+      "verification": "同名行按编号或位置区分。排序后焦点留在表头。切换当前行、勾选、筛选后检查半选与计数。",
       "intents": [
         "表格",
         "数据表格",
@@ -2729,7 +2731,7 @@
     "results.js": "aa9ac798de74473aeb1d2d62",
     "reveals.css": "e65e8bdb5be35cd63e58c950",
     "reveals.js": "8fb540b937c44cb4cf15a96f",
-    "runtime.js": "45abcdf4552173c935703421",
+    "runtime.js": "4babf7250860af9f357ed44c",
     "scroll.css": "caf4bce83f8dada5842307a3",
     "scroll.js": "c7f73c2cc9d634ca58230ec5",
     "shared-object.css": "f319c5dd7b68cb46b5a1bfa5",
@@ -2739,6 +2741,7 @@
     "steps.js": "33e2c8266becd7fe288fe43a",
     "surfaces.css": "3c1e359c5cab4bff119dd782",
     "surfaces.js": "a0938dfa483a3247254c044c",
+    "table.js": "113e9a254dc9d765c56212e2",
     "text-effects.css": "c3546668f865bed0563e5231",
     "text-effects.js": "ada913b7d3e765e41fa88fd6",
     "timing.css": "02ee717f7106f06ec1d5b3a2",

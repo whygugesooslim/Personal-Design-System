@@ -218,6 +218,8 @@ class Baseline(unittest.TestCase):
         self.assertEqual([r.get('render') for r in rows],['select','dropdown',None])
         self.assertIn('<select ',rows[0]['example'])
         self.assertEqual(rows[1]['id'],'effect-08')
+        self.assertIn('data-pds-table',rows[2]['example'])
+        self.assertIn('pds:sort',rows[2]['contract']['interaction'])
         rows=json.loads(command(ROOT,'describe','文件上传','日期区间'))
         self.assertEqual([r['status'] for r in rows],['composition']*2)
         self.assertIn('原生文件',rows[0]['contract']['boundary'])
@@ -594,7 +596,8 @@ class Baseline(unittest.TestCase):
             self.assertEqual(value,digest(initial[key]))
         # User-owned files never participate in removal or replacement.
         for name in ('AGENTS.md','DESIGN.md','index.ts','system/customer.js'):
-            write(root,root/name,'业务内容')
+            original=(root/name).read_text(encoding='utf-8') if (root/name).exists() else ''
+            write(root,root/name,original+'业务内容')
             self.assertNotIn(name,data['files'])
         selected=lambda name:json.loads(command(ROOT,'remove',str(root),'--materials',name))['removed']
         self.assertEqual(selected('select'),['effect-08'])
@@ -602,6 +605,13 @@ class Baseline(unittest.TestCase):
         self.assertEqual(selected('05'),['effect-05'])
         self.assertFalse((root/'system/anchored.js').exists())
         self.assertEqual(selected('05'),[])
+        self.assertEqual(json.loads(command(root,'describe','table'))['status'],'indexed')
+        self.assertIn('add 项目目录 --materials table',json.loads(command(root,'brief','table'))['next'])
+        command(ROOT,'add',str(root),'--materials','table')
+        self.assertEqual(json.loads(command(root,'describe','table'))['status'],'foundation')
+        self.assertIn('table.js',(root/'design/index.js').read_text(encoding='utf-8'))
+        self.assertEqual(selected('table'),['table'])
+        self.assertFalse((root/'system/table.js').exists())
         command(ROOT,'add',str(root),'--materials','select')
         old=snapshot()
         key='design/pds.lock.json'
@@ -675,6 +685,59 @@ class Baseline(unittest.TestCase):
         self.assertEqual(snapshot(),original)
         self.assertTrue(json.loads(command(ROOT,*args,'--from',str(kit),'--apply'))['applied'])
         self.assertEqual(snapshot(),old)
+
+    def test_sample_upgrade(self):
+        import check_docs
+        from pds_review import stamp
+        system=json.loads((SYSTEM/'dist/system.json').read_bytes())
+        portable=json.loads((SYSTEM/'dist/portable.json').read_bytes())
+        originals={}
+        for folder in sorted(check_docs.SAMPLE_COVERS)[:2]:
+            dest=self.root/folder.name
+            dest.mkdir()
+            text=(folder/'index.html').read_text(encoding='utf-8')
+            guide=(folder/'DESIGN.md').read_text(encoding='utf-8')
+            version=check_docs.sample_config(text)[1]['version']
+            if version!=system['version']:
+                text=check_docs.embedded_sample(text,system,portable,upgrade=True)
+                guide=guide.replace('取用 '+version,'取用 '+system['version'])
+            originals[dest]=(text,guide)
+            # Stand in for an older, correctly stamped single-file delivery.
+            raw,config=check_docs.sample_config(text)
+            config.update(version='0.0.1',release='0.0.1')
+            text=text.replace(raw,json.dumps(config,ensure_ascii=False),1)
+            text=text.replace('personal-frontend-'+system['version'],'personal-frontend-0.0.1',1)
+            start='/* pds:js '
+            head,block=text.split(start)
+            _,rest=block.split(' */\n',1)
+            js,tail=rest.split('\n/* /pds:js */')
+            js=js.replace("const release = '"+system['version']+"'","const release = '0.0.1'")
+            write(dest,dest/'index.html',head+start+stamp(js)+' */\n'+js+'\n/* /pds:js */'+tail)
+            write(dest,dest/'DESIGN.md',guide.replace('取用 '+system['version'],'取用 0.0.1'))
+        with patch.object(check_docs,'ROOT',self.root),patch.object(check_docs,'SAMPLE_COVERS',originals):
+            def run(*codes):
+                return check_docs.refresh_samples(system,portable,set(codes))
+            a,b=originals
+            self.assertEqual(run()['pinned'],['01','02'])
+            second=b/'index.html'
+            frozen=second.read_bytes()
+            write(b,second,frozen.decode().replace('/* /pds:css */','.custom{}\n/* /pds:css */'))
+            def snapshot():
+                return [p.read_bytes() for p in sorted(self.root.glob('*/*'))]
+            before=snapshot()
+            with self.assertRaisesRegex(ValueError,'手工改动'):
+                run('01','02')
+            self.assertEqual(before,snapshot())
+            second.write_bytes(frozen)
+            result=run('01')
+            self.assertEqual(result['upgraded'],['01'])
+            self.assertEqual(result['pinned'],['02'])
+            self.assertEqual(second.read_bytes(),frozen)
+            self.assertEqual(run('02')['upgraded'],['02'])
+            self.assertEqual(run()['current'],['01','02'])
+            for folder,(text,guide) in originals.items():
+                self.assertEqual((folder/'index.html').read_text(encoding='utf-8'),text)
+                self.assertEqual((folder/'DESIGN.md').read_text(encoding='utf-8'),guide)
 
     def test_optional_exports(self):
         folder=self.root/'output/delivery'

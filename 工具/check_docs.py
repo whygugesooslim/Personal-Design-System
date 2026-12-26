@@ -36,7 +36,7 @@ import pds_markup
 from export import GUIDES, TOOLS
 from project import (script_body, CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
                      project_palette, reference_page, theme_values)
-from pds_local import boundary, inside, marked, write
+from pds_local import apply_files, boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
 from pds_review import audit, channels, stamp
 from preview import public_file
@@ -480,16 +480,28 @@ class LibrarySite(Site):
         return super().link(owner,url,kind)
 
 
-def embedded_sample(text, system, portable):
-    """Only the two marked regions in a same-version library sample are generated."""
+def sample_config(text):
+    """Only accept a single explicit project declaration."""
     spec = re.findall(r'^const project = Object\.freeze\((\{.*\})\);$',text,re.M)
     require(len(spec)==1,'样板缺少唯一的 project 配置')
-    config = json.loads(spec[0])
+    return spec[0],json.loads(spec[0])
+
+
+def embedded_sample(text, system, portable, *, upgrade=False):
+    raw,config=sample_config(text)
     version, name = config['version'], config['id']
     require(config['release']==version and f'<style id="personal-frontend-{version}">' in text,
             f'{name} 样板内部版本不一致')
     if version != system['version']:
-        return text  # Deliberately pinned older examples do not silently upgrade.
+        if not upgrade:
+            return text
+        # The old version inside the JS body remains in place until its stamp has been validated.
+        require(text.count(f"const release = '{version}'")==1,f'{name} 内嵌运行时版本不符')
+        config['version']=config['release']=system['version']
+        text=text.replace(f'<style id="personal-frontend-{version}">',
+                          f'<style id="personal-frontend-{system["version"]}">',1)
+        text=text.replace('const project = Object.freeze('+raw+');',
+                          'const project = Object.freeze('+json.dumps(config,ensure_ascii=False)+');',1)
     materials = config['materials']
     available = set(portable) | {f['id'] for f in system['foundations']}
     require(not set(materials)-available, f'{name} 样板含未登记材料')
@@ -618,7 +630,39 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
     return dict(stats, localLinks=site.count)
 
 
-def rebuild():
+def refresh_samples(system, portable, selected):
+    """Plan every page and guide first. One edited region cancels the whole sample change."""
+    folders={p.name[:2]:p for p in SAMPLE_COVERS}
+    before,updates={},{}
+    summary={'upgraded':[],'pinned':[],'current':[]}
+    for code,folder in sorted(folders.items()):
+        page,guide=inside(ROOT,folder/'index.html'),inside(ROOT,folder/'DESIGN.md')
+        raw=page.read_bytes()
+        text=raw.decode('utf-8').replace('\r\n','\n')
+        _,config=sample_config(text)
+        old=config['version']
+        next_text=embedded_sample(text,system,portable,upgrade=code in selected)
+        if old==system['version']:
+            summary['current'].append(code)
+        elif code not in selected:
+            summary['pinned'].append(code)
+            continue
+        else:
+            summary['upgraded'].append(code)
+            key=guide.relative_to(ROOT).as_posix()
+            before[key]=guide.read_bytes()
+            notes=before[key].decode()
+            require(re.findall(r'取用 (\d+\.\d+\.\d+)',notes)==[old],f'{code} 的 DESIGN.md 取用版本不符')
+            updates[key]=notes.replace('取用 '+old,'取用 '+system['version'],1).encode()
+        if next_text!=text:
+            key=page.relative_to(ROOT).as_posix()
+            before[key]=raw
+            updates[key]=next_text.encode()
+    apply_files(ROOT,before,updates)
+    return summary
+
+
+def rebuild(upgrade_samples=''):
     """Refresh only this library's version labels and generated previews."""
     from contextlib import redirect_stdout
     from runpy import run_path
@@ -628,6 +672,9 @@ def rebuild():
         import lxml.html
     except ImportError as exc:
         raise ValueError('重建开发预览需要带 lxml 的 Python，日常调用和文档检查无需它。') from exc
+    codes={p.name[:2] for p in SAMPLE_COVERS}
+    selected=codes if upgrade_samples=='all' else set(upgrade_samples.split(',')) if upgrade_samples else set()
+    require(selected<=codes,'只能选择独立样板：'+','.join(sorted(codes)))
     system = load_json(inside(ROOT,SYSTEM/'source/system.json'))
     version = system['version']
     require(re.fullmatch(r'\d+\.\d+\.\d+',version), '源版本号格式无效')
@@ -649,10 +696,7 @@ def rebuild():
             build_project(directory/'design/project.json',preview=True)
         run_path(str(inside(ROOT, LAB/'build.py')))['main']()
     compiled, portable = load_json(DIST/'system.json'), load_json(DIST/'portable.json')
-    pages = [inside(ROOT,folder/'index.html') for folder in SAMPLE_COVERS]
-    updates = {p:embedded_sample(p.read_text(encoding='utf-8'),compiled,portable) for p in pages}
-    for page, text in updates.items():
-        write(ROOT,page,text)
+    return refresh_samples(compiled,portable,selected)
 
 
 def delivery_entries(files, overrides):
@@ -693,13 +737,16 @@ def check(*, packaging=False, full=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--rebuild',action='store_true',help='同步库内版本、重建资源和预览，然后检查')
+    parser.add_argument('--upgrade-samples',default='',help='配合 --rebuild 明确升版独立样板，如 02,05 或 all')
     parser.add_argument('--full',action='store_true',help='仅在影响范围不明时重跑全部适用案例')
     parser.add_argument('--report',type=Path,help='仅允许 tmp/check/ 内的 JSON 文件')
     args=parser.parse_args()
     try:
-        if args.rebuild:
-            rebuild()
+        require(args.rebuild or not args.upgrade_samples,'--upgrade-samples 须与 --rebuild 一起使用')
+        samples=rebuild(args.upgrade_samples) if args.rebuild else None
         result=check(full=args.full)
+        if samples is not None:
+            result['samples']=samples
         if args.report:
             path=inside(ROOT,args.report)
             require(path.parent==ROOT/'tmp/check' and path.suffix=='.json', '报告仅写入 tmp/check/*.json')

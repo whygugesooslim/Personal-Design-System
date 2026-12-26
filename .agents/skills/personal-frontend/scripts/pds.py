@@ -185,6 +185,14 @@ def requested_names(query):
 def select_intent(query):
     return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选|筛选|选项)|(?:单选|状态|进度|筛选)下拉|\b(?:(?:status|filter) dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
 
+def material_status(item):
+    if LOCAL and 'number' not in item:
+        css,js=material_files({},[item['id']])
+        if any(not inside(DIST,DIST/name).is_file() for name in (*css,*js)):
+            return 'indexed'
+    return availability(item,config['materials'] if LOCAL else None)
+
+
 def find(requested, snapshot=None):
     release, system, catalog, portable = snapshot or inventory()
     ident = aliases(system,catalog['cases']).get(requested,requested)
@@ -195,7 +203,7 @@ def find(requested, snapshot=None):
                 if 'render' not in control and requested.lower() in control['terms']:
                     return dict(item, name=control['terms'][0], boundary=control['use']), 'composition', None, release
         raise Failure('unknown-material','未知材料：'+ident)
-    status = availability(entry, config['materials'] if LOCAL else None)
+    status = material_status(entry)
     return entry, status, portable.get(ident), release
 
 
@@ -297,7 +305,7 @@ def search(query, limit):
             continue
         if groups and not rank: continue
         ident = item['id']
-        result = {'id':ident, 'name':item['name'], 'status':availability(item,config['materials'] if LOCAL else None),
+        result = {'id':ident, 'name':item['name'], 'status':material_status(item),
                   'purpose':item.get('request', item.get('boundary') or item['intents'][0])}
         if controls:
             if 'render' in controls[0]:result['render']=controls[0]['render']
@@ -526,7 +534,7 @@ def brief(query, known_rules=None):
             material['selected'] = ident in config['materials']
         if 'number' in item:
             material.update(use=item.get('boundary',item['intents'][0]),when=purpose(item,picks,implied),
-                            scope=SCOPE[item['adoption']],status=availability(item,config['materials'] if LOCAL else None))
+                            scope=SCOPE[item['adoption']],status=material_status(item))
             if ident in portable:
                 material.update(entry=portable[ident]['factory'],render=renderer_names(item)[0])
                 if ident=='effect-08':
@@ -537,6 +545,8 @@ def brief(query, known_rules=None):
                 material['alternative']='文字入口已有基础实现，可用 render button 的 quiet 样式。'
         else:
             material.update(use=item['boundary'], entry=item['implementation'])
+            if material_status(item)=='indexed':
+                material['status']='indexed'
             if item.get('verification') and not page_task:
                 material['check']=item['verification']
         if ident=='semantic-tokens':
@@ -557,7 +567,7 @@ def brief(query, known_rules=None):
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         controls=control_matches(item,positive(query).lower())
         if records and ident=='table':
-            material['use']='表格提供行状态和局部滚动。业务提供数据、排序比较、批量处理和导出动作，筛选后按可见行 ID 核对选择。'
+            material['use']='表格可启用 data-pds-table，管理排序方向、焦点与可见行勾选。业务提供数据、排序比较、批量处理和导出动作。'
         if records and ident=='field' and not controls:
             controls=[dict(item['controls'][0],use='按文字筛选用搜索框，按枚举值筛选用单选下拉或复选框组。')]
         if not controls and 'sampleProps' in item:

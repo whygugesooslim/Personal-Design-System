@@ -152,7 +152,8 @@ async function click(selector) {
 
 async function key(code, windowsVirtualKeyCode, modifiers = 0) {
   for (const type of ['keyDown', 'keyUp'])
-    await send('Input.dispatchKeyEvent', { type, key: code, code, windowsVirtualKeyCode, modifiers });
+    await send('Input.dispatchKeyEvent', { type, key: code, code, windowsVirtualKeyCode, modifiers,
+      ...(code==='Enter' && type==='keyDown' ? {text:'\r'} : {}) });
 }
 
 // Exercise the detectors on counterexamples. A real page warning never fails the smoke test.
@@ -787,6 +788,210 @@ async function referenceChecks() {
   }
 }
 
+async function analyticsWorkflow() {
+  await evaluate(()=>document.querySelector('#records [data-sort=orders]').focus());
+  await key('Enter',13);
+  const state=()=>evaluate(()=>{
+    const table=document.querySelector('#records');
+    const rows=Array.from(table.tBodies[0].rows);
+    return [table.querySelectorAll('[aria-sort]').length,table.querySelector('.plain:focus')?.dataset.sort,
+      table.querySelector('th[aria-sort]').getAttribute('aria-sort'),
+      rows.map(row=>[row.dataset.id,row.querySelector('.lk').textContent,Number(row.cells[3].textContent.replaceAll(',',''))])];
+  });
+  const desc=await state();
+  assert.deepEqual(desc.slice(0,3),[1,'orders','descending'],'重画表头后保留键盘焦点');
+  assert(desc[3].every((item,i,rows)=>!i||item[2]<=rows[i-1][2]));
+  await key('Enter',13);
+  const asc=await state();
+  assert.deepEqual(asc.slice(0,3),[1,'orders','ascending']);
+  assert.deepEqual(asc[3],[...desc[3]].sort((a,b)=>a[2]-b[2]),'切换方向保留行 ID 和并列顺序');
+  const detail=await evaluate(()=>{
+    const link=document.querySelector('#records tbody .lk');
+    link.click();
+    const pane=document.querySelector('#detail');
+    const ok=pane.dataset.open==='true' && document.querySelector('#detail-title').textContent.startsWith(link.textContent);
+    PersonalDesign.get(pane,'overlay').close();
+    return ok;
+  });
+  assert(detail,'排序后打开对应行明细');
+  const result=await evaluate(async ()=>{
+    const q=s=>document.querySelector(s);
+    const set=(field,value)=>{
+      q(field).value=value;
+      q(field).dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    const month=q('#month').value,store=q('#store').value;
+    const tab=value=>q('#breakdown [data-value="'+value+'"]').click();
+    const rows=()=>Array.from(q('#records tbody').rows);
+    const missing=()=>rows().filter(row=>row.cells[2].textContent==='—');
+    const download=HTMLAnchorElement.prototype.click,create=URL.createObjectURL;
+    let contents,filename;
+    try {
+      set('#month','3');
+      tab('day');
+      const checks=[];
+      for (let n=0;n<2;n++) {
+        q('#records [data-sort=diff]').click();
+        const ids=missing().map(r=>r.dataset.id);
+        checks.push(ids.length===3&&ids.join()===rows().slice(-3).map(r=>r.dataset.id).join());
+      }
+      set('#store','2');
+      set('#month','2');
+      URL.createObjectURL=blob=>{contents=blob.text();return create.call(URL,blob)};
+      HTMLAnchorElement.prototype.click=function(){
+        if(this.download)filename=this.download;
+        else download.call(this);
+      };
+      q('#export').click();
+      const records=(await contents).trim().split('\r\n').slice(1);
+      checks.push(filename.includes("南山店") && rows().length===28 && records.length>0 &&
+        records.every(line=>/^2026-02-\d\d,南山店,/.test(line)) &&
+        new Set(records.map(line=>line.slice(0,10))).size===28);
+      return checks;
+    } finally {
+      HTMLAnchorElement.prototype.click=download;
+      URL.createObjectURL=create;
+      set('#store',store);set('#month',month);tab('store');
+      PersonalDesign.get(q('#notice'),'toast').close();
+      scrollTo({top:0,behavior:'instant'});
+    }
+  });
+  assert.deepEqual(result,[true,true,true],'环比缺口始终排在最后，导出明细匹配门店和日期');
+}
+
+async function tableContract() {
+  const test=await evaluate(()=>{
+    const host=document.createElement('div');
+    host.style.cssText='position:absolute;left:-3000px;top:0';
+    host.innerHTML='<table><tbody><tr><td>静态表格</td></tr></tbody></table>'+
+      '<table data-pds-table><thead><tr><th><input type=checkbox data-select-all></th></tr></thead><tbody>'+
+      ['a','b','c','d'].map(id=>'<tr data-id="'+id+'" '+(id==='c'?'hidden':'')+'><td>'+
+        '<input type=checkbox data-row-select '+(id==='d'?'disabled':'')+'>同名项目</td></tr>').join('')+
+      '</tbody></table>';
+    document.querySelector('.pds').append(host);
+    const [plain,table]=host.querySelectorAll('table'),all=table.querySelector('thead input'),reports=[];
+    table.addEventListener('pds:selection',event=>reports.push(event.detail.selected.join()));
+    const api=window.PersonalDesign;
+    try {
+      api.mount(host);api.mount(host);
+      const sync=api.get(table,'table');
+      sync.refresh({current:'b',selected:['a']});
+      const first=[!api.get(plain,'table'),all.indeterminate,table.querySelector('[aria-current]').dataset.id];
+      all.click();
+      const both=sync.getState().selected;
+      table.querySelector('[data-id=a]').hidden=true;
+      const left=sync.refresh().selected;
+      const row=table.querySelector('[data-id=b]');
+      row.hidden=true;
+      sync.refresh();
+      const none=all.disabled && !all.indeterminate && !all.checked;
+      row.hidden=false;sync.refresh();
+      api.destroy(host);all.click();
+      return [first,reports,both,left,none,!api.get(table,'table')];
+    } finally {
+      api.destroy(host);host.remove();
+    }
+  });
+  assert.deepEqual(test,[[true,true,'b'],['a,b'],['a','b'],['b'],true,true],'表格同名行、隐藏和禁用、卸载');
+}
+
+async function orderWorkflow() {
+  const th = '#states table button[data-sort=urgent]';
+  await click(th);
+  await key('Enter',13);
+  const result=await evaluate(()=>{
+    const q=s=>document.querySelector(s), table=q('#states table');
+    const col=table.querySelector('[aria-sort]');
+    const actual=Array.from(table.tBodies[0].rows,r=>r.dataset.id);
+    const {levels,issues}=JSON.parse(q('#tickets').textContent);
+    const expected=issues.sort((a,b)=>levels.indexOf(a.level)-levels.indexOf(b.level)||
+      a.due.localeCompare(b.due)||Number(b.id)-Number(a.id)).map(i=>i.id);
+    const eligible=Array.from(table.tBodies[0].rows).filter(r=>Number(r.dataset.status)<2);
+    const current=table.querySelector('[aria-current=true]').dataset.id;
+    eligible.slice(0,2).forEach(r=>r.querySelector('[data-row-select]').click());
+    return [col.getAttribute('aria-sort'),table.querySelectorAll('[aria-sort]').length,
+      document.activeElement.dataset.sort,actual.join()===expected.join(),
+      table.querySelector('[data-select-all]').indeterminate,
+      table.querySelector('[aria-current=true]').dataset.id===current];
+  });
+  assert.deepEqual(result,['ascending',1,'urgent',true,true,true],'优先级、并列、半选与当前行');
+  await click('#states table button[data-sort=due]');
+  await click('#bulk-assign');
+  await until(()=>evaluate(()=>document.querySelector('#editor-subject').textContent.includes('2 项')),'批量分派对象');
+  await key('Escape',27);
+  await until(()=>evaluate(()=>document.querySelector('#editor').dataset.open==='false' &&
+    document.querySelectorAll('#states table tbody input:checked').length===2),'取消保留勾选');
+  const checks=await evaluate(async ()=>{
+    const q=s=>document.querySelector(s),table=q('#states table'),csv=q('#csv'),button=csv.querySelector('button');
+    const ids=()=>Array.from(table.tBodies[0].rows,r=>r.dataset.id);
+    const selected=()=>PersonalDesign.get(table,'table').getState().selected;
+    const search=value=>{
+      q('#search').value=value;
+      q('#search').dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    const files=[],downloads=[],result=[];
+    const verify=(ok,label)=>{if(!ok)result.push(label)};
+    const original=URL.createObjectURL,click=HTMLAnchorElement.prototype.click,read=Response.prototype.blob;
+    const job=PersonalDesign.get(csv,'loading-button');
+    try {
+      const {issues,levels}=JSON.parse(q('#tickets').textContent);
+      const due=issues.sort((a,b)=>a.due.localeCompare(b.due)||levels.indexOf(b.level)-levels.indexOf(a.level)||
+        Number(b.id)-Number(a.id)).map(r=>r.id);
+      verify(ids().join()===due.join()&&table.querySelector('.due[aria-sort=ascending]'),'截止时间排序');
+      URL.createObjectURL=blob=>{files.push(blob);return original.call(URL,blob)};
+      HTMLAnchorElement.prototype.click=function(){
+        if(this.download)downloads.push(this.download);
+        else click.call(this);
+      };
+      const lines=async i=>{
+        const bytes=new Uint8Array(await files[i].arrayBuffer());
+        verify(bytes[0]===239&&bytes[1]===187&&bytes[2]===191&&files[i].type.includes('text/csv'),'中文编码');
+        const csv=new TextDecoder().decode(bytes).trim().split('\r\n');
+        verify(csv[0].includes('编号')&&csv[0].includes('负责人'),'列名');
+        return csv.slice(1).map(line=>line.match(/^"GW-(\d+)"/)?.[1]);
+      };
+      let resume;
+      Response.prototype.blob=function(){return new Promise(resolve=>{resume=()=>resolve(read.call(this))})};
+      const chosen=selected();
+      verify(chosen.length===2&&q('#export-range').textContent==='仅已选','选定范围');
+      const first=job.run();
+      button.click();
+      verify(job.getBusy()&&button.disabled&&!(await job.run())&&!files.length&&
+        q('#notice').dataset.open!=='true','忙碌、去重与成功时机');
+      search('GW-'+chosen[0]);
+      verify(selected().join()===chosen[0]&&table.querySelector('[data-select-all]').checked,'隐藏行不参与勾选');
+      resume();
+      verify(await first,'首次生成');
+      verify(downloads.length===1&&downloads[0].endsWith('2项.csv')&&files.length===1&&
+        (await lines(0)).join()===chosen.join()&&q('#notice').dataset.open==='true','文件采用点击时的勾选和排序');
+      table.querySelector('[data-select-all]').click();
+      verify(!selected().length&&q('#export-range').textContent==='当前结果','导出单条筛选结果');
+      Response.prototype.blob=async()=>{throw new Error('模拟失败')};
+      verify(!(await job.run())&&!job.getBusy()&&!button.disabled&&downloads.length===1&&
+        !csv.querySelector('[data-feedback-status]').hidden&&q('#notice').dataset.open!=='true','失败恢复');
+      Response.prototype.blob=read;
+      verify(await job.run()&&(await lines(1)).join()===chosen[0]&&csv.querySelector('[data-feedback-status]').hidden,'重试范围');
+      search('不存在的编号');
+      verify(button.matches(':disabled')&&!(await job.run())&&downloads.length===2,'空列表禁止导出');
+      search('');
+      verify(!selected().length&&ids().length===issues.length&&table.querySelector('.due[aria-sort=ascending]'),'清空筛选保留排序');
+      verify(await job.run()&&(await lines(2)).join()===ids().join(),'满页导出顺序和数量');
+      PersonalDesign.get(q('#notice'),'toast').close();
+      const sorter=PersonalDesign.get(q('#sort'),'anchored');
+      sorter.open();
+      await sorter.run('new');
+      verify(table.querySelector('.number[aria-sort=descending]'),'排序菜单和表头同步');
+      table.querySelector('tbody .lk').click();
+      return result;
+    } finally {
+      URL.createObjectURL=original;
+      HTMLAnchorElement.prototype.click=click;
+      Response.prototype.blob=read;
+    }
+  });
+  assert.deepEqual(checks,[],'工单导出与批量处理');
+}
+
 async function ordersChecks() {
   // U38: compare in the same event turn, before a count-up could catch up.
   const counts = await evaluate(() => {
@@ -830,6 +1035,54 @@ async function ordersChecks() {
       last = row;
     }
   }
+}
+
+async function assignTickets() {
+  const status=await evaluate(async ()=>{
+    const q=s=>document.querySelector(s),table=q('#states table'),rows=()=>Array.from(table.tBodies[0].rows);
+    const name='巡检, "同名" 工单';
+    const input=(selector,value)=>{
+      const field=q(selector);field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    const overlay=id=>PersonalDesign.get(q(id),'overlay');
+    const report=[];
+    for (const place of ['三楼南侧','四楼北侧']) {
+      overlay('#create').open();
+      input('#new-title',name);input('#new-place',place);input('#new-due','2026-12-23T12:00');
+      q('#new-worker').value='';
+      if (!(await overlay('#create').run('confirm'))) return ['新建工单失败'];
+    }
+    input('#search',name);
+    const pair=rows().map(r=>r.dataset.id);
+    if (new Set(pair).size!==2) return ['同名工单没有唯一 ID'];
+    const all=table.querySelector('[data-select-all]');
+    all.click();
+    const download=HTMLAnchorElement.prototype.click,create=URL.createObjectURL;
+    let file;
+    try {
+      URL.createObjectURL=blob=>{file=blob;return create.call(URL,blob)};
+      HTMLAnchorElement.prototype.click=function(){if(!this.download)download.call(this)};
+      await PersonalDesign.get(q('#csv'),'loading-button').run();
+      const csv=await file.text();
+      if (csv.split('"巡检, ""同名"" 工单"').length!==3 || !pair.every(id=>csv.includes('GW-'+id)))
+        report.push('同名行 CSV 转义或编号');
+    } finally {
+      HTMLAnchorElement.prototype.click=download;URL.createObjectURL=create;
+    }
+    input('#search','GW-'+pair[1]);
+    q('#bulk-assign').focus();
+    q('#bulk-assign').click();
+    const who=q('#who');
+    who.value=[...who.options].find(opt=>opt.value&&!opt.disabled).value;
+    if (!(await overlay('#editor').run('confirm'))) return ['分派提交失败'];
+    if (!q('#selection').hidden || document.activeElement.closest('tr')?.dataset.id!==pair[1])
+      report.push('提交后的焦点和选择');
+    input('#search',name);
+    const state=Object.fromEntries(rows().map(r=>[r.dataset.id,r.dataset.status]));
+    if (state[pair[0]]!=='0' || state[pair[1]]!=='1') report.push('筛选后误处理了同名工单');
+    return report;
+  });
+  assert.deepEqual(status,[],'批量分派实际提交');
 }
 
 async function layerChecks() {
@@ -904,6 +1157,20 @@ async function zoomChecks(name, width) {
   await viewport(width, 400, 2);
   await until(() => visible(open, false), name + ' 缩放后入口');
   if (name === '05' || name === '06') assert(await visible('#export', false), name + ' 导出入口');
+  if (name==='02') {
+    await evaluate(()=>document.querySelector('#states table [data-select-all]').click());
+    assert(await visible('#csv button',false) && await visible('#bulk-assign',false),'缩放后批量与导出');
+    assert(await evaluate(()=>{
+      const selection=document.querySelector('#selection'),foot=document.querySelector('#list-foot');
+      return selection.offsetHeight<30 && foot.scrollWidth<=foot.clientWidth+1 &&
+        document.querySelector('#csv button').getBoundingClientRect().top<selection.getBoundingClientRect().bottom;
+    }),'计数与操作同排');
+    await click('#bulk-assign');
+    await until(()=>evaluate(()=>document.querySelector('#editor').dataset.open==='true'),'窄屏批量分派');
+    await key('Escape',27);
+    await until(()=>visible('#bulk-clear',false),'窄屏取消分派后返回');
+    await click('#bulk-clear');
+  }
   await click(open);
   await until(() => visible(back, true), name + ' 缩放后返回');
   await click(back);
@@ -1232,6 +1499,8 @@ try {
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         name + ' 整页横向溢出'
       );
+      if (name==='02') await orderWorkflow();
+      if (name==='05') await analyticsWorkflow();
       if (!cases || /\bU(?:24|47|48)\b/.test(process.env.PDS_CASES))
         await zoomChecks(name, theme === 'clay' ? 640 : 620);
     }
@@ -1245,11 +1514,13 @@ try {
     if (name === 'reference') {
       if (!cases || cases.includes('U32') || cases.includes('U34')) await foundationControls();
       await referenceChecks();
+      await tableContract();
     }
     if (name === '02') {
       const layout = ['U49','U50','U51'].filter(id => !cases || cases.includes(id));
       if (layout.length) await layoutAdvice(layout);
       await ordersChecks();
+      await assignTickets();
     }
     if (name === '06') await layerChecks();
     assert.deepEqual(errors, [], name);
