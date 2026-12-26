@@ -39,7 +39,7 @@ async function exercise(engine,origin) {
   if (process.platform==='darwin' && engine.name()==='firefox') {
     const home=fs.mkdtempSync(path.join(tmp,'firefox-'));
     // Create plain temporary directories before macOS gives new home folders persistent permissions.
-    for (const folder of ['Library/Application Support','Downloads'])
+    for (const folder of ['Library/Application Support','Desktop','Documents','Downloads'])
       fs.mkdirSync(path.join(home,folder),{recursive:true});
     Object.assign(env,{HOME:home,CFFIXED_USER_HOME:home});
   }
