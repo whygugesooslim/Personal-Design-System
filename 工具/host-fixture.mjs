@@ -70,6 +70,7 @@ export function reactFixture(tmp) {
       const report=check();
       assert.deepEqual(report.warnings,[]);
       assert(report.ok && report.level==='static-only' && report.status==='review');
+      assert.deepEqual(report.staticCoverage,{'dist/index.html':{roots:0,controls:0}});
       assert(report.deferred.some(item=>item.includes('dist/index.html')));
       const cssName=[...files.keys()].find(f=>f.endsWith('.css'));
       const cssPath=path.join(dist,cssName), css=files.get(cssName).data;

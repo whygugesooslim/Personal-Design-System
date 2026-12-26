@@ -1026,10 +1026,34 @@ def sample_baseline(review,path,system,runtime):
         css(review,path,[layout[1]])
 
 
+def static_coverage(doc, project):
+    """Count declared project roots and non-hidden controls without inferring script output."""
+    roots=controls=0
+    owners,hidden={},set()
+    for node in doc.nodes:
+        tag,a=node.tag,node.a
+        owner=owners.get(node.parent)
+        if 'pds' in node.classes and 'data-pds-project' in a:
+            owner=a['data-pds-project']
+            roots+=owner==project
+        owners[node]=owner
+        if (node.parent in hidden or 'hidden' in a or a.get('aria-hidden')=='true'
+                or re.search(r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b',a.get('style',''),re.I)):
+            hidden.add(node)
+            continue
+        if owner!=project or tag=='input' and a.get('type','').lower()=='hidden':
+            continue
+        if (tag in ('button','input','textarea','select','summary') or tag=='a' and 'href' in a
+                or a.get('role') in ('button','checkbox','combobox','link','menuitem','radio','slider','switch','tab','textbox')
+                or a.get('contenteditable') in ('','true')):
+            controls+=1
+    return dict(roots=roots,controls=controls)
+
+
 def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
     """Structural safety is enforced by the caller. These findings are advisory."""
     review=Review(site.root,system.get('feedback',{}))
-    nav, motion = [], []
+    nav, motion, coverage = [], [], {}
     runtime = ''
     if library and sample_pages:
         runtime=script_body('runtime.js',inside(base,base/'runtime.js').read_text(encoding='utf-8')).strip()
@@ -1048,6 +1072,8 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         doc=Markup()
         doc.feed(site.overrides.get(path) if path in site.overrides else path.read_text(encoding='utf-8'))
         doc.close()
+        if not library:
+            coverage[path.relative_to(site.root).as_posix()]=static_coverage(doc,config['id'])
         business = not library and path!=site.root/'design/reference.html'
         attributes(review,path,doc,nav,business,site.docs[path].images)
         if business or path in sample_pages:
@@ -1087,5 +1113,6 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     result=review.run(full,cache=None if embedded else 'pds-library-review.json' if library else CACHE)
     result['motion']=motion
     if not library:
+        result['staticCoverage']=coverage
         result['geometryReview']=review.geometry
     return result

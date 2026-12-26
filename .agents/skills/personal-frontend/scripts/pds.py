@@ -1018,7 +1018,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     site = Site(project_root(config_path), profile=profile, web_root=public,
                 protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
     candidates = ([local_file(root, root, n) for n in entries] if host else html_pages(root, base))
-    pages = []
+    pages,unresolved = [], set()
     for page in dict.fromkeys(candidates):
         if page.suffix.lower() not in {'.html','.htm'}:
             raise Failure('invalid-entry','--entry 只接受 HTML 入口。')
@@ -1027,13 +1027,19 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         if css not in doc.styles or js not in site.scripts(page) or config['id'] not in doc.scopes:
             if not host:
                 raise Failure('missing-project-entry', label+' 未共同使用项目CSS/JS或项目作用域。')
-            site.deferred.add('构建并在浏览器确认 '+label+' 挂载 '+config['id']+'，且已加载项目 CSS 和 JS。')
+            unresolved.add(label)
         pages.append(label)
     site.inspect(config_path.parent/'index.css')
     site.inspect(config_path.parent/'index.js')
     site.finish()
     business=[p for p in pages if p!='design/reference.html']
     review=audit(site,[root/page for page in pages],base,entry['system'],config,full=full)
+    if host:
+        for label,counts in review['staticCoverage'].items():
+            if label in unresolved or not counts['controls']:
+                detail=('未发现项目根' if not counts['roots'] else '项目根内未发现静态控件'
+                        if not counts['controls'] else '打包后的 CSS 或 JS 无法逐项对应')
+                site.deferred.add(f"{label} {detail}。在浏览器确认 {config['id']} 已挂载、样式生效且路由操作可用。")
     browser=[key for key in review['ran']
              if 'checkGeometry' in entry['system'].get('feedback',{}).get(key,{}).get('via',[])]
     if review['mode']=='full':
@@ -1061,6 +1067,8 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     if recommended:
         remaining+='按 motion 定位可补的反馈，已有等效交互可略过。'
     if site.deferred:
+        if host and review['mode']=='unchanged':
+            remaining='静态案例输入未变。'
         remaining+=' 另核对 deferred 中的构建和运行时依赖。'
     return {'ok':True,'level':'static-only','version':release['version'],
             'profile':profile,'deferred':sorted(site.deferred),

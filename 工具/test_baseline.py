@@ -1664,9 +1664,28 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         command(dest,*args,success=False)
         result=json.loads(command(dest,*args,'--entry','dist/app.html'))
         self.assertEqual(result['businessPages'],['dist/app.html'])
+        self.assertEqual(result['staticCoverage'],{'dist/app.html':{'roots':0,'controls':0}})
+        self.assertEqual(result['status'],'review')
         self.assertIn('react-dom/client',str(result['deferred']))
         self.assertIn('/tickets',str(result['deferred']))
         self.assertIn('动态',str(result['deferred']))
+        write(dest,out/'shell.html','<section class="pds" data-pds-project="app"></section>')
+        write(dest,out/'static.html','''<button>宿主</button><section class="pds" data-pds-project="app">
+            <input type="hidden"><button>分派</button><a href="#here" id="here">定位</a>
+            <template><button>模板</button></template><span hidden><input></span>
+            <div style="display:none"><select></select></div>
+            <div class="pds" data-pds-project="other"><button>其他项目</button></div></section>
+            <div class="pds" data-pds-project="app"><input type="search"></div>
+            <style>.pds[data-pds-project="other"]{--pds-button-height:15px}</style>''')
+        multi=(*args,'--entry','dist/app.html','--entry','dist/shell.html','--entry','dist/static.html')
+        result=json.loads(command(dest,*multi))
+        self.assertEqual(result['staticCoverage'],{'dist/app.html':dict(roots=0,controls=0),
+            'dist/shell.html':dict(roots=1,controls=0),'dist/static.html':dict(roots=2,controls=3)})
+        self.assertIn('项目根内未发现静态控件',str(result['deferred']))
+        self.assertNotIn('U32',[w['id'] for w in result['warnings']])
+        mixed='.pds[data-pds-project="other"],.pds[data-pds-project="app"]{--pds-button-height:15px}'
+        write(dest,out/'shell.html','<style>'+mixed+'</style>')
+        self.assertIn('U32',[w['id'] for w in json.loads(command(dest,*multi))['warnings']])
         hero=out/'主 图.jpg'
         write(dest,hero,'one')
         write(dest,out/'app.html','<img class="hero" src="/主%20图.jpg?v=2">')

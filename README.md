@@ -293,7 +293,7 @@ if ($LASTEXITCODE -eq 0) {
 
 完整副本首次运行 `pds.py check`，检查当前项目全部适用案例。之后只复测改动关联项，无变化时保留未解决的警告。只有影响范围无法判断时才用 `check --full`。
 
-默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多个入口可重复传 `--entry`。逐项确认 `deferred` 中的路由、依赖和运行时挂载。
+默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多入口可重复传 `--entry`。`staticCoverage` 列出每页项目根和静态控件数。按 `deferred` 在浏览器核对路由、依赖和挂载。
 
 1. 审美问题进入 `warnings`，交互与动效核对建议进入 `motion`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
 2. 轻量项目每次全查，开发时显式调用 `installGeometry(PersonalDesign)`。完整副本的本机预览自动加载几何检查器，其他地址用 `?pds-check=1`。自动化先等待 `await PersonalDesign.checkReady` 返回 `true`，再在两套主题下调用 `PersonalDesign.checkGeometry()`。局部改动按 `check` 返回的后续步骤（`remaining`），只传需要在浏览器复查的案例编号。例如改了开关，执行 `PersonalDesign.checkGeometry(document, ["U33"])`。动效停稳后再查未完成项（`pending`）。
