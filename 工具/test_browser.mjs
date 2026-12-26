@@ -860,18 +860,27 @@ async function sidebarChecks(name) {
 // Dense records already advertise the whole target with a hover fill.
 async function rowHover(name) {
   const selector = (name==='02' ? '#states [role=tabpanel]:not([hidden]) table' : '#records') + ' tbody tr[data-id]:not([aria-current=true]) .lk';
-  const x = await evaluate(s => {
-    const el = document.querySelector(s);
-    el.scrollIntoView({block:'center'});
-    const r=el.getBoundingClientRect();
-    return {x:r.x+r.width/2,y:r.y+r.height/2,base:getComputedStyle(el.closest('td')).backgroundColor};
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+  const target = await evaluate(async s => {
+    await document.fonts.ready;
+    const el = document.querySelector(s), cell = el.closest('td');
+    el.scrollIntoView({block:'center',behavior:'instant'});
+    await Promise.allSettled(cell.getAnimations().map(anim => anim.finished));
+    const r = el.getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2,base:getComputedStyle(cell).backgroundColor};
   },selector);
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x.x,y:x.y});
-  await until(() => evaluate((s,base)=>{
-    const el=document.querySelector(s);
-    return el.matches(':hover') && getComputedStyle(el.closest('td')).backgroundColor !== base &&
-      !getComputedStyle(el).textDecorationLine.includes('underline') && getComputedStyle(el,'::after').content==='none';
-  },selector,x.base),'U51 表格行悬停只用底色，不叠加下划线 '+name);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y});
+  const row = await evaluate(async s => {
+    const el = document.querySelector(s), cell = el.closest('td');
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.allSettled(cell.getAnimations().map(anim => anim.finished));
+    return {hovered:el.matches(':hover'),fill:getComputedStyle(cell).backgroundColor,
+      line:getComputedStyle(el).textDecorationLine,after:getComputedStyle(el,'::after').content,
+      hoverDevice:matchMedia('(any-hover:hover)').matches,coarse:matchMedia('(pointer:coarse)').matches};
+  },selector);
+  console.log(name, 'U51', JSON.stringify(row));
+  assert(row.hovered && row.fill!==target.base && !row.line.includes('underline') && row.after==='none',
+    'U51 表格行悬停只用底色，不叠加下划线 '+name+' '+JSON.stringify({target,row}));
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
   await evaluate(()=>window.scrollTo(0,0));
 }

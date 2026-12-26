@@ -8,7 +8,7 @@
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.17.0">
-/* pds:css 9424c1cc2624930af2295286 */
+/* pds:css 18828ec0e90cd610e64236ff */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -421,7 +421,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true]):where([aria-selected=true],:has(input[type=checkbox]:checked))>td:first-child::before{
   content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;width:3px;background:var(--pds-accent);border-radius:2px;corner-shape:var(--pds-corner-profile)
 }
-@media(hover:hover){
+/* 纯触屏不留悬停底色。混合输入或未知设备仍按实际 :hover 响应。 */
+@media (any-hover:hover), (not (pointer:coarse)){
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr[data-id]:hover:not([aria-current=true],[data-active=true],[aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-hover)}
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button--compact{gap:6px;--pds-button-pad-y:7px;--pds-button-pad-x:12px;font-size:12px;line-height:1.5}
