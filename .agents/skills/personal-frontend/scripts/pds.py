@@ -51,10 +51,11 @@ if SOURCE.is_symlink() or not SOURCE.is_dir():
     abort('missing-baseline','找不到项目自有材料目录。请检查项目副本。')
 sys.path.insert(0, str(SOURCE))
 try:
-    from pds_local import boundary, creating, inside, local_file, marked, write
+    from pds_local import boundary, creating, file_bytes, inside, local_file, marked, write
     from pds_links import Site
     from pds_review import audit
-    from project import PREVIEW_FILES, project_root, project_entries, material_files, effect_names
+    from project import (LOCK, baseline_root, digest, project_mode, project_root, project_entries,
+                         material_files, effect_names, read_lock)
     from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
@@ -738,9 +739,14 @@ def resolve_project(path):
     config_path = root/'design/project.json'
     scope = project_root(config_path)
     config = read(config_path)
-    base = local_file(scope, config_path.parent, config['baseline']['path'])
-    inside(base, base/'release.json')
-    release = read(base/'release.json')
+    base = baseline_root(scope,config_path.parent,config)
+    if project_mode(config)=='runtime':
+        if LOCAL:
+            raise Failure('missing-baseline','轻量项目请使用外部取用源。')
+        record=read_lock(file_bytes(root,LOCK),'runtime')
+        release={key:record[key] for key in ('version','revision')}
+    else:
+        release=read(inside(base,base/'release.json'))
     if config['baseline']['version'] != release['version']:
         raise Failure('version-mismatch', '项目声明与固定包版本不符。')
     return root, config_path, config, base, release
@@ -748,23 +754,20 @@ def resolve_project(path):
 def inspect_project(path):
     root, config_path, config, base, release = resolve_project(path)
     theme = config.get('theme')
+    mode=project_mode(config)
     if theme is None:
         theme = read(inside(base,base/'system.json'))['project'].get('theme')
     return {'project':str(root), 'config':str(config_path), 'projectId':config['id'],
-            'scope':'.pds[data-pds-project="'+config['id']+'"]', 'baseline':str(base),
-            'version':release['version'],
+            'scope':'.pds[data-pds-project="'+config['id']+'"]', 'baseline':str(base) if mode=='full' else None,
+            'mode':mode,'version':release['version'],'revision':release.get('revision'),
             'theme':theme, 'materials':config['materials'], 'tokens':config['tokens'], 'assets':config['assets'],
             'entry':{'css':'design/index.css','js':'design/index.js',
-                     'visual':'design/reference.html' if (config_path.parent/'reference.html').is_file() else None}}
+                     'visual':'design/reference.html' if mode=='full' and (config_path.parent/'reference.html').is_file() else None}}
 
 def install_entries(root):
     # Two independent host entry points, one project-local CLI. No path to this library.
-    paths = {}
-    for host in ('.agents', '.workbuddy'):
-        name = Path(host)/'skills/personal-frontend'
-        for relative in ('SKILL.md', 'scripts/pds.py', 'agents/openai.yaml'):
-            src = inside(LIBRARY, LIBRARY/name/relative)
-            paths[name/relative] = src.read_text(encoding='utf-8')
+    from export import entry_files
+    paths={Path(name):data.decode() for name,data in entry_files().items()}
     missing = []
     for name, text in paths.items():
         path = inside(root, root/name)
@@ -790,23 +793,48 @@ def material_ids(value, system, catalog):
     return list(dict.fromkeys(options.get(i,i) for i in selected(value)))
 
 
-def add_project(args):
-    from export import add
-    _, system, catalog, _ = inventory(writing=True)
-    ids = material_ids(args.materials,system,catalog)
+def update_project(args):
+    from export import migrate
+    _,system,catalog,_=inventory(writing=True)
+    if args.command=='upgrade':
+        report=migrate(args.project,apply=args.apply,old_source=args.old_source)
+        report['ok']=not report['conflicts']
+        if args.apply and not report['ok']:
+            print(json.dumps(report,ensure_ascii=False),file=sys.stderr)
+            raise SystemExit(1)
+        return report
+    ids=material_ids(args.materials,system,catalog)
     if not ids:
-        raise Failure('empty-materials','请指定要添加的材料编号或名称。')
-    root, _, _, base, version = resolve_project(args.project)
-    if base!=root/'system' or read(DIST/'release.json')!=version:
-        raise Failure('incompatible','取用源与项目的版本或构建内容不同。在两边运行 status，选用 version 和 revision 都与项目一致的基准库。')
-    added = add(root, ids)
-    return {'project':str(root),'version':version['version'],'added':added,'changed':bool(added)}
+        raise Failure('empty-materials','请指定材料编号或名称。')
+    root,_,config,base,release=resolve_project(args.project)
+    if (project_mode(config)=='full' and base!=root/'system') or read(DIST/'release.json')!=release:
+        raise Failure('incompatible','取用源与项目的版本或构建不同。用 status --project 核对，跨构建先预演 upgrade。')
+    report=migrate(root,apply=True,**{args.command:ids})
+    if report['conflicts']:
+        raise Failure('conflict','存在同名文件或本地改动，未覆盖：'+'、'.join(report['conflicts']))
+    return {'project':str(root),'version':release['version'],'changed':report['changed'],
+            'added':report['added'],'removed':report['removed']}
+
+
+def project_status(path):
+    root,_,config,_,release=resolve_project(path)
+    mode=project_mode(config)
+    record=read_lock(file_bytes(root,LOCK),mode)
+    same=release==read(DIST/'release.json') and bool(release.get('revision'))
+    result={'project':str(root),'mode':mode,'version':release['version'],'revision':release.get('revision'),
+            'managed':bool(record),'compatible':same}
+    if not release.get('revision'):
+        result['notice']='旧副本缺少 revision，无法仅按版本号确定取用源。'
+    result['next']=('build --project 项目目录' if same and record else 'upgrade 项目目录'+
+                    (' --from 可信旧取用源' if not same and not record else ''))
+    return result
 
 
 def init_project(args):
     target = boundary(args.destination)
-    if target.exists():
-        raise Failure('target-exists','目标已存在；未覆盖。已有项目先inspect或connect。')
+    runtime=args.mode=='runtime'
+    if target.exists() and (not runtime or not target.is_dir() or inside(target,target/'design').exists()):
+        raise Failure('target-exists','已有同名路径，未覆盖：'+str(target/'design' if runtime else target))
     release, system, catalog, portable = inventory(writing=True)
     picks = scenarios(positive(args.purpose).lower(),catalog)
     candidates = task_materials(args.purpose, lookup_items(system,catalog),picks)
@@ -834,32 +862,24 @@ def init_project(args):
     if not re.fullmatch(r'[a-z][a-z0-9-]*', args.id):
         raise Failure('invalid-project-id','项目id使用小写字母、数字和连字符。')
     tokens = json_object(args.tokens, '--tokens') if args.tokens is not None else {}
-    # The existing exporter/compiler validate their own sources and configuration.
-    with creating(target) as staging:
-        run = subprocess.run([sys.executable,'-B',str(SOURCE/'export.py'),str(staging/'system'),
-                              '--materials',','.join(ids)], capture_output=True,text=True)
-        if run.returncode:
-            raise Failure('export-failed',run.stderr.strip() or run.stdout.strip())
-        design = staging/'design'
-        preview = design/'preview'
-        preview.mkdir(parents=True)
-        for name in PREVIEW_FILES:
-            write(staging, preview/name, inside(DIST, DIST/name).read_text(encoding='utf-8'))
-        config = read(SOURCE/'templates/project.json')
-        config.update(id=args.id, density=args.density, materials=ids,
-                      tokens=tokens)
-        if args.theme is not None:
-            config['theme']=args.theme
-        config['baseline']={'path':'../system','version':release['version']}
-        (design/'project.json').write_text(json.dumps(config,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        module(SOURCE/'project.py').build(design/'project.json')
-        template = (SOURCE/'templates/DESIGN.md').read_text(encoding='utf-8')
-        write(staging, staging/'DESIGN.md', template.format(id=args.id, purpose=args.purpose, version=release['version']))
-        guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
-        common = marked(guide,'library',tail=True)[0]
-        marked(common,'rules')
-        write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
-        install_entries(staging)
+    from export import install
+    config=read(SOURCE/'templates/project.json')
+    config.update(id=args.id,density=args.density,materials=ids,tokens=tokens)
+    if args.theme is not None:
+        config['theme']=args.theme
+    config['baseline']={'version':release['version'],**({'mode':'runtime'} if runtime else {'path':'../system'})}
+    if runtime and target.exists():
+        install(target,config)
+    else:
+        with creating(target) as staging:
+            install(staging,config)
+            if not runtime:
+                template = (SOURCE/'templates/DESIGN.md').read_text(encoding='utf-8')
+                write(staging, staging/'DESIGN.md', template.format(id=args.id, purpose=args.purpose, version=release['version']))
+                guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
+                common = marked(guide,'library',tail=True)[0]
+                marked(common,'rules')
+                write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
     result = inspect_project(target)
     result['motion'] = [
         {'id':c['id'],'name':c['name'],'when':purpose(c,picks,implied),'scope':SCOPE[c['adoption']],
@@ -894,8 +914,15 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     public = inside(root, root/(web_root or '.'))
     if not public.is_dir():
         raise Failure('invalid-web-root','网站根目录不存在。')
+    runtime=project_mode(config)=='runtime'
+    if runtime:
+        record=read_lock(file_bytes(root,LOCK),'runtime')
+        for key in ['design/index.css','design/index.js','design/icons.svg','design/LICENSE']:
+            data=file_bytes(root,key)
+            if data is None or record['files'].get(key)!=digest(data):
+                raise Failure('stale-project','轻量交付文件缺失或已修改：'+key)
     site = Site(project_root(config_path), profile=profile, web_root=public,
-                protected=(base, js, css, config_path.parent/'reference.html'))
+                protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
     candidates = ([local_file(root, root, n) for n in entries] if host else html_pages(root, base))
     pages = []
     for page in dict.fromkeys(candidates):
@@ -924,7 +951,9 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     else:
         remaining='案例输入无变化，无需重复回归。'
     if browser or review['mode']=='full':
-        if inside(root,config_path.parent/'preview/check-geometry.js').is_file():
+        if runtime:
+            remaining+='在开发服务中显式导入同一取用源的 check-geometry.js，将入口导出的 PersonalDesign 传给 installGeometry。'
+        elif inside(root,config_path.parent/'preview/check-geometry.js').is_file():
             remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。自动化先确认 await PersonalDesign.checkReady 返回 true。'
         else:
             remaining+='本副本未含开发检查器，请在含 design/preview 的开发副本中复查。'
@@ -986,16 +1015,23 @@ def main():
     parser=Parser(description=__doc__)
     parser.add_argument('--compact',action='store_true',help='紧凑 JSON')
     commands=parser.add_subparsers(dest='command',required=True)
-    commands.add_parser('status')
+    p=commands.add_parser('status')
+    p.add_argument('--project',help='核对项目与本取用源的构建标识')
     p=commands.add_parser('brief',help='按本次任务汇总现行规则、材料和复查重点');p.add_argument('query',nargs='?',default='')
     p.add_argument('--known-rules',help='已读的 rulesId，匹配时省略全局规则')
     p=commands.add_parser('search');p.add_argument('query',nargs='?',default='');p.add_argument('--limit',type=int,choices=range(1,21),default=8)
     p=commands.add_parser('describe');p.add_argument('material',nargs='+');p.add_argument('--example',action='store_true')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
-        p=commands.add_parser('add',help='从同版取用源向已有项目追加材料');p.add_argument('project')
-        p.add_argument('--materials',required=True,help='用逗号分隔的材料编号或名称')
+        for name in ('add','remove'):
+            p=commands.add_parser(name);p.add_argument('project')
+            p.add_argument('--materials',required=True,help='用逗号分隔的材料编号或名称')
+        p=commands.add_parser('upgrade',help='按本取用源预演升级，默认不写入')
+        p.add_argument('project')
+        p.add_argument('--from',dest='old_source',help='无清单时指定可信旧库根目录，将运行该库的 CLI 复建旧文件')
+        p.add_argument('--apply',action='store_true',help='无冲突才写入')
         p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
+        p.add_argument('--mode',choices=('full','runtime'),default='full',help='完整独立副本或只有 design/ 的轻量交付')
         p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
         p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL and name!='check',default=str(LIBRARY))
@@ -1011,7 +1047,9 @@ def main():
         sub.add_argument('--compact',action='store_true',default=argparse.SUPPRESS,help='紧凑 JSON')
     args=parser.parse_args()
     try:
-        if args.command=='status':
+        if args.command=='status' and args.project:
+            result=project_status(args.project)
+        elif args.command=='status':
             release,system,catalog,portable=inventory(diagnostics=True)
             result={'mode':'project-copy' if LOCAL else 'library','library':str(LIBRARY),**release,
                     'effects':len(catalog['cases']),'portableEffects':len(portable),
@@ -1025,7 +1063,7 @@ def main():
             result=rows[0] if len(rows)==1 else rows
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
-        elif args.command=='add':result=add_project(args)
+        elif args.command in ('upgrade','add','remove'):result=update_project(args)
         elif args.command=='inspect':result=inspect_project(args.project)
         elif args.command=='check':
             if not LOCAL and Path(args.project).resolve()==LIBRARY:

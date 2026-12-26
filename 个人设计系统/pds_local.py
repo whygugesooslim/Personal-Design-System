@@ -64,6 +64,60 @@ def write_bytes(root, path, data):
             tmp.unlink(missing_ok=True)
 
 
+def file_bytes(root, key):
+    path = inside(root, root/key)
+    return path.read_bytes() if path.exists() else None
+
+
+def apply_files(root, before, updates, *, writer=write_bytes, verify=None):
+    """Preflight the complete snapshot. Undo only files changed by this operation."""
+    def confirm(key):
+        if file_bytes(root,key)!=before[key]:
+            raise ValueError('文件在核对后发生变化，请重新预演：'+key)
+    for key in before:
+        confirm(key)
+    changed, created = [], []
+    try:
+        for key,data in updates.items():
+            if data==before[key]:
+                continue
+            confirm(key)
+            path=inside(root,root/key)
+            for folder in reversed(path.parents):
+                if folder.is_relative_to(root) and not folder.exists():
+                    inside(root,folder).mkdir()
+                    created.append(folder)
+            try:
+                if data is None:
+                    path.unlink()
+                else:
+                    writer(root,path,data)
+            except BaseException:
+                # A writer may have replaced the destination before reporting a late failure.
+                if file_bytes(root,key)==data:
+                    changed.append(key)
+                raise
+            changed.append(key)
+        if verify:
+            verify()
+        for key in before:
+            if file_bytes(root,key)!=updates.get(key,before[key]):
+                raise ValueError('写后复核不一致：'+key)
+    except BaseException:
+        for key in reversed(changed):
+            path=inside(root,root/key)
+            if before[key] is None:
+                path.unlink(missing_ok=True)
+            else:
+                write_bytes(root,path,before[key])
+        for folder in reversed(created):
+            try:
+                inside(root,folder).rmdir()
+            except OSError:
+                pass  # Never remove another writer's files.
+        raise
+
+
 @contextmanager
 def creating(destination):
     """Stage in the new, explicitly designated directory. Never erase pre-existing files."""

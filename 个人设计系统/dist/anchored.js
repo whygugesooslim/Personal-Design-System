@@ -35,7 +35,10 @@ import { PersonalDesign } from "./runtime.js";
     );
   // Keep the actual field in the form and in the tab order. Only the open list belongs to 08.
   function selectMenu(root, field, ctx, toggle) {
-    const panel = document.createElement('span');
+    const slot = root.querySelector(':scope > [data-pds-select-panel]');
+    if (slot?.hasChildNodes()) throw new Error('单选菜单容器必须留空');
+    const panel = slot || document.createElement('span');
+    const original = slot && [...slot.attributes].map(a => [a.name, a.value]);
     panel.className = 'pds-anchor-panel pds-select-menu';
     panel.dataset.anchorPanel = '';
     panel.setAttribute('role', 'listbox');
@@ -50,7 +53,7 @@ import { PersonalDesign } from "./runtime.js";
     root.dataset.pdsAnchor = 'dropdown';
     field.dataset.anchorTrigger = '';
     field.setAttribute('aria-haspopup', 'listbox');
-    root.append(panel);
+    if (!slot) root.append(panel);
     let rows = [], current = -1, typed = '', lastKey = 0;
     const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
     function populate() {
@@ -136,7 +139,11 @@ import { PersonalDesign } from "./runtime.js";
         indices[Math.max(0, Math.min(indices.length - 1, index))]);
     });
     ctx.cleanup(() => {
-      panel.remove();
+      if (slot) {
+        slot.replaceChildren();
+        for (const name of slot.getAttributeNames()) slot.removeAttribute(name);
+        for (const [name, value] of original) slot.setAttribute(name, value);
+      } else panel.remove();
       root.classList.remove('pds-anchor', 'pds-anchor--dropdown');
       for (const key of ['pdsAnchor', 'state', 'open', 'pressing']) delete root.dataset[key];
       delete field.dataset.anchorTrigger;
@@ -675,6 +682,13 @@ import { PersonalDesign } from "./runtime.js";
       close: reason => state(false, reason),
       getOpen: () => opened,
       getBusy: () => Boolean(pending),
+      refresh() {
+        if (!picker || !opened) return;
+        trigger.removeAttribute('aria-activedescendant');
+        picker.populate();
+        picker.highlight();
+        measure();
+      },
       run,
       measure
     };

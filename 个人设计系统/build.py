@@ -268,10 +268,14 @@ def scope_css(css):
 def release_record(files, version):
     """Identify the exact sources and generated text, independent of paths and line endings."""
     sources = {ROOT/name for name in ('build.py','project.py','pds_markup.py','foundation_examples.py',
-               'pds_review.py','pds_motion.py','materials/catalog.json','source/site-navigation.json',
+               'pds_review.py','pds_motion.py','export.py','pds_local.py','pds_links.py',
+               'materials/catalog.json','source/site-navigation.json',
                'source/lessons.json','source/system.json','source/stage-preview.css')}
     sources.update(ROOT/'source'/p.name for p in files if p.suffix in ('.js','.css','.svg') and p.name!='tokens.css')
     content = {p.relative_to(ROOT).as_posix():text for p,text in files.items()}
+    cli=ROOT.parent/'.agents/skills/personal-frontend/scripts/pds.py'
+    if inside(ROOT.parent,cli).is_file():
+        content['cli']=cli.read_text(encoding='utf-8')
     for p in sources:
         content[p.relative_to(ROOT).as_posix()] = inside(ROOT,p).read_text(encoding='utf-8')
     return json.dumps({'version':version,'revision':stamp(content)}, ensure_ascii=False, indent=2)+'\n'

@@ -251,9 +251,10 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 `design/project.json` pins the copy in `system/`. The commands below use the same script path as above. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
 
 - Try `describe search --example` and `render search --props '{}'`. Use `input` for plain fields. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
-- From the **matching source copy**, run `add ../my-project --materials skeleton,autocomplete,badge`. It skips installed items, rebuilds the entries and any existing reference, and preserves project settings and application files. Use `status` in both copies to compare `version` and `revision`. Resolve file conflicts before retrying.
+- Run `status --project ../my-project` in the library. For a matching build use `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
+- `upgrade ../my-project` previews changes. Add `--apply` to write them. Conflicts stop the whole update. For a different build without `design/pds.lock.json`, add `--from trusted-old-library`. This runs the specified library’s CLI to reconstruct the old files.
 - `brief` targets 6 KiB in UTF-8. It omits examples and lower-priority suggestions first and keeps long custom rules intact. Pass `--known-rules <rulesId>` to omit rules you have read. See `portable` in `describe ID --example` for the integration contract. If `stale: true` appears, the query used newer source. Follow `rebuild` before copying. Errors use JSON on stderr, with exit code 1 for execution errors and 2 for invalid arguments.
-- For existing apps, `init` a separate directory and review overlaps first. React and Vue teams can also use `brief` for design guidance alone.
+- `init ../app --mode runtime --id app --purpose "Orders" --materials button,select` adds only `design/` to an existing app. Use `--project ../app` with `build`, `render` and `check` in the matching library. The app runs independently.
 
 ### Minimal HTML Starter
 
@@ -289,13 +290,13 @@ Launch the local preview from the repository root to browse the **Design Handboo
 
 ## Verification & Quality Gates
 
-The first `pds.py check` evaluates all applicable cases. Subsequent runs retest affected cases and retain unresolved warnings. Use `check --full` only if the impact is unclear.
+Full copies use `pds.py check` for an initial review, then retest affected cases and retain warnings. Use `check --full` when impact is unclear. Runtime copies always run a full review.
 
 The default check verifies local references and scope. Navigation and API requests are allowed. The bundler resolves bare imports. Remote static assets still fail. Use `check --profile offline` for strict offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Review the routes, dependencies and runtime mounts listed in `deferred`.
 
 1. Design findings appear in `warnings` and interaction/motion checks in `motion`, with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
-2. The inspector loads automatically on localhost. Use `?pds-check=1` on other development hosts. In automation, wait for `await PersonalDesign.checkReady` to return `true`. Run `PersonalDesign.checkGeometry()` in both themes initially. For edits, follow the command in `remaining` to check affected cases, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switch size. Retry any `pending` cases once motion settles.
-3. `preview` builds the local reference. Deployments can omit `design/preview/` and `design/reference.html`. Production startup needs neither the inspector nor the original library.
+2. In runtime mode call `installGeometry(PersonalDesign)` during development. Full copies load the inspector on localhost. Use `?pds-check=1` on other development hosts. In automation, wait for `await PersonalDesign.checkReady` to return `true`. Run `PersonalDesign.checkGeometry()` in both themes initially. For edits, follow the command in `remaining` to check affected cases, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switch size. Retry any `pending` cases once motion settles.
+3. Full copies support `preview`. Deployments can omit `design/preview/` and `design/reference.html`. Production startup needs neither the inspector nor the original library.
 
 ---
 

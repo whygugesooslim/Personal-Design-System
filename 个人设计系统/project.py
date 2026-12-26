@@ -2,11 +2,11 @@
 """Generate a scoped project entry from a fixed foundation."""
 from pathlib import Path
 from graphlib import TopologicalSorter
-import argparse, json, os, re, importlib.util, html
+import argparse, json, os, re, importlib.util, html, hashlib
 
 import sys
 sys.dont_write_bytecode = True
-from pds_local import absolute, boundary, inside, local_file, local_url, write
+from pds_local import absolute, apply_files, boundary, file_bytes, inside, local_file, local_url
 from pds_markup import theme_picker
 
 ROOT = Path(__file__).resolve().parent
@@ -35,6 +35,49 @@ def preview_dir(base, folder):
 
 def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
+
+
+LOCK = 'design/pds.lock.json'
+CONFIG = 'design/project.json'
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(data):
+    return (json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+
+
+def lock_bytes(mode, release, files):
+    return json_bytes({'format':1,'mode':mode,'version':release['version'],'revision':release['revision'],
+                       'files':dict(sorted(files.items()))})
+
+
+def project_mode(config):
+    return 'runtime' if config['baseline'].get('mode')=='runtime' else 'full'
+
+
+def read_lock(raw,mode):
+    if raw is None:
+        if mode=='runtime':
+            raise ValueError('轻量项目缺少 design/pds.lock.json，无法确认构建。')
+        return None
+    record=json.loads(raw)
+    if (not isinstance(record,dict) or record.get('format')!=1 or record.get('mode')!=mode
+            or not record.get('version') or not record.get('revision') or not isinstance(record.get('files'),dict)
+            or not all(isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in record['files'].values())):
+        raise ValueError('design/pds.lock.json 格式或交付方式不符。')
+    return record
+
+
+def baseline_root(root,folder,config):
+    baseline=config.get('baseline',{})
+    if set(baseline)=={'mode','version'} and baseline['mode']=='runtime':
+        return inside(ROOT,ROOT/'dist')
+    if set(baseline)!={'path','version'}:
+        raise ValueError('baseline 须指定版本和固定目录或 runtime 模式。')
+    return local_file(root,folder,baseline['path'])
 
 
 def effect_names(entry):
@@ -154,11 +197,12 @@ def project_palette(scope, system, values, density, overrides):
     return custom + theme_css(scope,system,values,density,overrides)
 
 
-def project_entries(config_path):
+def project_entries(config_path, *, candidate=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
-    config = load_json(config_path)
+    # Candidate builds read the target library without writing to the installed copy.
+    config = load_json(config_path) if candidate is None else candidate
     allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
     if set(config) - allowed or config.get('schemaVersion') != 1:
         raise ValueError('项目配置字段或schemaVersion无效。')
@@ -166,15 +210,19 @@ def project_entries(config_path):
     if not re.fullmatch(r'[a-z][a-z0-9-]*', name):
         raise ValueError('项目id使用小写字母、数字和连字符。')
     baseline = config.get('baseline', {})
-    if set(baseline) != {'path', 'version'}:
-        raise ValueError('baseline须包含path和version。')
-    base = local_file(root, folder, baseline['path'])
+    runtime = project_mode(config)=='runtime'
+    location = baseline_root(root,folder,config)
+    base = location if candidate is None else inside(ROOT,ROOT/'dist')
     for file in ('system.json', 'release.json', 'portable.json', 'catalog.json'):
         inside(base, base/file)
     release = load_json(base/'release.json')
     system = load_json(base/'system.json')
     if release['version'] != baseline['version']:
         raise ValueError('固定基线版本不符；请明确选择要采用的版本。')
+    if runtime and candidate is None:
+        lock = read_lock(file_bytes(root,LOCK),'runtime')
+        if any(lock[key]!=release[key] for key in ('version','revision')):
+            raise ValueError('轻量项目与取用源构建不同，请使用匹配的取用源或先预演 upgrade。')
     density = config.get('density', 'comfortable')
     if density not in system['project']['densities']:
         raise ValueError('未知密度：' + str(density))
@@ -205,12 +253,14 @@ def project_entries(config_path):
         file = local_file(root, folder, entry['path'])
         if not file.is_file():
             raise ValueError('素材不存在：' + role)
-    relative = Path(os.path.relpath(base, folder)).as_posix()
+    relative = '' if runtime else Path(os.path.relpath(location, folder)).as_posix()
     def url(file):
         return json.dumps(relative + '/' + file, ensure_ascii=False)
     scope = f'.pds[data-pds-project="{name}"]'
     css = ['/* Generated project baseline. Edit project.json, not this file. */']
-    css.extend('@import url(' + url(file) + ');' for file in (*CORE_CSS,*extra_css))
+    for file in (*CORE_CSS,*extra_css):
+        # All packaged CSS assets are siblings (icons.svg) or embedded data URLs.
+        css.append((base/file).read_text(encoding='utf-8') if runtime else '@import url(' + url(file) + ');')
     css.append(project_palette(scope,system,values,density,overrides))
     navigation=config.get('navigation')
     navigation_bytes=b''
@@ -222,17 +272,23 @@ def project_entries(config_path):
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
     js = '/* Generated project entry. */\n'
-    js += 'import { PersonalDesign } from '+url('runtime.js')+';\n'
-    js += ''.join('import '+url(file)+';\n' for file in extra_js)
-    js += 'export { PersonalDesign };\n'
-    # Single-page clients may still use the first installed global alias.
-    js += 'if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;\n'
-    # Keep the optional inspector outside the bundle graph. Do not hold up mount().
-    dev = preview_dir(base, folder)
-    checker = Path(os.path.relpath(dev/'check-geometry.js', folder)).as_posix()
-    if not checker.startswith('.'):
-        checker = './'+checker
-    js += """if (typeof window !== 'undefined') {
+    dev = preview_dir(location, folder)
+    checker = None
+    if runtime:
+        for file in ('runtime.js',*extra_js):
+            js += script_body(file,(base/file).read_text(encoding='utf-8')).rstrip()+'\n'
+        js += RUNTIME_EXPORT
+    else:
+        js += 'import { PersonalDesign } from '+url('runtime.js')+';\n'
+        js += ''.join('import '+url(file)+';\n' for file in extra_js)
+        js += 'export { PersonalDesign };\n'
+        # Single-page clients may still use the first installed global alias.
+        js += 'if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;\n'
+        # Keep the optional inspector outside the bundle graph. Do not hold up mount().
+        checker = Path(os.path.relpath(dev/'check-geometry.js', folder)).as_posix()
+        if not checker.startswith('.'):
+            checker = './'+checker
+        js += """if (typeof window !== 'undefined') {
   const { hostname, pathname, search } = window.location;
   const inspect = new URLSearchParams(search).get('pds-check');
   if (inspect === '1' || (inspect === null && (
@@ -264,7 +320,8 @@ export function destroy(root=document){
 """
     return {'config': config, 'base': base, 'release': release, 'system': system, 'values': values,
             'portable': portable, 'css': '\n'.join(css)+'\n', 'js': js,
-            'navigation': navigation, 'navigation_bytes': navigation_bytes, 'inspector': checker}
+            'navigation': navigation, 'navigation_bytes': navigation_bytes, 'inspector': checker,
+            'preview_dir':dev, 'preview_source':base if candidate is not None else dev}
 
 
 def reference_page(entry, folder):
@@ -274,12 +331,13 @@ def reference_page(entry, folder):
     values, portable = entry['values'], entry['portable']
     density = config.get('density', 'comfortable')
     navigation, navigation_bytes = entry['navigation'], entry['navigation_bytes']
-    dev = preview_dir(entry['base'], folder)
+    dev = entry['preview_dir']
     relative = Path(os.path.relpath(dev, folder)).as_posix()
     if not relative.startswith('.'):
         relative = './'+relative
     for file in PREVIEW_FILES:
-        if not inside(entry['base'] if dev==entry['base'] else folder.parent, dev/file).is_file():
+        source=entry['preview_source']
+        if not inside(entry['base'] if source==entry['base'] else folder.parent,source/file).is_file():
             raise ValueError('缺少预览文件：'+file)
 
     def url(file):
@@ -317,14 +375,17 @@ def reference_page(entry, folder):
 
 
 
-def project_outputs(config_path, *, preview=False):
+def project_outputs(config_path, *, preview=False, candidate=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
-    entry = project_entries(config_path)
+    entry = project_entries(config_path,candidate=candidate)
+    runtime = project_mode(entry['config'])=='runtime'
+    if runtime and preview:
+        raise ValueError('轻量项目只生成生产入口。请用宿主开发服务预览。')
     # Keep a preview current once the project has opted into it.
     reference = inside(root, folder/'reference.html')
-    markup = reference_page(entry, folder) if preview or reference.is_file() else None
+    markup = reference_page(entry, folder) if not runtime and (preview or reference.is_file()) else None
     outputs = {'index.css': entry['css'], 'index.js': entry['js']}
     if markup is not None:
         outputs['reference.html'] = markup
@@ -336,10 +397,27 @@ def project_outputs(config_path, *, preview=False):
 def build(config_path, *, preview=False):
     entry, outputs = project_outputs(config_path, preview=preview)
     root = project_root(config_path)
-    for path, text in outputs.items():
-        write(root, path, text)
-    return {'version': entry['release']['version'], 'baselinePath': entry['config']['baseline']['path'],
-            'materials': entry['config'].get('materials', []), 'preview': any(p.name=='reference.html' for p in outputs)}
+    mode = project_mode(entry['config'])
+    release = entry['release']
+    updates = {path.relative_to(root).as_posix():text.encode('utf-8') for path,text in outputs.items()}
+    before = {key:file_bytes(root,key) for key in updates}
+    # In-repository previews share one parent and never have a project lock.
+    if root==project_config(config_path).parents[1]:
+        before[LOCK]=file_bytes(root,LOCK)
+        lock=read_lock(before[LOCK],mode)
+        if lock:
+            if any(lock[key]!=release[key] for key in ('version','revision')):
+                raise ValueError('本地清单与固定包构建不同，请先核对。')
+            hashes=lock['files']
+            for key,data in updates.items():
+                if before[key] is not None and hashes.get(key)!=digest(before[key]) and before[key]!=data:
+                    raise ValueError('已有本地改动，未覆盖：'+key)
+                hashes[key]=digest(data)
+            updates[LOCK]=lock_bytes(mode,release,hashes)
+    apply_files(root,before,updates)
+    return {'version':release['version'],'baselinePath':entry['config']['baseline'].get('path'),
+            'mode':mode,'materials':entry['config'].get('materials',[]),
+            'preview':any(p.name=='reference.html' for p in outputs)}
 
 
 if __name__ == '__main__':

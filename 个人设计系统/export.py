@@ -5,10 +5,13 @@ import argparse
 import json
 import shutil
 import sys
+import subprocess
+from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
-from pds_local import boundary, creating, inside, write_bytes
+from pds_local import apply_files, boundary, creating, file_bytes, inside, local_file, write_bytes
 
-from project import CORE_FILES, load_json, material_files, project_outputs
+from project import (CONFIG, LOCK, CORE_FILES, PREVIEW_FILES, digest, json_bytes, load_json, lock_bytes,
+                     material_files, project_mode, project_outputs, read_lock)
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
@@ -67,64 +70,219 @@ def export(destination, materials):
     return load_json(target/'release.json')['version']
 
 
-def add(root, materials):
-    """Extend one independent, matching copy. Never replace business or customized files."""
-    root = boundary(root)
-    config = inside(root, root/'design/project.json')
-    base = inside(root, root/'system')
-    before, built = project_outputs(config)
-    if before['base'] != base or before['system'] != load_json(ROOT/'dist/system.json'):
-        raise ValueError('须从与项目固定版本和内容一致的取用源追加材料。跨版本请另建副本核对差异。')
-    current = before['config']
-    added = [i for i in dict.fromkeys(materials) if i not in current['materials']]
-    if not added:
-        return []
-    # Keep unselected implementations already in this copy. Only install new files.
-    installed = set(before['portable']).union(current['materials'])
-    old_files, old_indexes = package(installed)
-    files, indexes = package(installed.union(added))
-    updates = {}
-    for name in sorted(files.keys()-old_files.keys()):
-        dest = inside(root,base/name)
-        content = inside(ROOT,files[name]).read_bytes()
-        if dest.exists() and dest.read_bytes()!=content:
-            raise ValueError('同名文件已有不同内容，未覆盖：'+name)
-        updates[dest] = content
-    for name, data in indexes.items():
-        dest = inside(root,base/name)
-        if load_json(dest) != old_indexes[name]:
-            raise ValueError('本地索引与取用源不一致，未覆盖：'+name)
-        if data != old_indexes[name]:
-            updates[dest] = manifest(data)
-    for path, text in built.items():
-        if path.is_file() and path.read_text(encoding='utf-8') != text:
-            raise ValueError('项目入口有本地改动或配置未构建，请先核对：'+path.name)
-    updated = dict(current,materials=current['materials']+added)
-    updates[config] = (json.dumps(updated,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+ENTRIES = tuple(f'{host}/skills/personal-frontend/{name}' for host in ('.agents','.workbuddy')
+                for name in ('SKILL.md','scripts/pds.py','agents/openai.yaml'))
+REFERENCE = 'design/reference.html'
 
-    # Project compilation validates local assets, dependencies and optional reference together.
-    # Journal just the affected files, including on a late failure during the rebuild.
-    saved = {}
-    def apply(path, data):
-        path = inside(root,path)
-        previous = path.read_bytes() if path.exists() else None
-        if previous != data:
-            write_bytes(root,path,data)
-            saved[path] = previous
-    try:
-        for path,data in updates.items():
-            apply(path,data)
-        _, outputs = project_outputs(config)
-        for path,text in outputs.items():
-            apply(path,text.encode('utf-8'))
-    except BaseException:
-        for path, previous in reversed(saved.items()):
-            if previous is None:
-                inside(root,path).unlink(missing_ok=True)
+
+def entry_files():
+    return {name:inside(ROOT.parent,ROOT.parent/name).read_text(encoding='utf-8').encode() for name in ENTRIES}
+
+
+def allowed_files(mode):
+    names={'design/index.css','design/index.js'}
+    if mode=='runtime':
+        return names | {'design/icons.svg','design/LICENSE'}
+    css,js=material_files(load_json(ROOT/'dist/portable.json'))
+    names.update(ENTRIES)
+    names.add(REFERENCE)
+    names.update('design/preview/'+name for name in PREVIEW_FILES)
+    names.update('system/'+name for name in (*CORE_FILES,*TOOLS,*GUIDES,*css,*js,*PREVIEW_FILES,'catalog.json'))
+    return names
+
+
+def delivery(root, config, *, installed=()):
+    """Build every managed byte in memory before touching a project. User files stay outside the lock."""
+    mode=project_mode(config)
+    entry,outputs=project_outputs(root/CONFIG,candidate=config)
+    files={}
+    if mode=='full':
+        if config['baseline']['path']!='../system':
+            raise ValueError('完整副本的固定包须为项目内 system 目录。')
+        paths,indexes=package(set(config['materials']).union(installed))
+        files.update({'system/'+name:inside(ROOT,path).read_bytes() for name,path in paths.items()})
+        files.update({'system/'+name:manifest(data) for name,data in indexes.items()})
+        files.update({'design/preview/'+name:inside(ROOT,ROOT/'dist'/name).read_bytes() for name in PREVIEW_FILES})
+        files.update(entry_files())
+    else:
+        files['design/icons.svg']=inside(ROOT,ROOT/'dist/icons.svg').read_bytes()
+        files['design/LICENSE']=inside(ROOT.parent,ROOT.parent/'LICENSE').read_bytes()
+    files.update({path.relative_to(root).as_posix():text.encode() for path,text in outputs.items()})
+    return files
+
+
+def with_lock(files,mode,release):
+    hashes={key:digest(data) for key,data in files.items()}
+    return {**files,LOCK:lock_bytes(mode,release,hashes)}
+
+
+def verify_entries(root):
+    _,outputs=project_outputs(root/CONFIG)
+    for path,text in outputs.items():
+        if path.read_bytes()!=text.encode():
+            raise ValueError('生成入口与实际安装结果不一致：'+path.name)
+
+
+def install(root,config):
+    mode=project_mode(config)
+    updates=with_lock(delivery(root,config),mode,load_json(ROOT/'dist/release.json'))
+    updates[CONFIG]=json_bytes(config)
+    apply_files(root,dict.fromkeys(updates),updates,writer=write_bytes,verify=lambda:verify_entries(root))
+
+
+def source_record(root,config,old_raw):
+    mode=project_mode(config)
+    lock=read_lock(old_raw,mode)
+    if lock:
+        unknown=set(lock['files'])-allowed_files(mode)
+        if unknown:
+            raise ValueError('清单含未知文件，请先核对：'+', '.join(sorted(unknown)))
+    if mode=='runtime':
+        release={key:lock[key] for key in ('version','revision')}
+    else:
+        if config['baseline'].get('path')!='../system':
+            raise ValueError('只能维护使用项目内 system 的完整副本。')
+        release=load_json(inside(root,root/'system/release.json'))
+        if lock and any(lock[key]!=release.get(key) for key in ('version','revision')):
+            raise ValueError('项目清单与本地固定包构建不符。')
+    if config['baseline']['version']!=release['version']:
+        raise ValueError('项目配置与固定包版本不同。')
+    return lock,release
+
+
+def changes(root, before, expected, files):
+    """Compare the last installation, current tree and candidate. Never claim an unmanaged path."""
+    result={name:[] for name in ('create','replace','remove','conflicts')}
+    updates={}
+    for key in sorted(expected.keys() | files.keys()):
+        if inside(root,root/key).is_dir():
+            result['conflicts'].append(key)
+            continue
+        existing=file_bytes(root,key)
+        before[key]=existing
+        target=files.get(key)
+        if existing is not None and (key not in expected or digest(existing)!=expected[key]):
+            result['conflicts'].append(key)
+        elif existing!=target:
+            action='create' if existing is None else 'remove' if target is None else 'replace'
+            result[action].append(key)
+            updates[key]=target
+    return result,updates
+
+
+def reproduce(root,config,source):
+    """Only run an explicitly supplied source CLI. Never run scripts from the project being upgraded."""
+    cli=inside(source,source/ENTRIES[1])
+    if cli.is_relative_to(root):
+        raise ValueError('请指定项目外的可信取用源。')
+    def run(*args):
+        proc=subprocess.run([sys.executable,'-I','-B',str(cli),*args],cwd=source,capture_output=True,encoding='utf-8')
+        if proc.returncode:
+            raise ValueError('旧取用源复建失败：'+proc.stderr.strip()[:350])
+    with TemporaryDirectory(prefix='.pds-replay-',dir=root) as temp:
+        copy=Path(temp)/'copy'
+        adopted=list(dict.fromkeys([*config['materials'],*load_json(inside(root,root/'system/portable.json'))]))
+        run('init',str(copy),'--id',config['id'],'--purpose','复核旧取用文件','--materials',','.join(adopted))
+        (copy/CONFIG).write_bytes(json_bytes(config))
+        # The old compiler checks existence only. Never send the business assets to the source.
+        for asset in config.get('assets',{}).values():
+            path=local_file(copy,copy/'design',asset['path'])
+            if not path.exists():
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.touch()
+        if config.get('navigation'):
+            name=config['navigation']['source']
+            path=local_file(copy,copy/'design',name)
+            if path.exists():
+                raise ValueError('导航数据与材料同名，请核对：'+name)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(local_file(root,root/'design',name).read_bytes())
+        run('preview' if inside(root,root/REFERENCE).is_file() else 'build','--project',str(copy))
+        return {key:data for key in allowed_files('full') if (data:=file_bytes(copy,key)) is not None}
+
+
+def legacy_files(root,config,origin,old_source):
+    from pds_review import stamp
+    system=load_json(inside(root,root/'system/system.json'))
+    verified=set()
+    unknown=[]
+    for key in sorted(allowed_files('full')):
+        name=Path(key).name
+        if (name in system.get('fingerprints',{}) and key.startswith(('system/','design/preview/'))
+                and (data:=file_bytes(root,key)) is not None):
+            if stamp(data.decode('utf-8').replace('\r\n','\n'))!=system['fingerprints'][name]:
+                unknown.append(key)
             else:
-                write_bytes(root,path,previous)
-        raise
-    return added
+                verified.add(key)
+    if not old_source or not boundary(old_source).is_dir():
+        pending=[key for key in sorted(allowed_files('full')) if key not in verified and inside(root,root/key).exists()]
+        return {},pending or ['system/release.json']
+    source=boundary(old_source)
+    dist=inside(source,source/'个人设计系统/dist')
+    if (load_json(inside(source,dist/'release.json'))!=origin or
+            load_json(inside(source,dist/'system.json'))!=system):
+        return {},['system/release.json','system/system.json']
+    files=reproduce(root,config,source)
+    return {key:digest(data) for key,data in files.items()},sorted(set(unknown)|(verified-files.keys()))
+
+
+def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
+    root=boundary(root)
+    before={key:file_bytes(root,key) for key in (CONFIG,LOCK)}
+    if not before[CONFIG]:
+        raise ValueError('找不到 design/project.json。')
+    current=json.loads(before[CONFIG])
+    mode=project_mode(current)
+    lock,origin=source_record(root,current,before[LOCK])
+    target=load_json(ROOT/'dist/release.json')
+    modifying=bool(add or remove)
+    if modifying and origin!=target:
+        raise ValueError('取用源与项目的构建不同，先预演 upgrade。')
+    selected=current['materials']
+    added=[key for key in dict.fromkeys(add) if key not in selected]
+    removed=[key for key in selected if key in remove]
+    if remove:
+        package(remove)  # Reject unknown names, including on a repeated command.
+    config=dict(current,baseline=dict(current['baseline'],version=target['version']),
+                materials=[key for key in selected if key not in removed]+added)
+    # A project may have disabled an installed material by editing its config.
+    installed=set()
+    if mode=='full' and modifying:
+        installed=set(load_json(inside(root,root/'system/portable.json')))-set(removed)
+    files=delivery(root,config,installed=installed)
+    report=dict(project=str(root),mode=mode,source=origin,target=target,applied=False,changed=False,
+                added=added,removed=removed)
+    if lock:
+        expected=lock['files']
+    elif origin==target:
+        original=delivery(root,current,installed=set(load_json(inside(root,root/'system/portable.json'))))
+        expected={k:digest(v) for k,v in original.items()}
+    else:
+        expected,unknown=legacy_files(root,current,origin,old_source)
+        if unknown:
+            return dict(report,create=[],replace=[],remove=[],conflicts=unknown,
+                        next='请用 --from 指定当初取用的可信旧库，复核旧版文件和本地改动。')
+    diff,updates=changes(root,before,expected,files)
+    report.update(diff)
+    if config!=current:
+        updates[CONFIG]=json_bytes(config)
+        diff['replace'].append(CONFIG)
+    new_lock=with_lock(files,mode,target)[LOCK]
+    if new_lock!=before[LOCK]:
+        diff['create' if before[LOCK] is None else 'replace'].append(LOCK)
+        updates[LOCK]=new_lock
+    report['changed']=bool(updates)
+    if apply and not diff['conflicts'] and updates:
+        apply_files(root,before,updates,writer=write_bytes,verify=lambda:verify_entries(root))
+        report['applied']=True
+    return report
+
+
+def add(root, materials):
+    result=migrate(root,apply=True,add=materials)
+    if result['conflicts']:
+        raise ValueError('存在同名文件或本地改动，未覆盖：'+'、'.join(result['conflicts']))
+    return result['added']
 
 
 if __name__ == '__main__':

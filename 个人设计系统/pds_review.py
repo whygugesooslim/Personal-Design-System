@@ -1,5 +1,5 @@
 """Evidence-based, incremental design review. No browser or Git dependency."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from functools import lru_cache
 from types import CodeType, FunctionType
@@ -87,11 +87,12 @@ class Review:
 
     def run(self, full=False, cache=CACHE):
         # Store only signatures and diagnostics. Never keep page text, URLs or form values.
-        path = self.root/'tmp/check'/cache
+        path = self.root/'tmp/check'/cache if cache else None
         previous, note = {}, None
         try:
-            inside(self.root,path)
-            if (not full and path.is_file() and path.stat().st_size <= MAX_CACHE
+            if path is not None:
+                inside(self.root,path)
+            if (path is not None and not full and path.is_file() and path.stat().st_size <= MAX_CACHE
                     and time.time()-path.stat().st_mtime <= 7*86400):
                 saved = json.loads(path.read_text(encoding='utf-8'))
                 if isinstance(saved,dict) and saved.get('format') == 1 and isinstance(saved.get('cases'),dict):
@@ -128,8 +129,10 @@ class Review:
                                    fix=info.get('fix','补齐同编号的案例与复查方法')))
         data = json.dumps(dict(format=1,cases=state),ensure_ascii=False,separators=(',',':'))
         try:
-            inside(self.root,path)
-            if len(data.encode()) <= MAX_CACHE:
+            if path is None:
+                pass  # Embedded projects do not own a host's tmp/ directory.
+            elif len(data.encode()) <= MAX_CACHE:
+                inside(self.root,path)
                 path.parent.mkdir(parents=True,exist_ok=True)
                 write(self.root,path,data)
                 if time.time()-path.stat().st_mtime > 86400 and path.stat().st_nlink == 1:
@@ -604,13 +607,38 @@ def current_style(data):
     return problem(edge,'选中样式同时声明底色和竖边，请核对是否表达同一状态')
 
 
-def css(review,path,blocks,*,motion_only=False):
+def css_key(text):
+    """Normalise common minifier spellings without removing descendant combinators."""
+    text=re.sub(r'::(after|before|first-letter|first-line)\b',r':\1',text)
+    text=re.sub(r'=(["\'])([\w-]+)\1\]',r'=\2]',text)
+    text=re.sub(r'(?<![\w.])0\.(?=\d)','.',text)
+    text=re.sub(r'#([a-f\d])\1([a-f\d])\2([a-f\d])\3\b',r'#\1\2\3',text,flags=re.I)
+    return re.sub(r'\s*([,>~+])\s*',r'\1',text)
+
+
+def bundled_styles(text):
+    # Match only declarations already validated against design/index.css. Count copies
+    # so a later override, even under the very same scoped selector, still gets checked.
+    return Counter((css_key(selector),tuple(map(css_key,groups)),k,css_key(v))
+                   for selector,props,groups in css_rules(text) for k,v in props.items())
+
+
+def css(review,path,blocks,*,motion_only=False,baseline=None):
     selections=defaultdict(dict)
     for text in blocks:
         for raw_selector,props,at_stack in css_rules(text):
             # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
             if any(re.search(r'forced-colors\s*:\s*active',a,re.I) for a in at_stack):
                 continue
+            if baseline is not None and 'data-pds-project' in raw_selector:
+                scope=css_key(raw_selector),tuple(map(css_key,at_stack))
+                for key,value in list(props.items()):
+                    item=(*scope,key,css_key(value))
+                    if baseline[item]:
+                        baseline[item]-=1
+                        del props[key]
+                if not props:
+                    continue
             selector=raw_selector
             at=selector.strip()[:120]
             # An ancestor ID or pseudo-element does not give the target the parent's geometry.
@@ -998,6 +1026,9 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         runtime=script_body('runtime.js',inside(base,base/'runtime.js').read_text(encoding='utf-8')).strip()
     catalog_path = inside(base,base/'catalog.json')
     registry = json.loads(catalog_path.read_text(encoding='utf-8')) if pages else {}
+    embedded=config.get('baseline',{}).get('mode')=='runtime'
+    if embedded:
+        catalog_path=site.root/'design/project.json'
     catalog = registry.get('cases',[])
     foundations={item['id'] for item in system['foundations']}
     for name,profile in registry.get('profiles',{}).items():
@@ -1016,6 +1047,9 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     for path,at,brand,links,current in nav:
         review.add('U26',path,at,[brand,links,current,nav[0][2],nav[0][3]],
                    lambda v:problem(v[2]!=1 or v[:2]!=v[3:],'顶栏品牌、入口顺序、目标或当前页标记不一致'))
+    baseline=None
+    if embedded and site.profile=='host':
+        baseline=bundled_styles(inside(site.root,site.root/'design/index.css').read_text(encoding='utf-8'))
     for path,doc in sorted(site.docs.items()):
         if not doc.css_blocks or base in path.parents or path.name=='index.css' and path.parent.name=='design':
             continue
@@ -1029,10 +1063,15 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
             css(review,path,doc.css_blocks,motion_only=True)
             continue
         if not library or path in pages or path.name=='catalog.css':
-            css(review,path,doc.css_blocks)
+            css(review,path,doc.css_blocks,baseline=baseline)
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
-    shared(review,base,system,library=library)
-    result=review.run(full,cache=CACHE if not library else 'pds-library-review.json')
+    if embedded:
+        entry=inside(site.root,site.root/'design/index.js')
+        for code in ('U29','U35','U39','U45'):
+            review.add(code,entry,'宿主交互',stamp(entry.read_text(encoding='utf-8')),lambda _: '',observe=True)
+    else:
+        shared(review,base,system,library=library)
+    result=review.run(full,cache=None if embedded else 'pds-library-review.json' if library else CACHE)
     result['motion']=motion
     if not library:
         result['geometryReview']=review.geometry

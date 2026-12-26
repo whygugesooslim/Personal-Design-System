@@ -20,10 +20,11 @@ const site = JSON.parse(fs.readFileSync(base + '/source/site-navigation.json', '
 for (const { folder } of Object.values(site.samples)) {
   if (folder) pages[folder.slice(0, 2)] = '整页样板/' + folder + '/index.html';
 }
-const selected = process.argv.slice(2);
+const react = process.argv.slice(2).includes('react');
+const selected = process.argv.slice(2).filter(name => name !== 'react');
 if (selected.includes('all')) selected.splice(0, selected.length, ...Object.keys(pages));
 assert(
-  selected.length && selected.every(k => Object.hasOwn(pages, k)),
+  (react || selected.length) && selected.every(k => Object.hasOwn(pages, k)),
   '需要指定预览页：' + Object.keys(pages).join(' ') + ' 或 all'
 );
 const preview = JSON.parse(execFileSync('python3', ['-B', '工具/preview.py', 'status'], { encoding: 'utf8' }));
@@ -423,15 +424,19 @@ async function foundationControls() {
 
 
 // Two independent projects must not share a module registry, keyboard state or inspectors.
-async function independentEntries() {
-  const tmp = fs.mkdtempSync(path.join(work, 'entries-'));
-  const files = new Map();
-  const server = createServer((req, res) => {
+function serveFiles(files) {
+  return createServer((req, res) => {
     const item = files.get(req.url.split('?')[0]);
     if (!item) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': item.type + ';charset=utf-8', 'Cache-Control':'no-store' });
     res.end(item.data);
   });
+}
+
+async function independentEntries() {
+  const tmp = fs.mkdtempSync(path.join(work, 'entries-'));
+  const files = new Map();
+  const server = serveFiles(files);
   try {
     const html = execFileSync('python3', ['-B','-c',String.raw`
 from pathlib import Path
@@ -599,6 +604,113 @@ for name in ('alpha','beta'):
       assert.deepEqual(errors,[]);
     }
     console.log('Independent copies and input ownership OK');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    fs.rmSync(tmp,{recursive:true,force:true});
+  }
+}
+
+// Optional integration fixture. Normal library checks require neither npm nor React.
+async function reactHost() {
+  const tmp = fs.mkdtempSync(path.join(work, 'react-'));
+  const files = new Map(), server = serveFiles(files);
+  const cli = (...args) => execFileSync('python3',
+    ['-B','.agents/skills/personal-frontend/scripts/pds.py',...args], {encoding:'utf8'});
+  try {
+    const index = '<!doctype html><html lang="zh"><meta charset=utf-8><link rel=icon href="data:,">'+
+      '<style>[data-overlay-local]{height:320px}</style><div id=app></div><script type=module src="./app.jsx"></script>';
+    fs.writeFileSync(path.join(tmp,'index.html'),index);
+    cli('init',tmp,'--mode','runtime','--id','host','--purpose','工作台','--materials','field,02');
+    cli('add',tmp,'--materials','select');
+    fs.writeFileSync(path.join(tmp,'dialog.html'),cli('render','02','--project',tmp,'--props',
+      JSON.stringify({label:'确认分派',content:'继续操作？',local:true})));
+    const app=fs.readFileSync('工具/react-host.jsx','utf8');
+    fs.writeFileSync(path.join(tmp,'package.json'),JSON.stringify({private:true,type:'module'}));
+    execFileSync('npm',['install','--offline','--no-fund','--no-audit','--no-save','--ignore-scripts',
+      '--package-lock=false','react@19.3.0','react-dom@19.3.0','vite@5.4.21','nanoid@3.3.12','rollup@4.62.0','postcss@8.5.15'],{cwd:tmp,timeout:60000});
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    for (const dev of [true,false]) {
+      const dist=path.join(tmp,'dist');
+      const probe=app.replace('mount(node);','mount(node); window.setups=(window.setups||0)+1; window.api=PersonalDesign;')
+        .replace('destroy(node);','destroy(node); window.cleanups=(window.cleanups||0)+1;');
+      fs.writeFileSync(path.join(tmp,'app.jsx'),dev?probe:app);
+      execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build'],{
+        cwd:tmp,env:{...process.env,NODE_ENV:dev?'development':'production'},timeout:60000});
+      files.clear();
+      for (const file of fs.readdirSync(dist,{recursive:true})) {
+        const type={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'}[path.extname(file)];
+        if (!type) continue;
+        const data=fs.readFileSync(path.join(dist,file),'utf8');
+        assert(!/check-geometry|pds-check(?=["'=])|design\/preview/.test(data),'构建产物含检查器');
+        files.set('/'+file.replaceAll('\\','/'),{type,data});
+      }
+      if (!dev) {
+        const report=JSON.parse(cli('check','--project',tmp,'--profile','host','--entry','dist/index.html','--web-root','dist'));
+        assert(report.ok);
+        assert.deepEqual(report.warnings,[]);
+        const cssName=[...files.keys()].find(f=>f.endsWith('.css'));
+        const cssPath=path.join(dist,cssName);
+        const css=files.get(cssName).data;
+        fs.writeFileSync(cssPath,css+'\\n:where(.pds[data-pds-project]){--pds-button-height:15px}');
+        const changed=JSON.parse(cli('check','--project',tmp,'--profile','host','--entry','dist/index.html','--web-root','dist'));
+        assert.deepEqual(changed.warnings.map(w=>w.id),['U32'],'保留宿主覆盖告警');
+        fs.writeFileSync(cssPath,css);
+        console.log('Host deferred',report.deferred);
+        assert(report.deferred.every(item=>item.includes('dist/index.html') || item.includes('dist/assets/')));
+        assert.equal([...files.values()].filter(f=>f.type==='text/javascript').length,1);
+      } else {
+        files.set('/inspector.js',{type:'text/javascript',data:fs.readFileSync(base+'/dist/check-geometry.js','utf8')});
+      }
+      const target=new URL(url);
+      target.port=server.address().port;
+      target.pathname='/index.html';
+      target.search='?dev='+dev;
+      await send('Page.navigate',{url:target.href});
+      await until(()=>evaluate(href=>location.href===href && !!document.querySelector('[data-anchor-trigger]'),target.href),'React 挂载');
+      const state=()=>evaluate(()=>document.querySelector('output').textContent);
+      const select='.pds-select-wrap select';
+      assert.deepEqual(await evaluate(()=>[typeof window.PersonalDesign,document.querySelectorAll('[data-anchor-panel]').length,
+        getComputedStyle(document.querySelector('select')).height]),['undefined',1,'42px']);
+      if (dev) {
+        assert.deepEqual(await evaluate(()=>[window.setups,window.cleanups]),[2,1],'StrictMode 重复装卸');
+        const geometry=await evaluate(async () => {
+          const inspector='/inspector.js';
+          (await import(inspector)).installGeometry(window.api);
+          const host=document.querySelector('.pds'), issues=[];
+          for (const theme of ['clay','neutral']) {
+            host.dataset.pdsTheme=theme;
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            issues.push(...window.api.checkGeometry(host).issues);
+          }
+          return issues;
+        });
+        assert.deepEqual(geometry,[]);
+      }
+      await until(()=>evaluate(()=>[...document.querySelectorAll('.pds-icon use')].every(use=>use.getBBox().width>0)),'SVG 资源');
+      await click('[data-search-clear]');
+      assert.equal(await state(),'·一组','受控搜索清空');
+      await click(select);
+      await click('[role=option]:last-child');
+      assert.equal(await state(),'·二组','原生值与 React 同步');
+      await click(select);
+      await evaluate(()=>document.querySelector('#replace').click());
+      await until(()=>evaluate(()=>document.querySelector('[aria-selected=true]')?.textContent==='四组'),'展开时刷新选项');
+      await click('[role=option]:first-child');
+      assert.equal(await state(),'·三组');
+      await click('[data-overlay-trigger]');
+      assert(await evaluate(()=>document.querySelector('[role=dialog]').getAttribute('aria-modal')==='false' &&
+        !document.querySelector('#route').closest('[inert]') && !document.body.style.overflow));
+      await click('#route');
+      assert.equal(await evaluate(()=>document.querySelectorAll('.pds,:popover-open').length),0);
+      if (dev) assert.equal(await evaluate(()=>window.cleanups),2);
+      await click('#route');
+      await until(()=>evaluate(()=>document.querySelectorAll('[data-anchor-panel]').length===1),'路由返回仅挂载一次');
+      assert.equal(await state(),'维修·一组');
+      assert.deepEqual(errors,[]);
+      console.log(dev?'React StrictMode OK':'React production OK');
+    }
   } finally {
     server.closeAllConnections();
     server.close();
@@ -1144,6 +1256,7 @@ try {
     console.log(name, 'clay / neutral OK');
   }
   if (selected.includes('reference')) await independentEntries();
+  if (react) await reactHost();
 } finally {
   const running = () => chrome.pid && chrome.exitCode === null && chrome.signalCode === null;
   if (running()) {

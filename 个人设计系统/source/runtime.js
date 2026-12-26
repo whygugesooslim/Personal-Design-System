@@ -306,8 +306,9 @@ const PersonalDesign = (() => {
     function clear() {
       if (input.disabled || input.readOnly || !input.value) return;
       input.focus({ preventScroll: true });
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      // Apply a native search edit so controlled inputs can observe the value transition.
+      input.setRangeText('', 0, input.value.length, 'start');
+      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     }
     ctx.on(button, 'click', clear);
     ctx.on(input, 'keydown', e => {

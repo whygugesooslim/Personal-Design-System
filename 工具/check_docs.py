@@ -84,7 +84,7 @@ def inventory():
 def source_files(kit):
     files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
-    files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py','test_browser.mjs'))
+    files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py','test_browser.mjs','react-host.jsx'))
     files.add(ROOT/'工具/requirements-dev.txt')
     files.add(ROOT/'.gitignore')
     files.add(ROOT/'.github/workflows/pages.yml')
@@ -470,6 +470,11 @@ class LibrarySite(Site):
         # Node built-ins belong to the maintenance runner, never to the preview or the delivery.
         if kind=='module' and owner==ROOT/'工具/test_browser.mjs' and url in {
             'node:assert/strict','node:child_process','node:events','node:fs','node:http','node:path','node:timers/promises'
+        }:
+            return
+        # Vite and the optional host test supply these imports in a disposable project.
+        if kind=='module' and owner==ROOT/'工具/react-host.jsx' and url in {
+            'react','react-dom/client','./design/index.js','./design/index.css','./dialog.html?raw','./design/icons.svg?url'
         }:
             return
         return super().link(owner,url,kind)

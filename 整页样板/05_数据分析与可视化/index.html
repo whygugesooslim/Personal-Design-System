@@ -1285,7 +1285,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js ee6d83672c533a812a8ef4ed */
+/* pds:js 99b2f421c97ba105bee08e0a */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.16.0';
@@ -1594,8 +1594,9 @@ const PersonalDesign = (() => {
     function clear() {
       if (input.disabled || input.readOnly || !input.value) return;
       input.focus({ preventScroll: true });
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      // Apply a native search edit so controlled inputs can observe the value transition.
+      input.setRangeText('', 0, input.value.length, 'start');
+      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     }
     ctx.on(button, 'click', clear);
     ctx.on(input, 'keydown', e => {
@@ -2812,7 +2813,10 @@ const PersonalDesign = (() => {
     );
   // Keep the actual field in the form and in the tab order. Only the open list belongs to 08.
   function selectMenu(root, field, ctx, toggle) {
-    const panel = document.createElement('span');
+    const slot = root.querySelector(':scope > [data-pds-select-panel]');
+    if (slot?.hasChildNodes()) throw new Error('单选菜单容器必须留空');
+    const panel = slot || document.createElement('span');
+    const original = slot && [...slot.attributes].map(a => [a.name, a.value]);
     panel.className = 'pds-anchor-panel pds-select-menu';
     panel.dataset.anchorPanel = '';
     panel.setAttribute('role', 'listbox');
@@ -2827,7 +2831,7 @@ const PersonalDesign = (() => {
     root.dataset.pdsAnchor = 'dropdown';
     field.dataset.anchorTrigger = '';
     field.setAttribute('aria-haspopup', 'listbox');
-    root.append(panel);
+    if (!slot) root.append(panel);
     let rows = [], current = -1, typed = '', lastKey = 0;
     const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
     function populate() {
@@ -2913,7 +2917,11 @@ const PersonalDesign = (() => {
         indices[Math.max(0, Math.min(indices.length - 1, index))]);
     });
     ctx.cleanup(() => {
-      panel.remove();
+      if (slot) {
+        slot.replaceChildren();
+        for (const name of slot.getAttributeNames()) slot.removeAttribute(name);
+        for (const [name, value] of original) slot.setAttribute(name, value);
+      } else panel.remove();
       root.classList.remove('pds-anchor', 'pds-anchor--dropdown');
       for (const key of ['pdsAnchor', 'state', 'open', 'pressing']) delete root.dataset[key];
       delete field.dataset.anchorTrigger;
@@ -3452,6 +3460,13 @@ const PersonalDesign = (() => {
       close: reason => state(false, reason),
       getOpen: () => opened,
       getBusy: () => Boolean(pending),
+      refresh() {
+        if (!picker || !opened) return;
+        trigger.removeAttribute('aria-activedescendant');
+        picker.populate();
+        picker.highlight();
+        measure();
+      },
       run,
       measure
     };

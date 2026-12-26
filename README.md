@@ -251,9 +251,10 @@ if ($LASTEXITCODE -eq 0) {
 `design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
-- 需要补材料时，回到**与项目相同的取用源**，运行 `add ../my-project --materials skeleton,autocomplete,badge`。重复执行会跳过已有项。它会更新本地清单、入口和已有参考页，保留项目参数与业务文件。先用 `status` 确认两边的版本号 `version` 和构建标识 `revision` 都一致。遇到同名冲突，先核对差异。
+- 在取用源运行 `status --project ../my-project`。同一构建用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`，保留其他材料仍用的依赖。
+- `upgrade ../my-project` 只列差异。核对后加 `--apply`，有冲突整批停止。`design/pds.lock.json` 登记受管文件，业务文件归项目管理。跨构建且无清单时加 `--from 可信旧库目录`，会调用该库的 CLI 复建旧文件。
 - `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略示例和次要推荐。自定义规则很长时仍保留原文。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了尚未重建的最新源码，按 `rebuild` 提示操作后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
-- 接入已有工程时，先在新目录 `init` 并核对同名文件。React、Vue 等项目也可以只用 `brief` 参考规则与参数。
+- 已有工程可用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从匹配的库运行 `build`、`render`、`check`，均加 `--project ../app`。页面可独立运行。
 
 ### 最小页面接入示例
 
@@ -289,13 +290,13 @@ if ($LASTEXITCODE -eq 0) {
 
 ## 质量守门与自检机制
 
-首次生成后运行 `pds.py check`，检查当前项目全部适用案例。之后只复测改动关联项，无变化时保留未解决的警告。只有影响范围无法判断时才用 `check --full`。
+完整副本首次运行 `pds.py check`，检查当前项目全部适用案例。之后只复测改动关联项，无变化时保留未解决的警告。只有影响范围无法判断时才用 `check --full`。
 
 默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多个入口可重复传 `--entry`。逐项确认 `deferred` 中的路由、依赖和运行时挂载。
 
 1. 审美问题进入 `warnings`，交互与动效核对建议进入 `motion`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
-2. 本机开发预览自动加载几何检查器，其他地址用 `?pds-check=1`。自动化先等待 `await PersonalDesign.checkReady` 返回 `true`，再在两套主题下调用 `PersonalDesign.checkGeometry()`。局部改动按 `check` 返回的后续步骤（`remaining`），只传需要在浏览器复查的案例编号。例如改了开关，执行 `PersonalDesign.checkGeometry(document, ["U33"])`。动效停稳后再查未完成项（`pending`）。
-3. `preview` 构建项目参考页。发布可排除 `design/preview/` 和 `design/reference.html`。生产入口不等待检查器，也无需访问原库。
+2. 轻量项目每次全查，开发时显式调用 `installGeometry(PersonalDesign)`。完整副本的本机预览自动加载几何检查器，其他地址用 `?pds-check=1`。自动化先等待 `await PersonalDesign.checkReady` 返回 `true`，再在两套主题下调用 `PersonalDesign.checkGeometry()`。局部改动按 `check` 返回的后续步骤（`remaining`），只传需要在浏览器复查的案例编号。例如改了开关，执行 `PersonalDesign.checkGeometry(document, ["U33"])`。动效停稳后再查未完成项（`pending`）。
+3. 完整副本用 `preview` 构建项目参考页。发布可排除 `design/preview/` 和 `design/reference.html`。生产入口不等待检查器，也无需访问原库。
 
 ---
 

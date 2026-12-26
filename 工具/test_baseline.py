@@ -519,6 +519,163 @@ class Baseline(unittest.TestCase):
         self.assertTrue(summary['review'])
         self.assertFalse(any(note.startswith('brief ') for note in summary['review'].values()))
 
+    def test_runtime_delivery(self):
+        root=self.root/'已有工程'
+        root.mkdir()
+        write(root,root/'AGENTS.md','保留宿主规则')
+        (root/'.agents').mkdir()
+        write(root,root/'.agents/custom.py','保留')
+        args=('init',str(root),'--mode','runtime','--id','simple','--purpose','极简按钮','--materials','button')
+        def snapshot():
+            return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
+        host=snapshot()
+        design=root/'design'
+        design.mkdir()
+        self.assertIn('target-exists',command(ROOT,*args,success=False))
+        design.rmdir()
+        info=json.loads(command(ROOT,*args))
+        self.assertEqual(info['mode'],'runtime')
+        self.assertIsNone(info['baseline'])
+        initial=snapshot()
+        self.assertEqual(set(initial)-set(host),{'design/'+name for name in
+            ('index.css','index.js','icons.svg','project.json','pds.lock.json','LICENSE')})
+        self.assertLessEqual(sum(len(v) for k,v in initial.items() if k not in host),150*1024)
+        self.assertNotIn(b'@import',initial['design/index.css'])
+        self.assertNotRegex(initial['design/index.js'].decode(),r'check-geometry|pds-check[="\' ]|window.PersonalDesign|^import ')
+        self.assertFalse(any(str(ROOT).encode() in data for data in initial.values()))
+        self.assertIn('target-exists',command(ROOT,*args,success=False))
+        for name in ('check','build','inspect','status'):
+            command(ROOT,name,'--project',str(root))
+        command(ROOT,'preview','--project',str(root),success=False)
+        self.assertEqual(initial,snapshot())
+        for action,changed in [('add',True),('add',False),('remove',True),('remove',False)]:
+            result=json.loads(command(ROOT,action,str(root),'--materials','08,select'))
+            self.assertEqual(result['changed'],changed)
+            if action=='add':
+                self.assertEqual((design/'index.js').read_text(encoding='utf-8').count("register('anchored'"),1)
+                self.assertIn('<select',command(ROOT,'render','select','--project',str(root),
+                                  '--props',json.dumps(dict(options=['甲','乙'],label='班组'))))
+        self.assertEqual(initial,snapshot())
+        lock=design/'pds.lock.json'
+        data=json.loads(lock.read_bytes())
+        data['revision']='f'*24
+        write(root,lock,json.dumps(data))
+        previous=snapshot()
+        for name in ('build','check'):
+            command(ROOT,name,'--project',str(root),success=False)
+        command(ROOT,'add',str(root),'--materials','08',success=False)
+        self.assertFalse(json.loads(command(ROOT,'status','--project',str(root)))['compatible'])
+        self.assertFalse(json.loads(command(ROOT,'upgrade',str(root)))['applied'])
+        self.assertEqual(snapshot(),previous)
+        command(ROOT,'upgrade',str(root),'--apply')
+        self.assertEqual(initial,snapshot())
+        write(root,design/'index.js','业务改动')
+        edited=snapshot()
+        for name in ('build','check'):
+            command(ROOT,name,'--project',str(root),success=False)
+        self.assertIn('design/index.js',command(ROOT,'upgrade',str(root),'--apply',success=False))
+        self.assertEqual(edited,snapshot())
+
+    def test_managed_upgrade(self):
+        import export
+        from project import digest
+        from pds_local import write_bytes
+        root=self.root/'任务'
+        command(ROOT,'init',str(root),'--id','task','--purpose','表单','--materials','button,select,05',
+                '--theme','neutral','--density','compact','--tokens','{"page":"1080px"}')
+        command(root,'preview')
+        def snapshot():
+            return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
+        lock=root/'design/pds.lock.json'
+        initial=snapshot()
+        data=json.loads(lock.read_bytes())
+        self.assertEqual(data['mode'],'full')
+        for key,value in data['files'].items():
+            self.assertEqual(value,digest(initial[key]))
+        # User-owned files never participate in removal or replacement.
+        for name in ('AGENTS.md','DESIGN.md','index.ts','system/customer.js'):
+            write(root,root/name,'业务内容')
+            self.assertNotIn(name,data['files'])
+        selected=lambda name:json.loads(command(ROOT,'remove',str(root),'--materials',name))['removed']
+        self.assertEqual(selected('select'),['effect-08'])
+        self.assertTrue((root/'system/anchored.js').is_file())
+        self.assertEqual(selected('05'),['effect-05'])
+        self.assertFalse((root/'system/anchored.js').exists())
+        self.assertEqual(selected('05'),[])
+        command(ROOT,'add',str(root),'--materials','select')
+        old=snapshot()
+        key='design/pds.lock.json'
+        # Reproduce an installed older build with a different index and an obsolete file.
+        data=json.loads(old[key])
+        data['revision']='0'*24
+        release='system/release.json'
+        previous=json.loads(old[release])
+        previous['revision']=data['revision']
+        for path,content in [(release,json.dumps(previous)),('system/runtime.js','旧运行时'),
+                             ('system/check-geometry.js','旧检查器')]:
+            write(root,root/path,content)
+            data['files'][path]=digest(content.encode())
+        write(root,lock,json.dumps(data))
+        before=snapshot()
+        args=('upgrade',str(root))
+        result=json.loads(command(ROOT,*args))
+        self.assertEqual(result['remove'],['system/check-geometry.js'])
+        self.assertIn('system/runtime.js',result['replace'])
+        self.assertFalse(result['applied'])
+        self.assertEqual(before,snapshot())
+        for name in ('system/runtime.js','system/check-geometry.js','design/reference.html'):
+            write(root,root/name,'定制文件')
+            dirty=snapshot()
+            conflict=json.loads(command(ROOT,*args,'--apply',success=False))
+            self.assertEqual(conflict['conflicts'],[name])
+            self.assertEqual(dirty,snapshot())
+            (root/name).write_bytes(before[name])
+        data['files']['system/customer.js']=digest(before['system/customer.js'])
+        write(root,lock,json.dumps(data))
+        self.assertIn('未知文件',command(ROOT,*args,'--apply',success=False))
+        lock.write_bytes(before[key])
+        def fail_write(scope,path,content):
+            write_bytes(scope,path,content)
+            if path==lock:
+                raise OSError('中断')
+        with patch.object(export,'write_bytes',side_effect=fail_write),self.assertRaisesRegex(OSError,'中断'):
+            export.migrate(root,apply=True)
+        self.assertEqual(before,snapshot())
+        with patch.object(export,'verify_entries',side_effect=ValueError('重建异常')),self.assertRaisesRegex(ValueError,'重建异常'):
+            export.migrate(root,apply=True)
+        self.assertEqual(before,snapshot())
+        self.assertTrue(json.loads(command(ROOT,*args,'--apply'))['applied'])
+        self.assertEqual(old,snapshot())
+        self.assertFalse(json.loads(command(ROOT,*args,'--apply'))['changed'])
+        self.assertEqual(old,snapshot())
+        lock.unlink()
+        before=snapshot()
+        self.assertFalse(json.loads(command(ROOT,'status','--project',str(root)))['managed'])
+        self.assertFalse(json.loads(command(ROOT,*args))['applied'])
+        self.assertEqual(before,snapshot())
+        command(ROOT,*args,'--apply')
+        self.assertEqual(old,snapshot())
+        lock.unlink()
+        write(root,root/release,json.dumps({'version':previous['version']}))
+        self.assertIn('revision',json.loads(command(ROOT,'status','--project',str(root)))['notice'])
+        before=snapshot()
+        self.assertIn(release,json.loads(command(ROOT,*args,'--apply',success=False))['conflicts'])
+        self.assertEqual(before,snapshot())
+        # Exercise the explicit old-source path without relying on Git history in a CI checkout.
+        kit=self.root/'旧库'
+        for path in inventory():
+            target=kit/path.relative_to(ROOT)
+            target.parent.mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(path,target)
+        # This fixture emulates a historical release with a different revision and no lock.
+        (kit/'个人设计系统/dist/release.json').write_bytes(json.dumps(previous).encode())
+        (root/release).write_bytes(json.dumps(previous).encode())
+        original=snapshot()
+        self.assertFalse(json.loads(command(ROOT,*args,'--from',str(kit)))['applied'])
+        self.assertEqual(snapshot(),original)
+        self.assertTrue(json.loads(command(ROOT,*args,'--from',str(kit),'--apply'))['applied'])
+        self.assertEqual(snapshot(),old)
+
     def test_optional_exports(self):
         folder=self.root/'output/delivery'
         folder.mkdir(parents=True)

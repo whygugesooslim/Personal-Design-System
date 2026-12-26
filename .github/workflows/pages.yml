@@ -66,11 +66,15 @@ jobs:
               if path.suffix in (".js",".mjs") and path.is_file():
                   print("node --check", filename, flush=True)
                   subprocess.run(["node","--input-type=module","--check"],input=path.read_bytes(),check=True)
-          rebuild = (touched(workflow, "工具/requirements-dev.txt") or any(
+          rebuild = (touched(workflow, "工具/requirements-dev.txt", ".agents/skills/personal-frontend/scripts/pds.py") or any(
               f.startswith(("个人设计系统/", "动效演示台-v1/")) and not f.endswith(".md") for f in files))
           motion = "个人设计系统/pds_motion.py"
           markup = "个人设计系统/pds_markup.py"
           tests = {
+              "runtime_delivery": (".agents/", "个人设计系统/project.py", "个人设计系统/export.py", "个人设计系统/pds_local.py",
+                                   "个人设计系统/pds_review.py", "个人设计系统/source/", "个人设计系统/build.py", "LICENSE"),
+              "managed_upgrade": (".agents/", ".workbuddy/", "个人设计系统/project.py", "个人设计系统/export.py",
+                                  "个人设计系统/pds_local.py", "个人设计系统/build.py", "个人设计系统/materials/"),
               "source_project": ("README", ".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/project.py",
                                  "个人设计系统/export.py", "个人设计系统/templates/", "个人设计系统/source/system.json",
                                  "个人设计系统/build.py", "个人设计系统/pds_local.py", "个人设计系统/pds_links.py"),
