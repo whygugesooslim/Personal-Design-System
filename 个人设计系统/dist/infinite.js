@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('infinite', '[data-pds-infinite]', (root, ctx, options) => {
     const footer = root.querySelector('.pds-infinite-footer'),

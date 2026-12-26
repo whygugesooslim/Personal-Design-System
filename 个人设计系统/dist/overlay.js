@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 /* One overlay instance owns state, focus, async work and exit. Shared stack only isolates active modal layers. */
 (() => {
   const stack = [],

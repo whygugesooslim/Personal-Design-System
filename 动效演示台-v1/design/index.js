@@ -1,5 +1,5 @@
 /* Generated project entry. */
-import "../../个人设计系统/dist/runtime.js";
+import { PersonalDesign } from "../../个人设计系统/dist/runtime.js";
 import "../../个人设计系统/dist/overlay.js";
 import "../../个人设计系统/dist/anchored.js";
 import "../../个人设计系统/dist/compositions.js";
@@ -21,14 +21,16 @@ import "../../个人设计系统/dist/infinite.js";
 import "../../个人设计系统/dist/steps.js";
 import "../../个人设计系统/dist/refresh.js";
 import "../../个人设计系统/dist/actions.js";
+export { PersonalDesign };
+if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;
 if (typeof window !== 'undefined') {
   const { hostname, pathname, search } = window.location;
   const inspect = new URLSearchParams(search).get('pds-check');
   if (inspect === '1' || (inspect === null && (
       ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || pathname.endsWith('/design/reference.html')))) {
     const inspector = "../../个人设计系统/dist/check-geometry.js";
-    window.PersonalDesign.checkReady = import(/* @vite-ignore */ /* webpackIgnore: true */ inspector)
-      .then(() => typeof window.PersonalDesign.checkGeometry === 'function',
+    PersonalDesign.checkReady = import(/* @vite-ignore */ /* webpackIgnore: true */ inspector)
+      .then(({installGeometry}) => installGeometry(PersonalDesign),
             error => { console.warn('本地几何自检未加载', error); return false; });
   }
 }
@@ -42,8 +44,8 @@ export function mount(root=document){
   for(const slot of slots){
     if(!slot.children.length && owns(slot)) slot.innerHTML=picker;
   }
-  return window.PersonalDesign.mount(root,owns);
+  return PersonalDesign.mount(root,owns);
 }
 export function destroy(root=document){
-  window.PersonalDesign.destroy(root,owns);
+  PersonalDesign.destroy(root,owns);
 }

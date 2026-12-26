@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('hairline-grid', '[data-pds-sequence="hairline-grid"]', (root, ctx) => {
     const surface = root.querySelector('.d-swiss'),

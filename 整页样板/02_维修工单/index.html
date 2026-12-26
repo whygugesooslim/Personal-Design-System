@@ -8,7 +8,7 @@
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.16.0">
-/* pds:css e1c07f5c3a4626aea0dcbfc8 */
+/* pds:css 898fcbeca44bfa60e487dde0 */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -332,8 +332,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field input{min-width:0;width:100%;height:100%;border:0;outline:0;background:transparent;font-size:var(--pds-field-font)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field>.pds-button{height:var(--pds-segment-height);min-height:0;width:var(--pds-segment-height);flex:none;padding:0;border-radius:var(--pds-corner-inner);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field input:focus-visible{box-shadow:none}
-html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-input,.pds-select):focus-visible,
-html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-field:has(input:focus-visible){box-shadow:var(--pds-focus-ring)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :is(.pds-input,.pds-select):focus-visible,
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) .pds-field:has(input:focus-visible){box-shadow:var(--pds-focus-ring)}
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field:has(>input[type=search]){
@@ -341,7 +341,7 @@ html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-p
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field:has(>input[type=search]):hover{border-color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field:has(>input[type=search]):focus-within{border-color:var(--pds-accent)}
-html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-search>input[type=search]{appearance:none;flex:1;padding:0;border-radius:0;color:var(--pds-ink);font-size:var(--pds-control-font)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-search>input::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-search>input::-webkit-search-cancel-button,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-search>input::-webkit-search-decoration{appearance:none;display:none}
@@ -430,7 +430,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-icon{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor}
 
 /* Input modality gates focus paint, without disabling keyboard navigation. */
-html[data-pds-focus=quiet] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus-inset:inset 0 0 0 0 transparent}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=quiet]{--pds-focus-ring:0 0 0 0 transparent;--pds-focus-inset:inset 0 0 0 0 transparent}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where([tabindex="-1"]):not(button):not(a):not(input):not(select):not(textarea):focus{outline:none;box-shadow:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-panel--edge-bottom{border-inline:0;border-bottom:0}
 
@@ -521,7 +521,7 @@ html[data-pds-focus=quiet] :where(.pds[data-pds-project],.pds[data-pds-project] 
   position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
   user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
 }
-html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar]>.pds-splitter:focus-visible::after{
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] [data-pds-sidebar]>.pds-splitter:focus-visible::after{
   content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -708,7 +708,7 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:var(--pds-accent);background:var(--pds-soft)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=true]{color:var(--pds-muted);opacity:.55;cursor:default}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=false][aria-selected=false]:hover{background:var(--pds-hover)}
-html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) .pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
 @media(forced-colors:active){
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:HighlightText;background:Highlight;forced-color-adjust:none}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{outline:2px solid Highlight;outline-offset:-2px}
@@ -2011,11 +2011,10 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 21954dbf85d3b4566628e5fb */
+/* pds:js 0a07d37d6d9a4a746d14b9d8 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
-(() => {
+const PersonalDesign = (() => {
   const release = '0.16.0';
-  document.documentElement.dataset.pdsRelease = release;
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -2029,25 +2028,39 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
     'Process',
     'Unidentified'
   ]);
-  document.addEventListener(
-    'pointerdown',
-    () => {
-      html.dataset.pdsFocus = 'pointer';
-    },
-    true
-  );
-  document.addEventListener(
-    'keydown',
-    e => {
-      if (e.isComposing || modifiers.has(e.key)) return;
-      if (e.key === 'Escape') {
-        if (html.dataset.pdsFocus === 'pointer') html.dataset.pdsFocus = 'quiet';
-      } else if (html.dataset.pdsFocus !== 'keyboard') {
-        html.dataset.pdsFocus = 'keyboard';
-      }
-    },
-    true
-  );
+  const projectSelector = '.pds[data-pds-project]';
+  // Share focus tracking even when only a child view is mounted.
+  const roots = new WeakMap();
+  function trackInput(element, ctx) {
+    const root = element.closest(projectSelector);
+    if (!root) return;
+    let owner = roots.get(root);
+    if (!owner) {
+      const events = scope(), initial = root.getAttribute('data-pds-focus');
+      const owns = e => e.target.closest?.(projectSelector) === root;
+      events.on(root, 'pointerdown', e => {
+        if (owns(e)) root.dataset.pdsFocus = 'pointer';
+      }, true);
+      events.on(root, 'keydown', e => {
+        if (!owns(e) || e.isComposing || modifiers.has(e.key)) return;
+        if (e.key === 'Escape') {
+          if (root.dataset.pdsFocus === 'pointer') root.dataset.pdsFocus = 'quiet';
+        } else if (root.dataset.pdsFocus !== 'keyboard') root.dataset.pdsFocus = 'keyboard';
+      }, true);
+      events.cleanup(() => {
+        if (initial === null) root.removeAttribute('data-pds-focus');
+        else root.dataset.pdsFocus = initial;
+      });
+      owner = { events, users: 0 };
+      roots.set(root, owner);
+    }
+    owner.users++;
+    ctx.cleanup(() => {
+      if (--owner.users) return;
+      owner.events.destroy();
+      roots.delete(root);
+    });
+  }
   const definitions = new Map(),
     nodes = new WeakMap(),
     live = new Set();
@@ -2170,6 +2183,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       live.delete(record);
     };
     try {
+      trackInput(element, ctx);
       record.handle = { ...def.factory(element, ctx, options), destroy };
     } catch (error) {
       destroy();
@@ -2951,7 +2965,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       true
     );
     ctx.on(list, 'focusin', e => {
-      if (document.documentElement.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
+      if (list.closest(projectSelector)?.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
         hover = null;
         focus = e.target;
         update();
@@ -3136,7 +3150,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
     });
     return { getActive: () => active.size };
   });
-  window.PersonalDesign = {
+  return {
     version: release,
     release,
     mount,
@@ -5565,6 +5579,8 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
     };
   });
 })();
+
+window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
 const project = Object.freeze({"id": "gongwu", "version": "0.16.0", "release": "0.16.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "page-layouts", "button", "field", "selection", "context-actions", "table", "overlay-panel", "checkbox", "disclosure", "switch", "effect-01", "effect-02", "effect-04", "effect-05", "effect-07", "effect-08", "effect-09", "effect-18", "effect-38", "effect-41", "effect-47", "effect-52", "effect-53", "effect-54", "effect-60", "effect-62", "effect-63"], "assets": {}, "tokens": {"page": "2560px", "control-font": "13px", "button-pad-y": "6px", "button-pad-x": "12px", "field-pad-y": "7px", "choice-height": "28px", "choice-size": "20px", "choice-gap": "8px", "tabs-pad-y": "6px", "tabs-pad-x": "12px", "segment-pad-x": "12px", "table-pad-y": "10px", "table-pad-x": "9px", "content-segment-pad": "15px", "overlay-drawer-width": "416px", "overlay-dialog-width": "540px"}});

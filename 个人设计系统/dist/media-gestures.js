@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('like', '[data-pds-like]', (root, ctx) => {
     const target = root.querySelector('.pds-like-target'),

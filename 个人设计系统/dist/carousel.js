@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('carousel', '[data-pds-carousel]', (root, ctx) => {
     const track = root.querySelector('.pds-carousel-track'),

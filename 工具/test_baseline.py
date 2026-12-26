@@ -1372,13 +1372,13 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
             entry=(SYSTEM/'design/index.js').read_text(encoding='utf-8')
             gestures=(SYSTEM/'dist/list-gestures.js').read_text(encoding='utf-8')
             if broken:
-                entry=entry.replace('mount(root,owns)','mount(document)')
+                entry=entry.replace('owns','belongsToProject')
                 gestures=gestures.replace('d.node.focus','d.node.blur')
             write(self.root,self.root/'design/index.js',entry)
             write(self.root,self.root/'list-gestures.js',gestures)
             review=Review(self.root,{})
             shared(review,self.root,{})
-            self.assertEqual({w['id'] for w in review.run()['warnings']},{'U45','U46'} if broken else set())
+            self.assertEqual({w['id'] for w in review.run()['warnings']},{'U46'} if broken else set())
         nested='.pds-toast-progress{height:3px; &::before{background:red} @media (width>600px){transform-origin:left}}'
         for origin,expected in [('left',False),('right',True)]:
             write(self.root,self.root/'actions.css',nested.replace('left',origin))

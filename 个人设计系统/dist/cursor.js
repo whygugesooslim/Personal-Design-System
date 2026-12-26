@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 PersonalDesign.register('custom-cursor', '[data-node="d-cursor"]', (cur, ctx) => {
   const blob = cur.querySelector('.cur'),
     surface = cur.closest('.stage') || cur;

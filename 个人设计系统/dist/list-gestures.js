@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 /* One owner for each gesture, its result, keyboard path and lifetime. */
 (() => {
   const order = root =>

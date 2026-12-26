@@ -17,7 +17,7 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:var(--pds-accent);background:var(--pds-soft)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=true]{color:var(--pds-muted);opacity:.55;cursor:default}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=false][aria-selected=false]:hover{background:var(--pds-hover)}
-html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) .pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
 @media(forced-colors:active){
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:HighlightText;background:Highlight;forced-color-adjust:none}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{outline:2px solid Highlight;outline-offset:-2px}

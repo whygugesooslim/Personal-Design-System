@@ -34,7 +34,7 @@ sys.path.insert(0, str(SYSTEM))
 from build import handbook_page, stale_files
 import pds_markup
 from export import GUIDES, TOOLS
-from project import (CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
+from project import (script_body, CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
                      project_palette, reference_page, theme_values)
 from pds_local import boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
@@ -469,7 +469,7 @@ class LibrarySite(Site):
     def link(self, owner, url, kind='link'):
         # Node built-ins belong to the maintenance runner, never to the preview or the delivery.
         if kind=='module' and owner==ROOT/'工具/test_browser.mjs' and url in {
-            'node:assert/strict','node:child_process','node:events','node:fs','node:path','node:timers/promises'
+            'node:assert/strict','node:child_process','node:events','node:fs','node:http','node:path','node:timers/promises'
         }:
             return
         return super().link(owner,url,kind)
@@ -499,9 +499,11 @@ def embedded_sample(text, system, portable):
         digest, body = body.split(' */\n',1)
         original, tail = body.split('\n'+end,1)
         require(stamp(original)==digest,f'{name} 的 {kind} 生成区有手工改动，先核对并将定制移到区外')
-        parts = [inside(DIST,DIST/f).read_text(encoding='utf-8').strip() for f in names]
+        parts = [script_body(f,inside(DIST,DIST/f).read_text(encoding='utf-8')).strip() for f in names]
         if kind=='css':
             parts.append(palette)
+        else:
+            parts.append('window.PersonalDesign = PersonalDesign;')
         source = '\n\n'.join(parts)
         require(not re.search('</(?:style|script)\\b',source,re.I),f'{name} 不能直接内嵌 {kind}')
         text = head+start+stamp(source)+' */\n'+source+'\n'+end+tail

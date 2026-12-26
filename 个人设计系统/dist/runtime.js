@@ -1,7 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
-(() => {
+const PersonalDesign = (() => {
   const release = '0.16.0';
-  document.documentElement.dataset.pdsRelease = release;
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -15,25 +14,39 @@
     'Process',
     'Unidentified'
   ]);
-  document.addEventListener(
-    'pointerdown',
-    () => {
-      html.dataset.pdsFocus = 'pointer';
-    },
-    true
-  );
-  document.addEventListener(
-    'keydown',
-    e => {
-      if (e.isComposing || modifiers.has(e.key)) return;
-      if (e.key === 'Escape') {
-        if (html.dataset.pdsFocus === 'pointer') html.dataset.pdsFocus = 'quiet';
-      } else if (html.dataset.pdsFocus !== 'keyboard') {
-        html.dataset.pdsFocus = 'keyboard';
-      }
-    },
-    true
-  );
+  const projectSelector = '.pds[data-pds-project]';
+  // Share focus tracking even when only a child view is mounted.
+  const roots = new WeakMap();
+  function trackInput(element, ctx) {
+    const root = element.closest(projectSelector);
+    if (!root) return;
+    let owner = roots.get(root);
+    if (!owner) {
+      const events = scope(), initial = root.getAttribute('data-pds-focus');
+      const owns = e => e.target.closest?.(projectSelector) === root;
+      events.on(root, 'pointerdown', e => {
+        if (owns(e)) root.dataset.pdsFocus = 'pointer';
+      }, true);
+      events.on(root, 'keydown', e => {
+        if (!owns(e) || e.isComposing || modifiers.has(e.key)) return;
+        if (e.key === 'Escape') {
+          if (root.dataset.pdsFocus === 'pointer') root.dataset.pdsFocus = 'quiet';
+        } else if (root.dataset.pdsFocus !== 'keyboard') root.dataset.pdsFocus = 'keyboard';
+      }, true);
+      events.cleanup(() => {
+        if (initial === null) root.removeAttribute('data-pds-focus');
+        else root.dataset.pdsFocus = initial;
+      });
+      owner = { events, users: 0 };
+      roots.set(root, owner);
+    }
+    owner.users++;
+    ctx.cleanup(() => {
+      if (--owner.users) return;
+      owner.events.destroy();
+      roots.delete(root);
+    });
+  }
   const definitions = new Map(),
     nodes = new WeakMap(),
     live = new Set();
@@ -156,6 +169,7 @@
       live.delete(record);
     };
     try {
+      trackInput(element, ctx);
       record.handle = { ...def.factory(element, ctx, options), destroy };
     } catch (error) {
       destroy();
@@ -937,7 +951,7 @@
       true
     );
     ctx.on(list, 'focusin', e => {
-      if (document.documentElement.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
+      if (list.closest(projectSelector)?.dataset.pdsFocus === 'keyboard' && e.target.matches(selector)) {
         hover = null;
         focus = e.target;
         update();
@@ -1122,7 +1136,7 @@
     });
     return { getActive: () => active.size };
   });
-  window.PersonalDesign = {
+  return {
     version: release,
     release,
     mount,
@@ -1137,3 +1151,5 @@
     setVisible
   };
 })();
+
+export { PersonalDesign };

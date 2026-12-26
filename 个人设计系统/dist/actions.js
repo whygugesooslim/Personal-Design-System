@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 /* Business callbacks are supplied by consumers. Overlay state stays in the common overlay controller. */
 (() => {
   const commands = [],

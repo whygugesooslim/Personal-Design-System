@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('refresh', '[data-pds-refresh]', (root, ctx, options) => {
     const content = root.querySelector('.pds-refresh-content'),

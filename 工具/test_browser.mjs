@@ -1,5 +1,6 @@
 // Run against 工具/preview.py. Only Node and an installed Chromium browser are needed.
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -420,6 +421,95 @@ async function foundationControls() {
   assert.deepEqual(states,[5,true,true,1,'#foundation-selection',0,true,5,'',true,'all'],'基础材料分页、查询和恢复');
 }
 
+
+// Two independent projects must not share a module registry, keyboard state or inspectors.
+async function independentEntries() {
+  const tmp = fs.mkdtempSync(path.join(work, 'entries-'));
+  const files = new Map();
+  const server = createServer((req, res) => {
+    const item = files.get(req.url.split('?')[0]);
+    if (!item) return res.writeHead(404).end();
+    res.writeHead(200, { 'Content-Type': item.type + ';charset=utf-8', 'Cache-Control':'no-store' });
+    res.end(item.data);
+  });
+  try {
+    const html = execFileSync('python3', ['-B','-c',String.raw`
+from pathlib import Path
+import sys, subprocess
+sys.path.insert(0,'个人设计系统')
+import pds_markup as ui
+for name in ('alpha','beta'):
+    subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
+                    str(Path(sys.argv[1])/name),'--id',name,'--purpose','搜索与操作',
+                    '--materials','field,02,07,08,62'],check=True,stdout=subprocess.PIPE)
+    print(f'<section class="pds" data-pds-project="{name}">')
+    print(ui.search_field())
+    print(ui.select_control(['一','二'],label='选择'))
+    print('</section>')
+`, tmp], {encoding:'utf8'});
+    for (const file of fs.readdirSync(tmp, {recursive:true})) {
+      if (!/\.(css|js)$/.test(file)) continue;
+      files.set('/'+file.replaceAll('\\','/'), {type:file.endsWith('.css')?'text/css':'text/javascript',
+        data:fs.readFileSync(path.join(tmp,file))});
+    }
+    files.set('/',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+      '<link rel=stylesheet href="/alpha/design/index.css"><link rel=stylesheet href="/beta/design/index.css">'+
+      '<button id=host>宿主</button>'+html});
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    for (const order of [['alpha','beta'],['beta','alpha']]) {
+      const target = new URL(url);
+      target.port=server.address().port;
+      target.searchParams.set('first',order[0]);
+      const href=target.href;
+      await send('Page.navigate', {url:href});
+      await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'双项目页面');
+      const failed=await evaluate(async ids=>{
+        const outside=document.querySelector('#host'), failures=[];
+        const verify=(ok,label)=>{if (!ok) failures.push(label);};
+        const load=async id=>{
+          const root=document.querySelector('[data-pds-project="'+id+'"]');
+          const entry=await import('/'+id+'/design/index.js');
+          entry.mount(document);
+          const api=entry.PersonalDesign;
+          verify(await api.checkReady && !!api.checkGeometry,'独立检查器');
+          const field=root.querySelector('[data-pds-search]'), input=field.querySelector('input');
+          const clear=()=>{ input.value='ABC';field.querySelector('button').click();return input.value; };
+          return {root,api,entry,field,input,clear};
+        };
+        const a=await load(ids[0]), b=await load(ids[1]);
+        verify(a.api!==b.api && a.api.checkGeometry!==b.api.checkGeometry,'注册表与几何检查');
+        verify(!b.api.get(a.field,'search') && !a.api.get(b.field,'search'),'范围');
+        const key=(target,key,ctrlKey=false)=>target.dispatchEvent(new KeyboardEvent('keydown',
+          {key,ctrlKey,bubbles:true,cancelable:true}));
+        key(a.input,'x');
+        verify(a.root.dataset.pdsFocus==='keyboard' && !b.root.dataset.pdsFocus,'焦点状态');
+        a.entry.destroy(a.root);
+        verify(a.clear()==='ABC' && !a.api.get(a.field,'search') && !a.root.dataset.pdsFocus,'清理首个项目');
+        verify(b.clear()==='' && b.api.get(b.field,'search'),'相邻搜索框');
+        a.entry.mount(a.root);
+        a.entry.mount(a.root);
+        let changes=0;
+        a.input.oninput=()=>changes++;
+        verify(a.clear()==='' && changes===1 && a.root.querySelectorAll('[data-anchor-panel]').length===1,'重挂一次');
+        a.entry.destroy(a.root);
+        b.entry.destroy(b.root);
+        key(outside,'x');
+        outside.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+        verify(!document.documentElement.dataset.pdsFocus && !a.root.dataset.pdsFocus && !b.root.dataset.pdsFocus,'宿主输入');
+        return failures;
+      },order);
+      assert.deepEqual(failed,[],order.join(' → '));
+      assert.deepEqual(errors,[]);
+    }
+    console.log('Independent copies and input ownership OK');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    fs.rmSync(tmp,{recursive:true,force:true});
+  }
+}
+
 async function referenceChecks() {
   // U45: use the generated entry, not just PersonalDesign.mount on a whole document.
   const state = await evaluate(async () => {
@@ -760,7 +850,7 @@ async function interactions() {
   assert.equal(
     await evaluate(
       () =>
-        document.activeElement.id === 'lab-search' && document.documentElement.dataset.pdsFocus === 'keyboard'
+        document.activeElement.id === 'lab-search' && document.activeElement.closest('.pds').dataset.pdsFocus === 'keyboard'
     ),
     true
   );
@@ -955,6 +1045,7 @@ try {
     assert.deepEqual(errors, [], name);
     console.log(name, 'clay / neutral OK');
   }
+  if (selected.includes('reference')) await independentEntries();
 } finally {
   const running = () => chrome.pid && chrome.exitCode === null && chrome.signalCode === null;
   if (running()) {

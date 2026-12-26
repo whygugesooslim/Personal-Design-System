@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
 from pds_review import channels, stamp, Markup
-from project import CORE_FILES, PREVIEW_FILES, control_geometry, material_files, project_entries, effect_names
+from project import RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, control_geometry, material_files, project_entries, effect_names
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
 from foundation_examples import (portable_examples, reference_media,
@@ -349,6 +349,10 @@ def release_files():
             text=(ROOT/'source/stage-preview.css').read_text(encoding='utf-8')+'\n'+text
         if name.endswith('.css'):
             text = scope_css(text)
+        elif name=='runtime.js':
+            text += RUNTIME_EXPORT
+        elif name in js_files:
+            text = RUNTIME_IMPORT+text
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases, 'profiles':profiles}),

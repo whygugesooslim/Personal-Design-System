@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('continuous', '[data-pds-continuous]', (root, ctx) => {
     const rows = [...root.querySelectorAll('.pds-loop-row')].map(row => ({

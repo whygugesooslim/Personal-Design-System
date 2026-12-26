@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   const emit = (root, type, detail) =>
     root.dispatchEvent(new CustomEvent('pds:' + type, { bubbles: true, detail }));

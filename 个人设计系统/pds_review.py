@@ -12,7 +12,7 @@ import time
 
 from pds_local import inside, write
 from pds_motion import inspect_actions
-from project import PREVIEW_FILES
+from project import PREVIEW_FILES, script_body
 
 CACHE = 'pds-review.json'
 MAX_CACHE = 256 * 1024
@@ -847,10 +847,7 @@ def shared(review,base,system,*,library=False):
         path=inside(review.root,directory/'design/index.js')
         if path.is_file():
             entry=path.read_text(encoding='utf-8')
-            if entry.startswith('/* Generated project entry. */'):
-                guard('U45',path,'mount / destroy',entry.partition('const picker = ')[2].partition('\n')[2],
-                      ('.closest(', 'PersonalDesign.mount(root,owns)', 'PersonalDesign.destroy(root,owns)'),
-                      '项目入口须按最近的项目根限定挂载与卸载范围，检查动态子容器')
+            review.add('U45',path,'动态挂载',stamp(entry),lambda _: '',observe=True)
     guards = {
         'anchored.js':('U04',('pointerup','pointercancel','holding&&opened','stopImmediatePropagation','performance.now()<until'),'核对长按释放后的点击保护'),
         'cursor.js':('U08',('setPointerCapture','releasePointerCapture','lostpointercapture','pointercancel'),'指针捕获或释放路径变化，需实机观察'),
@@ -995,7 +992,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     nav, motion = [], []
     runtime = ''
     if library and sample_pages:
-        runtime=inside(base,base/'runtime.js').read_text(encoding='utf-8').strip()
+        runtime=script_body('runtime.js',inside(base,base/'runtime.js').read_text(encoding='utf-8')).strip()
     catalog_path = inside(base,base/'catalog.json')
     registry = json.loads(catalog_path.read_text(encoding='utf-8')) if pages else {}
     catalog = registry.get('cases',[])

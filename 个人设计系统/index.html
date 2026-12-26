@@ -232,7 +232,7 @@
         </article><article id="U45" data-find="U45　动态插入的控件无法单独挂载或卸载" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U45</code><span>G01 先复用共同语言</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>动态插入的控件无法单独挂载或卸载</span></h2>
-          <dl><div><dt>原因</dt><dd>入口只查找项目根，跳过根内的子容器</dd></div><div><dt>改法</dt><dd>在传入范围内按最近的项目根判断归属，包含节点自身，重复挂载复用实例</dd></div><div><dt>复查</dt><dd>局部插入搜索框和分段控件，清空、切换再卸载。检查相邻控件、嵌套的其他项目和重新挂载</dd></div></dl>
+          <dl><div><dt>原因</dt><dd>入口忽略动态子容器，或多份运行时混用了全局实例</dd></div><div><dt>改法</dt><dd>各入口绑定自己的运行时。按最近项目根判断归属，含节点自身，重复挂载复用实例</dd></div><div><dt>复查</dt><dd>局部插入搜索和分段控件。先后载入两份项目，分别卸载、重新挂载，核对清空、切换和宿主焦点</dd></div></dl>
           <footer><span>涉及材料</span><a href="../动效演示台-v1/design/reference.html#foundation-field"><code>field</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><a href="../动效演示台-v1/design/reference.html#foundation-selection"><code>selection</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><small>静态检查</small></footer>
         </article><article id="U44" data-find="U44　导出提示有倒计时线，实际看不清" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U44</code><span>G04 可读性优先，区分遮挡与正常层叠 · G05 运动克制且服务任务</span></p>

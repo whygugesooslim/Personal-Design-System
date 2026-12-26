@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 /* Anchor, visibility, action and gesture each belong to the same scoped instance. */
 (() => {
   const stack = [],

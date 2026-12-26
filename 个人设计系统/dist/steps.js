@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('stepper', '[data-pds-feedback="stepper"]', (root, ctx, options) => {
     const view = root.querySelector('.d-step'),

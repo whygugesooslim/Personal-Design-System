@@ -17,6 +17,6 @@
 .pds-gesture-status{font-size:13px;color:var(--pds-muted);margin:8px 0 0}
 .pds-swipe-row:has(:focus-visible){box-shadow:var(--pds-focus-ring)}
 .pds-swipe .pds-swipe-content:focus-visible{outline:none;box-shadow:none}.pds-swipe .pds-swipe-delete:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--pds-paper)}
-html[data-pds-focus=quiet] .pds-swipe .pds-swipe-delete:focus-visible{box-shadow:none}
+.pds[data-pds-focus=quiet] .pds-swipe .pds-swipe-delete:focus-visible{box-shadow:none}
 html[data-motion=reduced] :is(.pds-stack-card,.pds-reorder-item,.pds-swipe-row,.pds-swipe-content,.pds-swipe-delete),html[data-motion=reduced] .pds-swipe-row::before{transition:none}
 @media(prefers-reduced-motion:reduce){.pds-stack-card,.pds-reorder-item,.pds-swipe-row,.pds-swipe-content,.pds-swipe-delete,.pds-swipe-row::before{transition:none}}

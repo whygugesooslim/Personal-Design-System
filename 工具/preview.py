@@ -132,7 +132,8 @@ def serve(port):
                 if checker is None:
                     self.send_error(404,'Missing local check-geometry.js');return None
                 # Standalone pages only permit inline scripts. Leave their CSP intact.
-                body=inject_checker(path.read_bytes(), checker.read_bytes())
+                script=checker.read_bytes().replace(b'export function installGeometry(',b'function installGeometry(',1)
+                body=inject_checker(path.read_bytes(),script+b'\ninstallGeometry(window.PersonalDesign);')
                 self.send_response(200)
                 self.send_header('Content-Type','text/html; charset=utf-8')
                 self.send_header('Content-Length',str(len(body)))

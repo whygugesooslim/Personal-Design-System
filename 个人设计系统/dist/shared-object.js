@@ -1,3 +1,4 @@
+import { PersonalDesign } from "./runtime.js";
 (() => {
   PersonalDesign.register('shared-object', '[data-pds-sequence="shared-object"]', (root, ctx) => {
     const surface = root.querySelector('.d-share'),

@@ -16,6 +16,18 @@ CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json
 PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 
 
+# Static imports give every material its own copy's registry. Standalone HTML
+# and the one-file runtime use the same bodies in a common lexical scope.
+RUNTIME_IMPORT = 'import { PersonalDesign } from "./runtime.js";\n'
+RUNTIME_EXPORT = '\nexport { PersonalDesign };\n'
+
+
+def script_body(name, text):
+    if name == 'runtime.js':
+        return text.removesuffix(RUNTIME_EXPORT)
+    return text.removeprefix(RUNTIME_IMPORT)
+
+
 def preview_dir(base, folder):
     # The two studios use dist directly. Standalone projects keep all preview assets outside system/.
     return base if base == ROOT/'dist' else folder/'preview'
@@ -210,7 +222,11 @@ def project_entries(config_path):
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
     js = '/* Generated project entry. */\n'
-    js += ''.join('import '+url(file)+';\n' for file in ('runtime.js', *extra_js))
+    js += 'import { PersonalDesign } from '+url('runtime.js')+';\n'
+    js += ''.join('import '+url(file)+';\n' for file in extra_js)
+    js += 'export { PersonalDesign };\n'
+    # Single-page clients may still use the first installed global alias.
+    js += 'if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;\n'
     # Keep the optional inspector outside the bundle graph. Do not hold up mount().
     dev = preview_dir(base, folder)
     checker = Path(os.path.relpath(dev/'check-geometry.js', folder)).as_posix()
@@ -222,8 +238,8 @@ def project_entries(config_path):
   if (inspect === '1' || (inspect === null && (
       ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || pathname.endsWith('/design/reference.html')))) {
     const inspector = """ + json.dumps(checker,ensure_ascii=False) + """;
-    window.PersonalDesign.checkReady = import(/* @vite-ignore */ /* webpackIgnore: true */ inspector)
-      .then(() => typeof window.PersonalDesign.checkGeometry === 'function',
+    PersonalDesign.checkReady = import(/* @vite-ignore */ /* webpackIgnore: true */ inspector)
+      .then(({installGeometry}) => installGeometry(PersonalDesign),
             error => { console.warn('本地几何自检未加载', error); return false; });
   }
 }
@@ -240,10 +256,10 @@ export function mount(root=document){
   for(const slot of slots){
     if(!slot.children.length && owns(slot)) slot.innerHTML=picker;
   }
-  return window.PersonalDesign.mount(root,owns);
+  return PersonalDesign.mount(root,owns);
 }
 export function destroy(root=document){
-  window.PersonalDesign.destroy(root,owns);
+  PersonalDesign.destroy(root,owns);
 }
 """
     return {'config': config, 'base': base, 'release': release, 'system': system, 'values': values,

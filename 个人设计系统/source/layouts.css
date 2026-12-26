@@ -13,7 +13,7 @@
   position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
   user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
 }
-html[data-pds-focus=keyboard] .pds [data-pds-sidebar]>.pds-splitter:focus-visible::after{
+.pds[data-pds-focus=keyboard] [data-pds-sidebar]>.pds-splitter:focus-visible::after{
   content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
 }
 .pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

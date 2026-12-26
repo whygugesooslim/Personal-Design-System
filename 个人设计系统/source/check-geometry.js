@@ -1,6 +1,6 @@
 /* Local preview helper. Load after the project's own runtime. */
-(() => {
-  const { get, reduced } = window.PersonalDesign;
+export function installGeometry(PersonalDesign) {
+  const { get, reduced } = PersonalDesign;
   const matches = (root, selector) => [
     ...(root.matches?.(selector) ? [root] : []),
     ...root.querySelectorAll(selector)
@@ -856,7 +856,8 @@
     return { checked, continuousCorners: profiles, pending, issues, warnings };
   }
   /* check-geometry:end */
-  window.PersonalDesign.checkGeometry = checkGeometry;
+  PersonalDesign.checkGeometry = checkGeometry;
   // Standalone sample previews receive this script inline, without the module entry.
-  if (!window.PersonalDesign.checkReady) window.PersonalDesign.checkReady = Promise.resolve(true);
-})();
+  PersonalDesign.checkReady ??= Promise.resolve(true);
+  return true;
+}
