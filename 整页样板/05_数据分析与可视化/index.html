@@ -4776,7 +4776,7 @@ function drawStats(){
   measures.forEach(([key,label],i)=>{
     const host=$('[data-metric="'+key+'"]');
     const value=key==='sales'?current[key]/100:current[key];
-    P.get($('#num-'+key),'count-up').setValue(value);
+    P.get($('#num-'+key),'count-up').setValue(value,{animate:false});
     $('.measure-pick',host).setAttribute('aria-label',label+' '+display(current,key)+'，查看趋势');
     $('.delta',host).innerHTML='环比 '+delta(diff(current[key],previous[key]));
     const line=daily.map(r=>r[key]);

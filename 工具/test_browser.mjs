@@ -885,7 +885,56 @@ async function rowHover(name) {
   await evaluate(()=>window.scrollTo(0,0));
 }
 
+// Sample immediately after a filter change. Waiting for animations would mask stale KPIs.
+async function reportTotals() {
+  const q = s => document.querySelector(s);
+  const month = q('#month'), store = q('#store'), before = [month.value,store.value];
+  const change = (field,value) => {
+    field.value = value;
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  const read = text => Number(text.replaceAll(',',''));
+  const click = HTMLAnchorElement.prototype.click, create = URL.createObjectURL;
+  let file, count = 0;
+  try {
+    URL.createObjectURL = blob => { file = blob; return create.call(URL,blob); };
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
+    for (const m of month.options) {
+      change(month,m.value);
+      for (const shop of store.options) {
+        change(store,shop.value);
+        const cards = [...document.querySelectorAll('#metrics [data-count-value]')];
+        const [sales,orders,price,books] = cards.map(el=>read(el.textContent));
+        const labels = cards.every(el=>el.closest('.measure').querySelector('.measure-pick')
+          .getAttribute('aria-label').includes(' '+el.textContent+'，'));
+        const scale = q('.ring-text span').textContent.includes('万元') ? 10000 : 1;
+        const ring = read(q('.ring-text strong').textContent)*scale;
+        const rows = [...q('#records tbody').rows];
+        const total = i=>rows.reduce((n,row)=>n+read(row.cells[i].textContent),0);
+        if (!labels || sales!==total(1) || orders!==total(3) || books!==total(5) ||
+            Math.abs(price-sales/orders)>.005001 || Math.abs(ring-sales)>scale/200+.001)
+          return {month:m.value,store:shop.textContent,sales,ring,labels,table:total(1)};
+        file = null;
+        q('#export').click();
+        const csv = (await file.text()).trim().split('\r\n').slice(1).map(line=>line.split(','));
+        const sum = i=>csv.reduce((n,row)=>n+Number(row[i]),0);
+        if (sales!==sum(4) || orders!==sum(5) || books!==sum(6) ||
+            csv.some(row=>Number(row[0].slice(5,7))!==Number(m.value) || (shop.value!=='all' && row[1]!==shop.textContent)))
+          return {month:m.value,store:shop.textContent,csv:sum(4),sales};
+        count++;
+      }
+    }
+    return count;
+  } finally {
+    HTMLAnchorElement.prototype.click=click;
+    URL.createObjectURL=create;
+    change(store,before[1]); change(month,before[0]);
+    PersonalDesign.get(q('#notice'),'toast').close();
+  }
+}
+
 async function analyticsWorkflow() {
+  assert.equal(await evaluate(reportTotals),66,'切换当帧的指标、读屏标签、环图、明细和 CSV');
   await evaluate(()=>document.querySelector('#records [data-sort=orders]').focus());
   await key('Enter',13);
   const state=()=>evaluate(()=>{
