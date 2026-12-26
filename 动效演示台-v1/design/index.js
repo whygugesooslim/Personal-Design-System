@@ -2,6 +2,7 @@
 import { PersonalDesign } from "../../个人设计系统/dist/runtime.js";
 import "../../个人设计系统/dist/overlay.js";
 import "../../个人设计系统/dist/anchored.js";
+import "../../个人设计系统/dist/toast.js";
 import "../../个人设计系统/dist/compositions.js";
 import "../../个人设计系统/dist/scroll.js";
 import "../../个人设计系统/dist/continuous.js";

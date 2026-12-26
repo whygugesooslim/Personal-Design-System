@@ -480,6 +480,58 @@ async function columnExamples(server,files) {
   }
 }
 
+async function toastChecks(server,files) {
+  const markup=JSON.parse(execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',
+    'describe','toast','--example'])).example;
+  files.set('/toast.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+    '<link rel=stylesheet href="/toast/design/index.css"><body class="pds" data-pds-project="toast">'+markup});
+  const target=new URL('/toast.html',url);
+  target.port=server.address().port;
+  await send('Page.navigate',{url:target.href});
+  await until(()=>evaluate(href=>location.href===href && document.readyState==='complete',target.href),'轻提示项目');
+  const result=await evaluate(async()=>{
+    const name='/toast/design/index.js';
+    const {PersonalDesign:api,mount,destroy}=await import(name);
+    const errors=[], check=(ok,label)=>{if(!ok)errors.push(label);};
+    // These registration slots must still be free in a toast-only delivery.
+    for (const kind of ['command','lightbox','fab']) {
+      try { api.register(kind,'[data-unused]',()=>({})); } catch { errors.push(kind); }
+    }
+    const first=document.querySelector('[data-pds-toast]'), second=first.cloneNode(true);
+    second.id='second';
+    document.body.append(second);
+    mount(document.body);
+    const a=api.get(first,'toast'),b=api.get(second,'toast');
+    const surface=root=>root.querySelector('[data-toast-surface]');
+    const bar=root=>root.querySelector('.pds-toast-progress');
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    a.show('第一份',{duration:0});
+    b.show('第二份',{duration:1000});
+    check(parseFloat(surface(first).style.bottom)>=surface(second).offsetHeight+24,'堆叠');
+    check(bar(first).hidden && !bar(second).hidden && bar(second).getAnimations().length===1,'倒计时');
+    b.show('取消旧倒计时',{duration:30});
+    b.show('替换后的消息',{duration:0});
+    await wait(80);
+    check(b.getOpen() && bar(second).hidden && !bar(second).getAnimations().length,'取消旧任务');
+    b.close();
+    check(!b.getOpen() && surface(first).style.bottom==='16px','恢复位置');
+    a.show('正在计时',{duration:3000});
+    document.documentElement.dataset.motion='reduced';
+    await wait(0);
+    check(bar(first).hidden && !bar(first).getAnimations().length,'动态减少动效');
+    b.show('短暂结果',{duration:50});
+    await wait(100);
+    check(!b.getOpen() && surface(second).hidden && a.getOpen(),'自动退出');
+    destroy(first);
+    check(!api.get(first,'toast') && !a.show('旧实例') && !surface(first).style.bottom,'销毁');
+    delete document.documentElement.dataset.motion;
+    destroy(document.body);
+    return errors;
+  });
+  assert.deepEqual(result,[],'09 独立轻提示');
+  console.log('Toast only OK');
+}
+
 async function independentEntries() {
   const tmp = fs.mkdtempSync(path.join(work, 'entries-'));
   const files = new Map();
@@ -505,6 +557,9 @@ for name in ('alpha','beta'):
 subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
                 str(Path(sys.argv[1])/'embed'),'--mode','runtime','--id','embed','--purpose','三栏阅读',
                 '--materials','page-layouts,button'],check=True,stdout=subprocess.PIPE)
+subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
+                str(Path(sys.argv[1])/'toast'),'--mode','runtime','--id','toast','--purpose','结果',
+                '--materials','09'],check=True,stdout=subprocess.PIPE)
 `, tmp], {encoding:'utf8'});
     for (const file of fs.readdirSync(tmp, {recursive:true})) {
       if (!/\.(css|js)$/.test(file)) continue;
@@ -654,6 +709,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
       assert.deepEqual(errors,[]);
     }
     await columnExamples(server,files);
+    await toastChecks(server,files);
     console.log('Independent copies and input ownership OK');
   } finally {
     server.closeAllConnections();

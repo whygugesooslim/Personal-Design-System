@@ -849,11 +849,11 @@
       "portable": {
         "factory": "pds_markup.toast",
         "css": [
-          "actions.css"
+          "toast.css"
         ],
         "js": [
           "runtime.js",
-          "actions.js"
+          "toast.js"
         ],
         "states": [
           "default",

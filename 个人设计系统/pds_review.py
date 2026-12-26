@@ -839,7 +839,7 @@ def shared(review,base,system,*,library=False):
             ('U33',r'\.pds-switch',('min-width:var(--pds-button-height)','min-height:var(--pds-button-height)',
                 'width:var(--pds-switch-width)','height:var(--pds-switch-height)','corner-shape:round',
                 'top:var(--pds-switch-inset)','border-radius:50%','background:var(--pds-switch-off)'),'核对开关轨道、圆钮和独立点击区')],
-        'actions.css': [
+        'toast.css': [
             ('U44',r'\.pds-toast-progress\b',('transform-origin:left','background:','height:'),
                 '限时提示缺少可见倒计时线的样式')],
         'primitives.css': [
@@ -875,7 +875,8 @@ def shared(review,base,system,*,library=False):
             guard(code,path,'共用样式',part,markers,message)
     # Gesture behaviour is tested in a real browser. Changed implementations still queue review.
     for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29','U39')),
-                       ('anchored.js',('U29',)),('actions.js',('U29',)),('table.js',('U37','U38','U47'))]:
+                       ('anchored.js',('U29',)),('actions.js',('U29',)),('toast.js',('U44',)),
+                       ('table.js',('U37','U38','U47'))]:
         path=inside(base,base/name)
         if path.is_file():
             digest=stamp(path.read_text(encoding='utf-8'))

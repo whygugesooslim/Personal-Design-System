@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Small offline regression test. Work exclusively in a disposable project directory."""
 import json
+import gzip
 from pathlib import Path
 from runpy import run_path
 import re
@@ -399,8 +400,22 @@ class Baseline(unittest.TestCase):
         for file in ('forms','results','steps'):
             self.assertLess(css.index('feedback.css'),css.index(file+'.css'))
         css,js=material_files(entry['portable'],['effect-09'])
-        self.assertNotIn('overlay.css',css)
-        self.assertNotIn('feedback.css',css)
+        self.assertEqual((css,js),(['toast.css'],['toast.js']))
+        combined=material_files(entry['portable'],['effect-07','effect-09','effect-10','effect-21'])
+        for ext,files in zip(('css','js'),combined):
+            self.assertEqual(files.count('toast.'+ext),1)
+            self.assertEqual(files.count('actions.'+ext),1)
+            self.assertEqual(files.count('overlay.'+ext),1)
+        def size(ids):
+            config=dict(schemaVersion=1,id='bench',materials=ids,baseline=dict(mode='runtime',version=entry['release']['version']))
+            built=project_entries(self.root/'design/project.json',candidate=config)
+            data=[built[key].encode() for key in ('css','js')]
+            return sum(map(len,data)),sum(len(gzip.compress(b,mtime=0)) for b in data)
+        core=['page-layouts','button','field']
+        raw,gz=size(core)
+        plus,packed=size(core+['effect-09'])
+        self.assertLessEqual(plus-raw,15000)
+        self.assertLessEqual(packed-gz,3000)
 
     def test_stale_sources(self):
         # Clean reads verify the recorded content, not the wall clock or a Git checkout.
@@ -1834,7 +1849,7 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
             self.assertEqual({w['id'] for w in review.run()['warnings']},{'U46'} if broken else set())
         nested='.pds-toast-progress{height:3px; &::before{background:red} @media (width>600px){transform-origin:left}}'
         for origin,expected in [('left',False),('right',True)]:
-            write(self.root,self.root/'actions.css',nested.replace('left',origin))
+            write(self.root,self.root/'toast.css',nested.replace('left',origin))
             review=Review(self.root,{})
             shared(review,self.root,{})
             self.assertEqual(any(w['id']=='U44' for w in review.run()['warnings']),expected)

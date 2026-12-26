@@ -1,4 +1,4 @@
-/* 07/09/10/21 retain their established colors, curves and relative layers. */
+/* 07/10/21 retain their established colors, curves and relative layers. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:min(20vh,120px);left:50%;width:min(525px,calc(100% - 40px));max-height:calc(100% - 40px);transform:translateX(-50%) translateY(6px) scale(.99);opacity:0;padding:0;gap:0;border:1px solid rgba(255,255,255,.7);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-paper);backdrop-filter:blur(16px) saturate(1.3);box-shadow:var(--pds-shadow-focus);transition:opacity .3s var(--pds-ease),transform .4s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{transform:translateX(-50%);opacity:1}
@@ -18,16 +18,6 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command li[hidden],:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command-empty[hidden]{display:none!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-overlay-local]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:20px;left:20px;right:20px;width:auto;transform:translateY(6px) scale(.99);max-height:calc(100% - 40px)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-overlay-local][data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{transform:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast{position:relative;min-width:0}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface{position:fixed;left:16px;right:16px;bottom:16px;z-index:1200;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:11px 14px;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;overflow:hidden;overflow-wrap:anywhere;transform:translateY(140%);transition:transform .5s var(--pds-ease);pointer-events:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast:where(:not([data-toast-local])) .pds-toast-surface{width:max-content;min-width:min(192px,calc(100% - 32px));max-width:min(480px,calc(100% - 32px));margin-inline:auto;justify-content:center;padding:11px 20px 13px;font-size:14px;line-height:1.55}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-open=true] .pds-toast-surface{transform:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface[hidden]{display:none!important}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--pds-paper);background:color-mix(in srgb,var(--pds-accent) 50%,var(--pds-paper));transform-origin:left}
-@media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{background:CanvasText;forced-color-adjust:none}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>.pds-toast-viewport{position:relative;height:100%;overflow:hidden}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local] .pds-toast-surface{position:absolute}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>[data-toast-trigger]{margin:12px 4px 0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox{display:flex;align-items:center;justify-content:center;gap:10px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:0;opacity:0;transition:opacity .34s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{opacity:1}

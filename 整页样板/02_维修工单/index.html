@@ -8,7 +8,7 @@
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.17.0">
-/* pds:css e4645f389b34ec3cce7c31ea */
+/* pds:css 0b91e660fdc516c61cf2b70a */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -763,6 +763,17 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-anchor--popover>.pds-anchor-panel:focus{box-shadow:0 10px 24px -6px rgba(var(--pds-shadow-rgb),.22)}
 
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast{position:relative;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface{position:fixed;left:16px;right:16px;bottom:16px;z-index:1200;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:11px 14px;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;overflow:hidden;overflow-wrap:anywhere;transform:translateY(140%);transition:transform .5s var(--pds-ease);pointer-events:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast:where(:not([data-toast-local])) .pds-toast-surface{width:max-content;min-width:min(192px,calc(100% - 32px));max-width:min(480px,calc(100% - 32px));margin-inline:auto;justify-content:center;padding:11px 20px 13px;font-size:14px;line-height:1.55}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-open=true] .pds-toast-surface{transform:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface[hidden]{display:none!important}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--pds-paper);background:color-mix(in srgb,var(--pds-accent) 50%,var(--pds-paper));transform-origin:left}
+@media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{background:CanvasText;forced-color-adjust:none}}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>.pds-toast-viewport{position:relative;height:100%;overflow:hidden}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local] .pds-toast-surface{position:absolute}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>[data-toast-trigger]{margin:12px 4px 0}
+
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence [hidden]{display:none!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-race{position:relative;padding:36px 20px 10px;display:flex;flex-direction:column;gap:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-race .lane{flex:1;display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--line2)}
@@ -860,7 +871,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr [data-scrambling]>.pds-scramble-live{opacity:1}
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence .d-scr :is(.pds-scramble-base,.pds-scramble-live){transition:none}}
 
-/* 07/09/10/21 retain their established colors, curves and relative layers. */
+/* 07/10/21 retain their established colors, curves and relative layers. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:min(20vh,120px);left:50%;width:min(525px,calc(100% - 40px));max-height:calc(100% - 40px);transform:translateX(-50%) translateY(6px) scale(.99);opacity:0;padding:0;gap:0;border:1px solid rgba(255,255,255,.7);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-paper);backdrop-filter:blur(16px) saturate(1.3);box-shadow:var(--pds-shadow-focus);transition:opacity .3s var(--pds-ease),transform .4s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{transform:translateX(-50%);opacity:1}
@@ -880,16 +891,6 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command li[hidden],:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command-empty[hidden]{display:none!important}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-overlay-local]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:20px;left:20px;right:20px;width:auto;transform:translateY(6px) scale(.99);max-height:calc(100% - 40px)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-command[data-overlay-local][data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{transform:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast{position:relative;min-width:0}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface{position:fixed;left:16px;right:16px;bottom:16px;z-index:1200;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:11px 14px;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;overflow:hidden;overflow-wrap:anywhere;transform:translateY(140%);transition:transform .5s var(--pds-ease);pointer-events:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast:where(:not([data-toast-local])) .pds-toast-surface{width:max-content;min-width:min(192px,calc(100% - 32px));max-width:min(480px,calc(100% - 32px));margin-inline:auto;justify-content:center;padding:11px 20px 13px;font-size:14px;line-height:1.55}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-open=true] .pds-toast-surface{transform:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-surface[hidden]{display:none!important}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--pds-paper);background:color-mix(in srgb,var(--pds-accent) 50%,var(--pds-paper));transform-origin:left}
-@media(forced-colors:active){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast-progress{background:CanvasText;forced-color-adjust:none}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>.pds-toast-viewport{position:relative;height:100%;overflow:hidden}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local] .pds-toast-surface{position:absolute}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-toast[data-toast-local]>[data-toast-trigger]{margin:12px 4px 0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox{display:flex;align-items:center;justify-content:center;gap:10px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:0;opacity:0;transition:opacity .34s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-lightbox[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{opacity:1}
@@ -2051,7 +2052,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js f8a1d98b8b40f32cb6dc2b28 */
+/* pds:js 0829ac5fefe362604b1c73c4 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -4257,6 +4258,131 @@ const PersonalDesign = (() => {
   });
 })();
 
+/* 09 owns its stack and timers within the current project. */
+(() => {
+  const toasts = [];
+  const duration = node =>
+    Math.max(
+      0,
+      ...getComputedStyle(node)
+        .transitionDuration.split(',')
+        .map(t => parseFloat(t) * (t.trim().endsWith('ms') ? 1 : 1000))
+    );
+  PersonalDesign.register('toast', '[data-pds-toast]', (root, ctx) => {
+    const surface = root.querySelector('[data-toast-surface]'),
+      message = root.querySelector('[data-toast-message]'),
+      progress = root.querySelector('.pds-toast-progress');
+    let timer = null,
+      exit = null,
+      animation = null,
+      opened = false,
+      shownDuration = 0;
+    const originalBottom = surface.style.bottom,
+      entry = { root, surface, opened: () => opened };
+    toasts.push(entry);
+    function arrange() {
+      let bottom = 16;
+      for (const row of [...toasts].reverse()) {
+        if (!row.opened() || row.root.hasAttribute('data-toast-local')) continue;
+        row.surface.style.bottom = bottom + 'px';
+        bottom += row.surface.offsetHeight + 8;
+      }
+    }
+    function cancel() {
+      ctx.cancelTimer(timer);
+      timer = null;
+      if (animation) {
+        animation.cancel();
+        animation = null;
+      }
+    }
+    function finish() {
+      ctx.cancelTimer(exit);
+      exit = null;
+      if (!opened) {
+        surface.hidden = true;
+        root.dataset.state = 'closed';
+      }
+    }
+    function close(immediate = false) {
+      if (!ctx.alive && !immediate) return false;
+      cancel();
+      ctx.cancelTimer(exit);
+      exit = null;
+      opened = false;
+      root.dataset.open = 'false';
+      root.dataset.state = 'closing';
+      surface.setAttribute('aria-hidden', 'true');
+      arrange();
+      if (immediate || PersonalDesign.reduced()) finish();
+      else exit = ctx.timeout(finish, duration(surface) + 40);
+    }
+    function show(text, { duration: ms = Number(root.dataset.duration) } = {}) {
+      if (!ctx.alive) return false;
+      if (!Number.isFinite(ms) || ms < 0 || ms > 600000) throw new Error('提示持续时间须在0至600000ms');
+      cancel();
+      ctx.cancelTimer(exit);
+      exit = null;
+      message.textContent = String(text);
+      surface.hidden = false;
+      surface.setAttribute('aria-hidden', 'false');
+      if (!opened) {
+        root.dataset.open = 'false';
+        void surface.offsetWidth;
+      }
+      opened = true;
+      shownDuration = ms;
+      root.dataset.open = 'true';
+      root.dataset.state = 'open';
+      arrange();
+      progress.hidden = ms === 0 || PersonalDesign.reduced();
+      if (ms > 0) {
+        if (!PersonalDesign.reduced())
+          animation = progress.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+            duration: ms,
+            easing: 'linear',
+            fill: 'forwards'
+          });
+        timer = ctx.timeout(() => close(), ms);
+      }
+      root.dispatchEvent(
+        new CustomEvent('pds:toast', { bubbles: true, detail: { message: String(text), duration: ms } })
+      );
+      return true;
+    }
+    root.dataset.open = 'false';
+    root.dataset.state = 'closed';
+    surface.hidden = true;
+    root
+      .querySelectorAll('[data-toast-trigger]')
+      .forEach(b => ctx.on(b, 'click', () => show(message.textContent)));
+    const settle = () => {
+      if (PersonalDesign.reduced()) {
+        if (animation) {
+          animation.cancel();
+          animation = null;
+        }
+        progress.hidden = true;
+        if (!opened) finish();
+      }
+    };
+    ctx.on(matchMedia('(prefers-reduced-motion: reduce)'), 'change', settle);
+    ctx.observe(new MutationObserver(settle), document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion']
+    });
+    if ('ResizeObserver' in window) ctx.observe(new ResizeObserver(arrange), surface);
+    ctx.on(window, 'resize', arrange);
+    ctx.cleanup(() => {
+      close(true);
+      toasts.splice(toasts.indexOf(entry), 1);
+      surface.style.bottom = originalBottom;
+      arrange();
+    });
+    return { show, close: () => close(), getOpen: () => opened, getDuration: () => shownDuration };
+  });
+})();
+
 (() => {
   const emit = (root, type, detail) =>
     root.dispatchEvent(new CustomEvent('pds:' + type, { bubbles: true, detail }));
@@ -5205,16 +5331,8 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
 /* Business callbacks are supplied by consumers. Overlay state stays in the common overlay controller. */
 (() => {
   const commands = [],
-    fabs = [],
-    toasts = [];
+    fabs = [];
   const unique = PersonalDesign.uniqueId;
-  const duration = node =>
-    Math.max(
-      0,
-      ...getComputedStyle(node)
-        .transitionDuration.split(',')
-        .map(t => parseFloat(t) * (t.trim().endsWith('ms') ? 1 : 1000))
-    );
   PersonalDesign.register('command', '[data-pds-command]', (root, ctx) => {
     const input = root.querySelector('input[role=combobox]'),
       list = root.querySelector('[role=listbox]'),
@@ -5335,119 +5453,6 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
     });
     filter();
     return { filter, getQuery: () => input.value };
-  });
-  PersonalDesign.register('toast', '[data-pds-toast]', (root, ctx) => {
-    const surface = root.querySelector('[data-toast-surface]'),
-      message = root.querySelector('[data-toast-message]'),
-      progress = root.querySelector('.pds-toast-progress');
-    let timer = null,
-      exit = null,
-      animation = null,
-      opened = false,
-      shownDuration = 0;
-    const originalBottom = surface.style.bottom,
-      entry = { root, surface, opened: () => opened };
-    toasts.push(entry);
-    function arrange() {
-      let bottom = 16;
-      for (const row of [...toasts].reverse()) {
-        if (!row.opened() || row.root.hasAttribute('data-toast-local')) continue;
-        row.surface.style.bottom = bottom + 'px';
-        bottom += row.surface.offsetHeight + 8;
-      }
-    }
-    function cancel() {
-      ctx.cancelTimer(timer);
-      timer = null;
-      if (animation) {
-        animation.cancel();
-        animation = null;
-      }
-    }
-    function finish() {
-      ctx.cancelTimer(exit);
-      exit = null;
-      if (!opened) {
-        surface.hidden = true;
-        root.dataset.state = 'closed';
-      }
-    }
-    function close(immediate = false) {
-      if (!ctx.alive && !immediate) return false;
-      cancel();
-      ctx.cancelTimer(exit);
-      exit = null;
-      opened = false;
-      root.dataset.open = 'false';
-      root.dataset.state = 'closing';
-      surface.setAttribute('aria-hidden', 'true');
-      arrange();
-      if (immediate || PersonalDesign.reduced()) finish();
-      else exit = ctx.timeout(finish, duration(surface) + 40);
-    }
-    function show(text, { duration: ms = Number(root.dataset.duration) } = {}) {
-      if (!ctx.alive) return false;
-      if (!Number.isFinite(ms) || ms < 0 || ms > 600000) throw new Error('提示持续时间须在0至600000ms');
-      cancel();
-      ctx.cancelTimer(exit);
-      exit = null;
-      message.textContent = String(text);
-      surface.hidden = false;
-      surface.setAttribute('aria-hidden', 'false');
-      if (!opened) {
-        root.dataset.open = 'false';
-        void surface.offsetWidth;
-      }
-      opened = true;
-      shownDuration = ms;
-      root.dataset.open = 'true';
-      root.dataset.state = 'open';
-      arrange();
-      progress.hidden = ms === 0 || PersonalDesign.reduced();
-      if (ms > 0) {
-        if (!PersonalDesign.reduced())
-          animation = progress.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-            duration: ms,
-            easing: 'linear',
-            fill: 'forwards'
-          });
-        timer = ctx.timeout(() => close(), ms);
-      }
-      root.dispatchEvent(
-        new CustomEvent('pds:toast', { bubbles: true, detail: { message: String(text), duration: ms } })
-      );
-      return true;
-    }
-    root.dataset.open = 'false';
-    root.dataset.state = 'closed';
-    surface.hidden = true;
-    root
-      .querySelectorAll('[data-toast-trigger]')
-      .forEach(b => ctx.on(b, 'click', () => show(message.textContent)));
-    const settle = () => {
-      if (PersonalDesign.reduced()) {
-        if (animation) {
-          animation.cancel();
-          animation = null;
-        }
-        progress.hidden = true;
-        if (!opened) finish();
-      }
-    };
-    ctx.on(matchMedia('(prefers-reduced-motion: reduce)'), 'change', settle);
-    ctx.observe(new MutationObserver(settle), document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-motion']
-    });
-    if ('ResizeObserver' in window) ctx.observe(new ResizeObserver(arrange), surface);
-    ctx.on(window, 'resize', arrange);
-    ctx.cleanup(() => {
-      close(true);
-      toasts.splice(toasts.indexOf(entry), 1);
-      surface.style.bottom = originalBottom;
-      arrange();
-    });
-    return { show, close: () => close(), getOpen: () => opened, getDuration: () => shownDuration };
   });
   PersonalDesign.register('lightbox', '[data-pds-lightbox]', (root, ctx) => {
     const buttons = [...root.querySelectorAll('[data-lightbox-index]')],

@@ -120,7 +120,7 @@ jobs:
               "motion_evidence": ("个人设计系统/pds_motion.py", "个人设计系统/pds_review.py", "个人设计系统/pds_markup.py",
                                   "个人设计系统/build.py", "个人设计系统/materials/catalog.json"),
               "motion_usage": ("个人设计系统/pds_motion.py", "个人设计系统/pds_review.py", "个人设计系统/pds_markup.py", "个人设计系统/source/lessons.json",
-                               "个人设计系统/source/primitives.css", "个人设计系统/source/actions.css",
+                               "个人设计系统/source/primitives.css", "个人设计系统/source/toast.css", "个人设计系统/source/toast.js",
                                "个人设计系统/source/results.css", "个人设计系统/materials/catalog.json"),
               "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py", "个人设计系统/pds_motion.py"),
           }
