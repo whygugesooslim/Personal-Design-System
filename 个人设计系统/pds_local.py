@@ -19,8 +19,9 @@ def _real(path):
         return
     if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
         raise ValueError(f'路径不能经链接或联接点转向：{path}')
-    if not stat.S_ISDIR(info.st_mode) and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
-        raise ValueError(f'只允许独立的普通文件：{path}')
+    # A hard-linked regular file is readable. Writes always replace the local entry.
+    if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+        raise ValueError(f'只允许普通文件或目录：{path}')
 
 
 def boundary(path):

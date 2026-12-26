@@ -17,181 +17,106 @@ def dump(path, data):
 def token_name(name):
     return re.sub(r'([a-z])([A-Z])', r'\1-\2', name).lower()
 def stage(case):
+    # These previews write a live status after an action. Keep their rows stable.
+    live=case['number'] in {2,7,8,11,21,51,55,56,57,69,70,72}
+    reserved=' data-reserved' if live else ''
+    return (f'<div class="pds-demo" data-material="{case["id"]}">'+stage_content(case)+
+            f'<p class="pds-demo-status" data-demo-status{reserved} role="status" aria-live="polite"></p></div>')
+
+
+def stage_content(case):
     from lxml import html, etree
+    demo_prefix='pds-'+case['id']+'-'
     if case['number'] in [12,13,15,36,37,38,39,42,44,46,47,73]:
-        node=html.fromstring(sequence_examples(demo=True)[case['id']].replace('reference-','pds-'+case['id']+'-'))
+        node=html.fromstring(sequence_examples(demo=True,prefix=demo_prefix)[case['id']])
         for frame in node.xpath('.//*[@class="pds-sequence"]'):frame.set('class','pds-sequence stage')
         for controls in node.xpath('.//*[@class="pds-sequence-controls"]'):controls.set('class','pds-demo-controls')
-        return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(node,encoding='unicode',method='html')+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        return etree.tostring(node,encoding='unicode',method='html')
     if case['number'] in [41,43,48,54,58,59,60,63,64,65,66,67]:
-        markup=feedback_examples(demo=True)[case['id']].replace('reference-','pds-'+case['id']+'-')
+        markup=feedback_examples(demo=True,prefix=demo_prefix)[case['id']]
         node=html.fromstring(markup)
         for controls in node.xpath('.//*[@class="pds-feedback-controls"]'):controls.set('class','pds-demo-controls')
-        return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(node,encoding='unicode',method='html')+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        return etree.tostring(node,encoding='unicode',method='html')
     if case['number'] in list(range(22,36))+[40,50,68]:
-        markup=material_examples(demo=True)[case['id']].replace('reference-','pds-'+case['id']+'-')
+        markup=material_examples(demo=True,prefix=demo_prefix)[case['id']]
         node=html.fromstring(markup)
         # Preserve the original compact example controls, without changing business buttons.
         for button in node.xpath('.//*[@data-material-toggle and not(@data-material-target)]'):button.set('class',' '.join(c for c in button.get('class','').split() if c!='pds-button')+' btn')
         for controls in node.xpath('.//*[@class="pds-material-controls"]'):controls.set('class','pds-demo-controls')
         if case['number']==35:
             surface=node.xpath('.//*[contains(concat(" ",@class," ")," pds-material ")]')[0];surface.set('class',surface.get('class')+' stage')
-        return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(node,encoding='unicode',method='html')+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        return etree.tostring(node,encoding='unicode',method='html')
     if case['number'] in [14,16,17,19,20,45,49,61,71,72]:
-        markup=scroll_examples(demo=True)[case['id']].replace('reference-','pds-'+case['id']+'-')
+        markup=scroll_examples(demo=True,prefix=demo_prefix)[case['id']]
         node=html.fromstring(markup)
         for button in node.xpath('.//button'):button.set('class',button.get('class','')+' btn')
         markup=etree.tostring(node,encoding='unicode',method='html')
         hint='<div class="pds-demo-controls"><span data-scroll-hint>↕ 滚动试试</span></div>' if case['number']==49 else ''
-        return '<div class="pds-demo" data-material="'+case['id']+'"><div class="stage">'+markup+'</div>'+hint+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        return '<div class="stage">'+markup+'</div>'+hint
     if case['number'] in [51,55,56,57,69,70]:
-        markup=gesture_examples(demo=True)[case['id']].replace('reference-','pds-'+case['id']+'-')
-        return '<div class="pds-demo" data-material="'+case['id']+'"><div class="stage pds-gesture-preview">'+markup+'</div><p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        markup=gesture_examples(demo=True,prefix=demo_prefix)[case['id']]
+        return '<div class="stage pds-gesture-preview">'+markup+'</div>'
     if case['number'] in [5,6,7,8,9,10,11,21]:
         n=case['number'];ident='pds-'+case['id']+'-business'
         source=html.fromstring(case['stageHTML'])
         background=''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="page"]'))
         actions=[{'label':v,'value':str(i)} for i,v in enumerate({8:['重命名','复制链接','移动到…','删除'],11:['保存图片','复制链接','举报'],21:['分享','收藏','编辑']}.get(n,[]))]
-        if n==5:markup='<div class="stage pds-anchor-preview">'+background+popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',ident=ident,local=True)+'</div>'
+        if n==5:markup='<div class="stage pds-anchor-preview">'+background+popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',ident=ident,local=True,trusted_html=True)+'</div>'
         elif n==6:markup='<div class="stage pds-anchor-preview pds-anchor-preview--tooltip">'+tooltip('悬停看提示','复制链接',ident=ident+'-1',local=True)+tooltip('延迟 280ms','再等一下就出来',ident=ident+'-2',local=True)+'</div>'
         elif n==7:markup=command_palette('搜索命令',[{'value':'new','label':'新建文件','shortcut':'↵'},{'value':'theme','label':'切换主题','shortcut':'⌘T'},{'value':'export','label':'导出','shortcut':'⌘E'}],trigger='⌘K 呼出',ident=ident,local=True)
         elif n==8:markup='<div class="stage pds-anchor-preview">'+background+dropdown('资料操作',actions,ident=ident,local=True)+'</div>'
         elif n==9:markup=toast('已保存到「我的收藏」',trigger='触发提示',ident=ident,local=True)
         elif n==10:markup=lightbox('图片预览',reference_media(),ident=ident,local=True)
-        elif n==11:markup='<div class="stage pds-anchor-preview pds-anchor-preview--press">'+press_menu('长按或 Shift+F10 打开操作菜单',actions,content='<span class="pds-press-sample" aria-hidden="true"></span>',ident=ident,local=True)+'<span class="pds-press-hint">按住 0.55 秒</span></div>'
+        elif n==11:markup='<div class="stage pds-anchor-preview pds-anchor-preview--press">'+press_menu('长按或 Shift+F10 打开操作菜单',actions,content='<span class="pds-press-sample" aria-hidden="true"></span>',ident=ident,local=True,trusted_html=True)+'<span class="pds-press-hint">按住 0.55 秒</span></div>'
         else:markup=fab('展开快捷操作',actions,ident=ident,local=True)
         if n in [7,9] and background:
             fragment=html.fromstring(markup);viewport=fragment.xpath('.//*[contains(concat(" ",@class," ")," '+('pds-overlay-viewport' if n==7 else 'pds-toast-viewport')+' ")]')[0];viewport.insert(0,html.fromstring(background));markup=etree.tostring(fragment,encoding='unicode',method='html')
-        return '<div class="pds-demo" data-material="'+case['id']+'">'+markup+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
+        return markup
     if case['number'] in [1,2,3]:
         source=html.fromstring(case['stageHTML']);n=case['number'];ident='pds-'+case['id']+'-overlay'
         background=''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="page"]/*'))
-        if n==1:markup=drawer('筛选条件',checkbox('仅显示收藏',name='favorites',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True)
-        elif n==2:markup=dialog('确认删除？',''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="card"]/*[self::i]')),ident=ident,background=background,confirm_label='删除',action='demo-delete',danger=True,local=True)
-        else:markup=sheet('分享到',checkbox('附带项目说明',name='include-description',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True)
+        if n==1:markup=drawer('筛选条件',checkbox('仅显示收藏',name='favorites',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True,trusted_html=True)
+        elif n==2:markup=dialog('确认删除？',''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="card"]/*[self::i]')),ident=ident,background=background,confirm_label='删除',action='demo-delete',danger=True,local=True,trusted_html=True)
+        else:markup=sheet('分享到',checkbox('附带项目说明',name='include-description',checked=True,extra_class='demo-choice'),ident=ident,background=background,local=True,trusted_html=True)
         el=html.fromstring(markup);el.set('data-node',{1:'d-drawer',2:'d-modal',3:'d-sheet'}[n]);viewport=el.xpath('./div[@class="pds-overlay-viewport"]')[0];viewport.set('class','pds-overlay-viewport stage')
         for button in el.xpath('.//button'):button.set('class',button.get('class')+' btn')
-        return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(el,encoding='unicode',method='html')+'<p class="pds-demo-status" data-demo-status role="status" aria-live="polite"></p></div>'
-    el = html.fromstring(case['stageHTML'])
-    prefix = 'pds-' + case['id']
-    ids = {}
-    for n in el.iter():
-        if n.get('id'):
-            old = n.get('id'); ids[old] = prefix + '-' + old
-            n.set('data-node', old); n.set('id', ids[old])
-    for n in el.iter():
-        for attr in ['for', 'aria-controls', 'aria-labelledby']:
-            if n.get(attr) in ids: n.set(attr, ids[n.get(attr)])
-    controls = html.Element('div', {'class': 'pds-demo-controls'})
-    for b in list(el.xpath('.//button[contains(concat(" ",@class," ")," trig ") or contains(concat(" ",@class," ")," go ")]')):
-        if case['number']!=5:
-            b.getparent().remove(b); controls.append(b)
-        b.set('aria-controls', el.get('id') or prefix + '-stage')
-        if any(x in b.get('class', '') for x in ['js-drawer','js-modal','js-sheet','js-pop','js-cmd','js-dd']):
-            b.set('aria-expanded', 'false')
-    if not el.get('id'): el.set('id', prefix + '-stage')
+        return etree.tostring(el,encoding='unicode',method='html')
+    # Only these five retain text from the original specimen. Use the actual controls.
+    source=html.fromstring(case['stageHTML'])
+    prefix='pds-'+case['id']
     n=case['number']
-    if n in [19,20,45]:
-        body=el.xpath('.//*[@class="body"]')[0]
-        from copy import deepcopy
-        source=list(body)
-        for i in range(24-len(source)):body.append(deepcopy(source[i%len(source)]))
-    if n in [1,3]:
-        panel=el.xpath('.//aside')[0] if n==1 else el.xpath('.//*[contains(concat(" ",@class," ")," sheet ")]')[0]
-        for placeholder in list(panel.xpath('./i')):panel.remove(placeholder)
-        panel.append(html.fromstring(checkbox('仅显示收藏' if n==1 else '附带项目说明',name='favorites' if n==1 else 'include-description',checked=True,extra_class='demo-choice')))
-        close=etree.SubElement(panel,'button',{'class':'btn','data-close':'','type':'button'});close.text='完成筛选' if n==1 else '完成分享'
     if n==4:
-        el.set('data-pds-accordion','single')
-        for acc in el.xpath('.//*[contains(concat(" ",@class," ")," acc ")]'):
-            acc.set('data-pds-disclosure','')
-            body=acc.xpath('.//*[@class="acc-b"]')[0];body.set('class','acc-b pds-reveal-body');body.set('data-expanded',str('open' in acc.get('class','').split()).lower())
-            header=acc.xpath('.//*[@class="acc-h"]')[0];header.set('data-disclosure-trigger','')
-            for svg in header.xpath('./svg'):header.remove(svg)
-            header.append(html.fromstring(icon('chevron','pds-icon')))
-    if n==53:
-        box=el.xpath('.//*[@class="d-cb"]')[0]
-        for child in list(box):box.remove(child)
-        box.append(html.fromstring(checkbox('记住这台设备',name='remember-device',checked=True)))
-    if n==60:
-        slot=el.xpath('.//*[@data-copy-check]')[0]
-        glyph=html.fromstring(icon('check','ck pds-checkmark'))
-        for path in glyph.xpath('.//path'):path.set('pathLength','1')
-        slot.getparent().replace(slot,glyph)
-    if n==7:
-        panel=el.xpath('.//*[@class="pal"]')[0]
-        search=panel.xpath('.//*[@class="srch"]')[0];search.clear();search.set('class','srch')
-        etree.SubElement(search,'input',{'aria-label':'搜索命令','placeholder':'搜索命令…','type':'search'})
-        for i,li in enumerate(panel.xpath('.//li')):
-            label=''.join(li.itertext()).strip();li.clear()
-            button=etree.SubElement(li,'button',{'type':'button','data-command':str(i),'role':'option'});button.text=label
-    if n==10:
-        for i,thumb in enumerate(el.xpath('.//*[@data-lb]'),1):thumb.set('aria-label','打开预览 '+str(i))
-    if n==38: el.xpath('.//*[@data-node="d-stag"]')[0].set('class','d-stag')
-    if n==39:
-        close=html.Element('button',{'class':'close-shared','aria-label':'收起详情'});close.text='×';el.append(close)
-        el.xpath('.//*[@class="detail"]/b')[0].text='从缩略图展开的项目详情'
-    if n==56:
-        empty=html.Element('div',{'class':'empty','hidden':''});empty.text='列表已清空';el.xpath('.//*[@data-node="d-swipe"]')[0].append(empty)
-    if n in [18,62]:
-        group=el.xpath('.//*[@class="bar"]')[0] if n==18 else el.xpath('.//*[@data-node="d-seg"]')[0]
-        group.set('data-pds-selection','tabs' if n==18 else 'segment')
-        group.set('aria-label','演示内容' if n==18 else '时间范围')
-        indicator=group.xpath('./*[contains(concat(" ",@class," ")," ind ") or @class="thumb"]')[0]
-        indicator.set('data-indicator','')
-        for i,b in enumerate(group.xpath('./button')):
-            b.set('data-value',str(i));b.set('aria-selected' if n==18 else 'aria-checked',str(i==0).lower())
-            if n==18:
-                b.set('id',prefix+'-tab-'+str(i));b.set('aria-controls',prefix+'-panel-'+str(i))
-        if n==18:
-            group.getparent().set('data-pds-tabs','')
-            panes=el.xpath('.//*[@class="panes"]')[0];panes.text=''
-            for i,txt in enumerate(['先确定真实内容、层级与共同语言，再组合页面。','从同一份参数和素材实现取用；具体框架由项目决定。','指示条连续移动，内容保持稳定；快速反向从当前位置接续。']):
-                p=etree.SubElement(panes,'p',{'role':'tabpanel','id':prefix+'-panel-'+str(i),'aria-labelledby':prefix+'-tab-'+str(i)})
-                if i:p.set('hidden','')
-                p.text=txt
-    if n==43:
-        sk=el.xpath('.//*[@data-node="d-sk"]')[0]
-        lines=sk.xpath('./div[@class="lines"]')[0]
-        etree.SubElement(lines,'i',{'class':'ln shim s w80'})
-        real=sk.xpath('./div[@class="real"]')[0];real.clear();real.set('class','real')
-        avatar=etree.SubElement(real,'div',{'class':'real-avatar','aria-hidden':'true'});avatar.text='设'
-        copy=etree.SubElement(real,'div',{'class':'real-copy'});title=etree.SubElement(copy,'b');title.text='内容已就位';body=etree.SubElement(copy,'p');body.text='保持内容位置稳定，加载完成后再显示正文。'
-    if n==49:
-        hint=el.xpath('.//*[@class="sa-hint"]')[0];hint.getparent().remove(hint);controls.append(hint)
-    if n==64:
-        box=el.xpath('.//*[@class="ip"]')[0];box.clear();box.set('class','ip')
-        listbox=el.xpath('.//ul')[0];listbox.set('id',prefix+'-list');listbox.set('role','listbox');listbox.set('hidden','')
-        inp=etree.SubElement(box,'input',{'id':prefix+'-input','aria-label':'搜索设计术语','role':'combobox','aria-autocomplete':'list','aria-controls':prefix+'-list','aria-expanded':'false','value':'de','autocomplete':'off'})
-    if n==69: el.xpath('.//input')[0].set('aria-label','前后对比位置')
-    for box in el.xpath('.//div'):
-        if any(k in (box.get('class') or '').split() for k in ['d-scrolly','d-hdr','d-hide','d-prog','d-sa','d-inf','d-px','d-bar']):
-            box.set('tabindex','0');box.set('aria-label',case['name']+'，在框内滚动')
-    for b in el.xpath('.//button'): b.set('type','button')
-    for b in controls.xpath('.//button'): b.set('type','button')
-    if n==17:
-        el.xpath('.//button[contains(@class,"js-prev")]')[0].set('aria-label','上一张')
-        el.xpath('.//button[contains(@class,"js-next")]')[0].set('aria-label','下一张')
-    if n==4:
-        items=[{'label':''.join(a.xpath('.//*[@data-disclosure-trigger]')[0].itertext()).strip(),'content':etree.tostring(a.xpath('.//*[@class="acc-b pds-reveal-body"]/div')[0],encoding='unicode',method='html')[5:-6],'open':'open' in a.get('class','').split()} for a in el.xpath('.//*[@data-pds-disclosure]')]
-        for child in list(el):el.remove(child)
-        el.attrib.pop('data-pds-accordion',None)
-        el.append(html.fromstring(accordion(items,ident=prefix+'-accordion')))
-    if n==18:
-        old=el.xpath('.//*[@data-node="d-tabs"]')[0]
-        labels=[b.text for b in old.xpath('.//*[@data-pds-selection]/button')]
-        texts=[''.join(p.itertext()) for p in old.xpath('.//*[@role="tabpanel"]')]
-        new=html.fromstring(tabs([{'label':label,'value':str(i),'content':esc.escape(texts[i])} for i,label in enumerate(labels)],label='演示内容',ident=prefix+'-d-tabs'))
-        new.set('class',new.get('class')+' d-tabs');new.set('data-node','d-tabs');el.replace(old,new)
-    if n==52:
-        for child in list(el):el.remove(child)
-        el.append(html.fromstring(switch('通知开关',name='notifications',visible_label=False)))
-    if n==62:
-        old=el.xpath('.//*[@data-node="d-seg"]')[0]
-        new=html.fromstring(segment([{'label':b.text,'value':str(i)} for i,b in enumerate(old.xpath('./button'))],label='时间范围',name='time-range',value='0'))
-        new.set('class',new.get('class')+' d-seg');new.set('id',old.get('id'));new.set('data-node','d-seg');el.replace(old,new)
-    # Metadata-specific copy must describe what the adopted material really does.
-    return '<div class="pds-demo" data-material="'+case['id']+'">'+etree.tostring(el,encoding='unicode',method='html')+etree.tostring(controls,encoding='unicode',method='html')+('<p class="pds-demo-status" data-demo-status '+('data-reserved ' if n in [7,11,21,48,55,57,72] else '')+'role="status" aria-live="polite"></p></div>')
+        items=[]
+        for section in source.xpath('./div'):
+            body=section.xpath('./div[@class="acc-b"]/div')[0]
+            items.append(dict(label=section.find('button').text.strip(),
+                              content=''.join(etree.tostring(child,encoding='unicode',method='html') for child in body),
+                              open='open' in section.get('class','').split()))
+        content=accordion(items,ident=prefix+'-accordion',trusted_html=True)
+    elif n==18:
+        texts=['先确定真实内容、层级与共同语言，再组合页面。','从同一份参数和素材实现取用；具体框架由项目决定。',
+               '指示条连续移动，内容保持稳定；快速反向从当前位置接续。']
+        items=[dict(label=b.text,value=str(i),content=texts[i]) for i,b in enumerate(source.iter('button'))]
+        node=html.fromstring(tabs(items,label='演示内容',ident=prefix+'-d-tabs'))
+        node.set('class',node.get('class')+' d-tabs')
+        node.set('data-node','d-tabs')
+        content=etree.tostring(node,encoding='unicode',method='html')
+    elif n==52:
+        content=switch('通知开关',name='notifications',visible_label=False)
+    elif n==53:
+        content=('<div class="d-cb" data-shared-checkbox="remember-device">'+
+                 checkbox('记住这台设备',name='remember-device',checked=True)+'</div>')
+    elif n==62:
+        items=[dict(label=b.text,value=str(i)) for i,b in enumerate(source.iter('button'))]
+        node=html.fromstring(segment(items,label='时间范围',name='time-range',value='0'))
+        node.set('class',node.get('class')+' d-seg')
+        node.set('id',prefix+'-d-seg')
+        node.set('data-node','d-seg')
+        content=etree.tostring(node,encoding='unicode',method='html')
+    else:
+        raise ValueError(f'动效 {n} 缺少演示工厂')
+    return f'<div class="{source.get("class")}" id="{prefix}-stage">{content}</div>'
+
 
 def experience_document(lessons, signals):
     """Generate the case guide from the same index consumed by brief and check."""
@@ -271,7 +196,7 @@ def scope_css(css):
             return selector.replace('body.pds','body'+root,1)
         if selector.startswith('html[data-pds-scroll'):
             return 'html:where(:has(>body'+root+'))'+selector[4:]
-        flag=re.match(r'html\[[^\]]+\]\s+',selector)
+        flag=re.match(r'html(?:\[[^\]]+\]|:not\(\[[^\]]+\](?:,\s*\[[^\]]+\])*\))\s+',selector)
         i=flag.end() if flag else 0
         tag=re.match(r'[\w*-]+',selector[i:])
         if tag: i+=tag.end()
@@ -464,7 +389,7 @@ def handbook_page():
         ('',[('overview','手册概览','book',None),(*chapters[0],None)]),
         ('设计原则',[(*entry,None) for entry in chapters[1:]]),('材料与参数',resources)],
         extra=case_index,footer=f'<a href="#lessons">{icon("list")}经验与纠错{icon("arrow")}</a>'
-        f'<a href="#overview" hidden>{icon("book")}返回手册{icon("arrow")}</a>')
+        f'<a href="#overview" hidden>{icon("book")}返回手册{icon("arrow")}</a>',trusted_html=True)
     cover='<img class="guide-cover-art" src="source/handbook-cover.jpg" alt="" width="2002" height="786" fetchpriority="high">'
     version=system['version']
     diagrams=[
@@ -527,7 +452,7 @@ def handbook_page():
       <link rel="stylesheet" href="dist/foundation-preview.css?v={version}"></head>
       <body class="pds pds-studio" data-pds-project="handbook">{nav}<div class="studio-shell">{rail}
       <main class="studio-main pds-scroll-region" tabindex="-1">{home}{"".join(articles)}{indexes}{cases}</main></div>
-      <script type="module">import {{mount}} from "./design/index.js?v={version}"; import "./dist/foundation-preview.js?v={version}"; mount(document);</script></body></html>'''
+      <script type="module">import {{mount}} from "./design/index.js?v={version}"; import {{mountPreview}} from "./dist/foundation-preview.js?v={version}"; mountPreview(mount);</script></body></html>'''
 
 
 

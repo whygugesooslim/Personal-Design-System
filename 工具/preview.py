@@ -61,6 +61,9 @@ def process_options(windows=None):
         return {'creationflags':getattr(subprocess,'CREATE_NO_WINDOW',0x08000000)|getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0x00000200)}
     return {'start_new_session':True}
 
+def preview_origin(port):
+    return f'http://127.0.0.1:{port}/'
+
 def identify(port, stop=False):
     conn=HTTPConnection('127.0.0.1',port,timeout=.6)
     try:
@@ -150,7 +153,7 @@ def main():
     if args.action=='status':
         port=saved_port()
         info=identify(port)
-        print(json.dumps({'running':bool(info),'port':port,**(info or {})},ensure_ascii=False))
+        print(json.dumps({**(info or {}),'running':bool(info),'port':port,'origin':preview_origin(port)},ensure_ascii=False))
         return
     state.parent.mkdir(parents=True,exist_ok=True)
     with control_lock(inside(ROOT,state.with_name('control.lock'))):
@@ -184,7 +187,7 @@ def main():
                 if process.poll() is None:process.terminate()
                 raise SystemExit('未能启动。可用 serve 命令在前台查看原因。')
         if args.port is None:write(ROOT,state,str(port))
-        url=f'http://127.0.0.1:{port}/'+quote('动效演示台-v1/index.html')
+        url=preview_origin(port)+quote('动效演示台-v1/index.html')
         print('设计预览服务已运行。关闭此终端窗口不会停止服务。')
         print(url)
         if not args.no_browser:

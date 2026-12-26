@@ -150,12 +150,68 @@ class Baseline(unittest.TestCase):
             self.assertFalse(json.loads(proc.stderr)['ok'])
 
     def test_text_content(self):
+        import pds_markup as ui
         sample='<em>正文</em>'
-        for markup in (lambda **kw:skeleton_card(sample,**kw),
-                       lambda **kw:infinite_list([{'value':'1','label':'资料','content':sample}],**kw)):
-            self.assertIn('&lt;em&gt;正文&lt;/em&gt;',markup())
-            self.assertIn(sample,markup(trusted_html=True))
+        rows=[{'value':'1','label':'资料','content':sample}]
+        for factory,args,options in [
+                (skeleton_card,(sample,),{}),(infinite_list,(rows,),{}),
+                (ui.tabs,(rows,),{'label':'资料'}),(ui.accordion,(rows,),{}),
+                (ui.drawer,('资料',sample),{'background':sample}),(ui.popover,('资料',sample),{}),
+                (ui.disclosure,('资料',sample),{}),(ui.card_stack,(rows,),{}),
+                (ui.scroll_reveal,([sample],),{}),(ui.scroll_hiding_header,('资料',sample),{}),
+                (ui.glass_panel,(sample,),{'background':sample}),(ui.flip_card,(sample,sample),{}),
+                (ui.surface_elevation,([sample]*3,),{}),(ui.stagger_reveal,([sample],),{}),
+                (ui.masonry_layout,(rows,),{})]:
+            with self.subTest(factory=factory.__name__):
+                markup=factory(*args,**options)
+                self.assertIn('&lt;em&gt;正文&lt;/em&gt;',markup)
+                self.assertNotIn(sample,markup)
+                self.assertIn(sample,factory(*args,trusted_html=True,**options))
+                with self.assertRaises(ValueError):
+                    factory(*args,trusted_html='false',**options)
+        self.assertEqual(rows[0]['content'],sample)
         self.assertNotIn(sample,infinite_list([{'value':'1','label':sample}],trusted_html=True))
+        command_label=ui.command_palette('命令',[],trigger='data-overlay-trigger')
+        self.assertIn('>data-overlay-trigger</button>',command_label)
+        inline=ui.underline_links([dict(href='#doc',label=sample,detail='panel')],inline=True)
+        self.assertIn('aria-controls="panel"',inline)
+        self.assertNotIn('role="presentation"',inline)
+
+    def test_control_labels(self):
+        import pds_markup as ui
+        photos=[{'src':'one.jpg'},{'src':'two.jpg'}]
+        self.assertNotIn('data-lightbox-next',ui.lightbox('Photo',photos[:1]))
+        gallery=ui.lightbox('Photo',photos,previous_label='Back',next_label='Next')
+        self.assertIn('data-lightbox-prev aria-label="Back"',gallery)
+        self.assertIn('data-lightbox-next aria-label="Next"',gallery)
+        for html in [ui.copy_button('x',success_label='Done <OK>'),ui.loading_button('Go',success_label='Done <OK>')]:
+            self.assertIn('data-success-label="Done &lt;OK&gt;"',html)
+        auto=ui.autocomplete_field('Query',[],empty_label='No results',loading_label='Searching',error_label='Retry')
+        for key,value in [('empty','No results'),('loading','Searching'),('error','Retry')]:
+            self.assertIn(f'data-{key}-label="{value}"',auto)
+        labels=['Unset','Poor','Fair','Good','Great']
+        strength=ui.password_strength(3,labels=labels)
+        self.assertIn('data-level-4="Great"',strength)
+        self.assertIn('<b>Good</b>',strength)
+        with self.assertRaises(ValueError):
+            ui.password_strength(labels=labels[:4])
+
+    def test_material_order(self):
+        from project import material_files,project_entries
+        entry=project_entries(ROOT/'动效演示台-v1/design/project.json')
+        for ext in ('css','js'):
+            files=entry[ext]
+            self.assertLess(files.index('overlay.'+ext),files.index('actions.'+ext))
+            self.assertEqual(files.count('overlay.'+ext),1)
+        css=entry['css']
+        self.assertLess(css.index('choice.css'),css.index('overlay.css'))
+        self.assertEqual(css.count('feedback.css'),1)
+        self.assertNotIn('--pds-button-height:',css)
+        for file in ('forms','results','steps'):
+            self.assertLess(css.index('feedback.css'),css.index(file+'.css'))
+        css,js=material_files(entry['portable'],['effect-09'])
+        self.assertNotIn('overlay.css',css)
+        self.assertNotIn('feedback.css',css)
 
     def test_stale_sources(self):
         # Simulate an edit in a disposable copy. Never rewrite a live rule as part of a test.
@@ -255,7 +311,8 @@ class Baseline(unittest.TestCase):
                 dest=isolated_copy(folder,platform,archive)
                 self.assertEqual(json.loads(command(dest,'status'))['mode'],'project-copy')
                 self.assertIn('--pds-sidebar-width',(dest/'system/layouts.css').read_text(encoding='utf-8'))
-                self.assertIn('--pds-rail:20vw;', (dest/'design/index.css').read_text(encoding='utf-8'))
+                self.assertIn('--pds-rail:20vw;', (dest/'system/tokens.css').read_text(encoding='utf-8'))
+                self.assertNotIn('--pds-rail:20vw;', (dest/'design/index.css').read_text(encoding='utf-8'))
                 layout = json.loads(command(dest,'brief','拖动侧栏'))
                 self.assertTrue(layout['materials'][0]['selected'])
                 self.assertEqual(layout['parameters']['rail'],'20vw')
@@ -389,6 +446,20 @@ class Baseline(unittest.TestCase):
             report=review.run(full=full)
             self.assertEqual(calls,expected)
             self.assertEqual(len(report['ran']),len(expected))
+
+        import pds_review as checks
+        def inspect_color():
+            review=Review(self.root,{})
+            review.add('U16',self.root/'page.css','color',['#888'],checks.tint)
+            review.add('U33',self.root/'page.css','switch',True,lambda value:None)
+            return review.run(cache='color.json')
+        self.assertFalse(inspect_color()['warnings'])
+        self.assertEqual(inspect_color()['ran'],[])
+        with patch.object(checks,'rgb',lambda token:(0,220,0)):
+            changed=inspect_color()
+            self.assertEqual(changed['ran'],['U16'])
+            self.assertEqual(changed['warnings'][0]['id'],'U16')
+        self.assertEqual(inspect_color()['ran'],['U16'])
 
     def test_case_scope(self):
         # Run the checks through the actual CLI in an independent project.
@@ -635,6 +706,31 @@ class Baseline(unittest.TestCase):
                 self.assertIn(info['check'],guide)
 
 
+    def test_render_inputs(self):
+        import io
+        import pds_markup as markup
+        markup._symbols.cache_clear()
+        with patch.object(markup.ET,'parse',wraps=markup.ET.parse) as parse:
+            markup.icon('check',check_frame=True)
+            self.assertNotIn('pds-check-frame',markup.icon('check'))
+            self.assertEqual(parse.call_count,1)
+        stage=markup.stagger_reveal([{'opacity':0,'height':0}],illustration=True)
+        self.assertIn('--o:0',stage)
+        self.assertIn('height:0%',stage)
+        for key,value in [('opacity',1.1),('height',-1),('height',True),('opacity',float('nan'))]:
+            with self.assertRaises(ValueError):
+                markup.stagger_reveal([{key:value}])
+        main=run_path(str(ROOT/CLI))['main']
+        def broken(*args):
+            raise TypeError('internal detail')
+        with patch.dict(main.__globals__,brief=broken),patch.object(sys,'argv',['pds','brief','导出']), \
+                patch.object(sys,'stderr',new_callable=io.StringIO) as error,self.assertRaises(SystemExit):
+            main()
+        diagnostic=json.loads(error.getvalue())
+        self.assertEqual(diagnostic['error'],'internal-error')
+        self.assertIn('test_baseline.py:',diagnostic['message'])
+        self.assertNotIn('internal detail',diagnostic['message'])
+
     def test_links(self):
         page=self.root/'index.html'
         for body in ('<a href="#gone">x</a>', '<a href="#">x</a>', '<img src="//cdn.invalid/a">',
@@ -655,6 +751,18 @@ class Baseline(unittest.TestCase):
                     Site(ROOT,{guide},{guide:bad},public_links=PUBLIC_LINKS).inspect(guide)
         for addr in ('/tmp/work/file','/整页样板/03_动效素材库/DESIGN.md','/归档/原始对照/demos.html','/工具/preview.py','/.agents/skills/personal-frontend/SKILL.md'):
             self.assertIsNone(public_file(addr))
+        for ext,body in [('svelte','<a href={item.url}>详情</a>'),('vue','<img :src="photo.src">')]:
+            path=self.root/('item.'+ext)
+            write(self.root,path,body)
+            self.assertTrue(Site(self.root,profile='host').inspect(path).dynamic)
+            write(self.root,path,body+'<img src="missing.jpg">')
+            with self.assertRaises(ValueError):
+                Site(self.root,profile='host').inspect(path)
+        script=self.root/'app.js'
+        for statement in ('import "./dep.js"', 'fetch("./data.json")'):
+            write(self.root,script,"const a = /'/; "+statement+"; const b = /'/;")
+            with self.assertRaisesRegex(ValueError,'缺少本地目标'):
+                Site(self.root,profile='host').inspect(script)
 
     def test_cache_files(self):
         # Leave the real worktree untouched, even if it already has Python caches.
@@ -673,7 +781,12 @@ class Baseline(unittest.TestCase):
     def test_host(self):
         dest=self.root/'宿主'
         url='https:'+'//example.invalid'
-        command(ROOT,'init',str(dest),'--id','app','--materials','field','--purpose','导航')
+        command(ROOT,'init',str(dest),'--id','app','--materials','field,effect-18','--purpose','导航')
+        self.assertEqual(json.loads(command(dest,'render','field','--props','{"typo":3}',success=False))['error'],'invalid-props')
+        items=[dict(value='a',label='首页',content='正文'),dict(value='b',label='目录')]
+        bad=json.loads(command(dest,'render','tabs','--props',json.dumps(dict(label='导航',items=items)),success=False))
+        self.assertEqual(bad['error'],'invalid-props')
+        self.assertIn('第 2 项缺少 content',bad['message'])
         page=dest/'index.html'
         write(dest,dest/'info.md',f'[站外说明]({url}/help)')
         write(dest,dest/'app.js',f'''import React from 'react';
@@ -712,6 +825,18 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         self.assertIn('react-dom/client',str(result['deferred']))
         self.assertIn('/tickets',str(result['deferred']))
         self.assertIn('动态',str(result['deferred']))
+        hero=out/'主 图.jpg'
+        write(dest,hero,'one')
+        write(dest,out/'app.html','<img class="hero" src="/主%20图.jpg?v=2">')
+        host=(*args,'--entry','dist/app.html')
+        self.assertIn('U41',json.loads(command(dest,*host))['ran'])
+        self.assertNotIn('U41',json.loads(command(dest,*host))['ran'])
+        write(dest,hero,'two')
+        self.assertIn('U41',json.loads(command(dest,*host))['ran'])
+        for src in ['/../index.html','/%2e%2e/index.html','//cdn.invalid/image.png','/missing.jpg']:
+            write(dest,out/'app.html',f'<img class="hero" src="{src}">')
+            command(dest,*host,success=False)
+        write(dest,out/'app.html','<script type="module" src="/main.tsx"></script>')
         write(dest,out/'main.tsx',"import './gone.tsx'")
         command(dest,*args,'--entry','dist/app.html',success=False)
 
@@ -760,6 +885,22 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         command(ROOT,'--report',str(path),script='工具/check_docs.py',success=False)
         self.assertFalse(path.exists())
 
+    def test_linked_read(self):
+        import os
+        target=self.root/'business'
+        target.mkdir()
+        shared=self.root/'shared.css'
+        write(self.root,shared,'a{}')
+        copy=target/'index.css'
+        try:
+            os.link(shared,copy)
+        except OSError:
+            self.skipTest('当前文件系统不支持硬链接')
+        Site(target).inspect(copy)
+        write(target,copy,'b{}')
+        self.assertEqual(shared.read_text(encoding='utf-8'),'a{}')
+        self.assertEqual(copy.read_text(encoding='utf-8'),'b{}')
+
     def test_write_boundary(self):
         target=self.root/'business'
         target.mkdir()
@@ -789,7 +930,17 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 
     def test_scope_and_css_parser(self):
         from build import scope_css
-        from pds_review import css as check_css, css_rules
+        from pds_review import css as check_css, css_rules, shared, geometry_source
+        runtime=(SYSTEM/'source/runtime.js').read_text(encoding='utf-8')
+        self.assertTrue(geometry_source(runtime))
+        self.assertEqual(geometry_source(runtime),geometry_source(runtime.replace('\n  ','\n    ')))
+        self.assertFalse(geometry_source(runtime.replace('check-geometry:end','removed')))
+        nested='.pds-toast-progress{height:3px; &::before{background:red} @media (width>600px){transform-origin:left}}'
+        for origin,expected in [('left',False),('right',True)]:
+            write(self.root,self.root/'actions.css',nested.replace('left',origin))
+            review=Review(self.root,{})
+            shared(review,self.root,{})
+            self.assertEqual(any(w['id']=='U44' for w in review.run()['warnings']),expected)
         sample='''
 .pds{
   /* 声明块内注释不能吞掉后续规则。 */
@@ -802,6 +953,8 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 @keyframes pds-spin{from{opacity:0}to{opacity:1}}
 '''
         scoped=scope_css(sample)
+        gate='html:not([data-pds-focus=pointer],[data-pds-focus=quiet])'
+        self.assertIn(gate+' :where(.pds[data-pds-project]',scope_css(gate+' .pds .pds-input:focus{outline:auto}'))
         self.assertIn(':where(.pds[data-pds-project],.pds[data-pds-project] *).pds{--pds-corner-factor:1.3865}',scoped)
         self.assertIn(':where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where(p)',scoped)
         self.assertIn('@keyframes pds-spin{from{opacity:0}to{opacity:1}}',scoped)

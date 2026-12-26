@@ -1333,7 +1333,7 @@
         "result count"
       ],
       "rule": "搜索、筛选、勾选数量与结果同步，41 仅用于汇总展示。保留动作、布局与表单语义，辅助操作按对象、改动和条件显示。选择即时生效。",
-      "check": "查真实值、空白、失败和恢复。等待时锁宽，取消后旧结果不能写回。新增被筛选隐藏时提供查看入口。"
+      "check": "查真实值、空白、失败和恢复。等待时保留原宽，长文案可撑宽，取消后旧结果不能写回。新增被筛选隐藏时提供查看入口。"
     },
     {
       "id": "C07",
@@ -1491,9 +1491,9 @@
       "targets": [
         "effect-56"
       ],
-      "problem": "空闲时按 Esc 凭空出现焦点框",
-      "fix": "仅处理真实关闭，保留 Tab 键可见焦点",
-      "check": "鼠标操作后空按 Esc，再分别测试实际关闭与 Tab 导航",
+      "problem": "空按 Esc 出现焦点框，快捷键和独立输入框反而缺少反馈",
+      "fix": "按实际输入方式显示焦点，Esc 只关闭已打开的对象，表单聚焦时保留边界变化",
+      "check": "鼠标点击输入框和下拉框，空按 Esc，再用 / 和 Tab 导航，复查强制配色",
       "via": [
         "check"
       ]
@@ -1516,9 +1516,9 @@
       "targets": [
         "effect-66"
       ],
-      "problem": "密码强度第三、四档难辨",
-      "fix": "分开两档的灰度、段数和文案",
-      "check": "连续切换四档，核对实际颜色和文案",
+      "problem": "密码强度的强档与待评估或很强难辨",
+      "fix": "强用主题强调色，很强用正文色，同时显示段数和文案",
+      "check": "两套主题从待评估连续切换四档，核对颜色、段数和文案",
       "via": [
         "check"
       ]
@@ -1595,7 +1595,7 @@
       ],
       "problem": "灯箱显示细线或已打开却不可见",
       "fix": "隐藏层退出布局，打开时铺满承载区，保留关闭图标原色",
-      "check": "从真实入口打开、切图、关闭并测试图片失败和重试",
+      "check": "从缩略图打开，分别用按钮和方向键切图，检查首尾、加载失败、重试及关闭后的焦点",
       "via": [
         "check",
         "checkGeometry"
@@ -1732,10 +1732,11 @@
         "effect-10"
       ],
       "problem": "关闭内层浮层误收起外层",
-      "fix": "最上层浮层先处理 Esc，统一关闭与焦点返回",
-      "check": "在内层按 Esc，外层保持展开且焦点回到入口，再单独关闭外层",
+      "fix": "全局浮层优先进入浏览器顶层，局部演示留在容器内。最上层先处理 Esc 并归还焦点",
+      "check": "在带变换和裁切的容器内打开浮层，核对覆盖范围。按 Esc 只关内层，焦点回到入口",
       "via": [
-        "check"
+        "check",
+        "checkGeometry"
       ]
     },
     "U30": {
@@ -1919,11 +1920,13 @@
     "U43": {
       "rule": "G03",
       "targets": [
-        "button"
+        "button",
+        "effect-59",
+        "effect-60"
       ],
       "problem": "图文按钮的文字压住相邻标题",
       "fix": "统一高度，宽度容纳图标、间距、完整标签和内边距。共用样式用最小宽度保留图标点击区",
-      "check": "在工具栏中换成长标签，检查悬停底色和键盘焦点是否包住图文，标题保持独立。另测纯图标和浮动角标",
+      "check": "在工具栏换成长标签及更长的完成文案，检查图文、焦点和相邻标题，恢复后再测纯图标和角标",
       "via": [
         "check",
         "checkGeometry"
@@ -1945,55 +1948,56 @@
   },
   "fingerprints": {
     "tokens.css": "c89c5ae8faf192a9c37e2bc0",
-    "actions.css": "365b4c1cff16aa9652e38d4a",
-    "actions.js": "870551e1d33bd88709dddc9f",
+    "actions.css": "e28f13a79316c8670e257e82",
+    "actions.js": "540f24227a19418220acab29",
     "anchored.css": "63be08985bc32db74ce76300",
-    "anchored.js": "bd20c249607644f4994c3e62",
+    "anchored.js": "cc94e5f392fe5dd2ec0a178d",
     "carousel.css": "be2d0ca5e6b97d0636b90f10",
-    "carousel.js": "d9ceb62b8b7912c841978aed",
+    "carousel.js": "03f536db2fc27b9d5bae182b",
     "choice.css": "3a5aa86b4b0b1b86ee8b6756",
     "compositions.css": "834ecf236ba03f96ac324d61",
-    "compositions.js": "02a212d3bf2c8e7f103c9cc7",
+    "compositions.js": "5ac24e02b7589feb07d2fb0e",
     "continuous.css": "0633b09e93bd1470a5930809",
-    "continuous.js": "f81fa4d99d5d865a45b8890c",
+    "continuous.js": "e4016e144c0a5a9cbb5a5566",
     "cursor.css": "f2afb17f62c1c620324d45d3",
-    "cursor.js": "2473129dc477cf03bf1d3951",
-    "feedback-preview.js": "e25ce3c06b3d73e87e1f3932",
-    "forms.css": "8f061bc2895fd86fa9c5e039",
-    "forms.js": "e46a93b06b861eb144ba365c",
+    "cursor.js": "9933943917004dde6e64fd65",
+    "feedback-preview.js": "11f93ffa93afea730baef382",
+    "feedback.css": "a8a6f30f9cb97e78ff8a9864",
+    "forms.css": "1e91190469640c6d6ae57e4c",
+    "forms.js": "ebb4a924ceae777cb61f778e",
     "foundation-preview.css": "b1f42520745268d8c02e8ab5",
-    "foundation-preview.js": "2f7693662e42f79fd70a31bc",
+    "foundation-preview.js": "4e4d42cabdb9c04ac7932ab2",
     "icons.svg": "87181abbf3482213204bb353",
     "infinite.css": "96086d82614a4d770a3b78c7",
-    "infinite.js": "e496c3177103439a8d56a127",
+    "infinite.js": "58328b2a017b2bcc0d6a45b8",
     "layouts.css": "074ae8e80529cf99b5d68787",
     "list-gestures.css": "62fdc0d0e304de028fe9210d",
-    "list-gestures.js": "c55a6889f722c339a952cded",
+    "list-gestures.js": "73d0d260155ef0ac5a8ca60b",
     "media-gestures.css": "a92c0f21b399943925d978df",
-    "media-gestures.js": "866b059c67eb39d7ebb35709",
-    "overlay.css": "df7237c2b54993efff9fb236",
-    "overlay.js": "301f6e4a0f8a1be190fa0620",
+    "media-gestures.js": "82205e562fd70ba9020562c2",
+    "overlay.css": "b2f5e02ca7a9bce1d95f10e8",
+    "overlay.js": "764f5353d9094513dd80dddc",
     "pointer.css": "901cea4f7cea7721fad9a5f4",
-    "pointer.js": "f9554bc7d9ae1041da841a09",
-    "primitives.css": "dc962388d151b1e8bbeebcb7",
+    "pointer.js": "948746ff7ae9a22d86513853",
+    "primitives.css": "b5da3b68bd8611295b04f272",
     "refresh.css": "1bed3f62514308ee5b61356d",
-    "refresh.js": "5ec43001cd39134e2d386798",
-    "results.css": "1d54460c4be7fc020bc428ee",
-    "results.js": "428e01c54d730ae6d0f343a4",
+    "refresh.js": "a6589a05c0dafe7c6a387eb2",
+    "results.css": "108e8edb3581b00a1c5abc97",
+    "results.js": "7e6eb144b64bc221c2ce7336",
     "reveals.css": "bd3351aa28f132ab3ad94568",
-    "reveals.js": "fce9fbe6f76b897e7488d8f6",
-    "runtime.js": "2bd7980f26faaaddc128aa2a",
+    "reveals.js": "11b2a2daf70304b35908992e",
+    "runtime.js": "9a5e0e61d565613bcb6fafc1",
     "scroll.css": "bd78d675530cc3d12bb46776",
-    "scroll.js": "52a3efd4812e5f7d65c828bf",
+    "scroll.js": "c21b01e6fa9d413ece6c8663",
     "shared-object.css": "4e75c07be794a7ac9ebe4330",
-    "shared-object.js": "ac85f8a631e4947db0e32933",
-    "steps.css": "2c8dd1e439d4128de346596c",
-    "steps.js": "4e5631f3947a25aeb7b56521",
+    "shared-object.js": "2cc2703810f8bd098b9c9864",
+    "steps.css": "246dbd2f0f189f7c384eaaca",
+    "steps.js": "73859d61c95c29bc04ec6ce4",
     "surfaces.css": "36de03b9e39f72a9d8e1525a",
-    "surfaces.js": "98b78097d6fea9b5082ce99f",
+    "surfaces.js": "d355adbf491601f18699a3d3",
     "text-effects.css": "d585d6a0d9a3e28f67cdf8b5",
-    "text-effects.js": "ee2e991c4919fa24abd9a291",
+    "text-effects.js": "7cca2d4302601f62122165b2",
     "timing.css": "d4f4a6fc9ca1ea61f64c72d2",
-    "timing.js": "10e7ee93221f27f86f5817da"
+    "timing.js": "898dda88ca567f625aaa9aab"
   }
 }

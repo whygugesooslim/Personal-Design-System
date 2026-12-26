@@ -2,7 +2,7 @@
 from collections import defaultdict
 from html.parser import HTMLParser
 from functools import lru_cache
-from types import CodeType
+from types import CodeType, FunctionType
 from urllib.parse import unquote, urlsplit
 import colorsys
 import hashlib
@@ -25,10 +25,38 @@ def stamp(value):
 
 
 @lru_cache(None)
-def logic(code):
+def bytecode(code):
     # Moving a function in the file must not invalidate unrelated case results.
-    return stamp([code.co_code.hex(),code.co_names,
-                  [logic(k) if isinstance(k,CodeType) else repr(k) for k in code.co_consts]])
+    names = set(code.co_names)
+    constants = []
+    for value in code.co_consts:
+        if isinstance(value,CodeType):
+            digest,nested = bytecode(value)
+            names.update(nested)
+            constants.append(digest)
+        elif isinstance(value,frozenset):
+            constants.append(sorted(map(repr,value)))
+        else:
+            constants.append(repr(value))
+    return stamp([code.co_code.hex(),code.co_names,constants]),sorted(names)
+
+
+def logic(probe, memo):
+    """Track only helpers used by this probe. Resolve globals afresh on every review."""
+    code = probe.__code__
+    if code in memo:
+        return memo[code]
+    digest,names = bytecode(code)
+    memo[code] = digest  # Also bounds recursive calls.
+    helpers = []
+    for name in names:
+        value = probe.__globals__.get(name)
+        if isinstance(value,FunctionType) and value.__module__ in {__name__,'pds_motion',probe.__module__}:
+            helpers.append((name,logic(value,memo),value.__defaults__))
+        elif isinstance(value,re.Pattern):
+            helpers.append((name,value.pattern,value.flags))
+    memo[code] = stamp([digest,helpers]) if helpers else digest
+    return memo[code]
 
 
 def channels(root):
@@ -69,11 +97,11 @@ class Review:
                     previous = saved['cases']
         except (OSError, ValueError):
             note = '无法复用上次结果，已重新检查。'
-        state, ran, alerts, manual = {}, [], [], []
+        state, ran, alerts, manual, memo = {}, [], [], [], {}
         for code in sorted(self.index.keys() | self.samples.keys()):
             info = self.index.get(code,{})
             items = self.samples.get(code,[])
-            key = stamp([info,[(f,at,v,logic(p.__code__),p.__defaults__) for f,at,v,p in items]])
+            key = stamp([info,[(f,at,v,logic(p,memo),p.__defaults__) for f,at,v,p in items]])
             last = previous.get(code)
             if (isinstance(last,dict) and last.get('stamp')==key and
                 isinstance(last.get('findings'),list) and all(isinstance(m,dict) and
@@ -103,7 +131,7 @@ class Review:
             if len(data.encode()) <= MAX_CACHE:
                 path.parent.mkdir(parents=True,exist_ok=True)
                 write(self.root,path,data)
-                if time.time()-path.stat().st_mtime > 86400:
+                if time.time()-path.stat().st_mtime > 86400 and path.stat().st_nlink == 1:
                     inside(self.root,path).touch()
             else:
                 note = '警告过多，本轮结果未缓存。'
@@ -193,7 +221,7 @@ class Node:
         return part[:114]
 
 
-def attributes(review, path, doc, navigation, business):
+def attributes(review, path, doc, navigation, business, images):
     for n in doc.nodes:
         tag,a,at = n.tag,n.a,n.where()
         def sample(code,value,test,watch=False):
@@ -251,6 +279,9 @@ def attributes(review, path, doc, navigation, business):
             sample('U29',a['data-pds-overlay'],lambda _: '',True)
         if n.has('data-pds-lightbox'):
             sample('U19',bool(n.find('pds-overlay-viewport')),lambda v:problem(not v,'灯箱缺少承载区'),True)
+            if sum(child.has('data-lightbox-index') for child in n.children)>1:
+                sample('U19',n.contains('data-lightbox-prev') and n.contains('data-lightbox-next'),
+                       lambda v:problem(not v,'多图灯箱缺少内部翻页入口，核对方向键和首尾状态'))
         if a.get('data-pds-overlay') in ('sheet','drawer'):
             sample('U01' if a['data-pds-overlay']=='sheet' else 'U20',bool(n.find('pds-overlay-viewport')),
                    lambda v:problem(not v,'贴边面板缺少统一裁切的容器'))
@@ -324,7 +355,8 @@ def attributes(review, path, doc, navigation, business):
             sample('U17',a.get('data-material',''),lambda _: '业务页面直接嵌入了演示舞台')
         if tag=='img' and (any(re.search(r'(hero|cover|banner|masthead)',v,re.I) for v in n.classes) or a.get('fetchpriority')=='high'):
             src=urlsplit(a.get('src',''))
-            asset=inside(review.root,path.parent/unquote(src.path)) if src.path and not src.scheme else None
+            # Use the same validated, web-root-aware target as the link graph.
+            asset=images.get(a.get('src'))
             # A replacement image can keep the same name. No image or data URL in the cache.
             signature=hashlib.sha256(asset.read_bytes()).hexdigest() if asset and asset.is_file() else ''
             sample('U41',[src.path.lower().endswith('.svg') or src.path.startswith('image/svg+xml'),stamp(a.get('src')),signature],
@@ -464,7 +496,7 @@ def css_rules(text):
         elif ch in ')]': paren=max(0,paren-1); buf.append(ch)
         elif ch==';' and not paren:
             stmt=''.join(buf).strip(); buf.clear()
-            if stack[-1][0]=='rule' and ':' in stmt and not stmt.startswith('@'):
+            if stack[-1][0] in {'rule','at'} and ':' in stmt and not stmt.startswith('@'):
                 stack[-1][2].append(stmt)
         elif ch=='{' and not paren:
             head=''.join(buf).strip(); buf.clear()
@@ -478,12 +510,18 @@ def css_rules(text):
                 stack.append(['rule',combine(parent,head),[]])
         elif ch=='}' and not paren:
             stmt=''.join(buf).strip(); buf.clear()
-            if stack[-1][0]=='rule' and ':' in stmt and not stmt.startswith('@'):
+            if stack[-1][0] in {'rule','at'} and ':' in stmt and not stmt.startswith('@'):
                 stack[-1][2].append(stmt)
             if len(stack)>1:
                 kind,head,decls=stack.pop()
-                if kind=='rule' and decls:
+                if kind in {'rule','at'} and decls:
                     at_stack=tuple(f[1] for f in stack if f[0]=='at')
+                    if kind=='at':
+                        at_stack+=(head,)
+                        head=next((f[1] for f in reversed(stack) if f[0]=='rule'),'')
+                        if not head:
+                            i+=1
+                            continue
                     props={}
                     for item in decls:
                         k,_,v=item.partition(':')
@@ -647,7 +685,7 @@ def shared(review,base,system):
         'layouts.css': [
             ('U39',r'data-pds-sidebar',('width:var(--pds-sidebar-width)','--pds-rail-choice','.pds-splitter'),
                 '侧栏宽度或拖边样式变化')],
-        'steps.css': [
+        'feedback.css': [
             ('U36',r'\.pds-feedback',('.pds-feedback-controls{display:flex','padding-top:'),
                 '检查步骤操作区是否独立留白')],
     }
@@ -655,8 +693,8 @@ def shared(review,base,system):
         path=inside(base,base/filename)
         if not path.is_file():
             continue
-        text=re.sub(r'/\*.*?\*/','',path.read_text(encoding='utf-8'),flags=re.S)
-        blocks=re.findall(r'[^{}]+\{[^{}]*\}',text)
+        blocks=[selector+'{'+';'.join(k+':'+v for k,v in props.items())+'}'
+                for selector,props,_ in css_rules(path.read_text(encoding='utf-8'))]
         for code,pattern,markers,message in checks:
             part=''.join(block for block in blocks if re.search(pattern,block))
             guard(code,path,'共用样式',part,markers,message)
@@ -693,7 +731,7 @@ def shared(review,base,system):
         if palette:
             stops=[c.strip() for c in palette[1].split(',')]
             review.add('U13',path,'password-strength',stops,
-                       lambda v:problem(len(v)<5 or v[3]==v[4],'强与很强没有独立色阶'))
+                       lambda v:problem(len(v)<5 or v[3] in (v[0],v[2],v[4]),'强度第三档须与待评估和相邻档位明确区分'))
     for name,expected in sorted(system.get('fingerprints',{}).items()):
         path=inside(base,base/name)
         if path.is_file():
@@ -736,6 +774,16 @@ def settings(review,system,path,config):
         review.add(code,path,'控件基准',[config.get('density'),overrides.get('button-height')],lambda _: '')
 
 
+def geometry_source(text):
+    start,end = '/* check-geometry:start */','/* check-geometry:end */'
+    if text.count(start)!=1 or text.count(end)!=1:
+        return ''
+    body,found,_=text.partition(start)[2].partition(end)
+    if not found or not re.search(r'\bfunction\s+checkGeometry\s*\(',body):
+        return ''
+    return '\n'.join(line.strip() for line in body.splitlines() if line.strip())
+
+
 def sample_baseline(review,path,system,geometry):
     """Frozen samples may intentionally lag. Report differences without rewriting them."""
     text=path.read_text(encoding='utf-8')
@@ -750,7 +798,7 @@ def sample_baseline(review,path,system,geometry):
     review.add('U18',path,'独立样板版本',[system['version'],*versions],
                lambda v:problem(len(set(v))!=1,'样板样式、运行时、项目声明或取用记录与当前版本不同，核对冻结例外后再更新'))
     if all(v==system['version'] for v in versions):
-        review.add('U18',path,'checkGeometry',bool(geometry and geometry in text),
+        review.add('U18',path,'checkGeometry',bool(geometry and geometry==geometry_source(text)),
                    lambda current:problem(not current,'版本相同，但样板内嵌的几何自检与当前底座不同，先核对检查逻辑'))
     for code,names in [('U32',('button-height','radius-control','selection-inset')),
                        ('U33',('switch-width','switch-height','switch-inset','switch-off')),('U34',('search-line',))]:
@@ -772,15 +820,14 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     geometry = ''
     if library and sample_pages:
         runtime=inside(base,base/'runtime.js').read_text(encoding='utf-8')
-        match=re.search(r'function checkGeometry\(.*?\n  \}',runtime,re.S)
-        geometry=match[0] if match else ''
+        geometry=geometry_source(runtime)
     catalog = json.loads(inside(base,base/'catalog.json').read_text(encoding='utf-8'))['cases'] if pages else []
     for path in sorted(pages):
         doc=Markup()
         doc.feed(site.overrides.get(path) if path in site.overrides else path.read_text(encoding='utf-8'))
         doc.close()
         business = not library and path!=site.root/'design/reference.html'
-        attributes(review,path,doc,nav,business)
+        attributes(review,path,doc,nav,business,site.docs[path].images)
         if business or path in sample_pages:
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
                                           selected=None if library else config.get('materials',[])))

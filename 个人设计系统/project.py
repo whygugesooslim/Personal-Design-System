@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate a scoped project entry from a fixed foundation."""
 from pathlib import Path
+from graphlib import TopologicalSorter
 import argparse, json, os, re, importlib.util, html
 
 import sys
@@ -20,12 +21,20 @@ def load_json(path):
 
 
 def material_files(portable, materials):
-    css = {file for ident in materials if ident in portable for file in portable[ident].get('css', [])}
-    js = {file for ident in materials if ident in portable for file in portable[ident].get('js', [])}
-    for file in css | js:
-        if not re.fullmatch(r'[a-z][\w.-]*\.(?:css|js)', file):
-            raise ValueError('材料依赖名称无效：'+file)
-    return sorted(css - set(CORE_CSS)), sorted(js - {'runtime.js'})
+    """Each material lists its dependencies first, even when others use the same files."""
+    selected=sorted(set(materials).intersection(portable))
+    def ordered(kind,core):
+        graph=TopologicalSorter()
+        for ident in selected:
+            previous=[]
+            for name in portable[ident].get(kind,[]):
+                if not re.fullmatch(r'[a-z][\w.-]*\.'+kind,name):
+                    raise ValueError('材料依赖名称无效：'+name)
+                if name not in core:
+                    graph.add(name,*previous)
+                    previous=[name]
+        return list(graph.static_order())
+    return ordered('css',CORE_CSS),ordered('js',{'runtime.js'})
 
 
 def project_config(config_path):
@@ -165,8 +174,11 @@ def project_entries(config_path):
         return json.dumps(relative + '/' + file, ensure_ascii=False)
     scope = f'.pds[data-pds-project="{name}"]'
     css = ['/* Generated project baseline. Edit project.json, not this file. */']
-    css.extend('@import url(' + url(file) + ');' for file in CORE_CSS)
-    css.extend([declarations(scope, values), theme_css(scope, system, values, density, overrides)])
+    css.extend('@import url(' + url(file) + ');' for file in (*CORE_CSS,*extra_css))
+    delta={k:v for k,v in values.items() if v!=system['tokens'][k]['value']}
+    if delta:
+        css.append(declarations(scope,delta))
+    css.append(theme_css(scope,system,values,density,overrides))
     navigation=config.get('navigation')
     navigation_bytes=b''
     if navigation:
@@ -194,7 +206,6 @@ def project_entries(config_path):
 }
 """
     js += 'export function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}\n'
-    css[:0]=['@import url('+url(file)+');' for file in extra_css]
     if extra_js:
         split=js.index('export const project')
         js=js[:split]+''.join('import '+url(file)+';\n' for file in extra_js)+js[split:]
@@ -245,7 +256,7 @@ def reference_page(entry, folder):
       <link rel="stylesheet" href="{html.escape(relative,quote=True)}/foundation-preview.css?v={version}"></head>
       <body class="pds pds-reference-page pds-studio" data-pds-project="{html.escape(name)}">{nav}
        <div class="studio-shell">{rail}<main class="studio-main pds-scroll-region" tabindex="-1">{content}{provenance}</main></div>
-       <script type="module">import {{mount}} from "./index.js?v={version}"; import {url('foundation-preview.js')}; mount(document);</script>
+       <script type="module">import {{mount}} from "./index.js?v={version}"; import {{mountPreview}} from {url('foundation-preview.js')}; mountPreview(mount);</script>
       </body></html>'''
 
 

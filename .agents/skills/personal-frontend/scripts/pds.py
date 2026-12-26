@@ -667,7 +667,15 @@ def render(args):
     if args.material in ('copy','loading'):
         props.setdefault('inline',True)
     factory_root = SOURCE if base == (SOURCE/'dist').resolve() else base
-    return getattr(module(factory_root/'pds_markup.py'), factory)(**props)
+    build_markup = getattr(module(factory_root/'pds_markup.py'), factory)
+    try:
+        inspect.signature(build_markup).bind(**props)
+    except TypeError as exc:
+        raise Failure('invalid-props',str(exc)) from exc
+    try:
+        return build_markup(**props)
+    except ValueError as exc:
+        raise Failure('invalid-props',str(exc)) from exc
 
 def main():
     parser=Parser(description=__doc__)
@@ -689,7 +697,9 @@ def main():
             p.add_argument('--entry',action='append',default=[],help='宿主 HTML 入口，相对项目根，可重复')
             p.add_argument('--web-root',help='宿主构建产物根目录，相对项目根')
             p.add_argument('--full',action='store_true',help='首次自动全查。仅在影响范围不明时明确重测全部适用项')
-        if name=='render':p.add_argument('material');p.add_argument('--props',required=True,help='内联 JSON 对象或 JSON 文件路径')
+        if name=='render':
+            p.add_argument('material')
+            p.add_argument('--props',required=True,help='内联 JSON 对象或文件路径。内容槽默认转义，项目自有 HTML 模板才传 trusted_html=true。')
     for sub in commands.choices.values():
         sub.add_argument('--compact',action='store_true',default=argparse.SUPPRESS,help='紧凑 JSON')
     args=parser.parse_args()
@@ -726,7 +736,11 @@ def main():
         emit(result,args.compact)
     except Failure as error:
         abort(error.code,error.message)
-    except (OSError,ValueError,KeyError,TypeError,AttributeError) as error:
+    except (OSError,ValueError) as error:
         abort('invalid-input-or-dependency',str(error))
+    except (KeyError,TypeError,AttributeError) as error:
+        import traceback
+        frame=traceback.extract_tb(error.__traceback__)[-1]
+        abort('internal-error',f'{type(error).__name__} · {Path(frame.filename).name}:{frame.lineno} ({frame.name})')
 
 if __name__=='__main__':main()

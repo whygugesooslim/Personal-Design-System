@@ -11,6 +11,7 @@ SYSTEM = ROOT.parent/'个人设计系统'
 sys.path.insert(0, str(SYSTEM))
 sys.dont_write_bytecode = True
 from pds_local import write
+from pds_motion import search_policy
 import pds_markup as ui
 
 # Local symbols for catalog actions. Shared glyphs still come from icons.svg.
@@ -56,16 +57,15 @@ def control(name, label, attrs='', *, show_label=False):
             f'{hint}{attrs}>{icon(name)}{caption}</button>')
 
 
-def link(label, href, key, blank=False):
-    # 47. Only the containing line is fitted to its placement, keeping the original sweep.
-    row=ui.underline_links([{'label':label,'href':href}],label=label,ident=key)
-    if blank:
-        row=row.replace('<a class="lk"', '<a class="lk" target="_blank" rel="noopener"')
-    return f'<div class="lab-link">{row}</div>'
+def link(label, href, key, blank=False, *, detail=False):
+    item=dict(label=label,href=href,new_tab=blank,detail='inspector' if detail else '')
+    row=ui.underline_links([item],label=label,ident=key,inline=detail)
+    tag='span' if detail else 'div'
+    return f'<{tag} class="lab-link">{row}</{tag}>'
 
 
 def open_group(label, body, key):
-    return ui.disclosure(label,body,ident=key).replace('<details ', '<details open ',1)
+    return ui.disclosure(label,body,ident=key,opened=True,trusted_html=True)
 
 
 def sidebar(data):
@@ -82,7 +82,7 @@ def sidebar(data):
     if len(CHAPTER_ICONS)!=len(data['chapters']):
         raise ValueError('同步动效目录的场景或分类入口')
     scenes=''.join(f'<button class="pds-button pds-button--quiet" data-pds-option data-scene="{s}" aria-pressed="false">{s}</button>' for s in labels)
-    switch=ui.switch('减少动效',name='reduce-motion').replace('<input ', '<input id="reduce-motion" ',1)
+    switch=ui.switch('减少动效',name='reduce-motion',ident='reduce-motion')
     return f'''<aside class="lab-side" data-pds-sidebar="catalog" aria-label="素材筛选">
     <div class="lab-rail pds-scroll-region">
       <nav aria-label="浏览范围">{top}</nav>
@@ -101,8 +101,7 @@ def toolbar(data):
       <div class="lab-tool-export" data-pds-copy-group><b>整库资料</b>
       <button type="button" class="pds-button pds-button--compact" id="copy-all" data-pds-copy>复制说明</button>
       <button type="button" class="pds-button pds-button--compact" id="download-all" data-pds-result="lab-notice">下载文档</button></div>
-      <p>包含全部 {len(data["cases"])} 项的使用说明。</p>''',trigger='目录工具',ident='directory-tools',placement='bottom-end')
-    settings=settings.replace('>目录工具</button>','>'+icon('sliders')+'工具</button>')
+      <p>包含全部 {len(data["cases"])} 项的使用说明。</p>''',trusted_html=True,trigger='工具',trigger_symbol='sliders',ident='directory-tools',placement='bottom-end')
     sample=ui.segment([dict(label=name,value=name) for name in ['全部样板',*SAMPLES]],label='整页实例')
     return f'''<header class="lab-toolbar" id="browse-tools">
      <div class="lab-line">
@@ -135,9 +134,7 @@ def card(c, fragment):
     key=c['id']
     number=c['number']
     title=e(c['name'])
-    title_link=link(c['name'],'#'+key,'title-'+key)
-    title_link=title_link.replace('<div ','<span ').replace('</div>','</span>').replace('role="region"','role="presentation"')
-    title_link=title_link.replace('<a ', '<a data-detail aria-controls="inspector" aria-expanded="false" ')
+    title_link=link(c['name'],'#'+key,'title-'+key,detail=True)
     star=control('star','收藏'+c['name'],'data-star aria-pressed="false"')
     compare=control('compare','加入比较 '+c['name'],'data-compare aria-pressed="false"')
     return f'''<article id="{key}" data-case="{key}" data-layout="{c["layout"]}" class="lab-card" aria-label="{number:02} {title}">
@@ -215,7 +212,7 @@ def details(c, chapters, motion, version):
        </div>
        {application_links(c)}
        {open_group('实现参数',implementation,key+'-parameters')}
-       {ui.disclosure('项目取用',usage,ident=key+'-usage')}
+       {ui.disclosure('项目取用',usage,trusted_html=True,ident=key+'-usage')}
       </div>
       <div class="lab-info-foot" data-pds-copy-group>
         <button class="pds-button pds-button--primary" data-pds-copy data-copy-case="{key}">复制取用资料</button>
@@ -261,7 +258,7 @@ def sample_gallery(site, cases, version):
          <footer class="sample-caption"><span>{order+1:02}　/　{len(samples):02}</span>
            <span class="sample-size pds-mono"></span></footer>
         </section>''')
-    rail=ui.studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups))
+    rail=ui.studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups),trusted_html=True)
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 个人设计系统</title>
       <link rel="icon" href="data:,"><link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
@@ -296,7 +293,7 @@ def main():
         return (1 if c['applications'] else 2),c['number']
     cards=''.join(card(c,fragments[c['id']]) for c in sorted(cases,key=placement))
     info=''.join(details(c,chapters,motion,version) for c in cases)
-    payload=json.dumps(dict(data,adoptionFragments=read('dist/portable-fragments.json')),
+    payload=json.dumps(dict(data,searchPolicy=search_policy(),adoptionFragments=read('dist/portable-fragments.json')),
                        separators=(',',':'),ensure_ascii=False).replace('</','<\\/')
     page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">

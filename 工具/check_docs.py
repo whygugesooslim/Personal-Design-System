@@ -83,7 +83,7 @@ def inventory():
 def source_files(kit):
     files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
-    files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py'))
+    files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py','test_browser.mjs'))
     files.add(ROOT/'工具/requirements-dev.txt')
     files.add(ROOT/'.gitignore')
     files.add(ROOT/'.github/workflows/pages.yml')
@@ -419,6 +419,8 @@ def check_materials(site, shipped):
     require(raw, '动效库缺少检索数据')
     embedded=json.loads(raw[1])
     snippets=embedded.pop('adoptionFragments',None)
+    from pds_motion import search_policy
+    require(embedded.pop('searchPolicy',None)==search_policy(), '动效页检索规则过期，须重建动效库')
     require(embedded==catalog and snippets==load_json(DIST/'portable-fragments.json'), '检索或取用资料已变化，须重建动效库')
     routes=re.findall(r'data-copy-case="(effect-\d+)"[^<]*>[^<]*</button>\s*<a href="design/reference.html#reference-material-(effect-\d+)"',lab)
     require(routes==[(c['id'],c['id']) for c in cases],'动效与项目示例的链接有缺失、错号或重复')
@@ -440,6 +442,16 @@ def check_materials(site, shipped):
     return len(cases)
 
 
+class LibrarySite(Site):
+    def link(self, owner, url, kind='link'):
+        # Node built-ins belong to the maintenance runner, never to the preview or the delivery.
+        if kind=='module' and owner==ROOT/'工具/test_browser.mjs' and url in {
+            'node:assert/strict','node:child_process','node:events','node:fs','node:path','node:timers/promises'
+        }:
+            return
+        return super().link(owner,url,kind)
+
+
 def check_documents(files, shipped=False, overrides=None, *, full=False):
     changes = {} if shipped else working_changes()
     stats = budgets(files, shipped, overrides, changes)
@@ -447,7 +459,7 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
     if pending:
         stats['改动后请核对，含义未变无需改写'] = pending
     check_entry(overrides)
-    site = Site(ROOT,files,overrides,public_links={} if shipped else PUBLIC_LINKS)
+    site = LibrarySite(ROOT,files,overrides,public_links={} if shipped else PUBLIC_LINKS)
     for path in sorted(files):
         if path.suffix in {'.py','.json','.yaml','.cmd','.command'}:
             text=path.read_text(encoding='utf-8')

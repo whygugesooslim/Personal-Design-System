@@ -44,7 +44,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           python3 -B - <<'PY'
-          import os, subprocess
+          import ast, os, pathlib, subprocess
           base = os.getenv("BASE")
           known = base and subprocess.run(["git", "cat-file", "-e", base + "^{commit}"], stderr=subprocess.DEVNULL).returncode == 0
           files = subprocess.check_output(["git","diff","--name-only","-z",base,"HEAD"]).decode().split("\0") if known else []
@@ -52,8 +52,15 @@ jobs:
           def touched(*paths):
               return not known or any(f.startswith(paths) for f in files)
           workflow = ".github/workflows/pages.yml"
+          for filename in (files if known else subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")):
+              path = pathlib.Path(filename)
+              if path.suffix in (".js",".mjs") and path.is_file():
+                  print("node --check", filename, flush=True)
+                  subprocess.run(["node","--input-type=module","--check"],input=path.read_bytes(),check=True)
           rebuild = (touched(workflow, "工具/requirements-dev.txt") or any(
               f.startswith(("个人设计系统/", "动效演示台-v1/")) and not f.endswith(".md") for f in files))
+          motion = "个人设计系统/pds_motion.py"
+          markup = "个人设计系统/pds_markup.py"
           tests = {
               "source_project": ("README", ".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/project.py",
                                  "个人设计系统/export.py", "个人设计系统/templates/", "个人设计系统/source/system.json",
@@ -61,17 +68,22 @@ jobs:
               "independent_projects": (".agents/", ".workbuddy/", "AGENTS.md", "工具/打包迁移库.py", "工具/check_docs.py",
                                        "个人设计系统/project.py", "个人设计系统/export.py", "个人设计系统/templates/",
                                        "个人设计系统/source/system.json", "个人设计系统/build.py"),
-              "agent_queries": (".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
+              "agent_queries": (motion, ".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
                                 "个人设计系统/source/system.json", "个人设计系统/source/lessons.json"),
-              "brief": (".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
+              "brief": (motion, ".agents/", ".workbuddy/", "AGENTS.md", "个人设计系统/materials/catalog.json",
                         "个人设计系统/source/system.json", "个人设计系统/source/lessons.json"),
-              "scenarios": (".agents/", ".workbuddy/", "个人设计系统/materials/catalog.json",
+              "scenarios": (motion, ".agents/", ".workbuddy/", "个人设计系统/materials/catalog.json",
                             "个人设计系统/source/system.json"),
               "stale_sources": (".agents/", "个人设计系统/build.py", "个人设计系统/export.py", "个人设计系统/source/"),
-              "host": (".agents/", "个人设计系统/pds_links.py", "个人设计系统/project.py"),
+              "host": (motion, ".agents/", "个人设计系统/pds_links.py", "个人设计系统/project.py", "个人设计系统/pds_review.py"),
               "links": ("个人设计系统/pds_links.py", "工具/preview.py", "工具/check_docs.py",
                         "个人设计系统/source/site-navigation.json", "整页样板/"),
               "text_content": ("个人设计系统/pds_markup.py", "个人设计系统/source/results.js", "个人设计系统/source/infinite.js"),
+              "control_labels": (markup, "个人设计系统/source/forms.js", "个人设计系统/source/results.js", "个人设计系统/source/actions.js"),
+              "material_order": ("个人设计系统/project.py", "个人设计系统/materials/catalog.json", "个人设计系统/build.py",
+                                 "个人设计系统/source/feedback.css", "动效演示台-v1/design/project.json"),
+              "render_inputs": (markup, ".agents/", "个人设计系统/source/icons.svg"),
+              "linked_read": ("个人设计系统/pds_local.py", "个人设计系统/pds_review.py"),
               "write_boundary": ("个人设计系统/pds_local.py", "个人设计系统/export.py", "个人设计系统/project.py"),
               "documents": ("工具/check_docs.py", "README", "AGENTS.md"),
               "cache_files": ("工具/check_docs.py",),
@@ -91,11 +103,39 @@ jobs:
                                "个人设计系统/source/results.css", "个人设计系统/materials/catalog.json"),
               "feedback_index": ("个人设计系统/source/lessons.json", "个人设计系统/pds_review.py", "个人设计系统/pds_motion.py"),
           }
+          # A test-only edit selects that method. Shared fixture changes affect the suite.
+          suite = "工具/test_baseline.py"
+          def methods(source):
+              tree = ast.parse(source)
+              cls = next(node for node in tree.body if isinstance(node,ast.ClassDef) and node.name=="Baseline")
+              cases = {node.name[5:]:ast.dump(node) for node in cls.body
+                       if isinstance(node,ast.FunctionDef) and node.name.startswith("test_")}
+              cls.body = [node for node in cls.body if not getattr(node,"name","").startswith("test_")]
+              return ast.dump(tree),cases
+          shared,current = methods(pathlib.Path(suite).read_bytes())
+          assert current.keys()==tests.keys(), f"Update CI test mapping: {current.keys()^tests.keys()}"
+          previous,old = shared,current
+          if known and suite in files and subprocess.run(["git","cat-file","-e",base+":"+suite],stderr=subprocess.DEVNULL).returncode==0:
+              previous,old = methods(subprocess.check_output(["git","show",base+":"+suite]))
           selected = ["Baseline.test_"+name for name,paths in tests.items()
-                      if touched(workflow, "工具/test_baseline.py", *paths)]
+                      if previous!=shared or current[name]!=old.get(name) or touched(*paths)]
+
+          if touched(workflow, "工具/preview.py", "工具/test_browser.mjs", "个人设计系统/source/site-navigation.json"):
+              pages = ["all"]
+          else:
+              pages = []
+              if touched("个人设计系统/source/","个人设计系统/dist/","个人设计系统/project.py",markup,
+                         "个人设计系统/build.py","个人设计系统/materials/","动效演示台-v1/design/"):
+                  pages.extend(["handbook","reference","gallery","catalog","comparison"])
+              else:
+                  if touched("个人设计系统/index.html","个人设计系统/design/"): pages.extend(["handbook","reference"])
+                  if touched("动效演示台-v1/comparison.html","动效演示台-v1/source/comparison.js"): pages.append("comparison")
+                  if touched(motion,".agents/","动效演示台-v1/"): pages.append("gallery")
+              pages.extend(f.split("/")[1][:2] for f in files if f.startswith("整页样板/") and f.endswith("/index.html"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               print("rebuild="+str(rebuild).lower(),file=out)
               print("tests="+" ".join(selected),file=out)
+              print("pages="+" ".join(pages),file=out)
               print("source_setup="+str("Baseline.test_source_project" in selected).lower(),file=out)
           PY
 
@@ -105,11 +145,21 @@ jobs:
         run: |
           if [ "$REBUILD" = true ]; then
             python3 -m pip install -r 工具/requirements-dev.txt
-            python3 -B 工具/check_docs.py --rebuild
+            python3 -B 工具/check_docs.py --rebuild --report tmp/check/ci.json
             git diff --exit-code --stat
           else
-            python3 -B 工具/check_docs.py
+            python3 -B 工具/check_docs.py --report tmp/check/ci.json
           fi
+
+      - name: Check affected previews in Chrome
+        if: steps.checks.outputs.pages != ''
+        env:
+          PAGES: ${{ steps.checks.outputs.pages }}
+        run: |
+          python3 -B 工具/preview.py start --no-browser
+          trap 'python3 -B 工具/preview.py stop' EXIT
+          cases=$(python3 -B -c 'import json; print(*json.load(open("tmp/check/ci.json",encoding="utf8"))["caseReview"]["ran"])')
+          PDS_CASES="$cases" node 工具/test_browser.mjs $PAGES
 
       - name: Check independent projects and CLI contracts
         if: steps.checks.outputs.tests != ''

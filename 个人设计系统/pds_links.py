@@ -11,7 +11,12 @@ from pds_local import inside, local_url
 
 # Preserve string contents while removing comments. A URL inside a quoted import
 # must not turn the rest of the line into a comment.
-JS_PART = re.compile(r"""(//[^\r\n]*|/\*.*?\*/)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""", re.S)
+JS_PART = re.compile(r"""
+    (//[^\r\n]*|/\*.*?\*/)
+    |(?P<regex>(?:^|(?<=[(=[:,;!&|?{}>])|\b(?:return|throw|case|yield)\b)
+      [ \t]*/(?![/*])(?:\\[^\r\n]|\[(?:\\.|[^\]\\\r\n])*\]|[^/\\\[\r\n])+/[a-z]*)
+    |"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`
+""", re.S | re.M | re.X)
 FILE_RESOURCE = re.compile(r'\.(?:m?js|css|wasm|woff2?|ttf|otf|eot|avif|webp|jpe?g|png|svg|gif|ico|mp4|webm|mp3|wav)$', re.I)
 BARE = re.compile(r'^(?:@[\w.-]+/)?[\w$~-][\w.$~-]*(?:/[\w.$~+@-]+)*$')
 SOURCE = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte'}
@@ -41,8 +46,10 @@ def image_data(url):
 
 
 class Document(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, template=False):
         super().__init__()
+        self.template = template
+        self.images = {}
         self.urls, self.ids, self.refs = [], [], []
         self.css_blocks = []
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
@@ -56,7 +63,7 @@ class Document(HTMLParser):
             self.urls.append(('css', match[1] or match[3] or match[4]))
 
     def js(self, text):
-        text = JS_PART.sub(lambda m: ' ' if m[1] else m[0], text)
+        text = JS_PART.sub(lambda m: ' ' if m[1] else '0' if m['regex'] else m[0], text)
         # Ignore code examples inside string literals. Only follow literal module and asset paths.
         spans = [(m.start(), m.end()) for m in JS_PART.finditer(text)]
         starts = [a for a,b in spans]
@@ -80,6 +87,14 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = {key: val or '' for key, val in attrs}
+        if self.template:
+            for key in ('href','src','xlink:href','poster','data-src','action','formaction','srcset','data'):
+                value = a.get(key,'').strip()
+                if value.startswith('{') or '{' in value and '}' in value and not WEB.match(value):
+                    a.pop(key)
+                    self.dynamic = True
+                if ':'+key in a or 'v-bind:'+key in a:
+                    self.dynamic = True
         if 'id' in a:
             self.ids.append(a['id'])
         if 'data-pds-project' in a and 'pds' in a.get('class','').split():
@@ -161,8 +176,8 @@ class Site:
             return self.docs[path]
         if self.allowed is not None and path not in self.allowed or not path.is_file():
             raise ValueError(f'缺少本地目标：{path.relative_to(self.root)}')
-        doc = self.docs[path] = Document()
         ext = path.suffix.lower()
+        doc = self.docs[path] = Document(template=ext in {'.svelte','.vue'})
         if ext not in {'.md','.html','.htm','.svg','.css'} and ext not in SOURCE:
             return doc
         text = self.overrides.get(path)
@@ -244,6 +259,8 @@ class Site:
             path = inside(self.root, path/'index.html')
         doc = self.docs[owner]
         doc.links.add(path)
+        if kind == 'image':
+            doc.images[url] = path
         if kind in {'script','module'}:
             doc.imports.add(path)
         if kind == 'style':

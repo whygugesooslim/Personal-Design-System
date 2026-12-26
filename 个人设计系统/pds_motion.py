@@ -2,62 +2,61 @@
 from collections import defaultdict
 import re
 
+# Keep these patterns compatible with both Python and the gallery's RegExp.
+# ASCII boundaries let English commands sit next to Chinese text in either engine.
+FLAGS = re.I | re.ASCII
 EXCLUSION = re.compile(r'(?:不要|不需要|无需|不用|禁止|不做|不支持|\b(?:without|no|do not|exclude)\b)'
-                       r'([^,，、。;；\n]*?)(?=但|改为|而是|功能的|[,，、。;；\n]|$)', re.I)
+                       r'([^,，、。;；\n]*?)(?=但|改为|而是|功能的|[,，、。;；\n]|$)', FLAGS)
+INSTANT_COUNT = re.compile(r'(?:搜索|筛选|选中|已选|勾选).{0,6}(?:数量|数目|计数|条数|结果数|个数)'
+                          r'|(?:search|filter\w*|selected|checked)\b.{0,18}\bcount\b',FLAGS)
+ACTIONS = {
+    'explain': (
+        r'统计口径|计算方式|指标定义|计费规则|指标说明|如何计算|\b(?:metric definitions?|billing rules?|how .{1,20} calculated)\b',
+        {'effect-47': '说明入口悬停或聚焦时扫线', 'effect-05': '点击后就近解释'}),
+    'link': (
+        r'下一篇|上一篇|下一章|上一章|阅读原文|查看原文|了解更多|\b(?:next article|previous article|read more|learn more)\b',
+        {'effect-47': '文字链接悬停或聚焦时扫线'}),
+    'wait': (
+        r'等待(?:提交|保存|上传|导出)|异步(?:提交|保存|导出)|(?:提交|保存|上传)中|(?:打开|导入)照片|防止重复提交'
+        r'|导出\s*png\b|\b(?:export png|import photos|async submit|while saving)\b',
+        {'effect-59': '有实际等待时锁定按钮，完成后恢复'}),
+    'notice': (
+        r'轻提示|(?:收藏|提交|保存|操作)成功|操作完成提示|完成后提示|(?:打开|导入)照片'
+        r'|\b(?:toast|snackbar|import photos)\b',
+        {'effect-09': '操作完成后短暂提示结果，倒计时线随提示一起收起'}),
+    'export': (
+        r'导出|下载|另存为?|(?:存成|保存为?|存为|生成)\s*(?:一份)?\s*\.?(?:csv|xlsx?|pdf|png|zip|excel)(?![a-z])'
+        r'|\b(?:download|export|save as|save .{1,32} as)\b',
+        {'effect-09': '文件实际生成后反馈结果'}),
+    'copy': (
+        r'剪[贴切]板|复制(?!\s*(?:当前|选中)?(?:图层|对象|画板|副本|模板|一份|此页|文件夹))'
+        r'|\b(?:clipboard|copy(?!\s+(?:(?:the|selected) )?(?:layers?|objects?|artboards?|templates?)\b))\b',
+        {'effect-60': '写入剪贴板成功后确认，失败时允许重试'}),
+}
+
+
+def search_policy():
+    # Embedded in the gallery only. Independent projects already have this module.
+    return dict(exclusion=EXCLUSION.pattern, instant=INSTANT_COUNT.pattern,
+                actions=[[pattern,list(effects)] for pattern,effects in ACTIONS.values()])
 
 
 def positive(text):
-    """Discard explicit exclusions within their clause before inferring an action."""
     return EXCLUSION.sub(' ',text).strip()
 
 
 def instant_count(text):
-    return bool(re.search(r'(?:搜索|筛选|选中|已选|勾选).{0,6}(?:数量|数目|计数|条数|结果数|个数)'
-                          r'|(?:search|filter\w*|selected|checked)\b.{0,18}\bcount\b',text,re.I))
+    return bool(INSTANT_COUNT.search(text))
 
 
 def actions(text):
-    """Only strong, observable actions. Page genres and stylistic options stay in the catalog."""
-    text = text.lower().strip()
-    if not text:
-        return set()
-    found = set()
-    if re.search(r'导出|下载|另存为?|(?:存成|保存为?|存为|生成)\s*(?:一份)?\s*\.?(?:csv|xlsx?|pdf|png|zip|excel)(?![a-z])'
-                 r'|\b(?:download|export|save as|save .{1,32} as)\b',text):
-        found.add('export')
-    if re.search(r'剪[贴切]板|复制(?!\s*(?:当前|选中)?(?:图层|对象|画板|副本|模板|一份|此页|文件夹))'
-                 r'|\b(?:clipboard|copy(?!\s+(?:(?:the|selected) )?(?:layers?|objects?|artboards?|templates?)\b))\b',text):
-        found.add('copy')
-    if re.search(r'统计口径|计算方式|指标定义|计费规则|指标说明|如何计算|\b(?:metric definitions?|billing rules?|how .{1,20} calculated)\b',text):
-        found.add('explain')
-    if re.search(r'下一篇|上一篇|下一章|上一章|阅读原文|查看原文|了解更多|\b(?:next article|previous article|read more|learn more)\b',text):
-        found.add('link')
-    if re.search(r'等待(?:提交|保存|上传|导出)|异步(?:提交|保存|导出)|(?:提交|保存|上传)中|(?:打开|导入)照片|防止重复提交'
-                 r'|导出\s*png\b|\b(?:export png|import photos|async submit|while saving)\b',text):
-        found.add('wait')
-    if re.search(r'轻提示|(?:收藏|提交|保存|操作)成功|操作完成提示|完成后提示|(?:打开|导入)照片'
-                 r'|\b(?:toast|snackbar|import photos)\b',text):
-        found.add('notice')
-    return found
+    return {key for key,(pattern,_) in ACTIONS.items() if re.search(pattern,text,FLAGS)}
 
 
 def action_materials(text):
-    """Return the phase of the actual action, not the first example in the gallery."""
     cues = actions(positive(text))
-    pairs = {}
-    if 'explain' in cues:
-        pairs.update({'effect-47':'说明入口悬停或聚焦时扫线','effect-05':'点击后就近解释'})
-    if 'link' in cues:
-        pairs['effect-47']='文字链接悬停或聚焦时扫线'
-    if 'wait' in cues:
-        pairs['effect-59']='有实际等待时锁定按钮，完成后恢复'
-    if 'export' in cues:
-        pairs['effect-09']='文件实际生成后反馈结果'
-    elif 'notice' in cues:
-        pairs['effect-09']='操作完成后短暂提示结果，倒计时线随提示一起收起'
-    if 'copy' in cues:
-        pairs['effect-60']='写入剪贴板成功后确认，失败时允许重试'
-    return pairs
+    return {ident:reason for key,(_,effects) in ACTIONS.items() if key in cues
+            for ident,reason in effects.items()}
 
 
 def availability(item, selected):

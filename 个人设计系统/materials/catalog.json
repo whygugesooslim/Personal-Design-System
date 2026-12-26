@@ -640,13 +640,13 @@
       "portable": {
         "factory": "pds_markup.command_palette",
         "css": [
-          "actions.css",
-          "overlay.css"
+          "overlay.css",
+          "actions.css"
         ],
         "js": [
           "runtime.js",
-          "actions.js",
-          "overlay.js"
+          "overlay.js",
+          "actions.js"
         ],
         "states": [
           "default",
@@ -905,11 +905,12 @@
       "name": "灯箱",
       "english": "Lightbox / Zoom",
       "request": "点击缩略图放大查看图片，背景压暗；关闭后回到原对象。",
-      "implementation": "真实图片、缩略图、加载失败与重试；媒体遮罩和退出复用overlay。",
+      "implementation": "单图保留查看与重试。多图用前后按钮或左右键翻页，关闭后焦点回到入口。",
       "keywords": [
         "scale(.9 → 1)",
         "dim 78%",
-        "点任意处关闭"
+        "左右键翻页",
+        "Esc 关闭"
       ],
       "layout": "split-preview",
       "adoption": "conditional",
@@ -944,13 +945,13 @@
       "portable": {
         "factory": "pds_markup.lightbox",
         "css": [
-          "actions.css",
-          "overlay.css"
+          "overlay.css",
+          "actions.css"
         ],
         "js": [
           "runtime.js",
-          "actions.js",
-          "overlay.js"
+          "overlay.js",
+          "actions.js"
         ],
         "states": [
           "default",
@@ -971,6 +972,9 @@
       ],
       "intents": [
         "放大查看原图",
+        "灯箱翻页",
+        "切换照片",
+        "next photo",
         "点击图片",
         "图片预览",
         "放大图片",
@@ -3490,6 +3494,7 @@
       "portable": {
         "factory": "pds_markup.count_up",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -3661,6 +3666,7 @@
       "portable": {
         "factory": "pds_markup.skeleton_card",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -4080,6 +4086,7 @@
       "portable": {
         "factory": "pds_markup.confetti_action",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -4610,6 +4617,7 @@
       "portable": {
         "factory": "pds_markup.progress_ring",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -4969,6 +4977,7 @@
       "portable": {
         "factory": "pds_markup.validation_field",
         "css": [
+          "feedback.css",
           "forms.css"
         ],
         "js": [
@@ -5017,9 +5026,10 @@
       "name": "按钮加载",
       "english": "Loading Button",
       "request": "「点提交后按钮文字变成转圈，宽度不变，防止重复点。」",
-      "implementation": "文案淡出、锁定宽度，用旋转描边代替进度。",
+      "implementation": "等待时保留原宽度，文案淡出并显示旋转描边。完成文案较长时按钮随文字展开。",
       "keywords": [
-        "锁定宽度",
+        "等待时锁定宽度",
+        "保留最小宽度",
         "描边旋转",
         "点按钮"
       ],
@@ -5054,6 +5064,7 @@
       "portable": {
         "factory": "pds_markup.loading_button",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -5113,8 +5124,8 @@
       "chapter": "c5",
       "name": "复制反馈",
       "english": "Copy Feedback",
-      "request": "复制动作保持不变，结果在固定状态行显示；按钮和相邻内容不跳动。",
-      "implementation": "复制复用PersonalDesign.copy，共用固定状态行显示结果；按钮文案与宽度保持。",
+      "request": "复制成功后在按钮内短暂显示勾和确认文字，失败时允许重试。",
+      "implementation": "PersonalDesign.copy 成功后切换文案，原宽度作为下限，1700ms 后复原。失败时在状态行提示。",
       "keywords": [
         "文案替换",
         "dashoffset 画勾",
@@ -5151,6 +5162,7 @@
       "portable": {
         "factory": "pds_markup.copy_button",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
@@ -5442,6 +5454,7 @@
       "portable": {
         "factory": "pds_markup.stepper",
         "css": [
+          "feedback.css",
           "steps.css"
         ],
         "js": [
@@ -5548,6 +5561,7 @@
       "portable": {
         "factory": "pds_markup.autocomplete_field",
         "css": [
+          "feedback.css",
           "forms.css"
         ],
         "js": [
@@ -5636,6 +5650,7 @@
       "portable": {
         "factory": "pds_markup.floating_field",
         "css": [
+          "feedback.css",
           "forms.css"
         ],
         "js": [
@@ -5721,6 +5736,7 @@
       "portable": {
         "factory": "pds_markup.password_strength",
         "css": [
+          "feedback.css",
           "forms.css"
         ],
         "js": [
@@ -5806,6 +5822,7 @@
       "portable": {
         "factory": "pds_markup.notification_badge",
         "css": [
+          "feedback.css",
           "results.css"
         ],
         "js": [
