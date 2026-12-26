@@ -262,7 +262,7 @@
         </article><article id="U39" data-find="U39　只有左栏能调宽，或拖边后右栏仍保持原宽" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U39</code><span>G02 内容决定版式与尺寸</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>只有左栏能调宽，或拖边后右栏仍保持原宽</span></h2>
-          <dl><div><dt>原因</dt><dd>只设置固定宽度或断点，遗漏右栏和侧边抽屉的拖动边界</dd></div><div><dt>改法</dt><dd>左右栏用 data-pds-sidebar，右栏加 data-pds-side=right。左栏默认 20vw，以 rail-cap 封顶。各栏与抽屉独立调宽，不加手柄或提示</dd></div><div><dt>复查</dt><dd>实际拖动两侧边界，按 Esc 取消、双击复位。开合右栏不改变左宽。缩窄再恢复，检查滚动位置和主操作</dd></div></dl>
+          <dl><div><dt>原因</dt><dd>用窗口尺寸估算嵌入区域，固定栏宽或忽略右栏和抽屉的拖动边界</dd></div><div><dt>改法</dt><dd>左右栏用 data-pds-sidebar，右栏加 data-pds-side=right。左栏默认 20vw，以 rail-cap 封顶。嵌入三栏用 pds-columns 按容器分配宽度。各栏与抽屉独立调宽，不加手柄或提示</dd></div><div><dt>复查</dt><dd>实际拖动两侧边界，按 Esc 取消、双击复位。开合右栏不改变左宽。单独缩窄父容器再恢复，检查主区宽度、滚动位置和主操作</dd></div></dl>
           <footer><span>涉及材料</span><a href="../动效演示台-v1/design/reference.html#foundation-page-layouts"><code>page-layouts</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><small>静态检查 · 浏览器复查</small></footer>
         </article><article id="U38" data-find="U38　筛选或勾选数滞后于结果" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U38</code><span>C06 操作与文案说明真实结果</span></p>

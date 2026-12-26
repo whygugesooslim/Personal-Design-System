@@ -7,7 +7,7 @@
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.17.0">
-/* pds:css 3da2a3cf485bde9eefb99f0c */
+/* pds:css 81a9df1d0091a2210a4ca50f */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -525,6 +525,29 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
   --pds-panel-choice:initial;
   width:var(--pds-panel-choice,var(--pds-panel-width,clamp(280px,25vw,440px)));
   min-width:var(--pds-panel-min,240px);max-width:var(--pds-panel-max,42vw)
+}
+/* Embedded reading layout. Each rail gets at most half the space beyond 360px. */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-columns{container:pds-columns / inline-size;display:flex;flex-wrap:wrap;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-columns>main{flex:1 0 min(360px,100%);min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-columns>[data-pds-sidebar]{
+  --pds-column-limit:calc((100cqw - 360px) / 2);
+  width:var(--pds-rail-choice,min(max(20cqw,var(--pds-rail-min)),var(--pds-rail-cap,320px)));
+  min-width:var(--pds-rail-floor,184px);max-width:min(34cqw,var(--pds-column-limit))
+}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-columns>[data-pds-sidebar][data-pds-side=right]{
+  width:var(--pds-panel-choice,var(--pds-panel-width,clamp(280px,25cqw,440px)));
+  min-width:var(--pds-panel-min,240px);max-width:min(42cqw,var(--pds-column-limit))
+}
+@container pds-columns (max-width:999px){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-columns>[data-pds-sidebar]{max-width:min(40cqw,100cqw - 360px)}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-columns>[data-pds-sidebar][data-pds-side=right]{
+    flex-basis:100%;min-width:0;max-width:100%;--pds-splitter-display:none
+  }
+}
+@container pds-columns (max-width:575px){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-columns>[data-pds-sidebar]{
+    flex-basis:100%;min-width:0;max-width:100%;--pds-splitter-display:none
+  }
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-splitter{
   position:absolute;inset:0 -7px 0 auto;width:12px;z-index:3;cursor:col-resize;
@@ -1296,7 +1319,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js 72e8297eaaf0a82cae6ed117 */
+/* pds:js 93c7922b5452e6cdb03b4b64 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -2064,7 +2087,8 @@ const PersonalDesign = (() => {
     const property = right ? '--pds-panel-choice' : '--pds-rail-choice';
     const original = owner.style.getPropertyValue(property);
     const direction = right ? -1 : 1;
-    const basis = () => drawer ? side.parentElement.clientWidth : innerWidth;
+    const columns = side.parentElement.matches('.pds-columns');
+    const basis = () => drawer || columns ? side.parentElement.clientWidth : innerWidth;
     const edge = document.createElement('div');
     edge.className = 'pds-splitter';
     edge.tabIndex = 0;
@@ -2096,7 +2120,7 @@ const PersonalDesign = (() => {
       if (ratio === value) return;
       side.dispatchEvent(new Event('pds:beforeresize'));
       ratio = value;
-      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : 'vw'));
+      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : columns ? 'cqw' : 'vw'));
       side.dispatchEvent(new Event('pds:resize'));
     }
     function save() {
@@ -2176,7 +2200,7 @@ const PersonalDesign = (() => {
     }
     ctx.on(window, 'resize', describe);
     ctx.observe(new ResizeObserver(describe), side);
-    if (drawer) ctx.observe(new ResizeObserver(describe), side.parentElement);
+    if (drawer || columns) ctx.observe(new ResizeObserver(describe), side.parentElement);
     ctx.cleanup(() => {
       finish(false);
       owner.style.setProperty(property, original);

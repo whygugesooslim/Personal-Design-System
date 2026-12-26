@@ -253,6 +253,9 @@
 }
 
 @container studio (max-width:760px){
+  .guide-cover-art{width:calc(100% - 211px);object-position:48% 54%;mask-image:linear-gradient(to right,transparent 40px,#000 130px)}
+  .guide-cover-content{padding-inline:22px}
+  .guide-cover .studio-actions{gap:18px}
   .ref-fields{grid-template-columns:1fr;max-width:var(--pds-search-width)}
   .color-controls,.color-feedback{grid-template-columns:repeat(2,minmax(0,1fr))}
   .color-sample code{white-space:normal}

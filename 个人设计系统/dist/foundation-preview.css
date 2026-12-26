@@ -516,6 +516,9 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 }
 
 @container studio (max-width:760px){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).guide-cover-art{width:calc(100% - 211px);object-position:48% 54%;mask-image:linear-gradient(to right,transparent 40px,#000 130px)}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).guide-cover-content{padding-inline:22px}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).guide-cover .studio-actions{gap:18px}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).ref-fields{grid-template-columns:1fr;max-width:var(--pds-search-width)}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).color-controls,:where(.pds[data-pds-project],.pds[data-pds-project] *).color-feedback{grid-template-columns:repeat(2,minmax(0,1fr))}
   :where(.pds[data-pds-project],.pds[data-pds-project] *).color-sample code{white-space:normal}

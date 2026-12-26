@@ -434,6 +434,51 @@ function serveFiles(files) {
   });
 }
 
+async function columnExamples(server,files) {
+  const cli = '.agents/skills/personal-frontend/scripts/pds.py';
+  const {example}=JSON.parse(execFileSync('python3',['-B',cli,'describe','page-layouts','--example']));
+  for (const id of ['alpha','embed']) {
+    const target=new URL('/'+id+'.html',url);
+    target.port=server.address().port;
+    const href=target.href;
+    files.set('/'+id+'.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+      '<link rel=stylesheet href="/'+id+'/design/index.css"><body style="margin:0" class="pds" data-pds-project="'+id+'">'+example});
+    await viewport();
+    await send('Page.navigate',{url:href});
+    await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'嵌入布局');
+    await evaluate(async name=>{
+      const app=await import('/'+name+'/design/index.js');
+      app.mount(document);
+      const api=app.PersonalDesign;
+      const inspector='/alpha/design/preview/check-geometry.js';
+      if (!await api.checkReady) (await import(inspector)).installGeometry(api);
+      window.checkColumns=()=>api.checkGeometry(document,['U39']).issues;
+    },id);
+    const metrics=await evaluate(async()=>{
+      const box=document.querySelector('.pds-columns'), main=box.querySelector('main');
+      const rows=[];
+      for (const width of [1512,1000,960,720,620,480,1024]) {
+        box.style.width=width+'px';
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const handles=[...box.querySelectorAll('.pds-splitter')].filter(el=>el.offsetWidth);
+        if (window.checkColumns().length || main.offsetWidth<360 || box.scrollWidth>width+1 ||
+            handles.length!==(width>=1000?2:width>=576?1:0) ||
+            handles.some(el=>Number(el.ariaValueMax)<=Number(el.ariaValueMin)))
+          throw Error('三栏布局 '+width+' '+main.offsetWidth+' '+JSON.stringify(window.checkColumns()));
+        rows.push(main.offsetWidth);
+      }
+      return rows;
+    });
+    await resizeSide('aside[data-pds-side=right]',true,true);
+    await viewport(640,400,2);
+    await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');
+    await resizeSide('aside[data-pds-sidebar=articles]',false,true);
+    await click('main .pds-button');
+    assert(await evaluate(()=>location.hash==='#notes' && document.documentElement.scrollWidth<=innerWidth+1));
+    console.log('U39',id,metrics);
+  }
+}
+
 async function independentEntries() {
   const tmp = fs.mkdtempSync(path.join(work, 'entries-'));
   const files = new Map();
@@ -456,6 +501,9 @@ for name in ('alpha','beta'):
     print(ui.dialog('整页确认','内容'))
     print(ui.command_palette('命令',[dict(label='归档',value='archive')],local=True))
     print('</section>')
+subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
+                str(Path(sys.argv[1])/'embed'),'--mode','runtime','--id','embed','--purpose','三栏阅读',
+                '--materials','page-layouts,button'],check=True,stdout=subprocess.PIPE)
 `, tmp], {encoding:'utf8'});
     for (const file of fs.readdirSync(tmp, {recursive:true})) {
       if (!/\.(css|js)$/.test(file)) continue;
@@ -604,6 +652,7 @@ for name in ('alpha','beta'):
       }
       assert.deepEqual(errors,[]);
     }
+    await columnExamples(server,files);
     console.log('Independent copies and input ownership OK');
   } finally {
     server.closeAllConnections();

@@ -765,7 +765,8 @@ const PersonalDesign = (() => {
     const property = right ? '--pds-panel-choice' : '--pds-rail-choice';
     const original = owner.style.getPropertyValue(property);
     const direction = right ? -1 : 1;
-    const basis = () => drawer ? side.parentElement.clientWidth : innerWidth;
+    const columns = side.parentElement.matches('.pds-columns');
+    const basis = () => drawer || columns ? side.parentElement.clientWidth : innerWidth;
     const edge = document.createElement('div');
     edge.className = 'pds-splitter';
     edge.tabIndex = 0;
@@ -797,7 +798,7 @@ const PersonalDesign = (() => {
       if (ratio === value) return;
       side.dispatchEvent(new Event('pds:beforeresize'));
       ratio = value;
-      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : 'vw'));
+      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : columns ? 'cqw' : 'vw'));
       side.dispatchEvent(new Event('pds:resize'));
     }
     function save() {
@@ -877,7 +878,7 @@ const PersonalDesign = (() => {
     }
     ctx.on(window, 'resize', describe);
     ctx.observe(new ResizeObserver(describe), side);
-    if (drawer) ctx.observe(new ResizeObserver(describe), side.parentElement);
+    if (drawer || columns) ctx.observe(new ResizeObserver(describe), side.parentElement);
     ctx.cleanup(() => {
       finish(false);
       owner.style.setProperty(property, original);

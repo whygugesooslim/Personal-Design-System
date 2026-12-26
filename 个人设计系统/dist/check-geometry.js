@@ -620,15 +620,22 @@ export function installGeometry(PersonalDesign) {
       const boundary = right ? r.left : r.right;
       if (rect(edge).left > boundary + 1 || rect(edge).right < boundary - 1)
         return '调宽边界应靠近主体';
+      const columns = el.parentElement.matches('.pds-columns');
+      if (columns && parseFloat(s.maxWidth) <= parseFloat(s.minWidth))
+        return '侧栏没有可调宽度，请将低频区域移到下方或收起';
       if (right) return;
       const target = Math.min(
-        px(s.getPropertyValue('--pds-rail').trim() || '20vw'),
+        columns ? el.parentElement.clientWidth * .2 : px(s.getPropertyValue('--pds-rail').trim() || '20vw'),
         px(s.getPropertyValue('--pds-rail-cap').trim() || '320px')
       );
       const initial = Math.max(parseFloat(s.minWidth), Math.min(parseFloat(s.maxWidth),
         Math.max(px(s.getPropertyValue('--pds-rail-min').trim()), target)));
       if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width - initial) > 1)
-        return '默认侧栏应按视口宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
+        return '默认侧栏应按可用宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
+    });
+    observe('U39', '.pds-columns>main', (el, r) => {
+      if (r.width + 1 < Math.min(360,el.parentElement.clientWidth))
+        return '三栏主区过窄，请将右栏移到下方或收起';
     });
     observe('U40', '.pds-button:not(.pds-button--quiet,:disabled,[aria-disabled=true])', (el, r, s) => {
       if (forced) return;
