@@ -782,6 +782,19 @@ async function batchTrials() {
         await click('fieldset label:nth-of-type(2) input');
         assert.deepEqual(await checked(),[false,false,true,false,false]);
         await click('thead input');
+        assert(await evaluate(async()=>{
+          const controller=new AbortController();
+          let pending;
+          const detail={signal:controller.signal,respondWith:value=>{pending=value;}};
+          document.querySelector('#apply').dispatchEvent(new CustomEvent('pds:action',{detail}));
+          const form=document.querySelector('form'),table=document.querySelector('table');
+          if (!form.inert || !table.inert || !pending) return false;
+          controller.abort();
+          return await pending===false && !form.inert && !table.inert &&
+            !document.querySelector('#apply button').disabled && document.querySelector('#result').textContent.includes('已取消');
+        }),'取消等待后恢复筛选和提交');
+        assert.deepEqual(await attempts(),[0,0,0,0,0]);
+        assert.deepEqual(await checked(),[false,true,true,false,false]);
         await click('#apply button');
         assert(await evaluate(()=>{
           const button=document.querySelector('#apply button');
@@ -790,6 +803,7 @@ async function batchTrials() {
         }));
         await until(()=>evaluate(()=>!!document.querySelector('tr[data-failed]') && !document.querySelector('table').inert),'保留失败项');
         assert.deepEqual(await attempts(),[0,1,1,0,0]);
+        assert(await evaluate(()=>document.querySelector('#result').textContent.includes('服务暂时不可用')));
         assert.deepEqual(await checked(),[false,true,false,false,false]);
         assert(await evaluate(()=>document.activeElement===document.querySelector('#retry button')));
         await key('Enter',13);

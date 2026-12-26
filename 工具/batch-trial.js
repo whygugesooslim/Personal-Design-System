@@ -56,8 +56,21 @@ async function submit(action, signal) {
   busy = form.inert = table.inert = true;
   summary();
   result.textContent = '正在处理 ' + ids.length + ' 条记录…';
-  await new Promise(resolve => setTimeout(resolve, 300));
-  if (signal.aborted) return false;
+  await new Promise(resolve => {
+    const timer = setTimeout(finish, 300);
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    signal.addEventListener('abort', finish, {once:true});
+  });
+  busy = form.inert = table.inert = false;
+  if (signal.aborted) {
+    result.textContent = '本次操作已取消，保留原勾选。';
+    summary();
+    return false;
+  }
   const failed = [];
   for (const id of ids) {
     const row = rows.get(id);
@@ -69,10 +82,9 @@ async function submit(action, signal) {
     row.cells[5].textContent = fail ? '提交失败' : main.dataset.done;
     if (fail) failed.push(id);
   }
-  busy = form.inert = table.inert = false;
   control.refresh({selected:failed});
   result.textContent = '成功 ' + (ids.length - failed.length) + ' 条。' +
-    (failed.length ? failed.join('、') + ' 提交失败，请重试。' : '');
+    (failed.length ? failed.join('、') + ' 提交失败。模拟服务暂时不可用，请重试。' : '');
   return true;
 }
 
@@ -86,7 +98,8 @@ for (const action of [apply,retry]) {
   });
   action.addEventListener('pds:result', () => {
     summary();
-    (retry.hidden ? result : retry.querySelector('button')).focus({preventScroll:true});
+    const button = retry.querySelector('button');
+    (retry.hidden || button.disabled ? result : button).focus({preventScroll:true});
   });
 }
 filter();
