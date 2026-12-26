@@ -625,12 +625,18 @@ def bundled_styles(text):
                    for selector,props,groups in css_rules(text) for k,v in props.items())
 
 
-def css(review,path,blocks,*,motion_only=False,baseline=None):
+def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
     selections=defaultdict(dict)
     for text in blocks:
         for raw_selector,props,at_stack in css_rules(text):
             # Forced palettes replace shadows and fills. Do not flag their visible outlines as theme drift.
             if any(re.search(r'forced-colors\s*:\s*active',a,re.I) for a in at_stack):
+                continue
+            # Bundlers can put two projects' palette rules into one CSS asset.
+            # Only skip rules whose every selector names a different project.
+            if project and 'data-pds-project' in raw_selector and all(
+                    (match:=re.match(r'^\.pds\[data-pds-project=([\w-]+)\]',css_key(part)))
+                    and match[1]!=project for part in split_selectors(raw_selector)):
                 continue
             if baseline is not None and 'data-pds-project' in raw_selector:
                 scope=css_key(raw_selector),tuple(map(css_key,at_stack))
@@ -1066,7 +1072,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
             css(review,path,doc.css_blocks,motion_only=True)
             continue
         if not library or path in pages or path.name=='catalog.css':
-            css(review,path,doc.css_blocks,baseline=baseline)
+            css(review,path,doc.css_blocks,baseline=baseline,project=config.get('id') if site.profile=='host' else None)
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
     if embedded:
         entry=inside(site.root,site.root/'design/index.js')

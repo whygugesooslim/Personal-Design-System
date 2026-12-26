@@ -1337,7 +1337,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js dba5a5f651b292e6d895735e */
+/* pds:js d0c7c28f3b77c81342127fb6 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -3528,6 +3528,10 @@ const PersonalDesign = (() => {
       getBusy: () => Boolean(pending),
       refresh() {
         if (!picker || !opened) return;
+        if (trigger.matches(':disabled') || !trigger.options.length) {
+          state(false, 'unavailable', true);
+          return;
+        }
         trigger.removeAttribute('aria-activedescendant');
         picker.populate();
         picker.highlight();

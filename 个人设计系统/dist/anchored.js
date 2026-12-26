@@ -684,6 +684,10 @@ import { PersonalDesign } from "./runtime.js";
       getBusy: () => Boolean(pending),
       refresh() {
         if (!picker || !opened) return;
+        if (trigger.matches(':disabled') || !trigger.options.length) {
+          state(false, 'unavailable', true);
+          return;
+        }
         trigger.removeAttribute('aria-activedescendant');
         picker.populate();
         picker.highlight();

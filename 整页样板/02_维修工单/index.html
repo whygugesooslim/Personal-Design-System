@@ -2051,7 +2051,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js b71cc7e4dddf694f6c64673d */
+/* pds:js f8a1d98b8b40f32cb6dc2b28 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -4242,6 +4242,10 @@ const PersonalDesign = (() => {
       getBusy: () => Boolean(pending),
       refresh() {
         if (!picker || !opened) return;
+        if (trigger.matches(':disabled') || !trigger.options.length) {
+          state(false, 'unavailable', true);
+          return;
+        }
         trigger.removeAttribute('aria-activedescendant');
         picker.populate();
         picker.highlight();
