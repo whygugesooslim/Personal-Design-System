@@ -2325,8 +2325,8 @@
         "effect-10"
       ],
       "problem": "关闭内层浮层误收起外层",
-      "fix": "全局浮层优先进入浏览器顶层，局部演示留在容器内。最上层先处理 Esc 并归还焦点",
-      "check": "在带变换和裁切的容器内打开浮层，核对覆盖范围。按 Esc 只关内层，焦点回到入口",
+      "fix": "整页模态优先进入浏览器顶层。局部浮层只处理内部 Esc，快捷键限于本项目。退出时按焦点归属归还焦点",
+      "check": "在带变换和裁切的容器核对覆盖范围。Esc 先关内层，局部弹窗不截获外部按键。异步退出后核对焦点和原有滚动状态",
       "via": [
         "check",
         "checkGeometry"
@@ -2691,12 +2691,12 @@
   "fingerprints": {
     "tokens.css": "ed7b44e60ae1bb7a64bf9010",
     "actions.css": "315b609d0c7f22fcb1cf2474",
-    "actions.js": "5aa14cac53acb43ae4413e2c",
+    "actions.js": "c62e983852264642b5a1b853",
     "anchored.css": "810d534ed0ef5fd01b42126c",
-    "anchored.js": "40162c9b019efe2195608487",
+    "anchored.js": "d7ae003aa5e6c87d15265afb",
     "carousel.css": "8557582f0d8b7e665156b95e",
     "carousel.js": "3f0f4a6fbc3f48e27f82941c",
-    "check-geometry.js": "8d75bfb37e25a7bbd6c7c9ef",
+    "check-geometry.js": "cd3ce90cf697502f09d219ac",
     "choice.css": "54f1c85bda560a9fba284188",
     "compositions.css": "5dcb7bc1294708e868248845",
     "compositions.js": "7306a8159d506528719d8418",
@@ -2719,7 +2719,7 @@
     "media-gestures.css": "9f283fdbd3c0297b1488b47a",
     "media-gestures.js": "74eab15f07801ef3c4d05e5c",
     "overlay.css": "84f1cd6272533a3999907af9",
-    "overlay.js": "47a3c372f4dac1b9ead2dee8",
+    "overlay.js": "f5019ad6a7a84400422cfc39",
     "pointer.css": "6c5d373a783c1d623d69931d",
     "pointer.js": "f6486957916c57bbe29fba3a",
     "primitives.css": "32628f149d819b9918666f5d",

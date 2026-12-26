@@ -60,6 +60,7 @@ export function installGeometry(PersonalDesign) {
       }
       return 1;
     }
+    /* pds:group controls */
     const controls = [
       wanted('U32') &&
         '.pds-button,.pds-demo .btn,.pds-field,.pds-input:not(textarea),.pds-select,.pds-tabs>button,.pds-content-tabs>.bar>button',
@@ -265,6 +266,7 @@ export function installGeometry(PersonalDesign) {
         fail('底板与选项或轨道未对齐');
     }
     // Read only the requested cases. Hidden and transitioning controls cannot prove a resting state.
+    /* pds:group observers */
     const visible = el =>
       el?.getClientRects().length && el.checkVisibility?.({ visibilityProperty: true }) !== false;
     const rect = el => el.getBoundingClientRect();
@@ -687,6 +689,7 @@ export function installGeometry(PersonalDesign) {
         return '表格编号断行或越界，请保留完整的单行编号';
     });
     // 下面的比例只筛出值得复看的画面，不参与排版，也不计入 issues。
+    /* pds:group advice */
     const modal = ['U49','U50','U51'].some(wanted) && document.querySelector('dialog[open]:modal');
     const advise = (id, selector, test) => observe(id, selector, (el, r, s) => {
       if ((modal && !modal.contains(el)) || el.closest('[inert],[hidden],[aria-hidden=true],[aria-busy=true],.pds-demo') ||

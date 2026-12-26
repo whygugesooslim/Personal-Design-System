@@ -1396,6 +1396,22 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 .pds :where(p){overflow-wrap:anywhere}
 @keyframes pds-spin{from{opacity:0}to{opacity:1}}
 '''
+        from pds_review import geometry_cases,split_selectors
+        body=geometry_source((SYSTEM/'source/check-geometry.js').read_text())
+        self.assertIn('U51',geometry_cases(body))
+        self.assertTrue(set(geometry_cases(body))<=set(geometry_cases(body.replace('pds:group','old'))))
+        for selector in ['.a:is(.b,.c),.d','[data-name="a,b"],.tab:has(input,button)', '.a,/* , */.b']:
+            syntax=('@supports (display:grid){@media (width>400px){'+selector+
+                    '{content:"x,};/* literal */"; color:red}}}'+
+                    '@keyframes pulse{from{opacity:0}to{opacity:1}}')
+            for data,scoped_rule in [(syntax,False),(scope_css(syntax),True)]:
+                (head,props,groups),=css_rules(data)
+                self.assertEqual(groups,('@supports (display:grid)','@media (width>400px)'))
+                self.assertEqual(props,{'content':'"x,};/* literal */"','color':'red'})
+                selectors=split_selectors(head)
+                self.assertEqual(len(selectors),2)
+                for item in selectors:
+                    self.assertEqual('data-pds-project' in item,scoped_rule)
         scoped=scope_css(sample)
         gate='html:not([data-pds-focus=pointer],[data-pds-focus=quiet])'
         self.assertIn(gate+' :where(.pds[data-pds-project]',scope_css(gate+' .pds .pds-input:focus{outline:auto}'))

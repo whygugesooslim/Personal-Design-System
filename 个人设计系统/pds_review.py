@@ -519,7 +519,8 @@ def split_selectors(text):
 
 def css_rules(text):
     """Yield (selector, props, at_stack) for style rules, including @media/@container and CSS nesting."""
-    clean=re.sub(r'/\*[\s\S]*?\*/','',text)
+    clean=re.sub(r"""(?:/\*[\s\S]*?\*/)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""",
+                 lambda m:'' if m[0].startswith('/*') else m[0],text)
     skip_at=('@keyframes','@-webkit-keyframes','@font-face','@property','@page','@counter-style')
     def combine(parent, child):
         if not parent:
@@ -835,13 +836,14 @@ def shared(review,base,system,*,library=False):
         for code,pattern,markers,message in checks:
             part=''.join(block for block in blocks if re.search(pattern,block))
             guard(code,path,'共用样式',part,markers,message)
-    path=inside(base,base/'runtime.js')
-    if path.is_file():
-        js=path.read_text(encoding='utf-8')
-        guard('U35',path,'placeSegment',js.partition('function placeSegment(')[2].partition('if (content || segmented)')[0],
-              ('x + over','inset / 2','!reduced()'),'分段的回弹或减弱动效处理变化')
-        guard('U39',path,'sidebar',js.partition("register('sidebar'")[2].partition('register(')[0],
-              ('pds-splitter','pointerdown','pointercancel','--pds-rail-choice'),'拖边调宽或取消路径变化')
+    # Gesture behaviour is tested in a real browser. Changed implementations still queue review.
+    for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29',)),
+                       ('anchored.js',('U29',)),('actions.js',('U29',))]:
+        path=inside(base,base/name)
+        if path.is_file():
+            digest=stamp(path.read_text(encoding='utf-8'))
+            for code in cases:
+                review.add(code,path,'交互行为',digest,lambda _: '',observe=True)
     # Check the public wrapper as well as the controls it mounts. Leave host adapters alone.
     for directory in ([base.parent,review.root/'动效演示台-v1'] if base.name=='dist' else [review.root]):
         path=inside(review.root,directory/'design/index.js')
@@ -855,7 +857,6 @@ def shared(review,base,system,*,library=False):
         'refresh.js':('U14',('pending||','translateY(','await response','pointercancel'),'刷新等待或取消路径变化，检查正文偏移'),
         'scroll.js':('U15',('root.clientHeight+range','bg.style.height','bg.style.transform'),'视差覆盖范围或相对位移计算发生变化'),
         'text-effects.js':('U23',('Script=Han','pds-scramble-base','pds-scramble-live','elapsed-slot.changed>=80'),'中文字符、占位或更新时间保护发生变化'),
-        'overlay.js':('U29',("on(root,'keydown'",'stopImmediatePropagation','top()!==entry'),'内层 Esc 优先级或冒泡保护发生变化'),
         'actions.css':('U22',('padding-bottom:8px','margin-bottom:-8px'),'悬浮操作的位移留白变化，检查动画中的横跳'),
     }
     for name,(code,markers,message) in guards.items():
@@ -944,9 +945,11 @@ def geometry_source(text):
 
 def geometry_cases(body):
     """A local rule change affects its own callers. Shared measurements affect their group."""
-    prefix,_,advice=body.partition('const modal =')
-    setup,_,observers=prefix.partition('const visible = el =>')
-    common,_,controls=setup.partition('const controls = [')
+    groups=re.split(r'/\* pds:group (\w+) \*/',body)
+    if groups[1::2]!=['controls','observers','advice']:
+        # Older or edited checkers must never silently lose coverage.
+        return {case:stamp(body) for case in set(re.findall(r"'(U\d+)'",body))}
+    common,controls,observers,advice=groups[::2]
     parts=defaultdict(list)
     for case in set(re.findall(r"'(U\d+)'",controls)):
         parts[case].append(controls)

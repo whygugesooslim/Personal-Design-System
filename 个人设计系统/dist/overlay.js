@@ -48,7 +48,8 @@ import { PersonalDesign } from "./runtime.js";
       }
     }
   }
-  const top = () => [...stack].reverse().find(entry => entry.root.getClientRects().length);
+  const top = target => [...stack].reverse().find(entry =>
+    (!entry.local || entry.root.contains(target)) && entry.root.getClientRects().length);
   const remove = entry => {
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
@@ -134,7 +135,7 @@ import { PersonalDesign } from "./runtime.js";
     function state(open, reason = 'api', immediate = false) {
       if (!ctx.alive && !immediate) return false;
       open = Boolean(open);
-      if (open === opened) return false;
+      if (open === opened || (open && root.closest('[inert]'))) return false;
       ctx.cancelTimer(timer);
       timer = null;
       opened = open;
@@ -165,7 +166,7 @@ import { PersonalDesign } from "./runtime.js";
         layer.dataset.state = 'closing';
         trigger.setAttribute('aria-expanded', 'false');
         remove(entry);
-        returnFocus();
+        if (!entry.local || root.contains(document.activeElement)) returnFocus();
         panel.inert = true;
         layer.setAttribute('aria-hidden', 'true');
         if (immediate || PersonalDesign.reduced()) finish();
@@ -251,16 +252,17 @@ import { PersonalDesign } from "./runtime.js";
       else if (opened) run(target.dataset.overlayAction);
     });
     const dismissOnEscape = e => {
-      if (e.key !== 'Escape' || e.defaultPrevented || !opened || top() !== entry) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !opened || top(e.target) !== entry) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       state(false, 'escape');
     };
     ctx.on(root, 'keydown', dismissOnEscape);
-    ctx.on(document, 'keydown', e => {
-      if (!opened || top() !== entry) return;
+    // Local panels leave Tab and shortcuts outside their subtree to the host.
+    if (!entry.local) ctx.on(document, 'keydown', e => {
+      if (!opened || top(e.target) !== entry) return;
       dismissOnEscape(e);
-      if (e.key === 'Tab' && (!entry.local || panel.contains(document.activeElement))) {
+      if (e.key === 'Tab') {
         const list = focusable(),
           first = list[0],
           last = list.at(-1);
@@ -277,14 +279,14 @@ import { PersonalDesign } from "./runtime.js";
       }
     });
     ctx.on(panel, 'pointerdown', () => {
-      if (opened && top() !== entry) {
+      if (opened && top(panel) !== entry) {
         remove(entry);
         stack.push(entry);
         reconcile();
       }
     });
-    ctx.on(document, 'focusin', e => {
-      if (opened && !entry.local && top() === entry && !layer.contains(e.target)) focusPanel();
+    if (!entry.local) ctx.on(document, 'focusin', e => {
+      if (opened && top(e.target) === entry && !layer.contains(e.target)) focusPanel();
     });
     if (!entry.local)
       ctx.on(window, 'resize', () => {

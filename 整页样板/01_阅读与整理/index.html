@@ -1297,7 +1297,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 3bd7d9ba2573c8cf029b97c7 */
+/* pds:js 0a4ffa03bd3875e1c11ab4c6 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.16.0';
@@ -2501,7 +2501,8 @@ const PersonalDesign = (() => {
       }
     }
   }
-  const top = () => [...stack].reverse().find(entry => entry.root.getClientRects().length);
+  const top = target => [...stack].reverse().find(entry =>
+    (!entry.local || entry.root.contains(target)) && entry.root.getClientRects().length);
   const remove = entry => {
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
@@ -2587,7 +2588,7 @@ const PersonalDesign = (() => {
     function state(open, reason = 'api', immediate = false) {
       if (!ctx.alive && !immediate) return false;
       open = Boolean(open);
-      if (open === opened) return false;
+      if (open === opened || (open && root.closest('[inert]'))) return false;
       ctx.cancelTimer(timer);
       timer = null;
       opened = open;
@@ -2618,7 +2619,7 @@ const PersonalDesign = (() => {
         layer.dataset.state = 'closing';
         trigger.setAttribute('aria-expanded', 'false');
         remove(entry);
-        returnFocus();
+        if (!entry.local || root.contains(document.activeElement)) returnFocus();
         panel.inert = true;
         layer.setAttribute('aria-hidden', 'true');
         if (immediate || PersonalDesign.reduced()) finish();
@@ -2704,16 +2705,17 @@ const PersonalDesign = (() => {
       else if (opened) run(target.dataset.overlayAction);
     });
     const dismissOnEscape = e => {
-      if (e.key !== 'Escape' || e.defaultPrevented || !opened || top() !== entry) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !opened || top(e.target) !== entry) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       state(false, 'escape');
     };
     ctx.on(root, 'keydown', dismissOnEscape);
-    ctx.on(document, 'keydown', e => {
-      if (!opened || top() !== entry) return;
+    // Local panels leave Tab and shortcuts outside their subtree to the host.
+    if (!entry.local) ctx.on(document, 'keydown', e => {
+      if (!opened || top(e.target) !== entry) return;
       dismissOnEscape(e);
-      if (e.key === 'Tab' && (!entry.local || panel.contains(document.activeElement))) {
+      if (e.key === 'Tab') {
         const list = focusable(),
           first = list[0],
           last = list.at(-1);
@@ -2730,14 +2732,14 @@ const PersonalDesign = (() => {
       }
     });
     ctx.on(panel, 'pointerdown', () => {
-      if (opened && top() !== entry) {
+      if (opened && top(panel) !== entry) {
         remove(entry);
         stack.push(entry);
         reconcile();
       }
     });
-    ctx.on(document, 'focusin', e => {
-      if (opened && !entry.local && top() === entry && !layer.contains(e.target)) focusPanel();
+    if (!entry.local) ctx.on(document, 'focusin', e => {
+      if (opened && top(e.target) === entry && !layer.contains(e.target)) focusPanel();
     });
     if (!entry.local)
       ctx.on(window, 'resize', () => {
@@ -3402,7 +3404,8 @@ const PersonalDesign = (() => {
       document,
       'keydown',
       e => {
-        if (e.key !== 'Escape' || stack.at(-1) !== entry || !opened) return;
+        if (e.key !== 'Escape' || !opened || e.defaultPrevented || e.isComposing || stack.at(-1) !== entry) return;
+        if (e.target.closest?.('.pds[data-pds-project]') !== root.closest('.pds[data-pds-project]')) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         suppressed = true;
@@ -3846,10 +3849,12 @@ const PersonalDesign = (() => {
     });
     const entry = { root };
     commands.push(entry);
-    ctx.on(document, 'keydown', e => {
+    const owner = root.closest('.pds[data-pds-project]') || root;
+    ctx.on(owner, 'keydown', e => {
       if (
         e.defaultPrevented ||
         e.isComposing ||
+        e.target.closest?.('.pds[data-pds-project]') !== owner ||
         !root.dataset.shortcut ||
         !(e.ctrlKey || e.metaKey) ||
         e.key.toLowerCase() !== root.dataset.shortcut
@@ -3857,6 +3862,7 @@ const PersonalDesign = (() => {
         return;
       const available = commands.filter(
         v =>
+          v.root.closest('.pds[data-pds-project]') === owner &&
           v.root.dataset.shortcut === root.dataset.shortcut &&
           v.root.getClientRects().length &&
           !v.root.closest('[hidden],[inert]')

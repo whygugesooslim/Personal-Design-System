@@ -444,7 +444,11 @@ for name in ('alpha','beta'):
                     '--materials','field,02,07,08,62'],check=True,stdout=subprocess.PIPE)
     print(f'<section class="pds" data-pds-project="{name}">')
     print(ui.search_field())
-    print(ui.select_control(['一','二'],label='选择'))
+    print(ui.segment([dict(label='日',value='day'),dict(label='周',value='week')],label='周期'))
+    print('<div style="display:flex"><aside data-pds-sidebar="rail" style="height:38px">目录</aside></div>')
+    print(ui.dialog('局部确认',ui.select_control(['一','二'],label='选择'),local=True,trusted_html=True))
+    print(ui.dialog('整页确认','内容'))
+    print(ui.command_palette('命令',[dict(label='归档',value='archive')],local=True))
     print('</section>')
 `, tmp], {encoding:'utf8'});
     for (const file of fs.readdirSync(tmp, {recursive:true})) {
@@ -454,13 +458,15 @@ for name in ('alpha','beta'):
     }
     files.set('/',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
       '<link rel=stylesheet href="/alpha/design/index.css"><link rel=stylesheet href="/beta/design/index.css">'+
-      '<button id=host>宿主</button>'+html});
+      '<style>section.pds{display:inline-block;width:46%;vertical-align:top} [data-overlay-local]{height:260px;margin-bottom:70px}</style>'+
+      '<button id=host>宿主</button><br>'+html});
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
     for (const order of [['alpha','beta'],['beta','alpha']]) {
       const target = new URL(url);
       target.port=server.address().port;
       target.searchParams.set('first',order[0]);
+      await viewport();
       const href=target.href;
       await send('Page.navigate', {url:href});
       await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'双项目页面');
@@ -485,6 +491,7 @@ for name in ('alpha','beta'):
         key(a.input,'x');
         verify(a.root.dataset.pdsFocus==='keyboard' && !b.root.dataset.pdsFocus,'焦点状态');
         a.entry.destroy(a.root);
+        verify(!a.root.querySelector('.pds-splitter'),'移除侧栏拖边');
         verify(a.clear()==='ABC' && !a.api.get(a.field,'search') && !a.root.dataset.pdsFocus,'清理首个项目');
         verify(b.clear()==='' && b.api.get(b.field,'search'),'相邻搜索框');
         a.entry.mount(a.root);
@@ -492,7 +499,72 @@ for name in ('alpha','beta'):
         let changes=0;
         a.input.oninput=()=>changes++;
         verify(a.clear()==='' && changes===1 && a.root.querySelectorAll('[data-anchor-panel]').length===1,'重挂一次');
+        // U35. Seek to deterministic times instead of sleeping through the transition.
+        const group=a.root.querySelector('[data-pds-selection="segment"]');
+        const thumb=group.querySelector('[data-indicator]'), [day,week]=group.querySelectorAll('button');
+        const left=el=>el.getBoundingClientRect().left;
+        const seek=part=>{
+          const animation=thumb.getAnimations()[0];
+          if (!animation) throw new Error('U35 分段控件缺少动画');
+          animation.pause();
+          animation.currentTime=part*animation.effect.getTiming().duration;
+          return left(thumb);
+        };
+        week.click();
+        const extra=seek(.66)-left(week);
+        verify(extra>.1 && extra<=parseFloat(getComputedStyle(group).paddingLeft)/2+.1,'分段回弹留白');
+        const midway=seek(.32);
+        day.click();
+        verify(Math.abs(seek(0)-midway)<.1 && seek(.66)<left(day),'反向从当前位置开始');
+        document.documentElement.dataset.motion='reduced';
+        await Promise.resolve();
+        week.click();
+        verify(!thumb.getAnimations().length && Math.abs(left(thumb)-left(week))<.1,'减少动效直接落位');
+        delete document.documentElement.dataset.motion;
+        const overlay=(el,selector)=>el.api.get(el.root.querySelector(selector),'overlay');
+        const local=overlay(a,'[data-pds-overlay=dialog][data-overlay-local]');
+        const other=overlay(b,'[data-pds-overlay=dialog][data-overlay-local]');
+        const modal=overlay(a,'[data-pds-overlay=dialog]:not([data-overlay-local])');
+        const command=overlay(a,'[data-pds-command]');
+        const initial=document.documentElement.style;
+        initial.overflow='auto';
+        local.open();
+        outside.focus();
+        verify(key(outside,'Escape') && local.getOpen() && document.activeElement===outside,'外部 Esc');
+        verify(key(outside,'k',true) && !command.getOpen(),'外部 Ctrl+K');
+        verify(!outside.inert && !b.root.inert && initial.overflow==='auto','局部浮层不锁宿主');
+        other.open();
+        const select=a.root.querySelector('select');
+        select.focus();
+        key(select,'Enter');
+        verify(select.getAttribute('aria-expanded')==='true','内层下拉开启');
+        key(select,'Escape');
+        verify(select.getAttribute('aria-expanded')==='false' && local.getOpen(),'内层优先');
+        key(select,'Escape');
+        verify(!local.getOpen() && other.getOpen(),'同页独立 Esc');
+        outside.focus();
+        other.close();
+        verify(document.activeElement===outside,'程序关闭不抢焦点');
+        a.input.focus();
+        key(a.input,'k',true);
+        verify(command.getOpen() && !overlay(b,'[data-pds-command]').getOpen(),'项目内快捷键');
+        command.close();
+        a.input.focus();
+        b.root.inert=true;
+        modal.open();
+        verify(outside.inert && initial.overflow==='hidden','整页隔离');
+        let release, signal;
+        a.root.addEventListener('pds:action',e=>{
+          signal=e.detail.signal;
+          e.detail.respondWith(new Promise(r=>{release=r;}));
+        },{once:true});
+        const pending=modal.run('save');
         a.entry.destroy(a.root);
+        verify(signal?.aborted && !outside.inert && b.root.inert && initial.overflow==='auto' &&
+          document.activeElement===a.input,'卸载还原状态');
+        release(true);
+        verify(!(await pending) && !modal.getBusy(),'忽略迟到的结果');
+        b.root.inert=false;
         b.entry.destroy(b.root);
         key(outside,'x');
         outside.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
@@ -500,6 +572,30 @@ for name in ('alpha','beta'):
         return failures;
       },order);
       assert.deepEqual(failed,[],order.join(' → '));
+      // U39. Pointer capture requires a real press. Check both ways of cancelling a drag.
+      const rail=await evaluate(async id=>{
+        const root=document.querySelector('[data-pds-project="'+id+'"]');
+        const app=await import('/'+id+'/design/index.js');
+        app.mount(root);
+        const side=root.querySelector('aside'), edge=side.querySelector('.pds-splitter');
+        edge.onpointerdown=e=>edge.dataset.pointer=e.pointerId;
+        const rect=edge.getBoundingClientRect();
+        return {x:rect.left+rect.width/2,y:rect.top+8,width:side.offsetWidth};
+      },order[0]);
+      const width=()=>evaluate(()=>document.querySelector('[data-pointer]').parentElement.offsetWidth);
+      for (const cancel of ['pointercancel','Escape']) {
+        const point={x:rail.x,y:rail.y,button:'left'};
+        await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,buttons:1,clickCount:1});
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point,buttons:1,x:point.x+32});
+        assert((await width())>rail.width+24,'U39 侧栏拖动');
+        if (cancel==='Escape') await key('Escape',27);
+        else await evaluate(()=>{
+          const edge=document.querySelector('[data-pointer]');
+          edge.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(edge.dataset.pointer)}));
+        });
+        await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,clickCount:1});
+        assert.equal(await width(),rail.width,'U39 '+cancel+' 还原宽度');
+      }
       assert.deepEqual(errors,[]);
     }
     console.log('Independent copies and input ownership OK');
@@ -855,6 +951,8 @@ async function interactions() {
     true
   );
   for (const query of [
+    'effect-08',
+    'effect-02 effect-08',
     '不要数字滚动',
     '搜索结果数量变化',
     '搜索后显示匹配的工单数量',

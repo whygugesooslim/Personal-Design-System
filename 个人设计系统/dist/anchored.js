@@ -615,7 +615,8 @@ import { PersonalDesign } from "./runtime.js";
       document,
       'keydown',
       e => {
-        if (e.key !== 'Escape' || stack.at(-1) !== entry || !opened) return;
+        if (e.key !== 'Escape' || !opened || e.defaultPrevented || e.isComposing || stack.at(-1) !== entry) return;
+        if (e.target.closest?.('.pds[data-pds-project]') !== root.closest('.pds[data-pds-project]')) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         suppressed = true;

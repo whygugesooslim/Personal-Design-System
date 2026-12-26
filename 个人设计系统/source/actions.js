@@ -96,10 +96,12 @@
     });
     const entry = { root };
     commands.push(entry);
-    ctx.on(document, 'keydown', e => {
+    const owner = root.closest('.pds[data-pds-project]') || root;
+    ctx.on(owner, 'keydown', e => {
       if (
         e.defaultPrevented ||
         e.isComposing ||
+        e.target.closest?.('.pds[data-pds-project]') !== owner ||
         !root.dataset.shortcut ||
         !(e.ctrlKey || e.metaKey) ||
         e.key.toLowerCase() !== root.dataset.shortcut
@@ -107,6 +109,7 @@
         return;
       const available = commands.filter(
         v =>
+          v.root.closest('.pds[data-pds-project]') === owner &&
           v.root.dataset.shortcut === root.dataset.shortcut &&
           v.root.getClientRects().length &&
           !v.root.closest('[hidden],[inert]')
