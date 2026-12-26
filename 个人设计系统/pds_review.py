@@ -1,9 +1,10 @@
 """Evidence-based, incremental design review. No browser or Git dependency."""
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
-from functools import lru_cache
-from types import CodeType, FunctionType
+from pathlib import Path
+from types import FunctionType
 from urllib.parse import unquote, urlsplit
+import ast
 import colorsys
 import hashlib
 import json
@@ -25,38 +26,46 @@ def stamp(value):
                                      separators=(',',':')).encode()).hexdigest()[:24]
 
 
-@lru_cache(None)
-def bytecode(code):
-    # Moving a function in the file must not invalidate unrelated case results.
-    names = set(code.co_names)
-    constants = []
-    for value in code.co_consts:
-        if isinstance(value,CodeType):
-            digest,nested = bytecode(value)
-            names.update(nested)
-            constants.append(digest)
-        elif isinstance(value,frozenset):
-            constants.append(sorted(map(repr,value)))
-        else:
-            constants.append(repr(value))
-    return stamp([code.co_code.hex(),code.co_names,constants]),sorted(names)
+def source_rules(filename):
+    """Index the original rules once per review, ignoring positions, comments and formatting."""
+    try:
+        tree=ast.parse(Path(filename).read_bytes())
+    except (OSError,SyntaxError,ValueError):
+        return {}
+    rules=defaultdict(list)
+    for node in ast.walk(tree):
+        if isinstance(node,(ast.FunctionDef,ast.Lambda)):
+            decorators=getattr(node,'decorator_list',None)
+            rules[decorators[0].lineno if decorators else node.lineno].append(node)
+    return rules
 
 
 def logic(probe, memo):
-    """Track only helpers used by this probe. Resolve globals afresh on every review."""
-    code = probe.__code__
+    """Follow referenced local helpers, including those inside comprehensions."""
+    code=probe.__code__
     if code in memo:
         return memo[code]
-    digest,names = bytecode(code)
-    memo[code] = digest  # Also bounds recursive calls.
-    helpers = []
-    for name in names:
-        value = probe.__globals__.get(name)
+    path=code.co_filename
+    if path not in memo:
+        memo[path]=source_rules(path)
+    nodes=memo[path].get(code.co_firstlineno,())
+    if len(nodes)!=1:
+        return None  # Unavailable or ambiguous source: always run the probe.
+    node=nodes[0]
+    digest=memo[code]=stamp(ast.dump(node))
+    names={n.id for n in ast.walk(node) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
+    helpers=[]
+    for name in sorted(names):
+        value=probe.__globals__.get(name)
         if isinstance(value,FunctionType) and value.__module__ in {__name__,'pds_motion',probe.__module__}:
-            helpers.append((name,logic(value,memo),value.__defaults__))
+            dependency=logic(value,memo)
+            if dependency is None:
+                memo[code]=None
+                return None
+            helpers.append((name,dependency,value.__defaults__))
         elif isinstance(value,re.Pattern):
             helpers.append((name,value.pattern,value.flags))
-    memo[code] = stamp([digest,helpers]) if helpers else digest
+    memo[code]=stamp([digest,helpers]) if helpers else digest
     return memo[code]
 
 
@@ -103,9 +112,10 @@ class Review:
         for code in sorted(self.index.keys() | self.samples.keys()):
             info = self.index.get(code,{})
             items = self.samples.get(code,[])
-            key = stamp([info,[(f,at,v,logic(p,memo),p.__defaults__) for f,at,v,p in items]])
+            rules=[(f,at,v,logic(p,memo),p.__defaults__) for f,at,v,p in items] if path else []
+            key=stamp([info,rules]) if path and all(row[3] for row in rules) else None
             last = previous.get(code)
-            if (isinstance(last,dict) and last.get('stamp')==key and
+            if (key and isinstance(last,dict) and last.get('stamp')==key and
                 isinstance(last.get('findings'),list) and all(isinstance(m,dict) and
                 set(m)=={'file','at','reason'} and all(isinstance(v,str) for v in m.values())
                 for m in last['findings'])):
@@ -1099,8 +1109,10 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     if embedded:
         entry=inside(site.root,site.root/'design/index.js')
         cases=['U29','U35','U39','U45']
-        if 'table' in config['materials']:
-            cases.extend(['U37','U38','U47'])
+        for material,checks in [('table',('U37','U38','U47')), ('effect-09',('U44',)),
+                                ('effect-11',('U04',)), ('effect-55',('U46',)), ('effect-56',('U11',))]:
+            if material in config['materials']:
+                cases.extend(checks)
         implementation=stamp(entry.read_text(encoding='utf-8'))
         for code in cases:
             review.add(code,entry,'宿主交互',implementation,lambda _: '',observe=True)

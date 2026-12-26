@@ -1162,6 +1162,37 @@ class Baseline(unittest.TestCase):
             self.assertEqual(changed['warnings'][0]['id'],'U16')
         self.assertEqual(inspect_color()['ran'],['U16'])
 
+        # Keep cache keys independent of line numbers. Even a transitive helper change
+        # must invalidate just its own rule and retain an unresolved warning next time.
+        rules=self.root/'color_rule.py'
+        def verify_rule(text,source=True):
+            write(self.root,rules,text)
+            scope={'__name__':'test_rules'}
+            exec(compile(text,str(rules) if source else '<generated>','exec'),scope)
+            review=Review(self.root,{})
+            review.add('U16',self.root/'page.css','color',[1],scope['inspect_color'])
+            review.add('U33',self.root/'page.css','switch',True,lambda value:None)
+            return review.run(cache='helpers.json')
+        text="""def invalid(value):
+    return value > 1
+def any_invalid(values):
+    return any(invalid(item) for item in values)
+def inspect_color(values):
+    return '色偏' if any_invalid(values) else ''
+"""
+        self.assertEqual(verify_rule(text)['ran'],['U16','U33'])
+        self.assertEqual(verify_rule('# comment\n'+text.replace(' > ','>'))['ran'],[])
+        changed=text.replace(' > ',' >= ')
+        update=verify_rule(changed)
+        self.assertEqual(update['ran'],['U16'])
+        self.assertEqual(update['warnings'][0]['reason'],'色偏')
+        repeated=verify_rule(changed)
+        self.assertEqual(repeated['ran'],[])
+        self.assertEqual(repeated['warnings'],update['warnings'])
+        for _ in range(2):
+            self.assertEqual(verify_rule(changed,False)['ran'],['U16'])
+        self.assertFalse(verify_rule(text)['warnings'])
+
     def test_case_scope(self):
         # Run the checks through the actual CLI in an independent project.
         dest=self.root/'工作台'
