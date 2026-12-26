@@ -97,19 +97,19 @@ chrome.stdio[4].setEncoding('utf8').on('data', chunk => {
       errors.push(params.entry.text + ' ' + (params.entry.url || '').slice(0, 130));
   }
 });
-function send(method, params = {}, sid = sessionId) {
+function send(method, params = {}, sid = sessionId, timeout = 12000) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(Error(method + ' timeout. ' + log));
-    }, 12000);
+    }, timeout);
     pending.set(id, ({ result, error }) => {
       clearTimeout(timer);
       if (error) reject(new Error(method + ': ' + error.message));
       else resolve(result);
     });
-    chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId: sid }) + '\0');
+    chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId: sid ?? undefined }) + '\0');
   });
 }
 async function evaluate(fn, ...args) {
@@ -274,7 +274,15 @@ async function interactions() {
 }
 
 try {
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  // Give a cold CI browser time to start, then reuse the blank tab opened by spawn.
+  const { product } = await send('Browser.getVersion', {}, null, 45000);
+  console.log(product, 'ready');
+  let targetId;
+  await until(async () => {
+    const { targetInfos } = await send('Target.getTargets');
+    targetId = targetInfos.find(t => t.type === 'page' && t.url === 'about:blank')?.targetId;
+    return targetId;
+  }, '浏览器初始页');
   sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
   for (const domain of ['Page', 'Runtime', 'Log']) await send(domain + '.enable');
   await send('Emulation.setDeviceMetricsOverride', {

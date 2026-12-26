@@ -22,17 +22,18 @@ jobs:
       source_setup: ${{ steps.checks.outputs.source_setup }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Restore incremental case review
-        uses: actions/cache@v4
+        id: review
+        uses: actions/cache/restore@v6
         with:
           path: tmp/check/pds-library-review.json
           key: pds-review-v1-${{ github.sha }}
@@ -42,10 +43,18 @@ jobs:
         id: checks
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REVIEW_KEY: ${{ steps.review.outputs.cache-matched-key }}
         run: |
           python3 -B - <<'PY'
           import ast, os, pathlib, subprocess
           base = os.getenv("BASE")
+          # A failed or cancelled build may not have run all tests for the previous push.
+          reviewed = os.getenv("REVIEW_KEY", "").removeprefix("pds-review-v1-")
+          if (os.getenv("GITHUB_EVENT_NAME") == "push" and base and reviewed != base and
+              len(reviewed) == 40 and all(c in "0123456789abcdef" for c in reviewed) and
+              subprocess.run(["git","merge-base","--is-ancestor",reviewed,base],stderr=subprocess.DEVNULL).returncode == 0):
+              print("Include changes since last checked build", reviewed)
+              base = reviewed
           known = base and subprocess.run(["git", "cat-file", "-e", base + "^{commit}"], stderr=subprocess.DEVNULL).returncode == 0
           files = subprocess.check_output(["git","diff","--name-only","-z",base,"HEAD"]).decode().split("\0") if known else []
           files = [f for f in files if f]
@@ -159,7 +168,7 @@ jobs:
           python3 -B 工具/preview.py start --no-browser
           trap 'python3 -B 工具/preview.py stop' EXIT
           cases=$(python3 -B -c 'import json; print(*json.load(open("tmp/check/ci.json",encoding="utf8"))["caseReview"]["ran"])')
-          PDS_CASES="$cases" node 工具/test_browser.mjs $PAGES
+          PDS_CASES="$cases" dbus-run-session -- node 工具/test_browser.mjs $PAGES
 
       - name: Check independent projects and CLI contracts
         if: steps.checks.outputs.tests != ''
@@ -270,9 +279,16 @@ jobs:
 
       - name: Upload artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./_site
+
+      - name: Save completed case review
+        if: steps.review.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: tmp/check/pds-library-review.json
+          key: ${{ steps.review.outputs.cache-primary-key }}
 
   windows:
     needs: build
@@ -282,8 +298,8 @@ jobs:
       PYTHONIOENCODING: utf-8
       PYTHONUTF8: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Check source setup with the Python standard library
@@ -313,4 +329,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
