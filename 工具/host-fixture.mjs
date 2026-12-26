@@ -29,7 +29,7 @@ const app = renderWorkbench(document.getElementById(project.id), props);
 test.readOnly = readOnly => app.update({...props,readOnly});
 `;
 
-export function reactFixture(tmp) {
+export function reactFixture(tmp,{install=false}={}) {
   const source=fs.readFileSync('工具/react-host.jsx','utf8');
   fs.writeFileSync(path.join(tmp,'index.html'),`<!doctype html><html lang="zh"><meta charset=utf-8><link rel=icon href="data:,">
     <style>body{margin:0;display:flex;gap:16px}body>div{min-width:0;flex:1}
@@ -50,7 +50,7 @@ export function reactFixture(tmp) {
     fs.writeFileSync(path.join(root,'host.jsx'),source+harness);
   }
   fs.writeFileSync(path.join(tmp,'package.json'),JSON.stringify({private:true,type:'module'}));
-  execFileSync('npm',['install','--offline','--no-fund','--no-audit','--no-save','--ignore-scripts',
+  execFileSync('npm',['install',...(install?[]:['--offline']),'--no-fund','--no-audit','--no-save','--ignore-scripts',
     '--package-lock=false','react@19.3.0','react-dom@19.3.0','vite@5.4.21','nanoid@3.3.12','rollup@4.62.0','postcss@8.5.15'],
     {cwd:tmp,timeout:60000});
   return (files,dev) => {
@@ -147,7 +147,7 @@ export async function exerciseHost({evaluate,until,click,key,insert}, dev) {
   const state=()=>evaluate(selectState,'host'), dialog=()=>evaluate(dialogState,'host');
   const press=selector=>click('#host '+selector);
   const load=()=>evaluate(()=>document.querySelector('#host [data-reload]').click());
-  const resolve=(index,items)=>evaluate((i,teams)=>window.fixtures.host.requests[i].resolve(teams),index,items);
+  const resolve=(index,items)=>evaluate(([i,teams])=>window.fixtures.host.requests[i].resolve(teams),[index,items]);
   async function expectMenu(value,label,rows) {
     const data=await state();
     assert.deepEqual([data.state,data.native,data.submitted,data.open,data.selected,data.active,data.rows],

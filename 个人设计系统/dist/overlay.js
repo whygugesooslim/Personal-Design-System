@@ -146,7 +146,9 @@ import { PersonalDesign } from "./runtime.js";
       timer = null;
       opened = open;
       if (open) {
-        previous = document.activeElement;
+        // A pointer click can activate a button without moving focus to it.
+        previous = reason === 'trigger' || document.activeElement === document.body
+          ? trigger : document.activeElement;
         status.hidden = true;
         status.textContent = '';
         layer.hidden = false;

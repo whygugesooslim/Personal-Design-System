@@ -2052,7 +2052,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js b5f14f971662a369f411f1b2 */
+/* pds:js dc571d2dbcd279cd097eb1e2 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -3371,7 +3371,9 @@ const PersonalDesign = (() => {
       timer = null;
       opened = open;
       if (open) {
-        previous = document.activeElement;
+        // A pointer click can activate a button without moving focus to it.
+        previous = reason === 'trigger' || document.activeElement === document.body
+          ? trigger : document.activeElement;
         status.hidden = true;
         status.textContent = '';
         layer.hidden = false;

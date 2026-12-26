@@ -1338,7 +1338,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js fd2a0948787d8844087c09c9 */
+/* pds:js 52182db3e6f7c22fe13370c7 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -2657,7 +2657,9 @@ const PersonalDesign = (() => {
       timer = null;
       opened = open;
       if (open) {
-        previous = document.activeElement;
+        // A pointer click can activate a button without moving focus to it.
+        previous = reason === 'trigger' || document.activeElement === document.body
+          ? trigger : document.activeElement;
         status.hidden = true;
         status.textContent = '';
         layer.hidden = false;

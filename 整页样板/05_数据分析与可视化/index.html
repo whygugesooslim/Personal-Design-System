@@ -1245,7 +1245,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js f5c26b664b5051f8088d9225 */
+/* pds:js bbc43861a6b4c75612c186fc */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -2564,7 +2564,9 @@ const PersonalDesign = (() => {
       timer = null;
       opened = open;
       if (open) {
-        previous = document.activeElement;
+        // A pointer click can activate a button without moving focus to it.
+        previous = reason === 'trigger' || document.activeElement === document.body
+          ? trigger : document.activeElement;
         status.hidden = true;
         status.textContent = '';
         layer.hidden = false;
