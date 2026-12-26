@@ -16,11 +16,8 @@ SYSTEM = ROOT/'个人设计系统'
 LAB = ROOT/'动效演示台-v1'
 DIST = SYSTEM/'dist'
 DELIVERY = ROOT/'output/delivery'
-BUTTON_TRIAL = ROOT/'output/试样/按钮.html'
-TRIAL_FILES = {BUTTON_TRIAL, BUTTON_TRIAL.with_name('按钮对照.png'), BUTTON_TRIAL.with_name('动效库.png')}
-CORNER_TRIAL = BUTTON_TRIAL.with_name('圆角.html')
-if CORNER_TRIAL.exists():
-    TRIAL_FILES.update({CORNER_TRIAL, CORNER_TRIAL.with_name('圆角对照.png')})
+TRIAL_GROUPS = (('按钮.html','按钮对照.png','动效库.png'),('圆角.html','圆角对照.png'),
+                ('合同审批.html',),('设备台账.html',))
 SITE_NAV = json.loads((SYSTEM/'source/site-navigation.json').read_text(encoding='utf-8'))
 ORDER_SAMPLE = ROOT/'整页样板/02_维修工单'
 LIVE_SAMPLE = ROOT/'整页样板/03_动效素材库'
@@ -81,6 +78,12 @@ def inventory():
     return files
 
 
+def local_trials():
+    """Only check groups present in this checkout. None are release inputs."""
+    folder=ROOT/'output/试样'
+    return {folder/name for group in TRIAL_GROUPS if any((folder/f).exists() for f in group) for name in group}
+
+
 def source_files(kit):
     files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
@@ -90,8 +93,7 @@ def source_files(kit):
     files.add(ROOT/'.github/workflows/pages.yml')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
     files.update(gallery)
-    if BUTTON_TRIAL.parent.exists():
-        files.update(TRIAL_FILES)
+    files.update(ROOT/'工具'/name for name in ('batch_trial.py','batch-trial.js'))
     for folder,names in SAMPLES.items():
         files.update(folder/name for name in names)
     for folder in (SYSTEM, LAB):
@@ -469,7 +471,7 @@ class LibrarySite(Site):
     def link(self, owner, url, kind='link'):
         # Node built-ins belong to the maintenance runner, never to the preview or the delivery.
         if kind=='module' and owner in {ROOT/'工具/test_browser.mjs',ROOT/'工具/host-fixture.mjs'} and url in {
-            'node:assert/strict','node:child_process','node:events','node:fs','node:http','node:path','node:timers/promises'
+            'node:assert/strict','node:child_process','node:events','node:fs','node:http','node:path','node:url','node:timers/promises'
         }:
             return
         # Vite and the optional host test supply these imports in a disposable project.
@@ -590,12 +592,13 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
             # dependency on both library pages, without making it mandatory in production copies.
             site.link(directory/'design/index.js',entry['inspector'],'module')
         web=site.reachable([SYSTEM/'index.html'])
-        if BUTTON_TRIAL in files:
-            require(not web.intersection(TRIAL_FILES),'试样须与正式预览隔离')
-            for trial in TRIAL_FILES:
+        trials=files & local_trials()
+        if trials:
+            require(not web.intersection(trials),'试样须与正式预览隔离')
+            for trial in trials:
                 if trial.suffix=='.html':
                     require(site.reachable([trial])=={trial},f'试样须能独立打开：{trial.name}')
-            require(sum(p.stat().st_size for p in TRIAL_FILES)<=SAMPLE_MIB*1024**2, '按钮试样超限')
+            require(sum(p.stat().st_size for p in trials)<=SAMPLE_MIB*1024**2, '本地试样超限')
         for folder,names in SAMPLES.items():
             group={folder/name for name in names}
             page=folder/'index.html'
@@ -619,7 +622,7 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
         require(source not in web and source in site.docs[ROOT/'工具/维护.md'].links, '离线原始材料只保留维护入口')
         for path in files-{source}:
             if path.suffix=='.html' or path.parent==DIST and path.suffix in {'.svg','.css','.js'}:
-                require(path in web or path in TRIAL_FILES, f'页面或资源没有入口：{path.relative_to(ROOT)}')
+                require(path in web or path in trials, f'页面或资源没有入口：{path.relative_to(ROOT)}')
         for path in web:
             url='/'+path.relative_to(ROOT).as_posix()
             require(public_file(url)==path,f'预览未开放页面所需文件：{url}')
@@ -730,7 +733,7 @@ def package_current(archive, entries):
 
 
 def check(*, packaging=False, full=False):
-    files = source_files(inventory())
+    files = source_files(inventory()) | local_trials()
     return {**check_tree(files,packaging=packaging), **check_documents(files,full=full)}
 
 

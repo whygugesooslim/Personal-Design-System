@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 from check_docs import (ROOT, SYSTEM, SOURCE_KIB, LIMITS, PUBLIC_LINKS, RECORDINGS, budgets, inventory, targets, check_tree,
-                        source_files, delivery_guides, review_targets, delivery_archive, delivery_entries, package_current)
+                        source_files, local_trials, delivery_guides, review_targets, delivery_archive, delivery_entries, package_current)
 from pds_local import inside, marked, write
 from pds_links import Site
 from pds_markup import skeleton_card, infinite_list
@@ -1718,6 +1718,14 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 
     def test_documents(self):
         from check_docs import embedded_sample, shorthand_lines
+        self.assertFalse(local_trials() & source_files(inventory()))
+        self.assertFalse(any('试样' in p.parts or '工具' in p.parts for p in inventory()))
+        with patch('check_docs.ROOT',self.root):
+            self.assertEqual(local_trials(),set())
+            trial=self.root/'output/试样/合同审批.html'
+            trial.parent.mkdir(parents=True)
+            trial.touch()
+            self.assertEqual(local_trials(),{trial})
         system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))
         portable=json.loads((SYSTEM/'dist/portable.json').read_text(encoding='utf-8'))
         page=(ROOT/'整页样板/05_数据分析与可视化/index.html').read_text(encoding='utf-8')
