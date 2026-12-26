@@ -76,6 +76,15 @@ def render(key):
 {actions}</script></body></html>
 '''
 
+def write_trials(folder):
+    folder=inside(ROOT,folder)
+    pages={folder/(example[0]+'.html'):render(key) for key,example in EXAMPLES.items()}
+    folder.mkdir(parents=True,exist_ok=True)
+    for target,html in pages.items():
+        write(ROOT,target,html)
+    return list(pages)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stdout',choices=EXAMPLES)
@@ -83,7 +92,5 @@ if __name__=='__main__':
     if args.stdout:
         print(render(args.stdout))
     else:
-        for key,example in EXAMPLES.items():
-            target=inside(ROOT,ROOT/'output/试样'/(example[0]+'.html'))
-            write(ROOT,target,render(key))
+        for target in write_trials(ROOT/'output/试样'):
             print(target)

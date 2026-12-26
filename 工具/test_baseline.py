@@ -1768,6 +1768,7 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 
     def test_documents(self):
         from check_docs import embedded_sample, shorthand_lines
+        from batch_trial import write_trials
         from review_changes import business, explanations_only
         self.assertTrue(explanations_only('base',['README.en.md','工具/维护.md']))
         for files in [[],['AGENTS.md'],['个人设计系统/source/toast.js'],['README.md','个人设计系统/project.py']]:
@@ -1777,10 +1778,12 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         self.assertFalse(any('试样' in p.parts or '工具' in p.parts for p in inventory()))
         with patch('check_docs.ROOT',self.root):
             self.assertEqual(local_trials(),set())
-            trial=self.root/'output/试样/合同审批.html'
-            trial.parent.mkdir(parents=True)
-            trial.touch()
-            self.assertEqual(local_trials(),{trial})
+            folder=self.root/'output/试样'
+            trials=write_trials(folder)
+            self.assertEqual(local_trials(),set(trials))
+            self.assertEqual({p.name for p in trials},{'合同审批.html','设备台账.html'})
+            for p in trials:
+                self.assertIn('data-fail-once',p.read_text(encoding='utf-8'))
         system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))
         portable=json.loads((SYSTEM/'dist/portable.json').read_text(encoding='utf-8'))
         page=(ROOT/'整页样板/05_数据分析与可视化/index.html').read_text(encoding='utf-8')
