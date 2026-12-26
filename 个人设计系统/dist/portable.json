@@ -121,7 +121,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用 05。"
+    "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用气泡卡片（05）。"
   },
   "effect-07": {
     "factory": "pds_markup.command_palette",
@@ -443,7 +443,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，文字置于各层可见区域，内部层级互相隔离，保留三层亮度及-10/-4px层距。"
+    "contract": "文字放在各层的可见区域，层与层之间隔离堆叠顺序。抬起时前层上移 10px，中层上移 4px，底层保持原位。"
   },
   "effect-23": {
     "factory": "pds_markup.inner_highlight",
@@ -543,7 +543,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，原色组、46px模糊和9/11/13秒交替循环。"
+    "contract": "在宿主内叠加三个色团，各用 46px 模糊。红、蓝、金色团单程分别用 9 秒、11 秒和 13 秒，沿各自路径往返。"
   },
   "effect-28": {
     "factory": "pds_markup.gradient_border",
@@ -563,7 +563,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，原1px渐变边界、6秒线性周期。"
+    "contract": "渐变只显示在 1px 宽的边框内，匀速旋转，每 6 秒一圈。内部使用卡片底色。"
   },
   "effect-29": {
     "factory": "pds_markup.spotlight",
@@ -583,7 +583,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "pointer，真实对象坐标、离开/取消复位、触摸不劫持滚动。"
+    "contract": "按指针在实际内容区的位置移动光斑。指针离开或操作取消时复位，触摸滚动交给浏览器。"
   },
   "effect-30": {
     "factory": "pds_markup.tilt_card",
@@ -603,7 +603,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "pointer，真实区域坐标、700px透视、±7°和250ms。"
+    "contract": "按指针相对卡片中心的位置计算倾角。透视距离为 700px，两轴各限 ±7°，变换用时 250ms。离开后回正。"
   },
   "effect-31": {
     "factory": "pds_markup.neumorphic_button",
@@ -623,7 +623,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，中性凸凹配方、原生按钮及280ms，pds:material返回active/value。"
+    "contract": "用原生按钮切换凸起和凹陷，中性投影过渡 280ms。监听 pds:material 事件，从 detail.active 读选中状态，detail.value 读业务值。"
   },
   "effect-32": {
     "factory": "pds_markup.gradient_text",
@@ -643,7 +643,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，280%纹理、原色标，35/9秒线性周期，位移155.555555556%闭合，保持原推进速度。"
+    "contract": "保持渐变纹理宽度为文字区域的 280%。每轮匀速移动一个完整纹理宽度，用时约 3.89 秒（7 秒除以 1.8），首尾颜色连续。"
   },
   "effect-33": {
     "factory": "pds_markup.shine_surface",
@@ -663,7 +663,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "surfaces，原斜向光泽、3秒和停留段。"
+    "contract": "高光带倾斜 12°。每轮 3 秒，前 55% 的时间扫过内容，余下时间停在画面外。"
   },
   "effect-34": {
     "factory": "pds_markup.clip_reveal",
@@ -683,7 +683,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "reveals，真实双层内容、700ms，悬停/焦点/点击/Enter/Space/Esc，隐藏层inert。"
+    "contract": "悬停或聚焦时用 700ms 从左向右揭示第二层。点击、Enter 或空格切换固定状态，Esc 收起。隐藏层设为 inert，避免误获焦点。"
   },
   "effect-35": {
     "factory": "pds_markup.cursor_surface",
@@ -703,7 +703,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "cursor，原控制器字节保持，灰色混合源、46/30px、200ms、透明原生指针与捕获释放。"
+    "contract": "只在效果区域内隐藏原生指针并显示反色圆点。按住时直径从 46px 缩到 30px，过渡 200ms。松开或取消后释放指针捕获。"
   },
   "effect-36": {
     "factory": "pds_markup.easing_compare",
@@ -763,7 +763,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "pointer，90px邻近范围、0.22系数、±12px和350ms，pds:activate返回真实value。"
+    "contract": "指针距按钮中心小于 90px 时，按钮向指针移动距离差的 22%，每轴最多 12px，过渡 350ms。触发 pds:activate 时从 detail.value 读取业务值。"
   },
   "effect-41": {
     "factory": "pds_markup.count_up",
@@ -819,7 +819,10 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。"
+    "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。",
+    "aliases": [
+      "skeleton"
+    ]
   },
   "effect-44": {
     "factory": "pds_markup.ripple_button",
@@ -869,7 +872,7 @@
       "text-effects.css"
     ],
     "js": [],
-    "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，互斥标签改用 18。"
+    "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，切换内容的标签改用标签页（18）。"
   },
   "effect-48": {
     "factory": "pds_markup.confetti_action",
@@ -892,7 +895,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "confetti 提供 run/celebrate/cancel，实际动作成功后18片无绿色彩纸，原820至1240ms与下坠，减少动效保留功能。"
+    "contract": "用 run 执行业务操作，成功才播放 18 片彩纸，各自下落 820 至 1240ms。外部确认成功可调用 celebrate，取消用 cancel。减少动效时照常执行操作。"
   },
   "effect-49": {
     "factory": "pds_markup.scroll_reveal",
@@ -933,7 +936,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "reveals，原900px透视、750ms双面，键盘/触摸切换及背面可达管理。"
+    "contract": "用 900px 透视距离，在 750ms 内绕纵轴翻转 180°。点击、Enter 或空格切换，Esc 返回正面。隐藏面不能获得焦点。"
   },
   "effect-51": {
     "factory": "pds_markup.card_stack",
@@ -1008,7 +1011,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "progress-ring 提供 setValue/getValue/getTarget/replay/cancel，0至100，1300ms，数字与弧线同一时钟，不硬编码72%。"
+    "contract": "用 setValue 设置 0 至 100 的进度。数字与圆弧在同一段 1300ms 动画里更新。getValue 读当前值，getTarget 读目标值，replay 重播，cancel 取消。"
   },
   "effect-55": {
     "factory": "pds_markup.reorder_list",
@@ -1117,7 +1120,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联 09，失败保留重试机会。",
+    "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联轻提示（09），失败保留重试机会。",
     "alias": "loading"
   },
   "effect-60": {
@@ -1141,7 +1144,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "copy-button 提供 copy/setText/cancel，复用PersonalDesign.copy，真实成功后1700ms勾线反馈，失败不冒称复制。",
+    "contract": "用 setText 设置内容，copy 调用 PersonalDesign.copy。成功后显示勾号并在 1700ms 后复原，失败时显示错误。cancel 取消反馈。",
     "alias": "copy"
   },
   "effect-61": {
@@ -1185,7 +1188,10 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。"
+    "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。",
+    "aliases": [
+      "segmented_control"
+    ]
   },
   "effect-63": {
     "factory": "pds_markup.stepper",
@@ -1231,7 +1237,10 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "autocomplete.query/close/getValue/getSelectedValue/setItems/cancel。选项含 value、label、disabled。输入文字与已选值分开，保留 IME、键盘和 reset。query 使用 signal 取消过期结果。"
+    "contract": "setItems 接收含 value、label 和可选 disabled 的选项。getValue 读输入文字，getSelectedValue 读选中值。中文输入法组词期间暂缓 query，用 signal 取消过期查询。支持方向键、表单重置、close 收起和 cancel 取消。",
+    "aliases": [
+      "autocomplete"
+    ]
   },
   "effect-65": {
     "factory": "pds_markup.floating_field",
@@ -1254,7 +1263,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "floating-field 提供 getValue/setValue，原生输入、label关联、默认/焦点/有值/禁用及reset，不另造浮标状态。"
+    "contract": "用 label 关联原生输入框。聚焦或有值时标签上浮，清空后失焦时落回。保留禁用和表单重置行为，用 getValue 读值、setValue 赋值。"
   },
   "effect-66": {
     "factory": "pds_markup.password_strength",
@@ -1277,7 +1286,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "password-strength 提供 setLevel/getLevel，0至4，强用强调色，很强用正文色，labels 可传五档文案，展示项目评估，不内置臆定密码安全保证。"
+    "contract": "项目自行评估强度，用 setLevel 设置 0 至 4 的等级，getLevel 读取等级。labels 可替换五档文案。强用强调色，很强用正文色。等级只作提示。"
   },
   "effect-67": {
     "factory": "pds_markup.notification_badge",
@@ -1300,7 +1309,10 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "notification-badge 提供 setCount/getCount，真实数量、0隐藏、上限显示与完整可访问名称，原220ms回收轻弹，不恢复已停用脉冲。"
+    "contract": "用 setCount 写入未读数，getCount 读取实际数量。为零时隐藏，超出上限时显示上限加「+」，可访问名称保留完整数量。更新时轻弹一次，220ms 后复位。",
+    "aliases": [
+      "badge"
+    ]
   },
   "effect-68": {
     "factory": "pds_markup.hover_zoom",
@@ -1320,7 +1332,7 @@
       "multiple-instances",
       "destroy-remount"
     ],
-    "contract": "reveals，真实图片及说明，原1.09倍率、600/450ms，键盘与触摸揭示。"
+    "contract": "传入图片、替代文本和说明。悬停或聚焦时图片在 600ms 内放大到 1.09 倍，说明在 450ms 内从底部滑入。点击、Enter 或空格可固定显示，Esc 收起。"
   },
   "effect-69": {
     "factory": "pds_markup.compare_images",

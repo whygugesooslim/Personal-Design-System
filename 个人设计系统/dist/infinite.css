@@ -9,4 +9,3 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-infinite-status{margin:0;font-size:12px;color:var(--pds-muted)}
 html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-infinite-loader i{animation:none;opacity:1}
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-infinite-loader i{animation:none;opacity:1}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .stage>.pds-infinite{position:absolute;inset:0;height:auto}

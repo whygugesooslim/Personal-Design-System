@@ -244,6 +244,11 @@
       "role": "键盘焦点随实际轮廓扩展，圆角随外扩自然增加",
       "kind": "shadow"
     },
+    "shadow-rgb": {
+      "value": "22,21,15",
+      "role": "共用投影色的 RGB 通道，浓淡随材质",
+      "kind": "shadow"
+    },
     "shadow-rest": {
       "value": "0 1px 2px rgba(41,41,41,.04), 0 3px 8px rgba(41,41,41,.025)",
       "role": "可操作表面的轻微层次",
@@ -659,7 +664,7 @@
       "id": "linear-icons",
       "name": "共用线性图标",
       "implementation": "icons.svg；pds-icon",
-      "boundary": "24网格、1.5笔画；图标按钮另有名称",
+      "boundary": "在 24×24 网格上使用 1.5 单位的描边。纯图标按钮要有可读名称",
       "source": "icons.svg",
       "intents": [
         "图标",
@@ -748,7 +753,11 @@
             "label": "搜索资料",
             "ident": "search"
           },
-          "factory": "search_field"
+          "factory": "search_field",
+          "aliases": [
+            "search",
+            "search_field"
+          ]
         },
         {
           "render": "input",
@@ -936,7 +945,8 @@
             "radio",
             "radio group",
             "radiogroup",
-            "radio button"
+            "radio button",
+            "单选"
           ],
           "props": {
             "label": "发送方式",
@@ -960,7 +970,7 @@
             "multi-select dropdown",
             "multiselect dropdown"
           ],
-          "use": "多选用复选框组，浮层可组合 05。08 的 select 仅支持单选，筛选与批量操作由业务实现。"
+          "use": "多选用复选框组，需要浮层时可放入气泡卡片（05）。下拉菜单（08）的 render select 仅支持单选，筛选与批量操作由业务实现。"
         }
       ],
       "intents": [
@@ -989,7 +999,8 @@
         "列宽",
         "table",
         "data table",
-        "ticket list"
+        "ticket list",
+        "表格视图"
       ]
     },
     {
@@ -1027,7 +1038,7 @@
             "status tag",
             "status badge"
           ],
-          "use": "静态状态用 .pds-chip，文字写清状态，通知数量用 67。"
+          "use": "静态状态用 .pds-chip，文字写清状态，通知数量用通知角标（67）。"
         },
         {
           "terms": [
@@ -1036,7 +1047,7 @@
             "alert",
             "inline notice"
           ],
-          "use": "持续提示用 .pds-notice。短暂的结果反馈另用 09。"
+          "use": "持续提示用 .pds-notice。短暂的结果反馈另用轻提示（09）。"
         }
       ],
       "intents": [
@@ -1224,7 +1235,7 @@
             "label": "导出进度",
             "value": 65
           },
-          "use": "线性进度跟随真实任务值。阅读位置用 45，环形进度用 54。"
+          "use": "线性进度跟随真实任务值。阅读位置用滚动进度（45），圆环展示任务进度用环形进度（54）。"
         },
         {
           "terms": [
@@ -1247,7 +1258,7 @@
             "line chart",
             "bar chart"
           ],
-          "use": "参考「刻度」的趋势、汇总与明细。图表由项目绘制，62 只切换粒度。"
+          "use": "参考「刻度」的趋势、汇总与明细。图表由项目绘制，分段控件（62）只用于切换统计粒度。"
         },
         {
           "terms": [
@@ -1314,7 +1325,11 @@
         "layout",
         "dashboard",
         "resize sidebar",
-        "wide screen"
+        "wide screen",
+        "导航栏",
+        "页面导航",
+        "navigation bar",
+        "navbar"
       ],
       "scenes": [
         "整页布局"
@@ -1333,7 +1348,7 @@
       "id": "switch",
       "name": "开关",
       "implementation": "pds_markup.switch；choice.css；原生checkbox role=switch",
-      "boundary": "沿用 52 的回弹，轨道与圆钮按基准缩放。标签整行可点击，隐藏文字也要保留完整点击区。使用原生选择、表单与禁用状态。",
+      "boundary": "沿用开关（52）的回弹，轨道与圆钮按基准缩放。标签整行可点击，隐藏文字也要保留完整点击区。使用原生选择、表单与禁用状态。",
       "intents": [
         "开关控件",
         "设置开关",

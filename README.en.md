@@ -160,11 +160,11 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 
 ### Unified Geometry, Continuous Corners & Layering
 
-- **Unified `42px` control height**: Buttons, search fields, single-line inputs, selects, tabs, and segmented controls all share a `42px` outer height (including border and padding). Compact density scales cleanly by changing a single token (`button-height: 36px`).
-- **Concentric continuous corners**: Rectangular controls use continuous curvature (`radius ≈ H × 14 / 48.5`), while inner surfaces deduct equal inset (`3.5px` on segments) so inner and outer corners stay optically parallel. Circular thumbs always pair with capsule tracks.
-- **Unambiguous visual states**: Search fields remain pure white across both themes and focus states, bundling icon, clear action, and `Esc` reset. Rows strictly separate `hover` (subtle wash), `soft` (active + side bar), and `checked` (batch selection tint + checkbox).
-- **Restrained tactile physics**: Primary and secondary buttons omit harsh outlines, carry soft rest contact shadows, invert lighting with a `1px` inner sink on press, and restore immediately on release or pointer leave. Key motions (`#18` tabs, `#62` segmented bounce, `#47` underline sweep, `#53` drawn checkmark) respect keyboard focus and `prefers-reduced-motion`.
-- **Desktop & widescreen first (CJK-ready)**: Built for laptop, 2K/4K, and ultrawide screens with real Chinese & Latin typography. The `20vw` sidebar caps cleanly at `320px` (`rail-cap`) by default and resizes seamlessly without visual grab-handles; UI scale respects OS and browser zoom while long sidebar and detail titles stay single-line, truncate cleanly, and scroll on hover or keyboard focus.
+- Interface text defaults to `14px`. Reading text has its own scale. Buttons, search, single-line fields, selects, tabs and segments share one outer height (`42px` by default).
+- For continuous corners, multiply the height by `14 / 48.5`. Subtract the inset from the outer radius for nested surfaces. A circular thumb sits on a capsule track.
+- Search stays white in both themes and supports Esc to clear. Rows distinguish hover, current and checked states. Avoid a second marker when the current row is already clear.
+- Buttons sink `1px` on press. Tabs share a sliding indicator. Segments settle with a small rebound. Text links use a sweep. Dropdown arrows rotate in place. Support keyboard input and reduced motion.
+- The draggable sidebar starts at `20vw` and caps at `320px`. If a minimum page width is needed, keep it at or below `620px` by default. Check the main action and return path at 200% zoom on a 1280px desktop. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
 
 ---
 
@@ -248,11 +248,12 @@ if ($LASTEXITCODE -eq 0) {
 To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
 <!-- /pds:Windows -->
 
-The generated `design/project.json` pins the local copy under `system/`. Run `build` after changing the configuration. Use `describe field --example` to inspect a component and `render field --props '{}'` to generate its markup (common actions also accept `render button/tabs/segment/toast/copy`). For motion patterns, `describe effect-53 --example` returns integration details in the top-level `portable` field. Pass `--known-rules <rulesId>` to `brief` after reading that version. Errors use JSON on stderr, with exit code 1 for execution errors or 2 for invalid arguments.
+`design/project.json` pins the copy in `system/`. The commands below use the same script path as above. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
 
-- **Themes & density**: Clay (`clay`) is the default; pass `--theme neutral` for Neutral Gray, and `--density compact` for a tighter `36px` control height.
-- **Integrating into existing apps**: Run `init` with a new directory path, then review overlapping files before merging.
-- **Aesthetic-only adoption**: Using React, Vue, or another stack? You can still run `brief` for the design rules, tokens, and checklists without adopting the bundled HTML/JS runtime.
+- Try `describe search --example` and `render search --props '{}'`. Use `input` for plain fields. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Use `select` for a single choice and `dropdown` for an action menu.
+- From the **matching source copy**, run `add ../my-project --materials skeleton,autocomplete,badge`. It skips installed items, rebuilds the entries and any existing reference, and preserves project settings and application files. Use `status` in both copies to compare `version` and `revision`. Resolve file conflicts before retrying.
+- `brief` targets 6 KiB in UTF-8. It omits examples and lower-priority suggestions first and keeps long custom rules intact. Pass `--known-rules <rulesId>` to omit rules you have read. See `portable` in `describe ID --example` for the integration contract. If `stale: true` appears, the query used newer source. Follow `rebuild` before copying. Errors use JSON on stderr, with exit code 1 for execution errors and 2 for invalid arguments.
+- For existing apps, `init` a separate directory and review overlaps first. React and Vue teams can also use `brief` for design guidance alone.
 
 ### Minimal HTML Starter
 
@@ -293,8 +294,8 @@ The first `pds.py check` evaluates all applicable cases. Subsequent runs retest 
 The default check verifies local references and scope. Navigation and API requests are allowed. The bundler resolves bare imports. Remote static assets still fail. Use `check --profile offline` for strict offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Review the routes, dependencies and runtime mounts listed in `deferred`.
 
 1. Design findings appear in `warnings` and interaction/motion checks in `motion`, with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
-2. Run `PersonalDesign.checkGeometry()` in both themes initially. For local edits pass the `ran` IDs, e.g. `PersonalDesign.checkGeometry(document, ["U33"])`. Check visible states and revisit `pending` items after motion settles.
-3. `pds.py preview` builds `design/reference.html` from the local copy. Verify affected controls in context.
+2. The inspector loads automatically on localhost. Use `?pds-check=1` on other development hosts. In automation, wait for `await PersonalDesign.checkReady` to return `true`. Run `PersonalDesign.checkGeometry()` in both themes initially. For edits, follow the command in `remaining` to check affected cases, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switch size. Retry any `pending` cases once motion settles.
+3. `preview` builds the local reference. Deployments can omit `design/preview/` and `design/reference.html`. Production startup needs neither the inspector nor the original library.
 
 ---
 

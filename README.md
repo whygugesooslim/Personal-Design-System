@@ -160,11 +160,11 @@ flowchart LR
 
 ### 统一几何、连续圆角与清晰分层
 
-- **42px 统一控件外高**：按钮、搜索框、单行输入、下拉框、标签与分段控件统一按 `42px` 外高对齐（含边框与内边距）；紧凑密度下只需调整 `button-height`（如 `36px`）即可成比例整体缩放。
-- **内外同心的连续圆角**：矩形控件采用连续圆角，基准半径约为外高的 `28.9%`（`H × 14 / 48.5`），内部底板严格扣除等距内缩（`3.5px`），保证拐角与直边留白均匀。正圆滑块配胶囊轨道，端部圆心对齐。
-- **永远清晰的状态边界**：搜索框在两套主题与聚焦态下始终保持纯白底，内置图标、清空按钮与 `Esc` 快捷清空；列表严格区分 `hover`（悬停薄层）、`soft`（当前项加侧标）与 `checked`（批选底色与复选框）。
-- **克制的按压与交互物理**：主次按钮无多余描边，静止带轻接触投影，按住时反转明暗并让图文下沉 `1px`，松开或移出即刻复原；`18` 号切内容、`62` 号分段微回弹、`47` 号链接扫线、`53` 号路径画勾，全部兼顾键盘操作与减少动效偏好。
-- **中文优先的桌面与宽屏排版**：默认面向桌面与宽屏优化。常驻左栏占视口 `20vw` 并以 `320px`（`rail-cap`）封顶、无多余拖拽手柄即可拖边调宽；控件与字号遵循系统与浏览器缩放，正文自然换行，目录与详情长标题单行省略，悬停或键盘聚焦时平滑滚动并自动复位。
+- 常规界面用 `14px` 字号，阅读正文单独排版。按钮、搜索、单行输入、下拉、标签和分段控件外高默认 `42px`，在同一项目中随 `button-height` 统一缩放。
+- 矩形用连续圆角，基准半径为外高的 `14 / 48.5`。内层半径扣除实际内缩，分段控件在标准高度时内缩 `3.5px`。圆钮配胶囊轨道，两端同心。
+- 白底搜索框支持图标、清空按钮和 Esc。列表用 `hover`、`soft`、`checked` 区分悬停、当前项和批量勾选，当前底色清楚时去掉侧标。
+- 按钮以轻投影表现层次，按住时明暗反转，图文下沉 `1px`。标签共用平移线，分段底板轻弹，文字链接扫线，下拉箭头原位转向。保留键盘操作与减少动效选项。
+- 常驻左栏默认 `20vw`，上限 `320px`，可拖边调宽。页面按需设置最小宽度，默认不超过 `620px`。在 1280px 桌面放大到 200% 后复查主操作与返回。宽屏余量留给内容，长题名保持单行，溢出时悬停或聚焦滚动。
 
 ---
 
@@ -248,11 +248,12 @@ if ($LASTEXITCODE -eq 0) {
 查看参考页时，在新项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
 <!-- /pds:Windows -->
 
-项目用 `design/project.json` 记录版本和配置，所选实现放在 `system/`。改配置后用项目脚本执行 `build`。用 `describe field --example` 查参数，`render field --props '{}'` 生成结构（常用交互可直接 `render button/tabs/segment/toast/copy`）。动效的取用资料在 `describe effect-53 --example` 的顶层 `portable` 字段。读过同版规则后，给 `brief` 加 `--known-rules <rulesId>` 可省略重复内容。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+`design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
-- **主题与密度**：默认陶土主题（`clay`），加 `--theme neutral` 改用中性灰；需要高密度工作台时加 `--density compact`（统一外高缩至 `36px`）。
-- **接入已有工程**：用 `init` 创建临时项目，核对同名文件后再合入现有代码库。
-- **纯审美借鉴**：如果项目使用 React / Vue 等自有技术栈，也可以只运行 `brief` 参考审美规则与参数，无需强制使用内置 HTML/JS。
+- 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。单选下拉用 `select`，操作菜单用 `dropdown`。
+- 需要补材料时，回到**与项目相同的取用源**，运行 `add ../my-project --materials skeleton,autocomplete,badge`。重复执行会跳过已有项。它会更新本地清单、入口和已有参考页，保留项目参数与业务文件。先用 `status` 确认两边的版本号 `version` 和构建标识 `revision` 都一致。遇到同名冲突，先核对差异。
+- `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略示例和次要推荐。自定义规则很长时仍保留原文。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了尚未重建的最新源码，按 `rebuild` 提示操作后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+- 接入已有工程时，先在新目录 `init` 并核对同名文件。React、Vue 等项目也可以只用 `brief` 参考规则与参数。
 
 ### 最小页面接入示例
 
@@ -293,8 +294,8 @@ if ($LASTEXITCODE -eq 0) {
 默认核对本地资源、引用与作用域，允许业务导航和 API。裸模块交给构建器，外部静态资源仍会报错。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多个入口可重复传 `--entry`。逐项确认 `deferred` 中的路由、依赖和运行时挂载。
 
 1. 审美问题进入 `warnings`，交互与动效核对建议进入 `motion`，给出编号、位置和修法，退出码保持成功。按 `manual` 实测必要的动作。
-2. 首次在两套主题下运行 `PersonalDesign.checkGeometry()`。局部改动用本轮 `ran` 数组限定检查，例如 `PersonalDesign.checkGeometry(document, ["U33"])`。检查当前可见状态，待动效停稳后再核对 `pending`。
-3. `pds.py preview` 生成项目自己的 `design/reference.html`。用真实页面复核相关项，不必逐页遍历。
+2. 本机开发预览自动加载几何检查器，其他地址用 `?pds-check=1`。自动化先等待 `await PersonalDesign.checkReady` 返回 `true`，再在两套主题下调用 `PersonalDesign.checkGeometry()`。局部改动按 `check` 返回的后续步骤（`remaining`），只传需要在浏览器复查的案例编号。例如改了开关，执行 `PersonalDesign.checkGeometry(document, ["U33"])`。动效停稳后再查未完成项（`pending`）。
+3. `preview` 构建项目参考页。发布可排除 `design/preview/` 和 `design/reference.html`。生产入口不等待检查器，也无需访问原库。
 
 ---
 

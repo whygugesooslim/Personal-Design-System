@@ -12,6 +12,7 @@ import time
 
 from pds_local import inside, write
 from pds_motion import inspect_actions
+from project import PREVIEW_FILES
 
 CACHE = 'pds-review.json'
 MAX_CACHE = 256 * 1024
@@ -273,11 +274,11 @@ def attributes(review, path, doc, navigation, business, images):
             face=holder.find('data-toast-surface')
             bar=face and face.find('pds-toast-progress')
             sample('U44',[a.get('data-duration'),bool(face and face.find('data-toast-message') and bar)],
-                   lambda v:problem(not v[1],'09 缺少提示面、消息或倒计时线，请复用 toast 结构'),True)
+                   lambda v:problem(not v[1],'轻提示（09）缺少提示面、消息或倒计时线，请复用 toast 结构'),True)
         if n.has('pds-button--quiet') and n.label().strip() and not any(n.has(k) for k in
                 ('aria-pressed','data-pds-option','data-pds-copy','data-feedback-run','disabled')) and a.get('aria-disabled')!='true':
             sample('U31',not n.children or n.contains('data-pds-sweep') or n.contains('lk'),
-                   lambda v:problem(not v,'图文轻按钮未标记 47 扫线文字，请只标记标签，避开图标和快捷键'),True)
+                   lambda v:problem(not v,'图文轻按钮未标记下划线扫过（47）的范围，请只标记标签，避开图标和快捷键'),True)
         if n.has('data-pds-sweep'):
             sample('U31','sweep',lambda _: '',True)
         if a.get('id'):
@@ -360,7 +361,7 @@ def attributes(review, path, doc, navigation, business, images):
         if n.has('data-anchor-trigger') and n.contains('pds-select-chevron'):
             sample('U28',a.get('aria-haspopup')=='menu' and a.get('aria-expanded') in ('true','false') and
                    bool(n.find('pds-select-chevron') and n.parent and n.parent.a.get('data-pds-anchor')=='dropdown'),
-                   lambda v:problem(not v,'带箭头的操作菜单需用 08 触发结构和 aria-expanded'),True)
+                   lambda v:problem(not v,'带箭头的操作菜单需用下拉菜单（08）的触发结构和 aria-expanded'),True)
         elif (tag=='button' and n.has('data-anchor-trigger') and n.parent and
               n.parent.a.get('data-pds-anchor')=='dropdown' and n.label().strip() and
               not any(c.tag in ('svg','img') or c.a.get('role')=='img' for c in n.children)):
@@ -372,7 +373,7 @@ def attributes(review, path, doc, navigation, business, images):
                          (not n.ancestor('data-pds-title-list') and any(
                              re.match(r'^\s*[上下]一(?:篇|文章)',label) for label in (n.label(),a.get('aria-label',''))))):
             sample('U31',n.contains('lk') or n.contains('data-pds-sweep') or bool(n.ancestor('d-link')),
-                   lambda v:problem(not v,'篇章链接未发现 47 的扫线结构'))
+                   lambda v:problem(not v,'篇章链接未发现下划线扫过（47）的结构'))
         if n.has('data-pds-selection') and a['data-pds-selection']=='segment':
             sample('U35',bool(n.find('data-indicator')),lambda v:problem(not v,'分段未使用滑动底板'))
         if n.has('data-step-next') or n.has('data-step-previous'):
@@ -787,7 +788,7 @@ def gradient(css):
         return '渐变终点与原纹理的整周期不一致'
 
 
-def shared(review,base,system):
+def shared(review,base,system,*,library=False):
     """Catch loss of interaction safeguards. A source match never proves a gesture."""
     # One file may implement several controls. Track the relevant rules separately.
     def guard(code,path,at,text,markers,message):
@@ -807,9 +808,9 @@ def shared(review,base,system):
             ('U28',r'\.pds-select-chevron\b',('inset-inline-end:var(--pds-field-pad-x)','pointer-events:none',
                 'transition:transform var(--pds-disclosure)','select[aria-expanded=true]~.pds-select-chevron',
                 '[data-anchor-trigger][aria-expanded=true]>.pds-select-chevron','transform:rotate(180deg)'),
-                '核对 08 箭头内缩、开合旋转与 04 共用的过渡'),
+                '检查下拉菜单（08）的箭头是否内缩，旋转时是否沿用手风琴（04）的过渡'),
             ('U31',r'data-pds-sweep|\.d-link \.lk',('transform:scaleX(0)','transform:scaleX(1)','transform-origin:left',
-                'transition:transform','focus-visible','hover'),'核对 47 的文字扫线和键盘触发'),
+                'transition:transform','focus-visible','hover'),'核对文字下划线扫过（47）能否由键盘聚焦触发'),
             ('U32',r'--pds-corner-(?:profile|inner):|\.pds-(?:button|field|input|select)\b[^{}]*\{[^}]*\bheight:',
                 ('--pds-corner-profile:superellipse(','var(--pds-corner-control)-var(--pds-selection-inset)',
                  'height:var(--pds-button-height)'),'连续圆角、内缩或外高关系发生变化'),
@@ -881,8 +882,9 @@ def shared(review,base,system):
             stops=[c.strip() for c in palette[1].split(',')]
             review.add('U13',path,'password-strength',stops,
                        lambda v:problem(len(v)<5 or v[3] in (v[0],v[2],v[4]),'强度第三档须与待评估和相邻档位明确区分'))
-    checker=inside(base,base/'check-geometry.js')
-    if 'check-geometry.js' in system.get('fingerprints',{}):
+    dev = base if library else inside(review.root,review.root/'design/preview')
+    checker=inside(dev,dev/'check-geometry.js')
+    if dev.is_dir() and 'check-geometry.js' in system.get('fingerprints',{}):
         source=checker.read_text(encoding='utf-8') if checker.is_file() else ''
         body=geometry_source(source)
         review.add('U18',checker,'checkGeometry',bool(body and 'PersonalDesign.checkGeometry = checkGeometry' in source),
@@ -891,7 +893,8 @@ def shared(review,base,system):
             if case in review.samples or base.name=='dist':
                 review.add(case,checker,'checkGeometry',digest,lambda _: '')
     for name,expected in sorted(system.get('fingerprints',{}).items()):
-        path=inside(base,base/name)
+        files=dev if name in PREVIEW_FILES else base
+        path=inside(files,files/name)
         if path.is_file():
             actual=stamp(path.read_text(encoding='utf-8'))
             review.add('U18',path,'共用文件',[actual,expected],
@@ -914,7 +917,7 @@ def settings(review,system,path,config):
             expected=data['tokens'].get(key,tokens[key])
             sample(code,(key,),lambda v,k=key,target=expected:problem(v[0]!=target,k+' 偏离当前主题，核对是否确需覆盖'))
         sample('U35',('stage','control-track','paper'),lambda v:problem(len(set(v))!=3,'展示底、轨道和底板出现同色'))
-        sample('U37',('hover','soft','checked'),lambda v:problem(len(set(v))!=3,'悬停、当前和批选状态出现同色'))
+        sample('U37',('hover','soft','checked'),lambda v:problem(len(set(v))!=3,'悬停行、当前行和批量勾选行的底色重复'))
         sample('U40',('button-line','button-shadow-press','button-primary-shadow-press'),
                lambda v:problem(v[0] not in ('transparent','#0000','#00000000') or any('inset' not in x for x in v[1:]),'按钮描边或按下内阴影偏离基准'))
     review.add('U39',path,'rail',[values.get('rail'),values.get('rail-cap')],
@@ -1016,6 +1019,9 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     for path,doc in sorted(site.docs.items()):
         if not doc.css_blocks or base in path.parents or path.name=='index.css' and path.parent.name=='design':
             continue
+        # Preview dependencies are fingerprinted in shared(), not business CSS overrides.
+        if path.parent == site.root/'design/preview' and path.name in PREVIEW_FILES:
+            continue
         if path.suffix.lower() in ('.html','.htm') and path not in pages:
             continue
         if library and path.parent.parent==site.root/'整页样板':
@@ -1025,7 +1031,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         if not library or path in pages or path.name=='catalog.css':
             css(review,path,doc.css_blocks)
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
-    shared(review,base,system)
+    shared(review,base,system,library=library)
     result=review.run(full,cache=CACHE if not library else 'pds-library-review.json')
     result['motion']=motion
     if not library:

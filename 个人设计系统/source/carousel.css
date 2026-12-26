@@ -6,4 +6,3 @@
 .pds-carousel-nav{position:absolute;bottom:0;right:0;display:flex;gap:6px;z-index:4}
 .pds-carousel .pds-carousel-nav>.pds-button{--pds-button-pad-y:5px;padding-inline:8px}
 .pds-carousel-count{position:absolute;left:0;bottom:12px;z-index:4;font-family:var(--pds-mono);font-size:11px;letter-spacing:.14em;color:var(--pds-muted)}
-.pds-demo .stage.pds-carousel-stage{padding:0}.pds-demo .stage>.pds-carousel{position:absolute;inset:0;height:auto}

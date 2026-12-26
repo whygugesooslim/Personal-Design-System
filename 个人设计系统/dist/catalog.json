@@ -198,14 +198,10 @@
         "确认删除",
         "二次确认",
         "操作确认",
-        "弹窗",
         "确认框",
         "弹出对话框",
         "编辑工单",
         "确认操作",
-        "确认弹窗",
-        "删除确认",
-        "modal",
         "dialog",
         "confirm dialog",
         "危险操作确认",
@@ -215,7 +211,13 @@
         "confirm removal",
         "delete confirmation",
         "确认对话框",
-        "对话框"
+        "弹窗确认",
+        "确认弹窗",
+        "删除确认",
+        "弹窗",
+        "对话框",
+        "modal dialog",
+        "modal"
       ],
       "applications": {
         "工务": "选择待分派工单，点分派，查看确认窗口。",
@@ -230,6 +232,16 @@
         "trigger": "移除资料",
         "ident": "sample-02"
       },
+      "direct": [
+        "弹窗确认",
+        "确认弹窗",
+        "确认删除",
+        "删除确认",
+        "弹窗",
+        "对话框",
+        "modal dialog",
+        "modal"
+      ],
       "names": [
         "modal",
         "dialog"
@@ -257,7 +269,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "从当前内容拉起一组短操作，如分享。背景随面板变化时传入本页真实内容。勾选复用 53，操作面板保持中性。",
+      "boundary": "从当前内容拉起一组短操作，如分享。背景随面板变化时传入本页真实内容。勾选复用勾选描边（53），操作面板保持中性。",
       "parameters": {
         "motionTokens": [
           "ease",
@@ -439,7 +451,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "紧邻触发器显示少量说明或选项。解释性文字入口用轻量样式和 47，长表单改用抽屉。",
+      "boundary": "紧邻触发器显示少量说明或选项。说明链接悬停或聚焦时用下划线扫过（47），长表单改用抽屉。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -528,7 +540,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "为含义不明的图标补一行说明。提示内需要链接或操作时选 05。",
+      "boundary": "为含义不明的图标补一行说明。提示内需要链接或操作时选气泡卡片（05）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -552,7 +564,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用 05。"
+        "contract": "anchored 传纯文字，悬停或聚焦显示，离开、失焦或 Esc 关闭。可操作内容改用气泡卡片（05）。"
       },
       "scenes": [
         "查看详情"
@@ -697,7 +709,7 @@
       "name": "下拉菜单",
       "english": "Dropdown Menu",
       "request": "单选和操作菜单从触发器旁展开，贴边自动翻转。箭头展开朝上，收起朝下。",
-      "implementation": "箭头跟随 aria-expanded 原位旋转 180°，沿用 04 的缓动。定位翻转不改变箭头含义，减少动效直接转到终态。",
+      "implementation": "箭头跟随 aria-expanded 原位旋转 180°，沿用手风琴（04）的箭头旋转曲线。定位翻转不改变箭头含义，减少动效直接转到终态。",
       "keywords": [
         "translateY(-4px)",
         "anchored",
@@ -792,7 +804,11 @@
         "select box",
         "单选下拉",
         "原生下拉",
-        "下拉单选"
+        "下拉单选",
+        "下拉筛选",
+        "筛选下拉",
+        "下拉选项",
+        "filter dropdown"
       ],
       "applications": {
         "工务": "打开排序，或在新建工单时选择楼栋和负责人。",
@@ -814,6 +830,12 @@
         ],
         "ident": "sample-08"
       },
+      "direct": [
+        "下拉筛选",
+        "筛选下拉",
+        "下拉选项",
+        "filter dropdown"
+      ],
       "names": [
         "dropdown",
         "select",
@@ -1059,7 +1081,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "为图片或对象补充次要操作，保留键盘入口。常用操作直接显示，更多操作可用 08。",
+      "boundary": "为图片或对象补充次要操作，保留键盘入口。常用操作直接显示，更多操作可用下拉菜单（08）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -1700,7 +1722,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于同层内容切换。保留选中项、键盘方向键与各自面板的关联。切换互斥的显示设置可选 62。",
+      "boundary": "用于同层内容切换。保留选中项、键盘方向键与各自面板的关联。切换互斥的显示设置可选分段控件（62）。",
       "parameters": {
         "motionTokens": [
           "indicator"
@@ -1733,7 +1755,6 @@
         "切换状态",
         "状态筛选",
         "切换分类",
-        "切换标签",
         "切换列表",
         "内容切换",
         "侧栏筛选",
@@ -1742,7 +1763,6 @@
         "底部指示线",
         "切换工单",
         "状态切换",
-        "标签切换",
         "切换选项卡",
         "选项卡",
         "标签栏",
@@ -1760,7 +1780,10 @@
         "crm",
         "admin panel",
         "management console",
-        "switch category"
+        "switch category",
+        "页签",
+        "切换标签",
+        "标签切换"
       ],
       "applications": {
         "间页": "在目录切换全部文章和已收藏。",
@@ -1786,6 +1809,11 @@
         "label": "项目资料",
         "ident": "sample-18"
       },
+      "direct": [
+        "页签",
+        "切换标签",
+        "标签切换"
+      ],
       "names": [
         "tabs"
       ],
@@ -2105,7 +2133,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，文字置于各层可见区域，内部层级互相隔离，保留三层亮度及-10/-4px层距。"
+        "contract": "文字放在各层的可见区域，层与层之间隔离堆叠顺序。抬起时前层上移 10px，中层上移 4px，底层保持原位。"
       },
       "scenes": [
         "组织内容",
@@ -2485,7 +2513,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，原色组、46px模糊和9/11/13秒交替循环。"
+        "contract": "在宿主内叠加三个色团，各用 46px 模糊。红、蓝、金色团单程分别用 9 秒、11 秒和 13 秒，沿各自路径往返。"
       },
       "scenes": [
         "视觉表现"
@@ -2559,7 +2587,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，原1px渐变边界、6秒线性周期。"
+        "contract": "渐变只显示在 1px 宽的边框内，匀速旋转，每 6 秒一圈。内部使用卡片底色。"
       },
       "scenes": [
         "视觉表现"
@@ -2632,7 +2660,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "pointer，真实对象坐标、离开/取消复位、触摸不劫持滚动。"
+        "contract": "按指针在实际内容区的位置移动光斑。指针离开或操作取消时复位，触摸滚动交给浏览器。"
       },
       "scenes": [
         "视觉表现"
@@ -2672,7 +2700,7 @@
       "keywords": [
         "rotateX / rotateY",
         "perspective",
-        "幅度别超过 8°"
+        "每轴最多 7°"
       ],
       "layout": "split-preview",
       "adoption": "topic",
@@ -2706,7 +2734,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "pointer，真实区域坐标、700px透视、±7°和250ms。"
+        "contract": "按指针相对卡片中心的位置计算倾角。透视距离为 700px，两轴各限 ±7°，变换用时 250ms。离开后回正。"
       },
       "scenes": [
         "视觉表现"
@@ -2742,11 +2770,11 @@
       "name": "新拟态",
       "english": "Neumorphism",
       "request": "「按钮做成同色系的凸起，按下去变成凹进去。」",
-      "implementation": "同色系亮暗双阴影做凸起，按下切成 inset 变凹陷。",
+      "implementation": "点击后切换选中状态。未选中时双阴影让按钮凸起，选中时内阴影让按钮凹陷。",
       "keywords": [
         "双阴影",
         "同色凸起/凹陷",
-        "按住看凹陷"
+        "点击切换凹凸"
       ],
       "layout": "split-preview",
       "adoption": "topic",
@@ -2783,7 +2811,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，中性凸凹配方、原生按钮及280ms，pds:material返回active/value。"
+        "contract": "用原生按钮切换凸起和凹陷，中性投影过渡 280ms。监听 pds:material 事件，从 detail.active 读选中状态，detail.value 读业务值。"
       },
       "scenes": [
         "视觉表现"
@@ -2818,10 +2846,10 @@
       "name": "渐变文字",
       "english": "Gradient Text",
       "request": "「大标题用渐变填充，渐变缓慢流动。」",
-      "implementation": "保留原280%纹理尺度及原匀速推进；按完整纹理闭合接点，周期35/9秒，首尾连续，不借改色或整体放慢修复硬切。",
+      "implementation": "把渐变裁在文字内。纹理宽度为 280%，背景位置从 0% 匀速移动到 155.555555556%，每轮约 3.89 秒，首尾无跳变。",
       "keywords": [
         "background-clip: text",
-        "280% 位移",
+        "纹理宽度 280%",
         "注意对比度"
       ],
       "layout": "split-preview",
@@ -2860,7 +2888,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，280%纹理、原色标，35/9秒线性周期，位移155.555555556%闭合，保持原推进速度。"
+        "contract": "保持渐变纹理宽度为文字区域的 280%。每轮匀速移动一个完整纹理宽度，用时约 3.89 秒（7 秒除以 1.8），首尾颜色连续。"
       },
       "scenes": [
         "视觉表现"
@@ -2910,7 +2938,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于单个展示物的反光质感，任务等待用真实进度或 59。",
+      "boundary": "用于单个展示物的反光质感，任务等待用实际进度或按钮加载（59）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -2934,7 +2962,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "surfaces，原斜向光泽、3秒和停留段。"
+        "contract": "高光带倾斜 12°。每轮 3 秒，前 55% 的时间扫过内容，余下时间停在画面外。"
       },
       "scenes": [
         "视觉表现"
@@ -2985,7 +3013,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于揭示同一位置的第二层内容。用户需要控制对照位置时用 69。",
+      "boundary": "用于揭示同一位置的第二层内容。用户需要控制对照位置时用前后对比滑块（69）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -3009,7 +3037,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "reveals，真实双层内容、700ms，悬停/焦点/点击/Enter/Space/Esc，隐藏层inert。"
+        "contract": "悬停或聚焦时用 700ms 从左向右揭示第二层。点击、Enter 或空格切换固定状态，Esc 收起。隐藏层设为 inert，避免误获焦点。"
       },
       "scenes": [
         "浏览图片",
@@ -3049,7 +3077,7 @@
       "name": "自定义光标",
       "english": "Custom Cursor",
       "request": "「进这块区域换成自定义光标，一个反色圆点跟着鼠标走。」",
-      "implementation": "custom-cursor共用实例：恢复深灰混合源产生的浅灰反色圆点；局部透明原生指针、按帧坐标、捕获/释放/取消及边界状态共同维护，不以计算样式冒充原生指针验证。",
+      "implementation": "使用 custom-cursor 控制器按帧更新位置，深灰色圆点与背景进行差值混合。检查移入、按下、松开、取消和离开时的指针显示。",
       "keywords": [
         "mix-blend-mode: difference",
         "lerp 跟随",
@@ -3094,7 +3122,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "cursor，原控制器字节保持，灰色混合源、46/30px、200ms、透明原生指针与捕获释放。"
+        "contract": "只在效果区域内隐藏原生指针并显示反色圆点。按住时直径从 46px 缩到 30px，过渡 200ms。松开或取消后释放指针捕获。"
       },
       "scenes": [
         "视觉表现"
@@ -3440,7 +3468,7 @@
       "implementation": "指针进入半径后按距离位移，离开时归位。",
       "keywords": [
         "pointer distance",
-        "lerp",
+        "按距离偏移",
         "位移 ≤ 12px"
       ],
       "layout": "split-preview",
@@ -3475,7 +3503,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "pointer，90px邻近范围、0.22系数、±12px和350ms，pds:activate返回真实value。"
+        "contract": "指针距按钮中心小于 90px 时，按钮向指针移动距离差的 22%，每轴最多 12px，过渡 350ms。触发 pds:activate 时从 detail.value 读取业务值。"
       },
       "scenes": [
         "视觉表现"
@@ -3715,7 +3743,10 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。"
+        "contract": "`setText` 与旧名 `setContent` 均写文本。`setNode` 接收可信节点。`load` 的处理器返回 `{text}` 或 `{node}`，失败保留前态。另有 cancel/getLoaded/getBusy。",
+        "aliases": [
+          "skeleton"
+        ]
       },
       "scenes": [
         "反馈与进度",
@@ -3723,10 +3754,8 @@
       ],
       "intents": [
         "等待内容加载",
-        "加载占位",
         "灰色占位",
         "列表加载",
-        "骨架加载",
         "加载状态",
         "skeleton",
         "loading placeholder",
@@ -3736,15 +3765,24 @@
         "异步列表占位",
         "loading skeleton",
         "content placeholder",
-        "加载中"
+        "加载中",
+        "加载占位",
+        "骨架加载",
+        "skeleton loader"
       ],
       "applications": {},
       "props": {
         "content": "新增 12 本书",
         "ident": "sample-43"
       },
+      "direct": [
+        "加载占位",
+        "骨架加载",
+        "skeleton loader"
+      ],
       "names": [
-        "skeleton_card"
+        "skeleton_card",
+        "skeleton"
       ],
       "marker": "data-pds-feedback=skeleton"
     },
@@ -3837,7 +3875,7 @@
         "destroy-remount",
         "no-scroll-range"
       ],
-      "boundary": "正文可滚动且阅读位置有意义。业务完成度用线性进度或 54。",
+      "boundary": "正文可滚动且阅读位置有意义。业务完成度用线性进度或环形进度（54）。",
       "trigger": "滚动实际正文区域，进度同步反映当前比例。",
       "parameters": {
         "motionTokens": [
@@ -3990,7 +4028,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于单个文字入口的悬停和聚焦。标签切换用 18 的共享指示线。",
+      "boundary": "用于单个文字入口的悬停和聚焦。切换同层内容时用标签页（18）的共享指示线。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -4002,7 +4040,7 @@
           "text-effects.css"
         ],
         "js": [],
-        "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，互斥标签改用 18。"
+        "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，切换内容的标签改用标签页（18）。"
       },
       "scenes": [
         "切换与导航"
@@ -4079,11 +4117,11 @@
       "name": "成功撒花",
       "english": "Confetti Burst",
       "request": "「点了成功按钮，从按钮位置炸出一把彩色纸片。」",
-      "implementation": "点击瞬间生成十几个小块，随机方向加旋转加下坠。",
+      "implementation": "操作成功后生成 18 片彩纸，各自向外旋转、下落并消失。",
       "keywords": [
         "随机方向 + 旋转",
         "重力下坠",
-        "点按钮"
+        "操作成功后播放"
       ],
       "layout": "split-preview",
       "adoption": "topic",
@@ -4093,7 +4131,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "只在值得庆祝的里程碑确实完成后播放一次，普通保存用行内反馈或 09。",
+      "boundary": "只在值得庆祝的里程碑确实完成后播放一次，普通保存用行内反馈或轻提示（09）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -4120,7 +4158,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "confetti 提供 run/celebrate/cancel，实际动作成功后18片无绿色彩纸，原820至1240ms与下坠，减少动效保留功能。"
+        "contract": "用 run 执行业务操作，成功才播放 18 片彩纸，各自下落 820 至 1240ms。外部确认成功可调用 celebrate，取消用 cancel。减少动效时照常执行操作。"
       },
       "scenes": [
         "反馈与进度",
@@ -4290,7 +4328,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "reveals，原900px透视、750ms双面，键盘/触摸切换及背面可达管理。"
+        "contract": "用 900px 透视距离，在 750ms 内绕纵轴翻转 180°。点击、Enter 或空格切换，Esc 返回正面。隐藏面不能获得焦点。"
       },
       "scenes": [
         "查看详情",
@@ -4441,7 +4479,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于立即生效的开关，保留原生表单值和禁用状态。多条记录独立选择用 53。",
+      "boundary": "用于立即生效的开关，保留原生表单值和禁用状态。多条记录独立选择用复选框和勾选描边（53）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -4559,18 +4597,14 @@
       ],
       "intents": [
         "批量选择记录",
-        "批量选择",
         "多选",
-        "全选",
         "批量操作",
         "勾选工单",
         "批量分派",
-        "复选框",
         "选择多条",
         "勾选记录",
         "多选记录",
         "选择多项",
-        "批量勾选",
         "批量选中",
         "选中记录",
         "选择记录",
@@ -4592,9 +4626,14 @@
         "management console",
         "select all rows",
         "multi select records",
+        "批量勾选",
+        "批量选择",
+        "复选框",
+        "勾选框",
+        "全选",
+        "checkbox",
         "复选",
         "多选框",
-        "checkbox",
         "multi select"
       ],
       "applications": {
@@ -4606,6 +4645,14 @@
         "name": "remember-device",
         "ident": "sample-53"
       },
+      "direct": [
+        "批量勾选",
+        "批量选择",
+        "复选框",
+        "勾选框",
+        "全选",
+        "checkbox"
+      ],
       "names": [
         "checkbox"
       ],
@@ -4619,10 +4666,10 @@
       "name": "环形进度",
       "english": "Progress Ring",
       "request": "「环形进度条走到 72%，从 12 点方向顺时针填。」",
-      "implementation": "dasharray 等于周长，改 offset 就是改进度。",
+      "implementation": "用圆周长设置 stroke-dasharray，根据进度更新 stroke-dashoffset，让圆弧和数字同步。",
       "keywords": [
-        "stroke-dasharray 264",
-        "offset 74",
+        "stroke-dasharray 等于周长",
+        "按进度计算偏移",
         "1.3s"
       ],
       "layout": "split-preview",
@@ -4660,7 +4707,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "progress-ring 提供 setValue/getValue/getTarget/replay/cancel，0至100，1300ms，数字与弧线同一时钟，不硬编码72%。"
+        "contract": "用 setValue 设置 0 至 100 的进度。数字与圆弧在同一段 1300ms 动画里更新。getValue 读当前值，getTarget 读目标值，replay 重播，cancel 取消。"
       },
       "scenes": [
         "反馈与进度"
@@ -4758,13 +4805,11 @@
       ],
       "intents": [
         "拖动调整顺序",
-        "拖拽排序",
         "列表排序",
         "移动列表项",
         "拖动换位",
         "改变顺序",
         "drag and drop",
-        "drag to reorder",
         "sortable list",
         "图层排序",
         "图层管理",
@@ -4776,7 +4821,10 @@
         "拖动调整位置",
         "拖拽重排",
         "rearrange items",
-        "reorder layers"
+        "reorder layers",
+        "拖拽排序",
+        "drag reorder",
+        "drag to reorder"
       ],
       "applications": {
         "叠印": "拖动左栏图层改变叠放顺序，或聚焦后按 Alt 加上下方向键。"
@@ -4807,6 +4855,11 @@
         "trusted_html": true,
         "ident": "sample-55"
       },
+      "direct": [
+        "拖拽排序",
+        "drag reorder",
+        "drag to reorder"
+      ],
       "names": [
         "reorder_list"
       ],
@@ -5051,10 +5104,8 @@
       ],
       "intents": [
         "提示输入错误",
-        "表单验证",
         "表单报错",
         "提交失败",
-        "输入校验",
         "错误提示",
         "无效输入",
         "validation shake",
@@ -5063,7 +5114,16 @@
         "错误时抖动",
         "输错提醒",
         "shake on error",
-        "invalid field shake"
+        "invalid field shake",
+        "输入验证",
+        "输入框验证",
+        "校验输入框",
+        "输入框校验",
+        "表单校验",
+        "表单验证",
+        "输入校验",
+        "field validation",
+        "form validation"
       ],
       "applications": {},
       "props": {
@@ -5071,6 +5131,17 @@
         "name": "email",
         "ident": "sample-58"
       },
+      "direct": [
+        "输入验证",
+        "输入框验证",
+        "校验输入框",
+        "输入框校验",
+        "表单校验",
+        "表单验证",
+        "输入校验",
+        "field validation",
+        "form validation"
+      ],
       "names": [
         "validation_field"
       ],
@@ -5125,7 +5196,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联 09，失败保留重试机会。",
+        "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联轻提示（09），失败保留重试机会。",
         "alias": "loading"
       },
       "scenes": [
@@ -5220,7 +5291,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "copy-button 提供 copy/setText/cancel，复用PersonalDesign.copy，真实成功后1700ms勾线反馈，失败不冒称复制。",
+        "contract": "用 setText 设置内容，copy 调用 PersonalDesign.copy。成功后显示勾号并在 1700ms 后复原，失败时显示错误。cancel 取消反馈。",
         "alias": "copy"
       },
       "scenes": [
@@ -5400,7 +5471,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于互斥的视图或设置，保留选中值和键盘操作。切换整组内容可选 18。",
+      "boundary": "用于互斥的视图或设置，保留选中值和键盘操作。切换整组内容可选标签页（18）。",
       "parameters": {
         "motionTokens": [
           "segment"
@@ -5421,7 +5492,10 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。"
+        "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。",
+        "aliases": [
+          "segmented_control"
+        ]
       },
       "scenes": [
         "切换与导航",
@@ -5440,7 +5514,6 @@
         "互斥选择",
         "切换布局",
         "切换选项",
-        "segmented control",
         "switch mode",
         "segment",
         "图表粒度",
@@ -5454,7 +5527,10 @@
         "单张和总览",
         "单张与网格",
         "切换查看方式",
-        "grid or list"
+        "grid or list",
+        "分段切换",
+        "分段选择",
+        "segmented control"
       ],
       "applications": {
         "间页": "在页首切换查阅和专注模式。",
@@ -5479,8 +5555,14 @@
         "name": "range",
         "value": "week"
       },
+      "direct": [
+        "分段切换",
+        "分段选择",
+        "segmented control"
+      ],
       "names": [
-        "segment"
+        "segment",
+        "segmented_control"
       ],
       "builtin": true,
       "marker": "data-pds-selection=segment"
@@ -5506,7 +5588,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "流程有明确的有序阶段。能否前进取决于业务状态，普通视图切换用 18 或 62。",
+      "boundary": "流程有明确的有序阶段。能否前进取决于业务状态，切换同层内容用标签页（18），互斥设置用分段控件（62）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -5599,7 +5681,7 @@
       "name": "自动补全",
       "english": "Autocomplete / Typeahead",
       "request": "「输入两个字母就弹出候选，匹配的部分高亮，上下键选。」",
-      "implementation": "输入框下挂候选列表，匹配段用  染色，↑↓ 移动高亮。",
+      "implementation": "在输入框下方列出候选项，突出显示匹配文字。用上下方向键移动高亮项，跳过禁用项。",
       "keywords": [
         "高亮匹配段",
         "↑↓ 选择",
@@ -5647,7 +5729,10 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "autocomplete.query/close/getValue/getSelectedValue/setItems/cancel。选项含 value、label、disabled。输入文字与已选值分开，保留 IME、键盘和 reset。query 使用 signal 取消过期结果。"
+        "contract": "setItems 接收含 value、label 和可选 disabled 的选项。getValue 读输入文字，getSelectedValue 读选中值。中文输入法组词期间暂缓 query，用 signal 取消过期查询。支持方向键、表单重置、close 收起和 cancel 取消。",
+        "aliases": [
+          "autocomplete"
+        ]
       },
       "scenes": [
         "查找与筛选",
@@ -5655,9 +5740,7 @@
       ],
       "intents": [
         "输入时查找候选",
-        "搜索建议",
         "模糊搜索",
-        "搜索补全",
         "联想输入",
         "搜索框",
         "输入提示",
@@ -5670,7 +5753,9 @@
         "自动联想",
         "地址联想",
         "search as you type",
-        "predictive search"
+        "predictive search",
+        "搜索建议",
+        "搜索补全"
       ],
       "applications": {},
       "props": {
@@ -5691,8 +5776,13 @@
         ],
         "ident": "sample-64"
       },
+      "direct": [
+        "搜索建议",
+        "搜索补全"
+      ],
       "names": [
-        "autocomplete_field"
+        "autocomplete_field",
+        "autocomplete"
       ],
       "marker": "data-pds-feedback=autocomplete"
     },
@@ -5744,7 +5834,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "floating-field 提供 getValue/setValue，原生输入、label关联、默认/焦点/有值/禁用及reset，不另造浮标状态。"
+        "contract": "用 label 关联原生输入框。聚焦或有值时标签上浮，清空后失焦时落回。保留禁用和表单重置行为，用 getValue 读值、setValue 赋值。"
       },
       "scenes": [
         "选择与编辑"
@@ -5783,11 +5873,11 @@
       "name": "密码强度",
       "english": "Password Strength",
       "request": "点击切换演示强度，四段状态条与文字同步；此案例不包含真实密码安全评估。",
-      "implementation": "四段 bar 按等级点亮，颜色与文案同步切换。",
+      "implementation": "根据项目给出的等级依次点亮四段指示条，同时更新颜色与文案。",
       "keywords": [
-        "四段 bar 依次点亮",
+        "四段指示条依次点亮",
         "颜色 + 文案同步",
-        "点按钮"
+        "设置强度等级"
       ],
       "layout": "split-preview",
       "adoption": "default-candidate",
@@ -5824,7 +5914,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "password-strength 提供 setLevel/getLevel，0至4，强用强调色，很强用正文色，labels 可传五档文案，展示项目评估，不内置臆定密码安全保证。"
+        "contract": "项目自行评估强度，用 setLevel 设置 0 至 4 的等级，getLevel 读取等级。labels 可替换五档文案。强用强调色，很强用正文色。等级只作提示。"
       },
       "scenes": [
         "选择与编辑",
@@ -5835,7 +5925,6 @@
         "强度提示",
         "强度条",
         "输入密码",
-        "password strength",
         "password meter",
         "新密码复杂度",
         "注册表单",
@@ -5844,7 +5933,9 @@
         "密码安全等级",
         "注册密码提示",
         "new password quality",
-        "password complexity"
+        "password complexity",
+        "密码强度条",
+        "password strength"
       ],
       "applications": {},
       "props": {
@@ -5852,6 +5943,10 @@
         "description": "至少 8 位，加个大写字母",
         "ident": "sample-66"
       },
+      "direct": [
+        "密码强度条",
+        "password strength"
+      ],
       "names": [
         "password_strength"
       ],
@@ -5905,7 +6000,10 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "notification-badge 提供 setCount/getCount，真实数量、0隐藏、上限显示与完整可访问名称，原220ms回收轻弹，不恢复已停用脉冲。"
+        "contract": "用 setCount 写入未读数，getCount 读取实际数量。为零时隐藏，超出上限时显示上限加「+」，可访问名称保留完整数量。更新时轻弹一次，220ms 后复位。",
+        "aliases": [
+          "badge"
+        ]
       },
       "scenes": [
         "反馈与进度"
@@ -5916,22 +6014,28 @@
         "消息提醒",
         "消息数量",
         "通知数量",
-        "未读角标",
         "notification badge",
         "unread count",
         "未读数提示",
         "收件箱角标",
         "消息红点",
         "unread badge",
-        "inbox badge"
+        "inbox badge",
+        "未读角标",
+        "消息角标"
       ],
       "applications": {},
       "props": {
         "count": 3,
         "ident": "sample-67"
       },
+      "direct": [
+        "未读角标",
+        "消息角标"
+      ],
       "names": [
-        "notification_badge"
+        "notification_badge",
+        "badge"
       ],
       "marker": "data-pds-feedback=notification-badge"
     },
@@ -5956,7 +6060,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "用于缩略图的局部预览，放大留在原区域内。检查原图细节时用 10。",
+      "boundary": "用于缩略图的局部预览，放大留在原区域内。检查原图细节时用灯箱（10）。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -5980,7 +6084,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "reveals，真实图片及说明，原1.09倍率、600/450ms，键盘与触摸揭示。"
+        "contract": "传入图片、替代文本和说明。悬停或聚焦时图片在 600ms 内放大到 1.09 倍，说明在 450ms 内从底部滑入。点击、Enter 或空格可固定显示，Esc 收起。"
       },
       "scenes": [
         "浏览图片",
@@ -5993,13 +6097,14 @@
         "照片标题",
         "预览大图",
         "image zoom",
-        "hover zoom",
         "照片网格",
         "photo grid",
         "缩略图轻微放大",
         "悬停看细节",
         "划过图片放大",
         "thumbnail hover",
+        "悬停放大",
+        "hover zoom",
         "zoom on hover"
       ],
       "applications": {
@@ -6011,6 +6116,12 @@
         "caption": "查看资料细节",
         "ident": "sample-68"
       },
+      "direct": [
+        "悬停放大",
+        "悬停预览图片",
+        "hover zoom",
+        "zoom on hover"
+      ],
       "names": [
         "hover_zoom"
       ],
@@ -6139,7 +6250,7 @@
         "error",
         "restore"
       ],
-      "boundary": "列表停在顶部且下拉可更新已有内容时使用，保留主动刷新入口。追加下一批数据用 61。",
+      "boundary": "列表停在顶部且下拉可更新已有内容时使用，保留主动刷新入口。追加下一批数据用无限加载（61）。",
       "trigger": "顶部向下拖动释放，或聚焦容器按Enter/空格刷新。",
       "parameters": {
         "motionTokens": [
@@ -6488,7 +6599,10 @@
         "维修工单",
         "工单系统",
         "工单管理后台",
-        "maintenance tickets"
+        "maintenance tickets",
+        "工单管理页",
+        "工单管理界面",
+        "work order management"
       ],
       "priority": [
         63,

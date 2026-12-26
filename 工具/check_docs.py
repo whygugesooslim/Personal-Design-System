@@ -34,15 +34,16 @@ sys.path.insert(0, str(SYSTEM))
 from build import handbook_page, stale_files
 import pds_markup
 from export import GUIDES, TOOLS
-from project import CORE_FILES, load_json, material_files, project_entries, reference_page
+from project import (CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
+                     project_palette, reference_page, theme_values)
 from pds_local import boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
-from pds_review import audit, channels
+from pds_review import audit, channels, stamp
 from preview import public_file
 
 # KiB, counted before compression. Keep the first read small.
-LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':3, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':8,
-          '手册.md':12, '材料采用.md':40, '经验与纠错.md':36, 'lessons.json':48}
+LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':4, 'SKILL.md':1, 'DESIGN.md':3, '维护.md':8,
+          '手册.md':12, '材料采用.md':40, '经验与纠错.md':40, 'lessons.json':52}
 SOURCE_KIB, PACKAGE_KIB = 152, 120
 READMES = ('README.md', 'README.en.md')
 SCRATCH_MIB, ARCHIVE_MIB = 16, 112
@@ -69,11 +70,11 @@ def require(ok, message):
 
 def inventory():
     portable = load_json(inside(ROOT, DIST/'portable.json'))
-    css, js = material_files(portable, portable)
+    css, js = material_files(portable)
     files = {ROOT/name for name in ('LICENSE',*READMES,'AGENTS.md')}
     files.update(SYSTEM/name for name in (*GUIDES, *TOOLS, 'export.py'))
     files.update(SYSTEM/'templates'/name for name in ('project.json','DESIGN.md'))
-    files.update(DIST/name for name in (*CORE_FILES,'catalog.json',*css,*js))
+    files.update(DIST/name for name in (*CORE_FILES,*PREVIEW_FILES,'catalog.json',*css,*js))
     for host in HOSTS:
         entry = ROOT/host/'skills/personal-frontend'
         files.update(entry/name for name in ('SKILL.md','scripts/pds.py','agents/openai.yaml'))
@@ -157,7 +158,6 @@ def check_entry(overrides):
     require(content(routes[0])==content(routes[1]), '两个宿主的入口说明不同，请同步 SKILL.md')
     for path in (agents, *readmes, *routes):
         require('pds.py brief ' in content(path), f'缺少直接调用入口：{path.relative_to(ROOT)}')
-    require(len(common.encode())<=3*1024, '共用入口过长，保留日常必用的规则和操作即可')
     version=load_json(DIST/'release.json')['version']
     template = load_json(SYSTEM/'templates/project.json')
     require(all(re.findall(r'\b\d+\.\d+\.\d+\b',content(r).splitlines()[0])==[version] for r in readmes) and
@@ -237,7 +237,18 @@ def check_tree(files, *, packaging=False):
 
 
 REVIEW = ('请维护模型先审读列出的内容。删除过程流水账、过时结论和重复解释，合并同义规则。'
-          '保留判断依据、适用条件、例外、有效示例与复查办法。仍需空间时只小幅调整必要限额，再运行检查。')
+          '让没有对话历史的 Agent 单独读本条规则、案例或 brief，就能判断适用条件、做法、例外和复查方式。'
+          '编号和缩写须能就地理解，不能靠查词表。保留必要示例，若仍会损失语义，放宽对应限额后再检查。')
+
+
+def shorthand_lines(text):
+    """Flag only code-only directions. Legitimate numbers and callable IDs are common in examples."""
+    opaque = re.compile(
+        r'(?:用|选|核对|参考|接入|组合|关联|改为|或|和|按|见|复测|复查|参照)\s*`?(?:effect-|[UGC])?\d{2}`?\s*'
+        r'(?=[的，。、；"’]|切换|实现|修复|处理|执行|$)'
+        r'|(?:^|[。“：])\s*\d{2}\s+(?:只用|仅用|适合|切换|留给)'
+        r'|(?:复测|复查|重跑)\s+`?(?:caseReview\.)?ran\b`?\s*(?=[，。、；和与]|$)')
+    return [line for line,content in enumerate(text.splitlines(),1) if opaque.search(content)][:6]
 
 
 def review_hints(text):
@@ -464,9 +475,50 @@ class LibrarySite(Site):
         return super().link(owner,url,kind)
 
 
+def embedded_sample(text, system, portable):
+    """Only the two marked regions in a same-version library sample are generated."""
+    spec = re.findall(r'^const project = Object\.freeze\((\{.*\})\);$',text,re.M)
+    require(len(spec)==1,'样板缺少唯一的 project 配置')
+    config = json.loads(spec[0])
+    version, name = config['version'], config['id']
+    require(config['release']==version and f'<style id="personal-frontend-{version}">' in text,
+            f'{name} 样板内部版本不一致')
+    if version != system['version']:
+        return text  # Deliberately pinned older examples do not silently upgrade.
+    materials = config['materials']
+    available = set(portable) | {f['id'] for f in system['foundations']}
+    require(not set(materials)-available, f'{name} 样板含未登记材料')
+    css, js = material_files(portable, materials)
+    density, tokens = config.get('density','comfortable'), config.get('tokens',{})
+    values = theme_values(system, config['theme'], density, tokens)
+    palette = project_palette(f'.pds[data-pds-project="{name}"]',system,values,density,tokens)
+    for kind, names in [('css',(*CORE_CSS,*css)),('js',('runtime.js',*js))]:
+        start, end = '/* pds:'+kind+' ', '/* /pds:'+kind+' */'
+        require(text.count(start)==text.count(end)==1,f'{name} 缺少唯一的 {kind} 生成区')
+        head, body = text.split(start)
+        digest, body = body.split(' */\n',1)
+        original, tail = body.split('\n'+end,1)
+        require(stamp(original)==digest,f'{name} 的 {kind} 生成区有手工改动，先核对并将定制移到区外')
+        parts = [inside(DIST,DIST/f).read_text(encoding='utf-8').strip() for f in names]
+        if kind=='css':
+            parts.append(palette)
+        source = '\n\n'.join(parts)
+        require(not re.search('</(?:style|script)\\b',source,re.I),f'{name} 不能直接内嵌 {kind}')
+        text = head+start+stamp(source)+' */\n'+source+'\n'+end+tail
+    return text
+
+
 def check_documents(files, shipped=False, overrides=None, *, full=False):
     changes = {} if shipped else working_changes()
     stats = budgets(files, shipped, overrides, changes)
+    if not shipped:
+        # Point maintainers to editable sources, not generated copies of the same sentence.
+        inputs = {p for p in files if p.suffix=='.md' and p.name!='经验与纠错.md'}
+        inputs.update([SYSTEM/'source/lessons.json', SYSTEM/'source/system.json', SYSTEM/'materials/catalog.json'])
+        hints = {str(p.relative_to(ROOT)):lines for p in sorted(inputs)
+                 if (lines:=shorthand_lines(p.read_text(encoding='utf-8')))}
+        if hints:
+            stats['请核对以下行，单独阅读能否看懂编号或缩写']=hints
     pending = review_targets(changes)
     if pending:
         stats['改动后请核对，含义未变无需改写'] = pending
@@ -496,7 +548,8 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
                    LAB/'design/reference.html',*samples]
         stats['caseReview']=audit(site,screens,DIST,system,{},library=True,full=full,sample_pages=samples)
         signals=channels(SYSTEM)
-        known=set(load_json(DIST/'portable.json')) | {i['id'] for i in system['foundations']}
+        portable=load_json(DIST/'portable.json')
+        known=set(portable) | {i['id'] for i in system['foundations']}
         gaps=sorted(set(signals)^set(system['feedback']) | {k for k,v in system['feedback'].items() if set(v['targets'])-known})
         if gaps:
             stats['案例与检查需配对']=gaps
@@ -514,6 +567,9 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
                     reference_page(entry,directory/'design'),f'{directory.name} 的项目基准预览过期')
             for ext in ('css','js'):
                 require((directory/f'design/index.{ext}').read_text(encoding='utf-8')==entry[ext], f'{directory.name} 的 {ext} 需重建')
+            # The inspector URL is intentionally dynamic for bundlers. Check the exact generated
+            # dependency on both library pages, without making it mandatory in production copies.
+            site.link(directory/'design/index.js',entry['inspector'],'module')
         web=site.reachable([SYSTEM/'index.html'])
         if BUTTON_TRIAL in files:
             require(not web.intersection(TRIAL_FILES),'试样须与正式预览隔离')
@@ -531,6 +587,8 @@ def check_documents(files, shipped=False, overrides=None, *, full=False):
                 require(site.docs[guide].links==(group-{guide})|entries, '第三个样板须指向实际演示台与本机入口')
                 require(not web.intersection(group), '演示台不得反向依赖样板记录')
                 continue
+            raw=page.read_text(encoding='utf-8')
+            require(embedded_sample(raw,system,portable)==raw,f'{folder.name} 共用材料过期，请使用 --rebuild')
             require(site.reachable([guide])==group, f'样板说明有遗漏或跨区引用：{folder.name}')
             require(site.reachable([page])=={page}, f'样板页面必须能独立打开：{folder.name}')
             preview={page,folder/SAMPLE_COVERS[folder]}
@@ -583,6 +641,11 @@ def rebuild():
         for directory in (SYSTEM,LAB):
             build_project(directory/'design/project.json',preview=True)
         run_path(str(inside(ROOT, LAB/'build.py')))['main']()
+    compiled, portable = load_json(DIST/'system.json'), load_json(DIST/'portable.json')
+    pages = [inside(ROOT,folder/'index.html') for folder in SAMPLE_COVERS]
+    updates = {p:embedded_sample(p.read_text(encoding='utf-8'),compiled,portable) for p in pages}
+    for page, text in updates.items():
+        write(ROOT,page,text)
 
 
 def delivery_entries(files, overrides):

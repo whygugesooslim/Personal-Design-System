@@ -25,7 +25,7 @@
 .pds-toast-surface[hidden]{display:none!important}
 .pds-toast-progress{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--pds-paper);background:color-mix(in srgb,var(--pds-accent) 50%,var(--pds-paper));transform-origin:left}
 @media(forced-colors:active){.pds-toast-progress{background:CanvasText;forced-color-adjust:none}}
-.pds-toast[data-toast-local]>.pds-toast-viewport{position:relative;height:230px;overflow:hidden;border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-stage)}
+.pds-toast[data-toast-local]>.pds-toast-viewport{position:relative;height:100%;overflow:hidden}
 .pds-toast[data-toast-local] .pds-toast-surface{position:absolute}
 .pds-toast[data-toast-local]>[data-toast-trigger]{margin:12px 4px 0}
 .pds-lightbox{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -55,16 +55,16 @@
 .pds-lightbox-nav:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .pds-lightbox-thumb{display:block;width:74px;height:56px;padding:0;border:1px solid var(--pds-line);border-radius:9px;corner-shape:var(--pds-corner-profile);background:transparent;cursor:zoom-in;overflow:hidden;transition:transform .4s var(--pds-ease),box-shadow .4s var(--pds-ease)}
 .pds-lightbox-thumb img{display:block;width:100%;height:100%;object-fit:cover}
-.pds-lightbox-thumb:hover{transform:translateY(-3px);box-shadow:0 12px 22px -12px rgba(22,21,15,.45)}
+.pds-lightbox-thumb:hover{transform:translateY(-3px);box-shadow:0 12px 22px -12px rgba(var(--pds-shadow-rgb),.45)}
 .pds-lightbox-thumb:focus-visible{outline:none;box-shadow:var(--pds-focus-ring)}
 .pds-lightbox .pds-lightbox-load{margin:0;color:#fff;font-size:13px;text-align:center}
-.pds-lightbox[data-overlay-local]{position:relative;height:230px;border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-stage);overflow:hidden}
+.pds-lightbox[data-overlay-local]{position:relative;height:100%;overflow:hidden}
 .pds-lightbox[data-overlay-local]>.pds-overlay-viewport{position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;background:transparent;overflow:visible;isolation:auto}
 .pds-lightbox[data-overlay-local] .pds-overlay-content{padding:18px 0}
 .pds-lightbox[data-overlay-local] .pds-lightbox-image{width:100%;height:104px;max-width:none;max-height:none;object-fit:cover}
 .pds-fab{position:fixed;right:18px;bottom:18px;z-index:900;width:var(--pds-button-height);height:var(--pds-button-height)}
-.pds-fab-trigger{color:var(--pds-paper);width:var(--pds-button-height);height:var(--pds-button-height);padding:1px 6px;border-radius:50%;corner-shape:round;border:0;background:var(--pds-ink);display:grid;place-items:center;cursor:pointer;position:relative;z-index:3;box-shadow:0 12px 26px -10px rgba(22,21,15,.55);transition:transform .38s var(--pds-ease),box-shadow .38s var(--pds-ease)}
-.pds-fab-trigger:focus-visible{outline:none;box-shadow:var(--pds-focus-ring),0 12px 26px -10px rgba(22,21,15,.55)}
+.pds-fab-trigger{color:var(--pds-paper);width:var(--pds-button-height);height:var(--pds-button-height);padding:1px 6px;border-radius:50%;corner-shape:round;border:0;background:var(--pds-ink);display:grid;place-items:center;cursor:pointer;position:relative;z-index:3;box-shadow:0 12px 26px -10px rgba(var(--pds-shadow-rgb),.55);transition:transform .38s var(--pds-ease),box-shadow .38s var(--pds-ease)}
+.pds-fab-trigger:focus-visible{outline:none;box-shadow:var(--pds-focus-ring),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.55)}
 .pds-fab[data-open=true]>.pds-fab-trigger{transform:rotate(45deg)}
 .pds-fab-actions{position:absolute;right:0;bottom:calc(var(--pds-button-height) + 8px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:calc(100vw - 36px)}
 .pds-fab-actions>[data-pds-action]{background:var(--pds-paper);color:var(--pds-ink);border:1px solid var(--pds-line);flex:none;height:var(--pds-button-height);border-radius:999px;corner-shape:round;padding:0 12px;font:inherit;font-size:11px;line-height:1.75;white-space:nowrap;opacity:0;transform:translateY(8px) scale(.94);pointer-events:none;cursor:pointer;transition:opacity .25s var(--pds-ease),transform .32s var(--pds-ease);max-width:100%;overflow-wrap:anywhere}
@@ -72,15 +72,12 @@
 .pds-fab[data-open=true]>.pds-fab-actions>[data-pds-action]{opacity:1;transform:none;pointer-events:auto;transition-delay:var(--pds-fab-delay)}
 .pds-fab-actions[hidden],.pds-fab-status[hidden]{display:none!important}
 .pds-fab-status{position:absolute;right:0;bottom:calc(var(--pds-button-height) + 8px);width:min(250px,calc(100vw - 36px));margin:0;background:var(--pds-paper);padding:8px;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);color:var(--pds-danger);font-size:12px}
-.pds-fab[data-fab-local]{position:relative;inset:auto;width:100%;height:230px;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
+.pds-fab[data-fab-local]{position:relative;inset:auto;width:100%;height:100%}
 .pds-fab[data-fab-local]>.pds-fab-trigger{position:absolute;right:18px;bottom:18px}
 .pds-fab[data-fab-local]>.pds-fab-actions{right:18px;bottom:calc(var(--pds-button-height) + 26px);max-height:calc(100% - var(--pds-button-height) - 26px);overflow:auto;padding-bottom:8px;margin-bottom:-8px}
-.pds-demo [data-toast-trigger]{font-size:13px}
-@media(max-width:1000px){.pds-demo .pds-fab-actions{bottom:66px;gap:6px}.pds-demo .pds-fab-actions>[data-pds-action]{padding:5px 11px}}
 
 .pds-lightbox>.pds-overlay-viewport{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pds-fab-actions>.pds-fab-status{position:static;width:230px;max-width:100%;flex:none;white-space:normal}
-.pds-demo [data-pds-command]>[data-overlay-trigger]{font-size:13px;--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
 /* Match the original 07/10 text metrics; the functional overlay's 1.6 is for 01/02/03. */
 .pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface,.pds-lightbox-frame{line-height:var(--pds-ui-leading)}
 /* Real media follows its intrinsic ratio; preview cropping stays at the established 104px. */

@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
 from pds_review import channels, stamp, Markup
-from project import CORE_FILES, control_geometry, material_files, project_entries, effect_names
+from project import CORE_FILES, PREVIEW_FILES, control_geometry, material_files, project_entries, effect_names
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
 from foundation_examples import (portable_examples, reference_media,
@@ -41,7 +41,7 @@ def stage_content(case):
         markup=material_examples(demo=True,prefix=demo_prefix)[case['id']]
         node=html.fromstring(markup)
         # Preserve the original compact example controls, without changing business buttons.
-        for button in node.xpath('.//*[@data-material-toggle and not(@data-material-target)]'):button.set('class',' '.join(c for c in button.get('class','').split() if c!='pds-button')+' btn')
+        for button in node.xpath('.//*[@data-material-toggle and not(@data-material-target)]'):button.set('class',button.get('class','')+' btn')
         for controls in node.xpath('.//*[@class="pds-material-controls"]'):controls.set('class','pds-demo-controls')
         if case['number']==35:
             surface=node.xpath('.//*[contains(concat(" ",@class," ")," pds-material ")]')[0];surface.set('class',surface.get('class')+' stage')
@@ -128,7 +128,7 @@ def experience_document(lessons, signals):
              '## 按影响复查', '', '| 范围 | 何时使用 | 查什么 |', '| --- | --- | --- |']
     for level in lessons['levels']:
         lines.append('| {name} | {trigger} | {checks} |'.format(**level))
-    lines += ['', '## 按问题定位', '', '用 `brief` 加任务或编号定位。`check` 首次检查当前项目，之后按实际变化复查。`checkGeometry` 读取浏览器可见状态。警告不阻断交付，交互和主观判断按案例实测。', '',
+    lines += ['', '## 按问题定位', '', '用 `brief` 查询任务、通用规则（如 G03）、场景规则（如 C02）或纠错案例（如 U28）。`check` 静态检查当前项目，之后按改动复查。`PersonalDesign.checkGeometry()` 在浏览器测量可见控件。警告不阻断交付，交互和视觉效果按案例实测。', '',
               '| 触发条件 | 规则 | 相关反馈 |', '| --- | --- | --- |']
     for r in rules:
         title = r['id']+' '+r['title']
@@ -142,9 +142,10 @@ def experience_document(lessons, signals):
         for u in lessons['feedbackRecords']:
             if u['rule'].split(', ')[0] != r['id']:
                 continue
-            method = ' · '.join(signals.get(u['id'], ['操作复核']))
+            method = ' · '.join(signals.get(u['id'], []))
             lines += ['', '#### {id} {problem}'.format(**u), '',
-                      '{cause}。{fix}。'.format(**u), '', f"**{method}**　{u['check']}。"]
+                      '**原因**　{cause}。'.format(**u), '', '**修法**　{fix}。'.format(**u),
+                      '', f"**复查**　{u['check']}。" + (f'（{method}）' if method else '')]
     lines += ['', '## 容易混淆的要求', '', '| 问题 | 取舍 | 理由 |', '| --- | --- | --- |']
     for item in lessons['conflicts']:
         lines.append('| {title} | {current} | {reason} |'.format(**item))
@@ -170,6 +171,7 @@ def catalog_entries(catalog):
         entry = {key: value for key, value in case.items() if key not in {'stageHTML', 'source'}}
         entry['implementation'] = case['implementation'].replace('source/', '')
         entry['names'] = effect_names(case['portable'])
+        entry['intents'] = list(dict.fromkeys(case['intents']+case.get('direct',[])))
         if not any(material_files({case['id']:case['portable']}, [case['id']])):
             entry['builtin'] = True
         # Derive the recognisable root from the real factory, never maintain a selector table.
@@ -263,10 +265,50 @@ def scope_css(css):
     return ''.join(out)
 
 
+def release_record(files, version):
+    """Identify the exact sources and generated text, independent of paths and line endings."""
+    sources = {ROOT/name for name in ('build.py','project.py','pds_markup.py','foundation_examples.py',
+               'pds_review.py','pds_motion.py','materials/catalog.json','source/site-navigation.json',
+               'source/lessons.json','source/system.json','source/stage-preview.css')}
+    sources.update(ROOT/'source'/p.name for p in files if p.suffix in ('.js','.css','.svg') and p.name!='tokens.css')
+    content = {p.relative_to(ROOT).as_posix():text for p,text in files.items()}
+    for p in sources:
+        content[p.relative_to(ROOT).as_posix()] = inside(ROOT,p).read_text(encoding='utf-8')
+    return json.dumps({'version':version,'revision':stamp(content)}, ensure_ascii=False, indent=2)+'\n'
+
+
+def query_snapshot():
+    """Reuse an intact checkout without recompiling every selector and example on every read."""
+    out = inside(ROOT,ROOT/'dist')
+    try:
+        system = inside(ROOT,out/'system.json')
+        files = {system:system.read_text(encoding='utf-8')}
+        data = json.loads(files[system])
+        for name in (*data['fingerprints'],'catalog.json','portable.json'):
+            if not re.fullmatch(r'[\w-]+\.(?:js|css|svg|json)', name):
+                raise ValueError('无效的生成文件名')
+            p = inside(out,out/name)
+            files[p] = p.read_text(encoding='utf-8')
+        guide = inside(ROOT,ROOT/'经验与纠错.md')
+        files[guide] = guide.read_text(encoding='utf-8')
+        record = inside(out,out/'release.json')
+        raw = record.read_text(encoding='utf-8')
+        if raw == release_record(files,data['version']):
+            files[record] = raw
+            return files, []
+    except (FileNotFoundError, KeyError, ValueError, TypeError):
+        # A new checkout can be queried before the first build.
+        pass
+    files = release_files()
+    return files, stale_files(files)
+
+
 def release_files():
     """Render the portable files in memory, also used to detect stale sources on entry."""
     system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
     for item in system['foundations']:
+        for control in item.get('controls',[]):
+            control['terms'] = list(dict.fromkeys(control['terms']+control.get('aliases',[])))
         terms = [word for control in item.get('controls',[]) for word in control['terms']]
         if terms:
             item['intents'] = list(dict.fromkeys(terms + item['intents']))
@@ -298,25 +340,28 @@ def release_files():
                       'foundation':row['foundation'],'layout':row['layout'],'checks':row['checks']}
                 for name,row in samples.items()}
     portable = {c['id']:c['portable'] for c in cases}
-    css_files, js_files = material_files(portable, portable)
-    for name in sorted(set(CORE_FILES) | set(css_files) | set(js_files)):
+    css_files, js_files = material_files(portable)
+    for name in sorted(set(CORE_FILES + PREVIEW_FILES) | set(css_files) | set(js_files)):
         if name == 'tokens.css' or name.endswith('.json'):
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
         if name=='foundation-preview.css':
-            text+='\n'+(ROOT/'source/stage-preview.css').read_text(encoding='utf-8')
+            text=(ROOT/'source/stage-preview.css').read_text(encoding='utf-8')+'\n'+text
         if name.endswith('.css'):
             text = scope_css(text)
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases, 'profiles':profiles}),
-                       ('system',system), ('portable',portable), ('release',{'version':system['version']})]:
+                       ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+    files[out/'release.json'] = release_record(files,system['version'])
     return files
 
 
-def stale_files():
-    return [str(path.relative_to(ROOT)) for path, text in release_files().items()
+def stale_files(files=None):
+    if files is None:
+        files = release_files()
+    return [str(path.relative_to(ROOT)) for path, text in files.items()
             if not inside(ROOT, path).is_file() or path.read_text(encoding='utf-8') != text]
 
 

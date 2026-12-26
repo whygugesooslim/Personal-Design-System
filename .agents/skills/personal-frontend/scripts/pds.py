@@ -54,7 +54,7 @@ try:
     from pds_local import boundary, creating, inside, local_file, marked, write
     from pds_links import Site
     from pds_review import audit
-    from project import project_root, project_entries, material_files, effect_names
+    from project import PREVIEW_FILES, project_root, project_entries, material_files, effect_names
     from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
@@ -88,15 +88,30 @@ def module(path):
     spec.loader.exec_module(result)
     return result
 
-def inventory():
-    if not LOCAL:
-        from export import ensure_current
-        ensure_current()
-    release = read(DIST/'release.json')
-    system, catalog = read(DIST/'system.json'), read(DIST/'catalog.json')
+def inventory(*, writing=False, diagnostics=False):
+    # Queries in the checkout see one current snapshot, even between editing and rebuilding.
+    # Projects and offline kits have no build sources and always read their own fixed files.
+    snapshot = {}
+    pending = []
+    if not LOCAL and inside(SOURCE,SOURCE/'build.py').is_file():
+        if writing:
+            from export import ensure_current
+            ensure_current()
+        else:
+            from build import query_snapshot
+            snapshot, pending = query_snapshot()
+    def get(name):
+        path = DIST/name
+        return json.loads(snapshot[path]) if snapshot else read(path)
+    record = get('release.json')
+    release = dict(record) if diagnostics else {'version':record['version']}
+    system, catalog = get('system.json'), get('catalog.json')
+    if pending:
+        release.update(stale=True,pending=pending[:4],rebuild='查询使用最新源码。取用前运行 python3 -B 工具/check_docs.py --rebuild。')
+        system['_reference'] = snapshot[SOURCE/'经验与纠错.md']
     if not release['version'] == system['version'] == catalog['version']:
         raise Failure('version-mismatch','目录、参数和固定包版本不同，请核对当前副本。')
-    return release, system, catalog, read(DIST/'portable.json')
+    return release, system, catalog, get('portable.json')
 
 def selected(text):
     return list(dict.fromkeys(x.strip() for x in text.split(',') if x.strip()))
@@ -111,13 +126,17 @@ def renderer_names(item):
 
 def aliases(system, cases):
     """Numeric IDs, public names and factory names all resolve against this copy."""
-    table = {c['render']:item['id'] for item in system['foundations']
-             for c in item.get('controls',[]) if 'render' in c}
+    table = {item['name']:item['id'] for item in system['foundations'] if not item.get('effect')}
+    for item in system['foundations']:
+        for control in item.get('controls',[]):
+            if 'render' in control:
+                for name in (control['render'],*control.get('aliases',())):
+                    table[name]=item['id']
     for row in cases:
         number = row['number']
-        for name in [str(number), f'{number:02}', f'effect-{number}', *renderer_names(row)]:
-            table[name] = table[name.replace('_','-')] = row['id']
-    return table
+        for name in [row['name'], str(number), f'{number:02}', f'effect-{number}', *renderer_names(row)]:
+            table[name] = row['id']
+    return {key:ident for name,ident in table.items() for key in (name,name.replace('_','-'))}
 
 
 def lookup_items(system, catalog):
@@ -126,7 +145,8 @@ def lookup_items(system, catalog):
 
 
 def foundation_factory(item, name):
-    control = next((c for c in item.get('controls',[]) if c.get('render')==name),None)
+    name = item['id'] if name==item.get('name') else name.replace('-','_')
+    control = next((c for c in item.get('controls',[]) if name==c.get('render') or name in c.get('aliases',())),None)
     if control:
         return control.get('factory',name), control
     if 'sampleProps' in item and name==item['id']:
@@ -162,7 +182,7 @@ def requested_names(query):
 
 
 def select_intent(query):
-    return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选)|(?:单选|状态|进度)下拉|\b(?:status dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
+    return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选|筛选|选项)|(?:单选|状态|进度|筛选)下拉|\b(?:(?:status|filter) dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
 
 def find(requested):
     release, system, catalog, portable = inventory()
@@ -185,6 +205,7 @@ def normalized(text):
 
 def contains(text, phrase):
     if not phrase: return False
+    if phrase=='单选': return bool(re.search('(?<!下拉)单选(?!下拉)',text))
     if not phrase.isascii(): return phrase in text
     return bool(re.search(r'(?<![a-z0-9])'+re.escape(normalized(phrase))+r'(?![a-z0-9])', normalized(text)))
 
@@ -220,7 +241,7 @@ def purpose(item, picks, implied):
         return implied[item['id']]
     example = picks.get(item['number'])
     use = item.get('applications',{}).get(example)
-    return f'{example} · {use}' if use else item.get('boundary',item['intents'][0])
+    return f'{example} · {use}' if use else item['intents'][0]
 
 def search_score(item, word, genres=()):
     """Rank the catalog's task phrases before descriptive text. Same levels in the browser."""
@@ -249,7 +270,7 @@ def search(query, limit):
     release, system, catalog, portable = inventory()
     blocked=excluded(query,catalog['cases'])
     if query.strip() and not positive(query):
-        return {'version':release['version'], 'totalMatches':0, 'results':[]}
+        return {**release, 'totalMatches':0, 'results':[]}
     query = positive(query).lower()
     groups = search_groups(query)
     implied = action_materials(query)
@@ -288,7 +309,7 @@ def search(query, limit):
             if item.get('applications'): result['examples'] = list(item['applications'])
         results.append((rank,result))
     results.sort(key=lambda pair: (-pair[0], pair[1]['id']))
-    return {'version':release['version'], 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
+    return {**release, 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
 def task_materials(query, items, picks=None, profiles=None):
@@ -356,7 +377,77 @@ def task_materials(query, items, picks=None, profiles=None):
             score = search_score(item, q)
             if score>=80:
                 ranked.append((score, item))
-    return [item for _,item in sorted(ranked, key=lambda pair: -pair[0]) if item['id'] not in blocked]
+    ordered = []
+    for score,item in sorted(ranked, key=lambda pair: -pair[0]):
+        if item['id'] in blocked:
+            continue
+        # Page defaults only fill the first five slots. They never crowd out explicit controls.
+        if profiles and picks and len(ordered)>=5 and score<100 and (
+                item['id'] in defaults or item.get('number') in picks):
+            continue
+        ordered.append(item)
+    return ordered
+
+
+def fit_brief(data, overrides=()):
+    """Prefer a small handoff, but never replace a decision with an opaque code.
+
+    Measure a pretty-printed response including Windows line endings. A new agent
+    needs the same meaning even when a query combines several different controls.
+    """
+    def fits():
+        raw=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+        return len(raw.replace('\n','\r\n').encode('utf-8')) < 6*1024
+
+    if fits():
+        return data
+    data['more']='需要更多细节时按单项操作查 brief，按案例编号查修法，例如 brief U33 查看开关尺寸。'
+    project=data.get('project')
+    if project is not None:
+        # The full inventory can be recovered via inspect. Keep project decisions first.
+        project.pop('materials',None)
+        if fits():
+            return data
+    for row in data['materials']:
+        for field in ('check','example'):
+            row.pop(field,None)
+        if 'render' in row:
+            row.pop('entry',None)
+        if 'when' in row:
+            row.pop('use',None)
+    if fits():
+        return data
+    # Omit the full parameter table before omitting a material's name, use or verification.
+    # Keep the effective project choices when they override the defaults in AGENTS.md.
+    params = data.pop('parameters', {})
+    if overrides:
+        data['parameters'] = {k:params[k] for k in overrides}
+    if fits():
+        return data
+    if project is not None:
+        if not project.get('tokens') or len(json.dumps(project['tokens'],ensure_ascii=False).encode())>384:
+            project.pop('tokens', None)
+        if len(project['design'].encode('utf-8'))>384:
+            project['design']='取用前先读本项目的 DESIGN.md，核对任务与例外。运行 inspect 查看项目配置。'
+        if fits():
+            return data
+    for row in data['materials']:
+        row.pop('entry',None)
+        row.pop('themes',None)
+    for page in data.get('pages',{}).values():
+        page.pop('sample',None)
+    if fits():
+        return data
+    # Remove whole lower-ranked suggestions. The remaining checks must be executable.
+    for field in ('pages','cases','review'):
+        entries=data.get(field,{})
+        while len(entries)>1:
+            entries.popitem()
+            if fits():
+                return data
+    # A project's custom guidance may be larger than the budget by itself. Do not
+    # truncate its text, drop a requested control or abbreviate its instructions.
+    return data
 
 
 def brief(query, known_rules=None):
@@ -364,7 +455,7 @@ def brief(query, known_rules=None):
     guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
     core = marked(guide,'rules')[1].strip()
     rule_id = hashlib.sha256(core.encode('utf-8')).hexdigest()[:16]
-    result = {'mode':'project-copy' if LOCAL else 'library', 'version':release['version'], 'rulesId':rule_id}
+    result = {'mode':'project-copy' if LOCAL else 'library', **release, 'rulesId':rule_id}
     if known_rules != rule_id:
         result['rules'] = [line for line in core.splitlines() if line.strip()]
     values = {k:v['value'] for k,v in system['tokens'].items()}
@@ -402,20 +493,21 @@ def brief(query, known_rules=None):
                 if inside(LIBRARY,LIBRARY/path).is_file():
                     page['sample'] = path
     items = task_materials(query, lookup_items(system,catalog),picks,profiles)
-    layout_index = next((i for i,item in enumerate(items[:5]) if item['id']=='page-layouts'),None)
+    limit_materials = 8
+    layout_index = next((i for i,item in enumerate(items[:limit_materials]) if item['id']=='page-layouts'),None)
     # A layout plus other operations needs the same concise brief as a named page.
     # Keep the full sidebar example for focused layout queries and describe --example.
     page_task = layout_index is not None and (bool(picks) or len(items) > 1)
     materials = []
-    params = {k:values[k] for k in ('canvas','paper','ink','accent','button-height','radius-control',
+    params = {k:values[k] for k in ('canvas','paper','ink','accent','ui-body','button-height','radius-control',
                                     'selection-inset','radius-surface','radius-nested')}
-    for item in items[:5]:
+    for item in items[:limit_materials]:
         ident = item['id']
         material = {'id':ident, 'name':item['name']}
         if LOCAL:
             material['selected'] = ident in config['materials']
         if 'number' in item:
-            material.update(use=item.get('request',implied.get(ident,item['intents'][0])),when=purpose(item,picks,implied),
+            material.update(use=item.get('boundary',item['intents'][0]),when=purpose(item,picks,implied),
                             scope=SCOPE[item['adoption']],status=availability(item,config['materials'] if LOCAL else None))
             if ident in portable:
                 material.update(entry=portable[ident]['factory'],render=renderer_names(item)[0])
@@ -452,6 +544,8 @@ def brief(query, known_rules=None):
             controls=item['controls'][:1]
         if controls:
             control=controls[0]
+            if 'use' in control or control.get('render',ident)!=ident:
+                material.pop('check',None)
             if 'use' in control:
                 material['use']=control['use']
             if 'render' in control:
@@ -469,15 +563,20 @@ def brief(query, known_rules=None):
     result.update(parameters=params,materials=materials)
     instant = count_intent(query)[0]
     if instant:
-        hint = '41 只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
+        hint = '数字滚动（41）只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
         result['instant']=hint+'搜索、筛选和勾选计数与结果同步更新。'
     if re.search(r'\bdark[ -](?:mode|theme)\b|深色(?:模式|主题)|暗色(?:模式|主题)',query,re.I):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
     requested = set(re.findall(r'effect-\d{2}\b',query.lower(),re.ASCII))
-    missing = sorted((requested-set(portable)) | {m['id'] for m in materials if m.get('status')=='indexed'})
+    unknown = requested - {item['id'] for item in catalog['cases']}
+    indexed = [m['id'] for m in materials if m.get('status')=='indexed']
+    missing = (requested - set(portable)) | set(indexed)
     if missing:
-        result['unavailable'] = missing
-        result['warningMaterial'] = '当前副本没有这些动效，请按需另行取用。' if LOCAL else '库中没有这些动效编号。'
+        result['unavailable'] = sorted(missing)
+        if unknown:
+            result['warningMaterial'] = '目录查不到这些编号，请核对名称或编号。' + '、'.join(sorted(unknown))
+        elif LOCAL:
+            result['warningMaterial'] = '当前副本只有目录信息，尚未复制实现。'
     context = query+' '+' '.join(m['name'] for m in materials if m['id'] in portable)
     relevant = []
     for r in system['rules']:
@@ -486,14 +585,14 @@ def brief(query, known_rules=None):
         if score: relevant.append((score,r))
     relevant.sort(key=lambda pair:-pair[0])
     limit = 2 if page_task else 3
-    # Page briefs already carry the general layout advice in rules, page-layouts and pages.
-    result['review'] = {r['id']:r['check'] if page_task and r['id']=='G02' and 'g02' not in query.lower()
+    # The global rules and material rows already carry the policy for compound tasks.
+    result['review'] = {r['id']:r['check'] if (len(materials)>=3 or page_task and r['id']=='G02') and r['id'].lower() not in query.lower()
                         else r['rule']+' '+r['check'] for _,r in relevant[:limit]}
     case_id = re.fullmatch(r'U\d+', query.strip(), re.I)
     feedback = system.get('feedback',{})
     if case_id:
         key = case_id[0].upper()
-        reference = inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
+        reference = system.get('_reference') or inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
         hit = re.search(r'^#{3,4} '+key+r' .*?(?=^#{2,4} |\Z)', reference, re.M|re.S)
         if not hit:
             raise Failure('unknown-case','未找到反馈编号：'+query)
@@ -514,15 +613,20 @@ def brief(query, known_rules=None):
     elif not materials:
         result['next']='本次没有匹配到材料。请换成具体操作词或编号，缺少的实现须明确说明。'
     elif LOCAL:
-        if missing:
-            result['next']='indexed 仅可检索，须另取对应实现到本项目后再启用。已有同等反馈不叠加。'
+        if indexed:
+            result['next']=f'indexed 表示缺少实现。按需在同版基准库运行 add 项目目录 --materials {indexed[0]}，多项用逗号分隔。'
         elif any(not m['selected'] and m.get('status')!='available' for m in materials):
-            result['next']='只使用本地副本。selected 为 false 的材料须先在本项目配置中启用并 build。'
+            result['next']='未启用的材料（selected 为 false）要先加入 design/project.json 的 materials，再运行 build。'
         else:
-            result['next']='用 describe ID --example 查参数，render 可直接生成已选或随基础包提供的组件。'
+            result['next']='用 render 生成已启用或基础包自带的组件。'
     else:
-        result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
-    if len(items)>5 or len(relevant)>limit:
+        result['next']='按用途选择材料，用 init 将所选实现复制到新项目。'
+    example=next((m.get('render',m['id']) for m in materials if m.get('status') not in ('composition','indexed')),None)
+    if example:
+        result['next']+=f'例如用 describe {example} --example 查用法。'
+    if any(m.get('status')=='composition' for m in materials):
+        result['next']='标记为 composition 的需求没有单独的生成命令，按 use 所述组合已有控件。'+result['next']
+    if len(items)>limit_materials or len(relevant)>limit:
         result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
     checks = ['U38'] if instant else []
     def action_case(ident):
@@ -530,8 +634,9 @@ def brief(query, known_rules=None):
         keys = [k for k in reversed(feedback) if ident in feedback[k]['targets']]
         if keys:
             checks.append(min(keys,key=lambda k:len(feedback[k]['targets'])))
+    request = positive(query)
     specific = [key for key, info in feedback.items()
-                if any(contains(query, term) for term in info.get('terms',[]))]
+                if any(contains(request, term) for term in info.get('terms',[]))]
     if page_task and picks:
         # Only actions ahead of the layout were requested explicitly. A default
         # field or selection control does not imply a dynamic mounting issue.
@@ -554,19 +659,20 @@ def brief(query, known_rules=None):
     if checks:
         result['cases'] = {key:feedback[key]['problem'] for key in list(dict.fromkeys(checks))[:3]
                            if key in feedback}
-    return result
-
+    overrides = [k for k in ('ui-body','button-height','rail','rail-cap')
+                 if LOCAL and k in params and values[k] != system['tokens'][k]['value']]
+    return fit_brief(result, overrides)
 
 
 def describe(requested, example=False):
     row, status, portable, release = find(requested)
     entry = row.copy()
     sample = entry.pop('example',None)
-    for key in ('portable','sampleProps','props','controls','layout','marker'):
+    for key in ('portable','sampleProps','props','controls','layout','marker','direct'):
         entry.pop(key,None)
-    data = {'id':row['id'], 'status':status, 'version':release['version'], 'contract':entry}
+    data = {'id':row['id'], 'status':status, **release, 'contract':entry}
     if status=='indexed':
-        data['next']='仅有检索索引，须另取该编号实现到项目内。当前副本不能生成或运行它。'
+        data['next']='仅有目录信息。在同版基准库运行 add 项目目录 --materials '+row['id']+' 后本地生成。'
         return data
     if portable:
         render,spec=effect_factory(portable,requested)
@@ -579,8 +685,8 @@ def describe(requested, example=False):
         if 'variants' in portable:
             entry['renderers']=[effect_names(portable)[0],*portable['variants']]
     else:
-        render=requested
         factory,control=foundation_factory(row,requested)
+        render=control.get('render',requested)
         keys=list(dict.fromkeys(c['render'] for c in row.get('controls',[]) if 'render' in c))
         if keys:entry['renderers']=keys
         if not factory:
@@ -588,7 +694,7 @@ def describe(requested, example=False):
             return data
         props=control['props']
         if 'use' in control:entry['boundary']=control['use']
-        if requested!=row['id']:
+        if render!=row['id']:
             entry.update(implementation='pds_markup.'+factory,intents=control['terms'])
             entry.pop('verification',None)
     fn=getattr(module(SOURCE/'pds_markup.py'),factory)
@@ -652,11 +758,29 @@ def connect(path):
     return {'project': str(root), 'mode': 'local-copy', 'changed': install_entries(root)}
 
 
+def material_ids(value, system, catalog):
+    options = aliases(system,catalog['cases'])
+    return list(dict.fromkeys(options.get(i,i) for i in selected(value)))
+
+
+def add_project(args):
+    from export import add
+    _, system, catalog, _ = inventory(writing=True)
+    ids = material_ids(args.materials,system,catalog)
+    if not ids:
+        raise Failure('empty-materials','请指定要添加的材料编号或名称。')
+    root, _, _, base, version = resolve_project(args.project)
+    if base!=root/'system' or read(DIST/'release.json')!=version:
+        raise Failure('incompatible','取用源与项目的版本或构建内容不同。在两边运行 status，选用 version 和 revision 都与项目一致的基准库。')
+    added = add(root, ids)
+    return {'project':str(root),'version':version['version'],'added':added,'changed':bool(added)}
+
+
 def init_project(args):
     target = boundary(args.destination)
     if target.exists():
         raise Failure('target-exists','目标已存在；未覆盖。已有项目先inspect或connect。')
-    release, system, catalog, portable = inventory()
+    release, system, catalog, portable = inventory(writing=True)
     picks = scenarios(positive(args.purpose).lower(),catalog)
     candidates = task_materials(args.purpose, lookup_items(system,catalog),picks)
     implied = action_materials(args.purpose)
@@ -666,15 +790,18 @@ def init_project(args):
         ids = ['button','field','selection']
         for item in candidates:
             if 'number' not in item:
+                if item['id'] not in ids and any(contains(request,t.lower()) for t in
+                        (item['name'],item['id'],*item.get('intents',[]))):
+                    ids.append(item['id'])
                 continue
             explicit = (contains(request,item['id']) or contains(request,item['name'].lower())
+                        or any(contains(request,term) for term in item.get('direct',()))
                         or not requested_names(request).isdisjoint(renderer_names(item))
                         or request in (str(item['number']),str(item['number']).zfill(2)))
             if item['id'] in implied or explicit:
                 ids.append(item['id'])
     else:
-        options = aliases(system,catalog['cases'])
-        ids = list(dict.fromkeys(options.get(i,i) for i in selected(args.materials)))
+        ids = material_ids(args.materials,system,catalog)
     if 'page-layouts' not in ids:
         ids.append('page-layouts')
     if not re.fullmatch(r'[a-z][a-z0-9-]*', args.id):
@@ -686,7 +813,11 @@ def init_project(args):
                               '--materials',','.join(ids)], capture_output=True,text=True)
         if run.returncode:
             raise Failure('export-failed',run.stderr.strip() or run.stdout.strip())
-        design = staging/'design'; design.mkdir()
+        design = staging/'design'
+        preview = design/'preview'
+        preview.mkdir(parents=True)
+        for name in PREVIEW_FILES:
+            write(staging, preview/name, inside(DIST, DIST/name).read_text(encoding='utf-8'))
         config = read(SOURCE/'templates/project.json')
         config.update(id=args.id, density=args.density, materials=ids,
                       tokens=tokens)
@@ -766,13 +897,16 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     else:
         remaining='案例输入无变化，无需重复回归。'
     if browser or review['mode']=='full':
-        remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。'
+        if inside(root,config_path.parent/'preview/check-geometry.js').is_file():
+            remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。自动化先确认 await PersonalDesign.checkReady 返回 true。'
+        else:
+            remaining+='本副本未含开发检查器，请在含 design/preview 的开发副本中复查。'
     if set(browser).intersection({'U49','U50','U51'}):
         remaining+='用真实数据核对布局和状态，几何结果的 warnings 仅供判断，保留有意设计。'
     if review['warnings']:
-        remaining+='警告不阻断，按编号查 brief。'
+        remaining+=f"警告不阻断交付。可用 brief {review['warnings'][0]['id']} 查看首条警告的修法和复查步骤。"
     if review['manual']:
-        remaining+='按 manual 复核实际交互或画面。'
+        remaining+='按 manual 列出的操作实测交互和画面。'
     recommended='U17' in review['ran'] and any(page['suggestions'] for page in review['motion'])
     if recommended:
         remaining+='按 motion 定位可补的反馈，已有等效交互可略过。'
@@ -790,7 +924,7 @@ def render(args):
     _, config_path, config, base, _ = resolve_project(args.project)
     entry = module(SOURCE/'project.py').project_entries(config_path)
     portable = entry['portable']
-    cases = [dict(id=k, names=effect_names(v), number=int(k[-2:])) for k,v in portable.items()]
+    cases = read(inside(base,base/'catalog.json'))['cases']
     ident = aliases(entry['system'],cases).get(args.material,args.material)
     factory = None
     if ident in portable and (ident in config['materials'] or not any(material_files(portable,[ident]))):
@@ -832,6 +966,8 @@ def main():
     p=commands.add_parser('describe');p.add_argument('material');p.add_argument('--example',action='store_true')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
+        p=commands.add_parser('add',help='从同版取用源向已有项目追加材料');p.add_argument('project')
+        p.add_argument('--materials',required=True,help='用逗号分隔的材料编号或名称')
         p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
         p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
@@ -849,8 +985,8 @@ def main():
     args=parser.parse_args()
     try:
         if args.command=='status':
-            release,system,catalog,portable=inventory()
-            result={'mode':'project-copy' if LOCAL else 'library','library':str(LIBRARY),'version':release['version'],
+            release,system,catalog,portable=inventory(diagnostics=True)
+            result={'mode':'project-copy' if LOCAL else 'library','library':str(LIBRARY),**release,
                     'effects':len(catalog['cases']),'portableEffects':len(portable),
                     'foundations':len(system['foundations']),'entry':str(Path(__file__).resolve())}
             result['next']='brief "本次任务"'
@@ -859,6 +995,7 @@ def main():
         elif args.command=='describe':result=describe(args.material,args.example)
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
+        elif args.command=='add':result=add_project(args)
         elif args.command=='inspect':result=inspect_project(args.project)
         elif args.command=='check':
             if not LOCAL and Path(args.project).resolve()==LIBRARY:

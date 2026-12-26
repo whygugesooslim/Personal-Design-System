@@ -53,7 +53,7 @@ html[data-motion=reduced] .pds [data-pds-theme-picker] button::after{transition:
 }
 /* theme-picker:end */
 /* button-surface:start — 同一套按钮用于页面和演示控件。 */
-.pds :is(.pds-button,:where(.pds-demo) .btn){
+.pds .pds-button{
   display:inline-flex;justify-content:center;align-items:center;gap:8px;
   height:var(--pds-button-height);min-height:var(--pds-button-height);white-space:nowrap;
   padding:calc(var(--pds-button-pad-y) + var(--pds-button-shift,0px)) var(--pds-button-pad-x) calc(var(--pds-button-pad-y) - var(--pds-button-shift,0px));
@@ -67,8 +67,8 @@ html[data-motion=reduced] .pds [data-pds-theme-picker] button::after{transition:
   transition-timing-function:var(--pds-ease);
 }
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
-:where(.pds .pds-button,.pds .pds-demo .btn):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
-.pds :is(.pds-button--primary,.pds-demo .btn--primary,.pds-demo .btn.solid,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
+:where(.pds .pds-button):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
+.pds :is(.pds-button--primary,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
   color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
@@ -83,28 +83,28 @@ html[data-motion=reduced] .pds [data-pds-theme-picker] button::after{transition:
   --pds-button-face-press:linear-gradient(rgb(0 0 0 / .26),transparent 82%) var(--pds-danger);
 }
 /* 24 的近远投影与 31 的光向反转。内凹面独立渐显，外阴影同时收回。 */
-.pds :is(.pds-button,:where(.pds-demo) .btn):not(.pds-button--quiet)::before{
+.pds .pds-button:not(.pds-button--quiet)::before{
   content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit;
   background:var(--pds-button-face-press);box-shadow:var(--pds-button-shadow-press);
   opacity:var(--pds-button-depth,0);transition:opacity var(--pds-button-time) var(--pds-ease);
 }
-.pds :is(.pds-button,:where(.pds-demo) .btn):hover:not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
+.pds .pds-button:hover:not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
   box-shadow:var(--pds-button-shadow-hover);
 }
 /* 按住才下沉。移出、松手或展开菜单后恢复；上下内边距等量增减，命中区不动。 */
-.pds :is(.pds-button,:where(.pds-demo) .btn):active:is(:hover,:focus-visible):not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
+.pds .pds-button:active:is(:hover,:focus-visible):not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
   --pds-button-shadow:0 0 0 transparent;
   --pds-button-shadow-hover:var(--pds-button-shadow);
   --pds-button-time:var(--pds-press);
   --pds-button-depth:1;
   --pds-button-shift:var(--pds-button-press-offset);
 }
-html[data-motion=reduced] .pds :is(.pds-button,:where(.pds-demo) .btn){--pds-button-press-offset:0px}
+html[data-motion=reduced] .pds .pds-button{--pds-button-press-offset:0px}
 @media(prefers-reduced-motion:reduce){
-  .pds :is(.pds-button,:where(.pds-demo) .btn){--pds-button-press-offset:0px}
+  .pds .pds-button{--pds-button-press-offset:0px}
 }
-.pds :is(.pds-button,:where(.pds-demo) .btn):focus-visible:not(:disabled,[aria-disabled=true]){outline:none;box-shadow:var(--pds-focus-ring),var(--pds-button-shadow)}
-.pds :is(.pds-button,:where(.pds-demo) .btn):is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default;box-shadow:none}
+.pds .pds-button:focus-visible:not(:disabled,[aria-disabled=true]){outline:none;box-shadow:var(--pds-focus-ring),var(--pds-button-shadow)}
+.pds .pds-button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default;box-shadow:none}
 .pds .pds-button--quiet{border-color:transparent;background:transparent;box-shadow:none;--pds-button-shadow:0 0 0 transparent;transition-property:box-shadow}
 .pds .pds-button--quiet.pds-button--danger{color:var(--pds-muted);border-color:transparent}
 .pds .pds-button--quiet:hover:not(:disabled):not([aria-disabled=true]){border-color:transparent;text-decoration:none}
@@ -248,24 +248,6 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
   background:#fff;box-shadow:var(--pds-shadow-rest);pointer-events:none
 }
 .pds-notice{padding:12px 16px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--pds-stage);font-size:14px}
-/* Reference layouts compose existing materials; they never restyle the controls. */
-.pds-reference-page{margin:0}
-.pds-reference-list{display:grid;gap:var(--pds-space-8)}
-.pds-reference{min-width:0;padding-block:var(--pds-space-6);border-top:1px solid var(--pds-line);scroll-margin-block:var(--pds-space-6)}
-.pds-reference>h3{margin:0 0 var(--pds-space-4);font-size:var(--pds-subheading)}
-.pds-reference-preview{padding:var(--pds-space-6);background:var(--pds-paper);border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);min-width:0}
-.pds-reference-preview p{margin-block:var(--pds-space-3)}
-.pds-reference-actions,.pds-reference-swatches,.pds-reference-icons,.pds-reference-spacing{display:flex;gap:var(--pds-space-4);flex-wrap:wrap;align-items:center}
-.pds-reference-actions .pds-copy-status{margin:0}
-.pds-reference-swatch{display:grid;gap:var(--pds-space-1);font-size:var(--pds-caption);min-width:76px}
-.pds-reference-swatch i{height:48px;border:1px solid var(--pds-line);border-radius:calc(var(--pds-corner-control) / 2);corner-shape:var(--pds-corner-profile)}
-.pds-reference-swatch code{font-size:var(--pds-caption);color:var(--pds-muted)}
-.pds-reference-icon{display:flex;align-items:center;gap:var(--pds-space-2);font-size:var(--pds-control-font)}
-.pds-reference-spacing span{display:grid;gap:var(--pds-space-2);font-size:var(--pds-caption)}
-.pds-reference-spacing i{display:block;height:var(--pds-space-2);background:var(--pds-muted);border-radius:var(--pds-space-1);corner-shape:var(--pds-corner-profile)}
-.pds-reference-choices{display:grid;gap:var(--pds-space-3)}
-.pds-reference-surface{background:var(--pds-stage);padding:var(--pds-space-5);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
-.pds-reference-overlay{padding:var(--pds-space-5);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
 .pds-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
 .pds-table{border-collapse:separate;border-spacing:0;width:100%;font-size:var(--pds-control-font);text-align:left;background:var(--pds-paper)}
 .pds-table th,.pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
@@ -290,39 +272,11 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
 @media(hover:hover){
   .pds-table tbody tr[data-id]:hover:not([aria-current=true],[data-active=true],[aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-hover)}
 }
-.pds-specimen{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start;padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper);min-width:0}
-.pds-specimen>*{min-width:0}
-.pds-specimen--wide{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-.pds-specimen-title{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.pds-specimen-title h3{font-size:20px;line-height:1.5;margin:0}
-.pds-specimen-title .pds-mono{font-size:12px;color:var(--pds-muted)}
-.pds-specimen-en{font-size:13px;color:var(--pds-muted);margin:4px 0 16px}
-.pds-specimen-copy{font-size:15px;line-height:1.85;margin:0 0 12px}
-.pds-specimen-details{font-size:14px;color:var(--pds-muted)}
-.pds-specimen-details summary{cursor:pointer;min-height:36px;padding:6px 0;width:max-content;max-width:100%;border-radius:8px;corner-shape:var(--pds-corner-profile)}
-.pds-specimen-details p{margin:8px 0 14px}
-.pds-specimen-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-.pds-specimen-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;font-size:13px}
-.pds-specimen-actions a{color:var(--pds-muted)}
-.pds-demo-status{margin:8px 2px 0;min-height:21px;color:var(--pds-muted);font-size:12px;line-height:1.6}
-.pds-demo{position:relative;min-width:0;isolation:isolate;--paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-stage);--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);--line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
-.pds-demo .stage{position:relative;height:230px;min-width:0;background:var(--stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden}
-.pds-demo .btn,.pds .pds-button--compact{gap:6px;--pds-button-pad-y:7px;--pds-button-pad-x:12px;font-size:12px;line-height:1.5}
-.pds-demo .trig{position:absolute;left:16px;bottom:16px;z-index:6}
-.pds-demo .trig.tr{left:auto;right:16px}
-.pds-demo .ln{display:block;height:6px;background:var(--pds-line);border-radius:3px;corner-shape:round}
-.pds-demo .ln.s{height:4px}
-.pds-demo .ln.w40{width:40%}.pds-demo .ln.w50{width:50%}.pds-demo .ln.w60{width:60%}.pds-demo .ln.w70{width:70%}.pds-demo .ln.w80{width:80%}.pds-demo .ln.w90{width:90%}
-.pds-demo .page{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:9px}
-.pds-demo .scrim{position:absolute;inset:0;background:rgba(41,41,41,.24);opacity:0;transition:opacity var(--pds-disclosure) var(--ease);z-index:2;pointer-events:none}
-.pds-demo .stage.open>.scrim{opacity:1;pointer-events:auto}
-.pds-demo .hint{position:absolute;left:16px;top:14px;font-size:11px;color:var(--ink3);z-index:5}
-.pds-demo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 4px 0}
-.pds-demo-controls .btn{font-size:13px}
+.pds .pds-button--compact{gap:6px;--pds-button-pad-y:7px;--pds-button-pad-x:12px;font-size:12px;line-height:1.5}
 /* Opt-in motion policy applies to CSS and is also consulted by scripted materials. */
 html[data-motion=reduced] .pds *,html[data-motion=reduced] .pds *::before,html[data-motion=reduced] .pds *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:0ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){.pds *,.pds *::before,.pds *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:0ms!important;scroll-behavior:auto!important}}
-@media(max-width:800px){.pds-specimen,.pds-specimen--wide{grid-template-columns:minmax(0,1fr);gap:22px;padding:18px}.pds-specimen-title h3{font-size:19px}.pds-panel{padding:18px}}
+@media(max-width:800px){.pds-panel{padding:18px}}
 
 .pds-icon{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor}
 
@@ -330,8 +284,6 @@ html[data-motion=reduced] .pds *,html[data-motion=reduced] .pds *::before,html[d
 html[data-pds-focus=quiet] .pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus-inset:inset 0 0 0 0 transparent}
 .pds :where([tabindex="-1"]):not(button):not(a):not(input):not(select):not(textarea):focus{outline:none;box-shadow:none}
 .pds-overlay-panel--edge-bottom{border-inline:0;border-bottom:0}
-.pds-demo-controls:empty{display:none}
-.pds-demo .stage:has(> [tabindex="0"]:focus-visible){box-shadow:var(--pds-focus-ring)}
 
 /* Native scrollbars stay in place: transparent at rest, no permanent track or layout shift. */
 @supports (scrollbar-color:auto){
@@ -390,7 +342,7 @@ html[data-pds-focus=quiet] .pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus
 /* Effects inherit the business container. These aliases keep the original recipes local. */
 :is(.pds-feedback,.pds-sequence,.pds-material){
   position:relative;min-width:0;width:100%;
-  --paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-soft);
+  --paper:var(--pds-canvas);--paper2:var(--pds-soft);--card:var(--pds-paper);--stage:var(--pds-stage);
   --ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--line:var(--pds-line);
   --line2:var(--pds-line);--red:var(--pds-accent);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)
 }

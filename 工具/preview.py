@@ -3,6 +3,7 @@
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from http.client import HTTPConnection, HTTPException
+from html.parser import HTMLParser
 from urllib.parse import quote, unquote, urlsplit
 import argparse,json,os,socket,subprocess,sys,time,webbrowser
 from contextlib import contextmanager
@@ -20,6 +21,24 @@ SAMPLES=json.loads((ROOT/'个人设计系统/source/site-navigation.json').read_
 SAMPLE_FILES={f"整页样板/{p['folder']}/{filename}" for p in SAMPLES.values() if 'folder' in p
               for filename in ('index.html',p.get('cover','桌面.jpg'))}
 LOCAL_IMAGES={str(ROOT/'整页样板'/p['folder']/'index.html') for p in SAMPLES.values() if p.get('localImages')}
+
+def inject_checker(body, checker):
+    # Ignore closing-tag text inside scripts or comments, including after the document.
+    class EndTag(HTMLParser):
+        position = None
+        def handle_endtag(self, tag):
+            if tag=='body':
+                self.position = self.getpos()
+    html = body.decode('utf-8')
+    parser = EndTag()
+    parser.feed(html)
+    parser.close()
+    if parser.position is None:
+        raise ValueError('整页样板缺少结束标签 </body>')
+    line, column = parser.position
+    offset = sum(len(row)+1 for row in html.split('\n',line-1)[:-1])+column
+    return html[:offset].encode()+b'<script data-pds-inspect>'+checker+b'</script>'+html[offset:].encode()
+
 
 def public_file(url):
     # No directory indexes, archived documents, scratch data, source code or packages.
@@ -113,8 +132,7 @@ def serve(port):
                 if checker is None:
                     self.send_error(404,'Missing local check-geometry.js');return None
                 # Standalone pages only permit inline scripts. Leave their CSP intact.
-                script=b'<script data-pds-inspect>'+checker.read_bytes()+b'</script>'
-                body=path.read_bytes().replace(b'</body>',script+b'</body>',1)
+                body=inject_checker(path.read_bytes(), checker.read_bytes())
                 self.send_response(200)
                 self.send_header('Content-Type','text/html; charset=utf-8')
                 self.send_header('Content-Length',str(len(body)))

@@ -12,8 +12,13 @@ from pds_markup import theme_picker
 ROOT = Path(__file__).resolve().parent
 
 CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
-CORE_FILES = (*CORE_CSS, 'runtime.js', 'check-geometry.js', 'icons.svg', 'system.json', 'release.json', 'portable.json',
-              'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
+CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json', 'portable.json')
+PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
+
+
+def preview_dir(base, folder):
+    # The two studios use dist directly. Standalone projects keep all preview assets outside system/.
+    return base if base == ROOT/'dist' else folder/'preview'
 
 
 def load_json(path):
@@ -24,18 +29,23 @@ def effect_names(entry):
     """Public renderer first. The callable name and registered variants work offline too."""
     name = entry['factory'].rsplit('.', 1)[-1]
     variants = entry.get('variants',{})
-    return list(dict.fromkeys([entry.get('alias',name), name, *variants,
+    return list(dict.fromkeys([entry.get('alias',name), name, *entry.get('aliases',()), *variants,
                                *(v['factory'].rsplit('.',1)[-1] for v in variants.values())]))
 
 
-def material_files(portable, materials):
+# Public layout samples are optional foundations, not part of every project's CSS.
+FOUNDATION_FILES = {'specimen': {'css':['specimen.css']}}
+
+
+def material_files(portable, materials=None):
     """Each material lists its dependencies first, even when others use the same files."""
-    selected=sorted(set(materials).intersection(portable))
+    registry = {**FOUNDATION_FILES, **portable}
+    selected = sorted(registry if materials is None else set(materials).intersection(registry))
     def ordered(kind,core):
         graph=TopologicalSorter()
         for ident in selected:
             previous=[]
-            for name in portable[ident].get(kind,[]):
+            for name in registry[ident].get(kind,[]):
                 if not re.fullmatch(r'[a-z][\w.-]*\.'+kind,name):
                     raise ValueError('材料依赖名称无效：'+name)
                 if name not in core:
@@ -126,6 +136,12 @@ def theme_css(scope, system, default, density='comfortable', overrides=None):
     return '\n'.join(css)
 
 
+def project_palette(scope, system, values, density, overrides):
+    delta = {k:v for k,v in values.items() if v!=system['tokens'][k]['value']}
+    custom = declarations(scope,delta)+'\n' if delta else ''
+    return custom + theme_css(scope,system,values,density,overrides)
+
+
 def project_entries(config_path):
     config_path = project_config(config_path)
     root = project_root(config_path)
@@ -183,10 +199,7 @@ def project_entries(config_path):
     scope = f'.pds[data-pds-project="{name}"]'
     css = ['/* Generated project baseline. Edit project.json, not this file. */']
     css.extend('@import url(' + url(file) + ');' for file in (*CORE_CSS,*extra_css))
-    delta={k:v for k,v in values.items() if v!=system['tokens'][k]['value']}
-    if delta:
-        css.append(declarations(scope,delta))
-    css.append(theme_css(scope,system,values,density,overrides))
+    css.append(project_palette(scope,system,values,density,overrides))
     navigation=config.get('navigation')
     navigation_bytes=b''
     if navigation:
@@ -196,14 +209,23 @@ def project_entries(config_path):
         for link in [site['home'], *(item['href'] for item in site['items'])]:
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
-    js = '/* Generated project entry. */\nimport ' + url('runtime.js') + ';\n'
-    # Only a local preview or an explicit inspection needs the browser checks.
-    js += """const inspect = new URLSearchParams(location.search).get('pds-check');
-if (inspect === '1' || (inspect === null && (
-    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
-    location.pathname.endsWith('/design/reference.html')))) {
-  try { await import(""" + url('check-geometry.js') + """); }
-  catch (error) { console.warn('本地几何自检未加载', error); }
+    js = '/* Generated project entry. */\n'
+    js += ''.join('import '+url(file)+';\n' for file in ('runtime.js', *extra_js))
+    # Keep the optional inspector outside the bundle graph. Do not hold up mount().
+    dev = preview_dir(base, folder)
+    checker = Path(os.path.relpath(dev/'check-geometry.js', folder)).as_posix()
+    if not checker.startswith('.'):
+        checker = './'+checker
+    js += """if (typeof window !== 'undefined') {
+  const { hostname, pathname, search } = window.location;
+  const inspect = new URLSearchParams(search).get('pds-check');
+  if (inspect === '1' || (inspect === null && (
+      ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || pathname.endsWith('/design/reference.html')))) {
+    const inspector = """ + json.dumps(checker,ensure_ascii=False) + """;
+    window.PersonalDesign.checkReady = import(/* @vite-ignore */ /* webpackIgnore: true */ inspector)
+      .then(() => typeof window.PersonalDesign.checkGeometry === 'function',
+            error => { console.warn('本地几何自检未加载', error); return false; });
+  }
 }
 """
     js += 'export const project = Object.freeze(' + json.dumps(
@@ -224,12 +246,9 @@ export function destroy(root=document){
   window.PersonalDesign.destroy(root,owns);
 }
 """
-    if extra_js:
-        split=js.index('export const project')
-        js=js[:split]+''.join('import '+url(file)+';\n' for file in extra_js)+js[split:]
     return {'config': config, 'base': base, 'release': release, 'system': system, 'values': values,
             'portable': portable, 'css': '\n'.join(css)+'\n', 'js': js,
-            'navigation': navigation, 'navigation_bytes': navigation_bytes}
+            'navigation': navigation, 'navigation_bytes': navigation_bytes, 'inspector': checker}
 
 
 def reference_page(entry, folder):
@@ -239,9 +258,12 @@ def reference_page(entry, folder):
     values, portable = entry['values'], entry['portable']
     density = config.get('density', 'comfortable')
     navigation, navigation_bytes = entry['navigation'], entry['navigation_bytes']
-    relative = Path(os.path.relpath(entry['base'], folder)).as_posix()
-    for file in ('foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js'):
-        if not inside(entry['base'], entry['base']/file).is_file():
+    dev = preview_dir(entry['base'], folder)
+    relative = Path(os.path.relpath(dev, folder)).as_posix()
+    if not relative.startswith('.'):
+        relative = './'+relative
+    for file in PREVIEW_FILES:
+        if not inside(entry['base'] if dev==entry['base'] else folder.parent, dev/file).is_file():
             raise ValueError('缺少预览文件：'+file)
 
     def url(file):
@@ -279,7 +301,7 @@ def reference_page(entry, folder):
 
 
 
-def build(config_path, *, preview=False):
+def project_outputs(config_path, *, preview=False):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
@@ -292,10 +314,16 @@ def build(config_path, *, preview=False):
         outputs['reference.html'] = markup
     for name in outputs:
         inside(root, folder/name)
-    for name, text in outputs.items():
-        write(root, folder/name, text)
+    return entry, {folder/name:text for name,text in outputs.items()}
+
+
+def build(config_path, *, preview=False):
+    entry, outputs = project_outputs(config_path, preview=preview)
+    root = project_root(config_path)
+    for path, text in outputs.items():
+        write(root, path, text)
     return {'version': entry['release']['version'], 'baselinePath': entry['config']['baseline']['path'],
-            'materials': entry['config'].get('materials', []), 'preview': markup is not None}
+            'materials': entry['config'].get('materials', []), 'preview': any(p.name=='reference.html' for p in outputs)}
 
 
 if __name__ == '__main__':

@@ -776,6 +776,11 @@ async function interactions() {
     'filtered ticket count and KPI counter',
     '统计口径',
     'tabs and drawer',
+    'skeleton',
+    'autocomplete',
+    'badge',
+    '下拉筛选',
+    'drag reorder',
     'export data without toast'
   ]) {
     const cli = JSON.parse(
@@ -898,6 +903,9 @@ try {
         ),
       name
     );
+    await until(() => evaluate(async () => {
+      return await window.PersonalDesign.checkReady === true && typeof window.PersonalDesign.checkGeometry === 'function';
+    }), name + ' 本机几何检查器');
     for (const theme of ['clay', 'neutral']) {
       const active = await evaluate(async value => {
         await document.fonts.ready;
@@ -948,11 +956,15 @@ try {
     console.log(name, 'clay / neutral OK');
   }
 } finally {
-  const exited = once(chrome, 'exit').catch(() => {});
-  if (chrome.pid && chrome.exitCode === null) {
-    await send('Browser.close', {}, null).catch(() => chrome.kill());
-    await Promise.race([exited, delay(2000, null, { ref: false })]);
-    if (chrome.exitCode === null) chrome.kill();
+  const running = () => chrome.pid && chrome.exitCode === null && chrome.signalCode === null;
+  if (running()) {
+    const exited = once(chrome, 'exit').catch(() => {});
+    const waitForExit = () => Promise.race([exited, delay(2000, null, { ref: false })]);
+    await send('Browser.close', {}, null).catch(() => {});
+    await waitForExit();
+    // A slow shutdown can write the profile back after removal. Wait even after signaling it.
+    if (running() && chrome.kill()) await waitForExit();
+    if (running() && chrome.kill('SIGKILL')) await exited;
   }
   for (const stream of chrome.stdio) stream?.destroy();
   fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });

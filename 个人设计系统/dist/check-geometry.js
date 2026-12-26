@@ -449,7 +449,7 @@
       const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
       if (!tabs.length) return;
       const lines = group.querySelectorAll(':scope > [data-indicator]');
-      if (lines.length !== 1 || !visible(lines[0])) return '横向标签应共用一条可见的 18 指示线';
+      if (lines.length !== 1 || !visible(lines[0])) return '横向标签页（18）应共用一条可见的指示线';
       const line = lines[0];
       if (!settled(line)) {
         pending.push(labelOf(group));
@@ -457,7 +457,7 @@
       }
       for (const tab of tabs) {
         if (tab.matches('[data-pds-sweep],.lk') || tab.querySelector('[data-pds-sweep],.lk'))
-          return '横向标签不可叠加 47 扫线';
+          return '横向标签已有指示线，请移除各自的下划线扫过（47）';
         for (const pseudo of ['::before', '::after']) {
           const bar = getComputedStyle(tab, pseudo);
           if (
@@ -477,7 +477,7 @@
       if (!reduced() && !style.transitionProperty.split(',').some((prop, i) =>
         ['all', 'transform', 'translate'].includes(prop.trim()) && parseFloat(times[i % times.length]) > 0
       ))
-        return '指示线缺少平移过渡，请实测 18 的正向与反向切换';
+        return '指示线缺少平移过渡，请实测标签页（18）的正向与反向切换';
     });
     observe(
       'U28',
@@ -522,7 +522,7 @@
         if (native) {
           const menu = shell.querySelector(':scope > [data-anchor-panel][role=listbox]');
           if (!menu || !shell.matches('[data-pds-anchor=dropdown]') || el.getAttribute('aria-controls') !== menu.id)
-            return '单选只有收起样式，未挂载 08 下拉菜单';
+            return '单选只有收起样式，未挂载下拉菜单（08）';
           const panel = getComputedStyle(menu);
           if (!['fixed', 'absolute'].includes(panel.position) ||
               (!reduced() && !panel.transitionDuration.split(',').some(t => parseFloat(t) > 0)))
@@ -589,7 +589,7 @@
           !parseFloat(line.height) ||
           parseFloat(line.width) < 1
         )
-          return '文字操作缺少 47 扫线，图文混排时只标记文字';
+          return '文字操作缺少下划线扫过（47），图文混排时只标记文字';
         const trigger = el.closest('button,a,[role=button]');
         if (
           trigger?.matches(
@@ -598,7 +598,7 @@
           (!Number(line.opacity) ||
             (line.transform !== 'none' && new DOMMatrixReadOnly(line.transform).a < 0.98))
         )
-          return '悬停或聚焦后 47 扫线未展开';
+          return '悬停或聚焦后下划线扫过（47）未展开';
         if (!reduced() && !line.transitionDuration.split(',').some(t => parseFloat(t) > 0))
           return '扫线缺少过渡，请核对悬停和键盘聚焦';
       }
@@ -857,4 +857,6 @@
   }
   /* check-geometry:end */
   window.PersonalDesign.checkGeometry = checkGeometry;
+  // Standalone sample previews receive this script inline, without the module entry.
+  if (!window.PersonalDesign.checkReady) window.PersonalDesign.checkReady = Promise.resolve(true);
 })();

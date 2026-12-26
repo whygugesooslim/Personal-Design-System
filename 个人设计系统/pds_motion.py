@@ -15,9 +15,9 @@ SUMMARY_COUNT = re.compile(r'汇总|统计数字|统计指标|关键指标|数�
                            r'|\b(?:kpi|count up|number counter|animated number|sales metrics|summary|totals?)\b',FLAGS)
 ACTIONS = {
     'dropdown': (
-        r'(?<!多选)下拉(?:框|栏|菜单|选单|选择|单选|箭头)|(?:单选|状态|进度|排序)下拉|行内(?:状态|操作)菜单'
+        r'(?<!多选)下拉(?:框|栏|菜单|选单|选择|单选|箭头|筛选|选项)|(?:单选|状态|进度|排序|筛选)下拉|行内(?:状态|操作)菜单'
         r'|(?<!multi select )(?<!multi-select )(?<!multiselect )\b(?:dropdowns?|select (?:menu|box|chevron))\b|^\s*select\s*$',
-        {'effect-08': '单选用 render select，操作菜单用 render dropdown。08 贴边翻转，箭头随开合原位转向，收起复位'}),
+        {'effect-08': '单选用 render select，操作菜单用 render dropdown。下拉菜单（08）靠近屏幕边缘时调整展开方向，箭头随开合原位转向，收起复位'}),
     'tabs': (
         r'标签页|同级选项卡|页签切换|\b(?:tabs|tab bar|tablist)\b',
         {'effect-18': '同级内容共用一条平移指示线，悬停不要逐项扫线'}),
@@ -160,24 +160,24 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
             if n.find('data-indicator'):
                 detected.add(62)
             else:
-                suggest(n,62,'分段切换未发现选中底板，请核对 62',observe=False)
+                suggest(n,62,'分段切换未发现选中底板，请核对分段控件（62）',observe=False)
         elif (role=='tablist' or selection=='tabs' or n.has('pds-tabs') and selection!='navigation') and a.get('aria-orientation')!='vertical':
             count=sum(child.has('data-indicator') for child in n.children)
             sweep=any(child.contains('data-pds-sweep') or child.contains('lk') for child in n.children
                       if child.tag in ('button','a') or child.a.get('role')=='tab')
-            reason=('横向标签应共用一条滑动指示线，请核对 18' if count!=1 else
-                    '标签已用 18，移除逐项触发的 47 扫线' if sweep else '')
+            reason=('横向标签应共用一条滑动指示线，请核对标签页（18）' if count!=1 else
+                    '标签页（18）已有共用指示线，请移除每个标签单独触发的下划线扫过（47）' if sweep else '')
             if count==1:
                 detected.add(18)
             check(n,'U27','tabs',reason,18)
         if n.tag=='select' and 'multiple' not in a and a.get('size','1') in ('','0','1'):
             if n.has('pds-select') and n.parent and n.parent.has('pds-select-wrap'):
                 if selected is not None and 'effect-08' not in selected:
-                    check(n,'U28','select-menu','单选只有收起样式，取用 08 后挂载下拉菜单',8)
+                    check(n,'U28','select-menu','单选只有收起样式，取用下拉菜单（08）并挂载到表单控件',8)
                 else:
                     detected.add(8)
             else:
-                suggest(n,8,'单选用 render select 保留表单值，并接入 08 下拉菜单')
+                suggest(n,8,'单选用 render select 保留表单值，并接入下拉菜单（08）')
         if a.get('aria-haspopup')=='menu' and not n.ancestor('data-pds-anchor'):
             suggest(n,8,'检查菜单是否按触发器展开、贴边翻转并支持键盘关闭')
         if n.has('data-pds-sweep') or n.has('lk'):
@@ -224,7 +224,7 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
             state = 'own' if own else result(n)
             if state=='shared':
                 suggest(n,60 if copy else 9,'页面有共用提示，请实测此入口的结果反馈，已有等效反馈不叠加')
-            missing = '复制操作未发现结果反馈，请核对 60 或 09' if copy else '导出入口未发现结果提示，请核对 09 或已有状态反馈'
+            missing = '复制操作未发现结果反馈，请核对复制反馈（60）或轻提示（09）' if copy else '导出入口未发现结果提示，请核对轻提示（09）或已有状态反馈'
             problem = 'data-pds-result 未指向有效的提示或状态区域' if state=='broken' else missing if state=='absent' else ''
             check(n,'U17',['copy' if copy else 'export',state],problem,60 if copy else 9)
         if 'wait' in signals or a.get('aria-busy')=='true':
@@ -236,7 +236,7 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
                 and not n.has('pds-button') and not n.has('aria-pressed') and not n.ancestor('data-pds-title-list')
                 and not (n.tag=='a' and (a.get('rel') in ('prev','next') or re.match(r'^[上下]一(?:篇|文章)',text)))):
             ready = n.contains('lk') or n.contains('data-pds-sweep') or n.ancestor('d-link')
-            check(n,'U31','text-action','' if ready else '文字入口未发现 47 扫线，请核对悬停与键盘焦点反馈',47)
+            check(n,'U31','text-action','' if ready else '文字入口未发现下划线扫过（47），请核对悬停与键盘焦点反馈',47)
         if ('explain' in signals and n.tag=='button' and not (n.ancestor('data-pds-anchor')
                 or a.get('aria-controls') or a.get('aria-haspopup') or n.has('aria-expanded'))):
             suggest(n,5,'短说明可在入口旁展开，已有行内说明则保留')

@@ -5,6 +5,7 @@
 @import url("../dist/choice.css");
 @import url("../dist/text-effects.css");
 @import url("../dist/feedback.css");
+@import url("../dist/specimen.css");
 @import url("../dist/results.css");
 .pds[data-pds-project="handbook"]{
   --pds-display-small:36px;

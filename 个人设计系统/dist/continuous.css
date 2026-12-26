@@ -6,4 +6,3 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-loop-group{padding-right:0;width:100%}
 html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *)[data-loop-copy]{display:none}
 @media(prefers-reduced-motion:reduce){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-loop-track{transform:none!important;white-space:normal;width:100%;will-change:auto}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-loop-group{padding-right:0;width:100%}:where(.pds[data-pds-project],.pds[data-pds-project] *)[data-loop-copy]{display:none}}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .stage>.pds-continuous{position:absolute;inset:0;min-height:0}

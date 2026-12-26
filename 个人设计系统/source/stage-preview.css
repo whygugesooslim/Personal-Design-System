@@ -1,3 +1,186 @@
+/* Loaded by the gallery and reference pages only. */
+/* Reference layouts compose existing materials; they never restyle the controls. */
+.pds-reference-page{margin:0}
+.pds-reference-list{display:grid;gap:var(--pds-space-8)}
+.pds-reference{min-width:0;padding-block:var(--pds-space-6);border-top:1px solid var(--pds-line);scroll-margin-block:var(--pds-space-6)}
+.pds-reference>h3{margin:0 0 var(--pds-space-4);font-size:var(--pds-subheading)}
+.pds-reference-preview{padding:var(--pds-space-6);background:var(--pds-paper);border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);min-width:0}
+.pds-reference-preview p{margin-block:var(--pds-space-3)}
+.pds-reference-actions,.pds-reference-swatches,.pds-reference-icons,.pds-reference-spacing{display:flex;gap:var(--pds-space-4);flex-wrap:wrap;align-items:center}
+.pds-reference-actions .pds-copy-status{margin:0}
+.pds-reference-swatch{display:grid;gap:var(--pds-space-1);font-size:var(--pds-caption);min-width:76px}
+.pds-reference-swatch i{height:48px;border:1px solid var(--pds-line);border-radius:calc(var(--pds-corner-control) / 2);corner-shape:var(--pds-corner-profile)}
+.pds-reference-swatch code{font-size:var(--pds-caption);color:var(--pds-muted)}
+.pds-reference-icon{display:flex;align-items:center;gap:var(--pds-space-2);font-size:var(--pds-control-font)}
+.pds-reference-spacing span{display:grid;gap:var(--pds-space-2);font-size:var(--pds-caption)}
+.pds-reference-spacing i{display:block;height:var(--pds-space-2);background:var(--pds-muted);border-radius:var(--pds-space-1);corner-shape:var(--pds-corner-profile)}
+.pds-reference-choices{display:grid;gap:var(--pds-space-3)}
+.pds-reference-surface{background:var(--pds-stage);padding:var(--pds-space-5);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
+.pds-reference-overlay{padding:var(--pds-space-5);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
+.pds-demo-status{margin:8px 2px 0;min-height:21px;color:var(--pds-muted);font-size:12px;line-height:1.6}
+.pds-demo{position:relative;min-width:0;isolation:isolate}
+.pds-demo .stage{position:relative;height:230px;min-width:0;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden}
+.pds-demo .btn{gap:6px;--pds-button-pad-y:7px;--pds-button-pad-x:12px;font-size:12px;line-height:1.5}
+.pds-demo .trig{position:absolute;left:16px;bottom:16px;z-index:6}
+.pds-demo .trig.tr{left:auto;right:16px}
+.pds-demo .ln{display:block;height:6px;background:var(--pds-line);border-radius:3px;corner-shape:round}
+.pds-demo .ln.s{height:4px}
+.pds-demo .ln.w40{width:40%}.pds-demo .ln.w50{width:50%}.pds-demo .ln.w60{width:60%}.pds-demo .ln.w70{width:70%}.pds-demo .ln.w80{width:80%}.pds-demo .ln.w90{width:90%}
+.pds-demo .page{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;gap:9px}
+.pds-demo .scrim{position:absolute;inset:0;background:rgba(41,41,41,.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease);z-index:2;pointer-events:none}
+.pds-demo .stage.open>.scrim{opacity:1;pointer-events:auto}
+.pds-demo .hint{position:absolute;left:16px;top:14px;font-size:11px;color:var(--pds-muted);z-index:5}
+.pds-demo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 4px 0}
+.pds-demo-controls .btn{font-size:13px}
+.pds-demo-controls:empty{display:none}
+.pds-demo .stage:has(> [tabindex="0"]:focus-visible){box-shadow:var(--pds-focus-ring)}
+
+/* Baseline specimens use the same composition at a smaller available width. */
+.pds-layout-sample{padding:var(--pds-space-4);background:var(--pds-stage);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);min-width:0}
+.pds-layout-sample+.pds-layout-sample{margin-top:var(--pds-space-4)}
+.pds-layout-sample h3{font-size:var(--pds-subheading);margin:0}
+.pds-layout-sample .pds-task-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:800px){.pds-layout-sample .pds-task-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Catalog composition: the motion directory and its layout specimen share these rules. */
+.pds-catalog{margin:0}
+.pds-catalog-top{position:relative;border-bottom:1px solid var(--pds-line);background:var(--pds-canvas)}
+.pds-catalog-top-inner{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:14px}
+.pds-catalog-brand{font-size:15px;font-weight:600;text-decoration:none}
+.pds-catalog-brand span{font-weight:400;color:var(--pds-muted);margin-left:10px}
+.pds-catalog-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);align-items:start;gap:24px;margin-bottom:26px}
+.pds-catalog-tools .pds-field{width:100%;min-width:0}
+.pds-catalog-category{position:sticky;top:0;z-index:30;background:var(--pds-canvas);border-bottom:1px solid var(--pds-line);padding-top:6px}
+.pds-catalog-category .pds-tabs{gap:14px}
+.pds-catalog-category button{padding-inline:8px}
+.pds-catalog-category button:first-child{padding-left:0}
+.pds-catalog-result{scroll-margin-top:72px;display:flex;justify-content:space-between;gap:20px;align-items:center;padding-block:20px 0;font-size:13px;color:var(--pds-muted)}
+.pds-catalog-result p{margin:0}
+.pds-catalog-cases{display:grid;gap:18px}
+.pds-catalog-cases article{scroll-margin-top:88px}
+.pds-catalog-empty{padding:var(--pds-space-16) var(--pds-space-6);text-align:center;border-bottom:1px solid var(--pds-line)}
+.pds-catalog-empty h2{font-size:22px;margin:0 0 10px}
+.pds-catalog-empty p{font-size:14px;color:var(--pds-muted)}
+.pds-catalog-skip{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-200%)}
+.pds-catalog-skip:focus{transform:none}
+.pds-layout-sample .pds-catalog-top-inner{min-height:0;padding-block:var(--pds-space-3)}
+.pds-layout-sample .pds-catalog-tools{margin-block:var(--pds-space-3);grid-template-columns:minmax(0,1fr)}
+.pds-layout-sample .pds-catalog-category{position:relative;z-index:0}
+.pds-layout-sample .pds-catalog-category .pds-tabs{margin:0;padding-right:0}
+.pds-layout-sample .pds-catalog-result{padding-block:var(--pds-space-3)}
+@media(max-width:760px){.pds-catalog-tools{grid-template-columns:1fr;gap:12px}}
+@media(prefers-reduced-motion:no-preference){.pds-catalog-cases article.is-entering{animation:pds-catalog-enter var(--pds-page-transition) var(--pds-ease) both}@keyframes pds-catalog-enter{from{opacity:0}to{opacity:1}}}
+.pds-reference-type-scale{margin:0;padding:0;list-style:none}
+.pds-reference-type-scale li{display:grid;grid-template-columns:8.5rem minmax(0,1fr);align-items:baseline;gap:var(--pds-space-2) var(--pds-space-4);padding-block:var(--pds-space-2);border-top:1px solid var(--pds-line)}
+.pds-reference-type-label{font-size:var(--pds-caption);color:var(--pds-muted)}
+.pds-reference-type-label code{display:block}
+.pds-reference-type-text{line-height:1.4;overflow-wrap:anywhere}
+[data-type-token="body"] .pds-reference-type-text{line-height:var(--pds-leading)}
+[data-type-token="ui-body"] .pds-reference-type-text{line-height:var(--pds-ui-leading)}
+[data-type-token="field-font"] .pds-reference-type-text{line-height:var(--pds-field-leading)}
+.pds-reference-type-scale li:is([data-type-token="display"],[data-type-token="display-small"],[data-type-token="heading"],[data-type-token="subheading"]) .pds-reference-type-text{font-weight:600}
+.pds-material-reference-list{display:grid;gap:32px}
+.pds-material-chapter>.pds-reveal-body>.pds-disclosure-content{padding:24px 0 32px}
+.pds-material-reference{min-width:0;scroll-margin-top:24px}
+.pds-material-reference>header{margin-bottom:16px}
+.pds-material-reference h3{font-size:19px;line-height:1.5;margin:0 0 8px;font-weight:600}
+.pds-material-reference>header>p:not(.pds-eyebrow){font-size:13px;line-height:1.8;margin:0;color:var(--pds-muted);max-width:48em}
+.pds-material-reference>header .pds-eyebrow{margin-bottom:5px}
+.pds-material-chapter>summary{font-size:17px;padding-block:20px}
+@media(max-width:680px){
+  .pds-reference-type-scale li{grid-template-columns:minmax(0,1fr);gap:var(--pds-space-1)}
+  .pds-reference-type-label code{display:inline}
+  .pds-material-reference h3{font-size:18px}
+}
+
+/* One desktop header for the library, its handbook and exported reference views. */
+body.pds-studio{
+  --page-inset:clamp(24px,2.1vw,56px);
+  --rule:color-mix(in srgb,var(--pds-line) 75%,var(--pds-paper));
+  height:100dvh;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  margin:0;background:var(--pds-paper);
+}
+.pds-studio .pds-site-header{border-color:var(--rule);position:relative;z-index:4}
+.pds-studio .pds-site-header-inner{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,32%) minmax(0,1fr);
+  max-width:none;padding:14px var(--page-inset);min-height:70px;
+}
+.pds-studio .pds-site-brand{font:650 20px/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.04em;justify-self:start}
+.pds-studio .pds-site-brand .pds-icon{width:26px;height:26px;stroke-width:1.7}
+.pds-studio .pds-site-header .pds-page-nav{justify-self:end;font-size:14px}
+.pds-studio .pds-site-header-inner>.pds-search{width:min(100%,620px);justify-self:center}
+
+/* 桌面缩放时先让出页头空间，保留左栏与主操作。 */
+@media (max-width:1179px){
+  body.pds-studio{--page-inset:20px}
+  .pds-studio .pds-site-header-inner{
+    display:grid;align-items:center;gap:18px;min-height:66px;padding-block:12px;
+    grid-template-columns:minmax(max-content,1fr) minmax(205px,33%) minmax(max-content,1fr)
+  }
+  .pds-studio .pds-site-header .pds-page-nav{gap:18px;margin:0}
+  .pds-studio .pds-site-brand{margin:0}
+  .pds-studio .pds-site-identity{gap:14px}
+}
+@media (max-width:935px){
+  body.pds-studio{--page-inset:16px}
+  .pds-studio .pds-site-header-inner{grid-template-columns:max-content minmax(165px,1fr) max-content;gap:16px}
+  .pds-studio .pds-site-header .pds-page-nav{font-size:13px;gap:14px}
+}
+@media (max-width:735px){
+  .pds-studio .pds-site-header-inner{gap:12px;grid-template-columns:max-content minmax(0,1fr) max-content}
+  .pds-studio .pds-site-brand span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .pds-studio .pds-site-brand{height:var(--pds-button-height)}
+}
+
+.pds-demo .pds-overlay-background,.pds-demo .pds-overlay-content:has(.ln){display:flex;flex-direction:column;gap:9px}
+.pds-demo .pds-overlay[data-pds-overlay=dialog] .pds-overlay-actions{margin-top:6px}
+.pds-demo .pds-overlay[data-pds-overlay=dialog] .pds-overlay-actions>button{--pds-button-pad-y:6px;padding-inline:6px}
+
+.pds-demo [data-pds-overlay=sheet]>.pds-overlay-viewport>.pds-overlay-background{padding:18px}
+.pds-demo [data-pds-overlay=sheet] .demo-choice{margin:0}
+.pds-demo [data-pds-overlay=drawer] .pds-overlay-surface>h3{margin-bottom:4px}
+
+.pds-demo .pds-overlay>[data-overlay-trigger]{font-size:13px}
+
+.pds-demo [data-toast-trigger]{font-size:13px}
+@media(max-width:1000px){.pds-demo .pds-fab-actions{bottom:66px;gap:6px}.pds-demo .pds-fab-actions>[data-pds-action]{padding:5px 11px}}
+.pds-demo [data-pds-command]>[data-overlay-trigger]{font-size:13px;--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
+
+/* Preview composition only; the popover/controller is identical in real projects. */
+.pds-anchor-preview{position:relative;min-width:0}
+.pds-anchor-preview>.pds-demo-controls>.pds-anchor{display:flex}
+.pds-anchor-preview--tooltip{display:flex;align-items:center;justify-content:center;gap:14px}
+.pds-anchor-preview--press{display:grid;place-items:center}
+.pds-demo .pds-press-target>.pds-press-sample{display:block;width:132px;height:132px;border-radius:inherit;corner-shape:inherit;background:linear-gradient(140deg,#C6C0AF,#7E7868)}
+.pds-demo .pds-anchor-preview--press>.pds-press-hint{position:absolute;bottom:10px;font-size:12px;color:var(--pds-muted)}
+.pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){font-size:13px}
+@media(max-width:400px){.pds-anchor-preview--tooltip{gap:8px} .pds-anchor-preview .pds-anchor--tooltip>[data-anchor-trigger]{--pds-button-pad-y:8px;padding-inline:8px}}
+.pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
+
+.pds-demo .stage.pds-carousel-stage{padding:0}.pds-demo .stage>.pds-carousel{position:absolute;inset:0;height:auto}
+
+.pds-demo .stage>.pds-infinite{position:absolute;inset:0;height:auto}
+
+.pds-demo .stage>.pds-continuous{position:absolute;inset:0;min-height:0}
+
+/* Only the gallery supplies its fixed viewport and placeholder extent. */
+.pds-demo .stage>:is(.pds-scroll-story,.pds-scroll-header,.pds-scroll-progress,.pds-scroll-reveal,.pds-parallax,.pds-sticky){position:absolute;inset:0;height:auto}
+.pds-demo :is(.pds-scroll-body,.pds-progress-content){min-height:400px}
+.pds-demo .pds-sticky-content{min-height:430px}
+.pds-demo [data-scroll-hint]{font-family:var(--pds-font);font-size:12px;letter-spacing:0;padding:2px 0;color:var(--pds-muted)}
+
+/* Local action surfaces are framed only inside actual examples. */
+:is(.pds-demo,.pds-material-reference) :is(.pds-overlay[data-overlay-local]:not(.pds-lightbox)>.pds-overlay-viewport,
+  .pds-toast[data-toast-local]>.pds-toast-viewport,.pds-lightbox[data-overlay-local],.pds-fab[data-fab-local]){
+  height:230px;background:var(--pds-stage);border:1px solid var(--pds-stage-line);
+  border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)
+}
+/* The demo toggle labels describe the next action and keep their neutral face. */
+.pds-demo-controls .pds-button[data-material-toggle][aria-pressed=true]{
+  color:var(--pds-ink);--pds-button-fill:inherit;--pds-button-face:inherit;--pds-button-face-press:inherit;
+  --pds-button-shadow:inherit;--pds-button-shadow-hover:inherit;--pds-button-shadow-press:inherit
+}
+
 /* Specimen framing belongs to the gallery and project reference only. */
 :is(.pds-demo,.pds-material-reference) :is(.pds-material,.pds-feedback,.pds-sequence){
   height:230px;isolation:isolate;overflow:hidden;
@@ -56,7 +239,7 @@
 :is(.pds-demo,.pds-material-reference) .pds-material .d-el .stack{min-height:0}
 :is(.pds-demo,.pds-material-reference) .pds-material :is(.d-glass,.d-grain,.d-aur){border-radius:0}
 :is(.pds-demo,.pds-material-reference) .pds-material :is(.d-gb .b,.d-shine .b,.d-spot .c,.d-tilt .c){padding:0}
-:is(.pds-demo,.pds-material-reference) .pds-material .d-neu{background:var(--paper2)}
+:is(.pds-demo,.pds-material-reference) .pds-material .d-neu{background:var(--pds-soft)}
 :is(.pds-demo,.pds-material-reference) .pds-material .d-neu .pad{width:130px;height:130px;padding-inline:0;border-radius:var(--pds-corner-nested)}
 :is(.pds-demo,.pds-material-reference) .pds-sequence .d-scr>span{max-width:calc(100% - 40px)}
 :is(.pds-demo,.pds-material-reference) .pds-sequence-block[data-pds-sequence="shared-object"] .pds-sequence{height:230px}

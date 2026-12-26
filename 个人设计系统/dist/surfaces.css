@@ -6,21 +6,21 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-el .s1{bottom:0;background:var(--pds-line)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-el .s2{bottom:30px;left:26px;right:26px;background:var(--pds-soft)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-el .s3{bottom:60px;left:52px;right:52px;background:var(--pds-paper);
-    box-shadow:0 14px 30px -10px rgba(22,21,15,.28)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material[data-raised=true] .d-el .s3{transform:translateY(-10px);box-shadow:0 26px 46px -14px rgba(22,21,15,.34)}
+    box-shadow:0 14px 30px -10px rgba(var(--pds-shadow-rgb),.28)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material[data-raised=true] .d-el .s3{transform:translateY(-10px);box-shadow:0 26px 46px -14px rgba(var(--pds-shadow-rgb),.34)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material[data-raised=true] .d-el .s2{transform:translateY(-4px)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-in{position:relative;display:grid;place-items:center;gap:10px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-in .box{width:100%;height:100%;background:#EFEADA;border:1px solid var(--line);
     transition:box-shadow .45s var(--ease),background .45s var(--ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-in.lit .box{background:#E8E2D1;
-    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(22,21,15,.14),0 12px 26px -10px rgba(22,21,15,.24)}
+    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(var(--pds-shadow-rgb),.14),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.24)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-sh{position:relative;display:flex;align-items:center;justify-content:center;gap:26px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-sh .b{width:100%;height:100%;background:var(--card);
-    box-shadow:0 14px 4px -2px rgba(22,21,15,.34)}
+    box-shadow:0 14px 4px -2px rgba(var(--pds-shadow-rgb),.34)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-sh.layered .b{box-shadow:
-    0 24px 44px -10px rgba(22,21,15,.10),
-    0 10px 20px -6px rgba(22,21,15,.12),
-    0 2px 4px rgba(22,21,15,.14)}
+    0 24px 44px -10px rgba(var(--pds-shadow-rgb),.10),
+    0 10px 20px -6px rgba(var(--pds-shadow-rgb),.12),
+    0 2px 4px rgba(var(--pds-shadow-rgb),.14)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-glass{position:relative;display:flex}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-glass i{flex:1;display:block}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-material .d-glass .p{position:absolute;z-index:3;

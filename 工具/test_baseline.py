@@ -91,6 +91,9 @@ class Baseline(unittest.TestCase):
     def test_brief(self):
         doc = (ROOT/'AGENTS.md').read_text(encoding='utf-8')
         core = marked(doc,'rules')[1]
+        tokens = json.loads((SYSTEM/'source/system.json').read_text(encoding='utf-8'))['tokens']
+        for key in ('ui-body','button-height','rail'):
+            self.assertIn(tokens[key]['value'].replace('vw','%'),core,key)
         cases = [
             ('普通按钮的按压反馈', {'button'}, 'G03'),
             ('侧边栏宽度', {'page-layouts'}, 'G02'),
@@ -137,6 +140,9 @@ class Baseline(unittest.TestCase):
         # The same vocabulary feeds search, brief and the local reference, without a new motion ID.
         cli=run_path(str(ROOT/CLI))
         index=cli['inventory']()
+        custom = '保留独立项目明确规定的例外。'*175
+        handoff = cli['fit_brief']({'rules':[custom],'materials':[]})
+        self.assertEqual(handoff['rules'],[custom])
         with patch.dict(cli['brief'].__globals__,inventory=lambda:index):
             for phrase,renderer in [('输入框','input'),('多行输入框','textarea'),('text area','textarea'),
                                    ('搜索输入框','field'),('单选按钮','radio'),('radio group','radio'),
@@ -157,6 +163,31 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(first.get('status'),'composition',phrase)
                 self.assertNotIn('render',first)
             self.assertFalse(cli['brief']('no tabs')['materials'])
+            for phrase,expected in [
+                ('写一个表单，有输入框、单选下拉、复选框、开关和提交按钮','input select checkbox switch button'),
+                ('按钮、复选框、开关、弹窗、轻提示和搜索框','button checkbox switch modal toast field'),
+                ('按钮、搜索框、表单验证、单选下拉和分段切换','button field validation_field select segment'),
+                ('设置页，带开关、滑块、单选、分段切换和危险确认弹窗','switch slider radio segment modal'),
+                ('工单管理页面、表单校验、单选下拉、弹窗、搜索、开关、按钮','select field button modal switch validation_field'),
+                ('build a kanban task board with drag reorder, modal dialog, toast notification','reorder_list modal toast')]:
+                with self.subTest(phrase=phrase):
+                    data=cli['brief'](phrase)
+                    self.assertTrue(set(expected.split()) <= {m.get('render') for m in data['materials']},data['materials'])
+                    self.assertEqual(data['rules'],cli['brief']('按钮')['rules'])
+                    for row in data['materials']:
+                        self.assertTrue(row['name'] and (row.get('when') or row.get('use')), row)
+                    self.assertTrue(data['review'])
+                    for key,advice in data['review'].items():
+                        self.assertNotEqual(advice,'brief '+key)
+                    self.assertLess(len((json.dumps(data,ensure_ascii=False,indent=2)+'\n').replace('\n','\r\n').encode()),6144)
+            for phrase in ['分页','空状态','工单列表','按钮，不要主图']:
+                self.assertNotIn('U41',cli['brief'](phrase).get('cases',{}),phrase)
+            for phrase in ['主图','摄影','hero image']:
+                self.assertIn('U41',cli['brief'](phrase)['cases'],phrase)
+            page=cli['brief']('写一个工单管理页面，要有侧栏、表格、弹窗确认删除、搜索框和下拉筛选')
+            self.assertIn('工务',page['pages'])
+            self.assertTrue({'effect-02','page-layouts','table','field','effect-08'} <= {m['id'] for m in page['materials']})
+            self.assertEqual(cli['brief']('导航栏')['materials'][0]['id'],'page-layouts')
         for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'effect-52'}),
                           ('export data',{'effect-09'}),('export PNG',{'effect-09','effect-59'}),
                           ('table',{'table'}),('search',{'field'})]:
@@ -229,6 +260,10 @@ class Baseline(unittest.TestCase):
     def test_material_order(self):
         from project import material_files,project_entries
         entry=project_entries(ROOT/'动效演示台-v1/design/project.json')
+        js=entry['js']
+        self.assertNotIn('await import(',js)
+        self.assertNotRegex(js,r"""(?:import\s*\(|new URL\()\s*['"][^'"]+check-geometry""")
+        self.assertLess(js.rindex('\nimport '),js.index('window.location'))
         for ext in ('css','js'):
             files=entry[ext]
             self.assertLess(files.index('overlay.'+ext),files.index('actions.'+ext))
@@ -244,6 +279,12 @@ class Baseline(unittest.TestCase):
         self.assertNotIn('feedback.css',css)
 
     def test_stale_sources(self):
+        # Clean reads verify the recorded content, not the wall clock or a Git checkout.
+        from build import query_snapshot
+        with patch('build.release_files',side_effect=AssertionError('未改动的查询不应重新编译')):
+            snapshot, pending=query_snapshot()
+        self.assertFalse(pending)
+        self.assertIn(SYSTEM/'dist/system.json',snapshot)
         # Simulate an edit in a disposable copy. Never rewrite a live rule as part of a test.
         folder = self.root/'源库'
         for name in ('个人设计系统','.agents'):
@@ -256,16 +297,26 @@ class Baseline(unittest.TestCase):
         rule = next(r for r in lessons['rules'] if r['id']=='G03')
         rule['check']='在独立测试中复查新的焦点要求。'
         write(folder, source, json.dumps(lessons,ensure_ascii=False))
-        stale = command(folder,'brief','输入框',success=False)
-        self.assertIn('经验与纠错.md',stale)
-        self.assertIn('system.json',stale)
+        generated=system/'dist/system.json'
+        previous = generated.read_bytes()
+        for args in [('status',),('brief','输入框'),('search','输入框'),('describe','input','--example')]:
+            data = json.loads(command(folder,*args))
+            self.assertTrue(data['stale'])
+            self.assertIn('经验与纠错.md',data['pending'])
+            self.assertIn('dist/system.json',[p.replace(chr(92),'/') for p in data['pending']])
+            if args[0]=='brief':
+                self.assertIn(rule['check'],data['review']['G03'])
+        self.assertEqual(previous,generated.read_bytes())
         command(folder,'init',str(folder/'new'),'--id','new','--purpose','测试','--materials','button',success=False)
         self.assertFalse((folder/'new').exists())
         command(folder,script=system/'build.py')
         self.assertIn(rule['check'],json.loads(command(folder,'brief','输入框'))['review']['G03'])
         css = system/'source/primitives.css'
         write(folder,css,css.read_text(encoding='utf-8')+'\n')
-        self.assertIn('primitives.css',command(folder,'brief','按钮',success=False))
+        self.assertIn('primitives.css',command(folder,'brief','按钮'))
+        self.assertIn('primitives.css',command(folder,'add','new','--materials','08',success=False))
+        command(folder,str(folder/'copy'),script=system/'export.py',success=False)
+        self.assertFalse((folder/'copy').exists())
 
 
     def test_scenarios(self):
@@ -322,9 +373,80 @@ class Baseline(unittest.TestCase):
                     block=block.split(step,1)[1]
         self.assertFalse((src/'个人设计系统/dist').exists())
         subprocess.run([sys.executable,'-S','-B','个人设计系统/build.py'],cwd=src,check=True,stdout=subprocess.PIPE)
+        # A fresh agent should be able to follow the guide without knowing any material IDs.
+        guide=(src/'AGENTS.md').read_text(encoding='utf-8')
+        example=re.search(r'`init [^`\n]*--purpose "([^"]+)"',guide)
+        self.assertIsNotNone(example)
+        first=self.root/'first'
+        command(src,'init',str(first),'--id','first','--purpose',example[1])
+        local_guide=(first/'AGENTS.md').read_text(encoding='utf-8')
+        self.assertNotIn('`init ',local_guide)
+        usage=re.search(r'`describe (\S+) --example`',local_guide)
+        self.assertIsNotNone(usage)
+        spec=json.loads(command(first,'describe',usage[1],'--example'))
+        self.assertIn('render '+spec['render']+' --props',local_guide)
+        self.assertEqual(command(first,'render',spec['render'],'--props',json.dumps(spec['props'])).strip(),spec['example'])
         command(src,'init','../my-project','--id','my-project','--purpose','批量整理资料',
                 '--materials','page-layouts,button,input,textarea,radio,table,effect-53,popover,08,59,copy_button')
         project=self.root/'my-project'
+        command(project,'preview')
+        config = project/'design/project.json'
+        settings = json.loads(config.read_text(encoding='utf-8'))
+        image = project/'work.txt'
+        write(project,image,'业务内容')
+        settings['assets']={'work':{'path':'../work.txt'}}
+        settings['tokens']={'page':'1080px'}
+        write(project,config,json.dumps(settings))
+        command(project,'build')
+        added = ('add','../my-project','--materials','search,skeleton,autocomplete,badge,43')
+        def snapshot():
+            return {p.relative_to(project):p.read_bytes() for p in project.rglob('*') if p.is_file()}
+        skeleton=json.loads(command(project,'describe','skeleton'))
+        self.assertEqual(skeleton['status'],'indexed')
+        self.assertIn('boundary',skeleton['contract'])
+        self.assertEqual(json.loads(command(src,'status'))['revision'],json.loads(command(project,'status'))['revision'])
+        hint=json.loads(command(project,'brief','skeleton effect-99'))
+        self.assertIn('add 项目目录 --materials effect-43',hint['next'])
+        self.assertNotIn('effect-99',hint['next'])
+        self.assertIn('effect-99',hint['warningMaterial'])
+        self.assertEqual(json.loads(command(project,'describe','骨架屏')),skeleton)
+        self.assertEqual(command(project,'render','下拉菜单','--props',json.dumps(json.loads(
+            command(project,'describe','下拉菜单'))['props'])),
+            command(project,'render','08','--props',json.dumps(json.loads(command(project,'describe','08'))['props'])))
+        pristine = snapshot()
+        for name in ('design/index.css','system/catalog.json','design/reference.html','system/forms.js'):
+            path = project/name
+            write(project,path,'{}' if path.suffix=='.json' else '私人改动')
+            before=snapshot()
+            command(src,*added,success=False)
+            self.assertEqual(snapshot(),before,name)
+            if Path(name) in pristine: path.write_bytes(pristine[Path(name)])
+            else: path.unlink()
+        command(src,'add','../my-project','--materials','unknown',success=False)
+        command(src,'add','../my-project','--materials',' , ',success=False)
+        self.assertEqual(snapshot(),pristine)
+        # A failure after changing the indexes and project config must not strand half an update.
+        import export
+        from pds_local import write_bytes
+        def fail_once(root,path,content):
+            if path.name=='index.js':
+                raise OSError('模拟写入中断')
+            write_bytes(root,path,content)
+        with patch.object(export,'write_bytes',side_effect=fail_once),self.assertRaisesRegex(OSError,'模拟写入'):
+            export.add(project,['effect-43','effect-64','effect-67'])
+        self.assertEqual(snapshot(),pristine)
+        self.assertEqual(json.loads(command(src,*added))['added'],['effect-43','effect-64','effect-67'])
+        updated=snapshot()
+        for path in ('work.txt','DESIGN.md','AGENTS.md'):
+            self.assertEqual(updated[Path(path)],pristine[Path(path)])
+        self.assertNotEqual(updated[Path('design/reference.html')],pristine[Path('design/reference.html')])
+        restored=json.loads(updated[Path('design/project.json')])
+        self.assertEqual({**restored,'materials':settings['materials']},settings)
+        self.assertFalse(json.loads(command(src,*added))['changed'])
+        self.assertEqual(snapshot(),updated)
+        self.assertFalse((project/'system/specimen.css').exists())
+        command(src,'add','../my-project','--materials','specimen')
+        self.assertIn('specimen.css',(project/'design/index.css').read_text(encoding='utf-8'))
         shutil.rmtree(src)
         self.assertEqual(json.loads(command(project,'status'))['mode'],'project-copy')
         self.assertTrue(json.loads(command(project,'preview'))['preview'])
@@ -335,7 +457,8 @@ class Baseline(unittest.TestCase):
             self.assertEqual(result.strip(),info['example'],material)
             self.assertNotIn('type="search"',result)
         # The same props must work under the public name and the numbered entry, after removing the source.
-        for alias,number in [('popover','05'),('dropdown','effect-08'),('loading','59'),('copy_button','60')]:
+        for alias,number in [('popover','05'),('dropdown','effect-08'),('loading','59'),('copy_button','60'),
+                             ('search','field'),('skeleton','43'),('autocomplete','64'),('badge','67')]:
             info=json.loads(command(project,'describe',alias,'--example'))
             self.assertEqual(info,json.loads(command(project,'describe',number,'--example')))
             for key in (alias,number):
@@ -351,6 +474,29 @@ class Baseline(unittest.TestCase):
         self.assertTrue(report['ok'])
         self.assertEqual(set(report['businessPages']),set(pages))
         self.assertFalse(report['warnings'])
+        # Business pages and the fixed system remain valid after dropping development assets.
+        from project import PREVIEW_FILES
+        self.assertFalse(any((project/'system'/f).exists() for f in PREVIEW_FILES))
+        shipped='\n'.join(f.read_text(encoding='utf-8') for f in (project/'system').glob('*.css'))
+        self.assertNotRegex(shipped,r'\.pds-(demo|studio|catalog|reference|anchor-preview|material-reference|layout-sample)\b|\bheight:\s*230px')
+        self.assertIn('--stage:var(--pds-stage)',shipped)
+        self.assertIn('.pds-demo',(project/'design/preview/foundation-preview.css').read_text(encoding='utf-8'))
+        (project/'design/reference.html').unlink()
+        shutil.rmtree(project/'design/preview')
+        lean=json.loads(command(project,'check','--profile','offline'))
+        self.assertTrue(lean['ok'])
+        self.assertFalse(lean['warnings'])
+        # Project-specific notes may contain long non-ASCII content and custom decisions.
+        write(project,project/'DESIGN.md','中文项目约定。'*140)
+        raw=command(project,'brief','输入框、按钮、轻提示、开关、搜索框、单选下拉、弹窗和表单验证')
+        summary=json.loads(raw)
+        self.assertLess(len(raw.encode()),6144)
+        self.assertTrue(summary['rules'])
+        self.assertTrue(summary['project']['design'])
+        self.assertIn('effect-02',[m['id'] for m in summary['materials']])
+        self.assertTrue(all(m['name'] and (m.get('use') or m.get('when')) for m in summary['materials']))
+        self.assertTrue(summary['review'])
+        self.assertFalse(any(note.startswith('brief ') for note in summary['review'].values()))
 
     def test_optional_exports(self):
         folder=self.root/'output/delivery'
@@ -455,8 +601,8 @@ class Baseline(unittest.TestCase):
                 self.assertIn('PersonalDesign.checkGeometry()',report['remaining'])
                 self.assertNotIn('checkGeometry',runtime)
                 self.assertIn('PersonalDesign.checkGeometry = checkGeometry',
-                              (dest/'system/check-geometry.js').read_text(encoding='utf-8'))
-                self.assertIn('await import("../system/check-geometry.js")', (dest/'design/index.js').read_text(encoding='utf-8'))
+                              (dest/'design/preview/check-geometry.js').read_text(encoding='utf-8'))
+                self.assertIn('PersonalDesign.checkReady', (dest/'design/index.js').read_text(encoding='utf-8'))
                 page=dest/'index.html'
                 original=page.read_text(encoding='utf-8')
                 self.assertIn('data-pds-search',original)
@@ -491,6 +637,8 @@ class Baseline(unittest.TestCase):
                     for key, size in [('switch-width',36),('switch-height',20),('switch-inset',2)]:
                         self.assertIn(f'--pds-{key}:{height*size/42:.5f}px;',css)
                     self.assertEqual(json.loads(command(dest,'brief','控件高度'))['parameters']['radius-control'],radius)
+                    combined=json.loads(command(dest,'brief','工单列表、表格、搜索框、单选下拉、弹窗、开关、按钮、复选框和表单校验'))
+                    self.assertEqual(combined['parameters']['button-height'],f'{height}px')
                 for key in ('field-height','switch-width'):
                     data['tokens'][key]='44px'
                     write(dest,config,json.dumps(data))
@@ -638,7 +786,7 @@ class Baseline(unittest.TestCase):
         normal=inspect()
         self.assertFalse(normal['warnings'])
         self.assertTrue({'U49','U50','U51'} <= {w['id'] for w in normal['manual']})
-        checker=dest/'system/check-geometry.js'
+        checker=dest/'design/preview/check-geometry.js'
         source_text=checker.read_text(encoding='utf-8')
         write(dest,checker,source_text.replace('相比相邻项同时增加底色','相比相邻项增加底色'))
         affected=inspect()
@@ -766,7 +914,7 @@ class Baseline(unittest.TestCase):
                 self.assertIn('instant',result)
                 self.assertIn('U38',result['cases'])
                 self.assertNotIn('未匹配到材料',result['next'])
-                self.assertEqual('41 只用于汇总统计' in result['instant'],expected)
+                self.assertEqual('数字滚动（41）只用于汇总统计' in result['instant'],expected)
                 self.assertEqual(any(m['id']=='effect-41' for m in result['materials']),expected)
                 hits=json.loads(command(dest,'search',query))['results']
                 self.assertEqual(any(m['id']=='effect-41' for m in hits),expected)
@@ -962,6 +1110,15 @@ class Baseline(unittest.TestCase):
         self.assertNotIn('internal detail',diagnostic['message'])
 
     def test_links(self):
+        from preview import inject_checker
+        template=b'<body><script>const template="</body>";</script>'
+        self.assertEqual(inject_checker(template+b'</body></html>',b'check()'),
+                         template+b'<script data-pds-inspect>check()</script></body></html>')
+        tail=b'</BODY></html><!-- </body> -->'
+        head=template+'\n中文'.encode()
+        self.assertEqual(inject_checker(head+tail,b'x()'),head+b'<script data-pds-inspect>x()</script>'+tail)
+        with self.assertRaisesRegex(ValueError,'缺少结束标签'):
+            inject_checker(template,b'check()')
         page=self.root/'index.html'
         for body in ('<a href="#gone">x</a>', '<a href="#">x</a>', '<img src="//cdn.invalid/a">',
                      '<script type="module">import "./missing.js"</script>', '<label for="gone">x</label>',
@@ -1071,6 +1228,15 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         command(dest,*args,'--entry','dist/app.html',success=False)
 
     def test_documents(self):
+        from check_docs import embedded_sample, shorthand_lines
+        system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))
+        portable=json.loads((SYSTEM/'dist/portable.json').read_text(encoding='utf-8'))
+        page=(ROOT/'整页样板/05_数据分析与可视化/index.html').read_text(encoding='utf-8')
+        custom=page.replace('<title>','<title>自定义')
+        self.assertEqual(embedded_sample(custom,system,portable),custom)
+        with self.assertRaisesRegex(ValueError,'手工改动'):
+            embedded_sample(page.replace('/* /pds:js */','custom();\n/* /pds:js */'),system,portable)
+        self.assertEqual(embedded_sample(page,{**system,'version':'1.0.0-next'},portable),page)
         readme=ROOT/'README.md'
         limit=LIMITS['README.md']*1024
         threshold=(limit*9+9)//10
@@ -1078,6 +1244,10 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         sample='## 内容\n'+('完整的句子用于测试重复内容，工具只给出位置并保留原文。\n'*2)
         text=sample+'a'*(threshold-len(sample.encode()))
         result=budgets({readme},overrides={readme:text})
+        self.assertIn('查词表',result['审读要求'])
+        self.assertEqual(shorthand_lines('同层切换用 18。\n41 仅用于汇总。\n只复测 `ran` 和受影响处。'),[1,2,3])
+        self.assertEqual(shorthand_lines('用62切换。\n按 `U28` 处理。\n核对 G03。'),[1,2,3])
+        self.assertFalse(shorthand_lines('采用 17 项动效。使用标签页（18），标题 18px。用 render select 保留值。复测 `ran` 列出的案例。'))
         self.assertEqual(result['审读位置']['README.md']['重复段落行号'],[[2,3]])
         with self.assertRaisesRegex(ValueError,'超过'):
             budgets({readme},overrides={readme:'a'*(LIMITS['README.md']*1024+1)})
@@ -1214,7 +1384,10 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         for path in sorted((SYSTEM/'dist').glob('*.css')):
             if path.name in ('tokens.css','effects.css'):
                 continue
-            for sel,_,_ in css_rules(path.read_text(encoding='utf-8')):
+            css = path.read_text(encoding='utf-8')
+            if path.name!='foundation-preview.css':
+                self.assertNotRegex(css,r'\.pds-(demo|studio|catalog|reference|anchor-preview|material-reference|layout-sample)\b',path.name)
+            for sel,_,_ in css_rules(css):
                 self.assertIn('data-pds-project',sel,f'{path.name} 存在未隔离规则：{sel}')
         rev=Review(ROOT,{})
         check_css(rev,ROOT/'sample.css',['''
