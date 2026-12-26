@@ -2,16 +2,19 @@
   "version": "0.17.0",
   "tokens": {
     "canvas": {
+      "common": true,
       "value": "#f8f4ef",
       "role": "侧栏与次级区域",
       "kind": "color"
     },
     "paper": {
+      "common": true,
       "value": "#fffdf9",
       "role": "内容纸面",
       "kind": "color"
     },
     "ink": {
+      "common": true,
       "value": "#362a25",
       "role": "正文与重要信息",
       "kind": "color"
@@ -22,6 +25,7 @@
       "kind": "color"
     },
     "accent": {
+      "common": true,
       "value": "#94492e",
       "role": "链接、选中与焦点",
       "kind": "color"
@@ -172,6 +176,7 @@
       "kind": "layout"
     },
     "radius-control": {
+      "common": true,
       "heightRatio": [
         14,
         48.5
@@ -180,11 +185,13 @@
       "kind": "shape"
     },
     "radius-surface": {
+      "common": true,
       "value": "24px",
       "role": "独立示例表面",
       "kind": "shape"
     },
     "radius-nested": {
+      "common": true,
       "value": "18px",
       "role": "示例内部表面",
       "kind": "shape"
@@ -375,6 +382,7 @@
       "kind": "space"
     },
     "ui-body": {
+      "common": true,
       "value": "14px",
       "role": "工具正文",
       "kind": "type"
@@ -395,6 +403,7 @@
       "kind": "type"
     },
     "button-height": {
+      "common": true,
       "value": "42px",
       "role": "项目控件统一外高，含边框和内边距",
       "kind": "layout"
@@ -482,6 +491,7 @@
       "kind": "space"
     },
     "selection-inset": {
+      "common": true,
       "heightRatio": [
         1,
         12

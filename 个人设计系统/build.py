@@ -506,8 +506,16 @@ def handbook_page():
     categories=''.join(f'''<a href="../动效演示台-v1/index.html#{ch["id"]}" data-find="{esc.escape(ch['title'])}" data-group="动效分类">
         <span>{i:02}</span><strong>{esc.escape(ch['title'])}</strong>
         <small>{sum(c['chapter']==ch['id'] for c in catalog['cases'])} 项</small>{icon("external")}</a>''' for i,ch in enumerate(catalog['chapters'],1))
+    def token_role(token):
+        parts=[token['role']]
+        if token.get('common'):
+            parts.append('常用参数')
+        if 'heightRatio' in token:
+            num,den=token['heightRatio']
+            parts.append(f'随控件高度计算（× {num}/{den}）')
+        return esc.escape(' · '.join(parts))
     params=''.join(f'''<tr data-find="{esc.escape(key)}" data-group="参数" id="token-{key}"><td><code>{esc.escape(key)}</code></td>
-        <td><code data-pds-token-value="{key}">{esc.escape(token["value"])}</code></td><td>{esc.escape(token["role"])}</td></tr>'''
+        <td><code data-pds-token-value="{key}">{esc.escape(token["value"])}</code></td><td>{token_role(token)}</td></tr>'''
         for key,token in system['tokens'].items())
     table='<div class="pds-table-wrap"><table class="pds-table"><thead><tr><th>参数</th><th>当前值</th><th>用途</th></tr></thead><tbody>'+params+'</tbody></table></div>'
     indexes=''.join(f'''<section data-studio-view hidden id="{ident}"><header class="studio-bar">

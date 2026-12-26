@@ -574,7 +574,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
     files.set('/',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
       '<link rel=stylesheet href="/alpha/design/index.css"><link rel=stylesheet href="/beta/design/index.css">'+
       '<style>section.pds{display:inline-block;width:46%;vertical-align:top} [data-overlay-local]{height:260px;margin-bottom:70px}</style>'+
-      '<button id=host>宿主</button><br>'+html});
+      '<div class=pds><button class=pds-button id=host>宿主</button><h2>宿主标题</h2></div>'+html});
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
     for (const order of [['alpha','beta'],['beta','alpha']]) {
@@ -588,6 +588,8 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
       const failed=await evaluate(async ids=>{
         const outside=document.querySelector('#host'), failures=[];
         const verify=(ok,label)=>{if (!ok) failures.push(label);};
+        verify(getComputedStyle(outside).display!=='inline-flex' &&
+          getComputedStyle(outside.nextElementSibling).whiteSpace==='normal','同名宿主未声明项目，保留原生样式');
         const load=async id=>{
           const root=document.querySelector('[data-pds-project="'+id+'"]');
           const entry=await import('/'+id+'/design/index.js');
@@ -677,7 +679,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
         outside.focus();
         verify(key(outside,'Escape') && local.getOpen() && document.activeElement===outside,'外部 Esc');
         verify(key(outside,'k',true) && !command.getOpen(),'外部 Ctrl+K');
-        verify(!outside.inert && !b.root.inert && initial.overflow==='auto','局部浮层不锁宿主');
+        verify(!outside.closest('[inert]') && !b.root.inert && initial.overflow==='auto','局部浮层不锁宿主');
         other.open();
         const select=a.root.querySelector('select');
         select.focus();
@@ -697,7 +699,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
         a.input.focus();
         b.root.inert=true;
         modal.open();
-        verify(outside.inert && initial.overflow==='hidden','整页隔离');
+        verify(outside.closest('[inert]') && initial.overflow==='hidden','整页隔离');
         let release, signal;
         a.root.addEventListener('pds:action',e=>{
           signal=e.detail.signal;
@@ -705,7 +707,7 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
         },{once:true});
         const pending=modal.run('save');
         a.entry.destroy(a.root);
-        verify(signal?.aborted && !outside.inert && b.root.inert && initial.overflow==='auto' &&
+        verify(signal?.aborted && !outside.closest('[inert]') && b.root.inert && initial.overflow==='auto' &&
           document.activeElement===a.input,'卸载还原状态');
         release(true);
         verify(!(await pending) && !modal.getBusy(),'忽略迟到的结果');
@@ -841,6 +843,24 @@ async function reactHost() {
     server.close();
     fs.rmSync(tmp,{recursive:true,force:true});
   }
+}
+
+async function parameterChecks() {
+  const result=await evaluate(()=>{
+    const input=document.querySelector('#studio-search');
+    const find=text=>{
+      input.value=text;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      return [...document.querySelectorAll('#studio-results a[href^="#token-"]')];
+    };
+    const common=find('常用参数').length, sizes=find('随控件高度计算');
+    const target=sizes.find(a=>a.hash==='#token-switch-width');
+    target?.click();
+    return [common,sizes.length,Boolean(target)];
+  });
+  assert.deepEqual(result,[10,9,true],'参数检索');
+  await until(()=>evaluate(()=>document.querySelector('#token-switch-width').getClientRects().length &&
+    document.querySelectorAll('#handbook-parameters tbody tr').length===116),'从参数检索进入手册');
 }
 
 async function referenceChecks() {
@@ -1798,6 +1818,7 @@ try {
       return await window.PersonalDesign.checkReady === true && typeof window.PersonalDesign.checkGeometry === 'function';
     }), name + ' 本机几何检查器');
     if (!cases || cases.includes('U39')) await sidebarChecks(name);
+    if (name==='handbook') await parameterChecks();
     for (const theme of ['clay', 'neutral']) {
       const active = await evaluate(async value => {
         await document.fonts.ready;

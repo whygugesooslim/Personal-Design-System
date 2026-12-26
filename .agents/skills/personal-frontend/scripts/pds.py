@@ -568,8 +568,7 @@ def brief(query, known_rules=None):
     # Keep the full sidebar example for focused layout queries and describe --example.
     page_task = layout_index is not None and (bool(picks) or len(items) > 1)
     materials = []
-    params = {k:values[k] for k in ('canvas','paper','ink','accent','ui-body','button-height','radius-control',
-                                    'selection-inset','radius-surface','radius-nested')}
+    params = {k:values[k] for k,token in system['tokens'].items() if token.get('common')}
     for item in items[:limit_materials]:
         ident = item['id']
         material = {'id':ident, 'name':item['name']}

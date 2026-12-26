@@ -93,6 +93,14 @@ class Baseline(unittest.TestCase):
         doc = (ROOT/'AGENTS.md').read_text(encoding='utf-8')
         core = marked(doc,'rules')[1]
         tokens = json.loads((SYSTEM/'source/system.json').read_text(encoding='utf-8'))['tokens']
+        common={key for key,t in tokens.items() if t.get('common')}
+        self.assertEqual(len(common),10)
+        self.assertLessEqual(common,json.loads(command(ROOT,'brief','普通按钮'))['parameters'].keys())
+        from project import control_geometry
+        sizes=control_geometry({'tokens':tokens},'48px')
+        self.assertEqual(len(sizes),9)
+        self.assertEqual(sizes['switch-width'],'41.14286px')
+        self.assertEqual(sizes['selection-inset'],'4px')
         for key in ('ui-body','button-height','rail'):
             self.assertIn(tokens[key]['value'].replace('vw','%'),core,key)
         cases = [
