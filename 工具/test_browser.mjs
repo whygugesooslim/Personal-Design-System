@@ -546,14 +546,18 @@ import pds_markup as ui
 for name in ('alpha','beta'):
     subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
                     str(Path(sys.argv[1])/name),'--id',name,'--purpose','搜索与操作',
-                    '--materials','field,02,07,08,62'],check=True,stdout=subprocess.PIPE)
-    print(f'<section class="pds" data-pds-project="{name}">')
+                    '--materials','field,02,07,08,62,67'],check=True,stdout=subprocess.PIPE)
+    words='data-pds-msg-width="{width}px" data-pds-msg-unread="{count} unread · {label}" data-pds-msg-clipboard="Copied"' if name=='beta' else ''
+    print(f'<section class="pds" data-pds-project="{name}" {words}>')
     print(ui.search_field())
     print(ui.segment([dict(label='日',value='day'),dict(label='周',value='week')],label='周期'))
     print('<div style="display:flex"><aside data-pds-sidebar="rail" style="height:38px">目录</aside></div>')
     print(ui.dialog('局部确认',ui.select_control(['一','二'],label='选择'),local=True,trusted_html=True))
     print(ui.dialog('整页确认','内容'))
     print(ui.command_palette('命令',[dict(label='归档',value='archive')],local=True))
+    print(ui.notification_badge(4,label='Mail'))
+    print('<div data-pds-copy-group><button data-pds-copy>Copy</button></div>')
+    print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay"></div>')
     print('</section>')
 subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
                 str(Path(sys.argv[1])/'embed'),'--mode','runtime','--id','embed','--purpose','三栏阅读',
@@ -597,6 +601,36 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
         const a=await load(ids[0]), b=await load(ids[1]);
         verify(a.api!==b.api && a.api.checkGeometry!==b.api.checkGeometry,'注册表与几何检查');
         verify(!b.api.get(a.field,'search') && !a.api.get(b.field,'search'),'范围');
+        const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+        try {
+          let denied=false;
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+            writeText:async ()=>{ if (denied) throw new Error('Unavailable'); }
+          }});
+          for (const {root,api} of [a,b]) {
+            const english=root.dataset.pdsProject==='beta';
+            const themes=root.querySelector('[data-pds-theme-picker] [data-pds-selection]');
+            verify(themes.ariaLabel==='Theme' && themes.querySelector('[data-value=clay]').title==='Clay','主题控件名称');
+            const edge=root.querySelector('.pds-splitter'), width=edge.getAttribute('aria-valuenow');
+            verify(width && edge.getAttribute('aria-valuetext')===width+(english?'px':' 像素'),'侧栏宽度读法');
+            const badge=root.querySelector('[data-pds-feedback=notification-badge]');
+            const count=api.get(badge,'notification-badge');
+            count.setCount(105,{animate:false});
+            verify(badge.querySelector('button').ariaLabel===(english?'105 unread · Mail':'Mail，105条未读'),'未读实际数量与词序');
+            badge.dataset.pdsMsgUnread='Local {label} <{count}>';
+            count.setCount(0);
+            verify(badge.querySelector('button').ariaLabel==='Local Mail <0>','控件覆盖项目词句');
+            const button=root.querySelector('[data-pds-copy]'), status=button.parentElement.querySelector('[role=status]');
+            denied=false;
+            verify(await api.copy('test',button) && status.textContent===(english?'Copied':'已复制到剪贴板'),'复制成功提示');
+            denied=true;
+            button.dataset.pdsMsgCopyError='Retry <b>once</b>';
+            verify(!(await api.copy('test',button)) && status.textContent==='Retry <b>once</b>' && !status.children.length,'复制失败只写文本');
+          }
+        } finally {
+          if (original) Object.defineProperty(navigator,'clipboard',original);
+          else delete navigator.clipboard;
+        }
         const key=(target,key,ctrlKey=false)=>target.dispatchEvent(new KeyboardEvent('keydown',
           {key,ctrlKey,bubbles:true,cancelable:true}));
         key(a.input,'x');

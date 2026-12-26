@@ -261,7 +261,7 @@ import { PersonalDesign } from "./runtime.js";
       } catch (error) {
         if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
         clear();
-        status.textContent = error?.message || '操作未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         measure();
         return false;

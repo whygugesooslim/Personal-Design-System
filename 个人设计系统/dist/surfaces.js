@@ -39,9 +39,15 @@ import { PersonalDesign } from "./runtime.js";
           root.querySelector(recipe[0]).classList.toggle(recipe[1], kind === 'glass' ? !active : active);
         if (button) {
           button.setAttribute('aria-pressed', String(active));
-          if (kind === 'ambient-shadow') button.textContent = active ? '切换为单层阴影' : '切换为多层阴影';
-          if (kind === 'glass') button.textContent = active ? '关掉模糊' : '打开模糊';
-          if (kind === 'grain') button.textContent = active ? '去掉噪点' : '叠加噪点';
+          if (kind === 'ambient-shadow') button.textContent = active
+            ? PersonalDesign.message(root, 'shadow-single', '切换为单层阴影')
+            : PersonalDesign.message(root, 'shadow-multiple', '切换为多层阴影');
+          if (kind === 'glass') button.textContent = active
+            ? PersonalDesign.message(root, 'blur-off', '关掉模糊')
+            : PersonalDesign.message(root, 'blur-on', '打开模糊');
+          if (kind === 'grain') button.textContent = active
+            ? PersonalDesign.message(root, 'grain-off', '去掉噪点')
+            : PersonalDesign.message(root, 'grain-on', '叠加噪点');
         }
         if (kind === 'elevation') view.dataset.raised = String(active);
         root.dispatchEvent(

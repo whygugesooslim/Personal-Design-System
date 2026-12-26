@@ -1245,7 +1245,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js bc8ff1f28a953c40158916f4 */
+/* pds:js f5c26b664b5051f8088d9225 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -1263,6 +1263,12 @@ const PersonalDesign = (() => {
     'Unidentified'
   ]);
   const projectSelector = '.pds[data-pds-project]';
+  // A component may override its project's wording. Never insert translations as HTML.
+  function message(element, key, fallback, values = {}) {
+    const attr = 'data-pds-msg-' + key;
+    const text = element.getAttribute(attr) || element.closest(projectSelector)?.getAttribute(attr) || fallback;
+    return text.replace(/\{(\w+)\}/g, (token, name) => Object.hasOwn(values, name) ? values[name] : token);
+  }
   // Share focus tracking even when only a child view is mounted.
   const roots = new WeakMap();
   function trackInput(element, ctx) {
@@ -1939,7 +1945,10 @@ const PersonalDesign = (() => {
     if (owned) ctx.cleanup(control.destroy);
     const initial = group.querySelector('[data-selection-value]').dataset.defaultValue;
     const key = 'pds:theme:' + (slot.dataset.pdsThemePicker || root.dataset.pdsProject);
+    group.setAttribute('aria-label', message(slot, 'theme', group.getAttribute('aria-label') || '配色主题'));
     group.querySelectorAll('button').forEach(button => {
+      const label = message(slot, 'theme-' + button.dataset.value, button.textContent);
+      if (label !== button.textContent) button.textContent = label;
       button.title = button.textContent;
     });
     function apply(name, save = false) {
@@ -2021,7 +2030,7 @@ const PersonalDesign = (() => {
     edge.setAttribute('role', 'separator');
     edge.setAttribute('aria-orientation', 'vertical');
     edge.setAttribute('aria-controls', uniqueId(side, 'pds-side'));
-    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || '侧栏');
+    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || message(side, 'sidebar', '侧栏'));
     if (right) edge.dataset.edge = 'left';
     side.append(edge);
     let drag = null,
@@ -2040,7 +2049,7 @@ const PersonalDesign = (() => {
       edge.setAttribute('aria-valuemin', Math.round(lo));
       edge.setAttribute('aria-valuemax', Math.round(hi));
       edge.setAttribute('aria-valuenow', now);
-      edge.setAttribute('aria-valuetext', now + ' 像素');
+      edge.setAttribute('aria-valuetext', message(side, 'width', '{width} 像素', { width: now }));
     }
     function apply(value) {
       if (ratio === value) return;
@@ -2267,15 +2276,11 @@ const PersonalDesign = (() => {
         const current = ++request;
         ctx.cancelTimer(timer);
         status.textContent = '';
-        let success;
-        try {
-          await navigator.clipboard.writeText(text);
-          success = true;
-        } catch {
-          success = false;
-        }
+        const success = await copy(text);
         if (ctx.alive && current === request) {
-          status.textContent = success ? '已复制到剪贴板' : '未能复制，请重试。';
+          status.textContent = success
+            ? message(button, 'clipboard', '已复制到剪贴板')
+            : message(button, 'copy-error', '未能复制，请重试。');
           status.dataset.result = success ? 'success' : 'error';
           if (success)
             timer = ctx.timeout(() => {
@@ -2404,6 +2409,7 @@ const PersonalDesign = (() => {
     create,
     get,
     uniqueId,
+    message,
     reduced,
     copy,
     replay,
@@ -2509,7 +2515,9 @@ const PersonalDesign = (() => {
       content.tabIndex = scrolling ? 0 : -1;
       if (scrolling) {
         content.setAttribute('role', 'region');
-        content.setAttribute('aria-label', (title?.textContent || '浮层') + '内容');
+        content.setAttribute('aria-label', PersonalDesign.message(root, 'overlay-content', '{title}内容', {
+          title: title?.textContent || PersonalDesign.message(root, 'overlay', '浮层')
+        }));
       } else {
         content.removeAttribute('role');
         content.removeAttribute('aria-label');
@@ -2642,7 +2650,7 @@ const PersonalDesign = (() => {
       } catch (error) {
         if (!ctx.alive || id !== request || controller.signal.aborted) return false;
         clearWork();
-        status.textContent = error?.message || '操作未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         return false;
       }
@@ -2809,7 +2817,7 @@ const PersonalDesign = (() => {
     let rows = [], current = -1, typed = '', lastKey = 0;
     const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
     function populate() {
-      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || '选项');
+      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || PersonalDesign.message(root, 'options', '选项'));
       rows = [];
       for (const option of field.options) {
         if (option.hidden || option.closest('optgroup[hidden]')) continue;
@@ -3223,7 +3231,7 @@ const PersonalDesign = (() => {
         if (!ctx.alive || id !== request || controller.signal.aborted) return false;
         clearWork();
         if (status) {
-          status.textContent = error?.message || '操作未完成，请重试。';
+          status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
           status.hidden = false;
         }
         return false;
@@ -3667,7 +3675,7 @@ const PersonalDesign = (() => {
         if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
         clear();
         spec.cancel?.();
-        status.textContent = error?.message || root.dataset.errorLabel || '操作未完成，请重试。';
+        status.textContent = error?.message || root.dataset.errorLabel || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         return false;
       }
@@ -3931,7 +3939,7 @@ const PersonalDesign = (() => {
       },
       success() {
         button.classList.remove('loading');
-        label.show(root.dataset.successLabel || '已完成');
+        label.show(root.dataset.successLabel || PersonalDesign.message(root, 'complete', '已完成'));
         timer = ctx.timeout(restore, 1500);
       },
       cancel: restore
@@ -3983,12 +3991,12 @@ const PersonalDesign = (() => {
       busy = false;
       if (success !== true) {
         restore();
-        status.textContent = root.dataset.errorLabel || '未能复制，请重试。';
+        status.textContent = root.dataset.errorLabel || PersonalDesign.message(root, 'copy-error', '未能复制，请重试。');
         status.hidden = false;
         return false;
       }
       wrap.classList.add('done');
-      label.show(root.dataset.successLabel || '已复制');
+      label.show(root.dataset.successLabel || PersonalDesign.message(root, 'copied', '已复制'));
       emit(root, 'copied', { text: root.dataset.copyText });
       timer = ctx.timeout(restore, 1700);
       return true;
@@ -4082,7 +4090,9 @@ const PersonalDesign = (() => {
       root.dataset.count = String(count);
       badge.textContent = count > maximum ? maximum + '+' : String(count);
       badge.hidden = count === 0;
-      button.setAttribute('aria-label', root.dataset.label + '，' + count + '条未读');
+      button.setAttribute('aria-label', PersonalDesign.message(root, 'unread', '{label}，{count}条未读', {
+        label: root.dataset.label, count
+      }));
       ctx.cancelTimer(timer);
       badge.classList.remove('bump');
       if (animate && count && !PersonalDesign.reduced()) {

@@ -368,7 +368,7 @@ import { PersonalDesign } from "./runtime.js";
       b.inert = !open;
       b.setAttribute('aria-hidden', String(!open));
       content.setAttribute('aria-expanded', String(open));
-      content.setAttribute('aria-description', '回车或向左键展开操作，Esc收起');
+      content.setAttribute('aria-description', PersonalDesign.message(root, 'swipe-keys', '回车或向左键展开操作，Esc收起'));
     }
     function clearError() {
       status.hidden = true;
@@ -470,7 +470,7 @@ import { PersonalDesign } from "./runtime.js";
         pending = null;
         root.removeAttribute('aria-busy');
         paint(row, width(), true);
-        status.textContent = error?.message || '删除未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'delete-error', '删除未完成，请重试。');
         status.hidden = false;
         return false;
       }

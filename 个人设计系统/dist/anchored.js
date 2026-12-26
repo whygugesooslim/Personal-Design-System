@@ -57,7 +57,7 @@ import { PersonalDesign } from "./runtime.js";
     let rows = [], current = -1, typed = '', lastKey = 0;
     const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
     function populate() {
-      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || '选项');
+      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || PersonalDesign.message(root, 'options', '选项'));
       rows = [];
       for (const option of field.options) {
         if (option.hidden || option.closest('optgroup[hidden]')) continue;
@@ -471,7 +471,7 @@ import { PersonalDesign } from "./runtime.js";
         if (!ctx.alive || id !== request || controller.signal.aborted) return false;
         clearWork();
         if (status) {
-          status.textContent = error?.message || '操作未完成，请重试。';
+          status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
           status.hidden = false;
         }
         return false;

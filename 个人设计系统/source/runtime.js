@@ -15,6 +15,12 @@ const PersonalDesign = (() => {
     'Unidentified'
   ]);
   const projectSelector = '.pds[data-pds-project]';
+  // A component may override its project's wording. Never insert translations as HTML.
+  function message(element, key, fallback, values = {}) {
+    const attr = 'data-pds-msg-' + key;
+    const text = element.getAttribute(attr) || element.closest(projectSelector)?.getAttribute(attr) || fallback;
+    return text.replace(/\{(\w+)\}/g, (token, name) => Object.hasOwn(values, name) ? values[name] : token);
+  }
   // Share focus tracking even when only a child view is mounted.
   const roots = new WeakMap();
   function trackInput(element, ctx) {
@@ -691,7 +697,10 @@ const PersonalDesign = (() => {
     if (owned) ctx.cleanup(control.destroy);
     const initial = group.querySelector('[data-selection-value]').dataset.defaultValue;
     const key = 'pds:theme:' + (slot.dataset.pdsThemePicker || root.dataset.pdsProject);
+    group.setAttribute('aria-label', message(slot, 'theme', group.getAttribute('aria-label') || '配色主题'));
     group.querySelectorAll('button').forEach(button => {
+      const label = message(slot, 'theme-' + button.dataset.value, button.textContent);
+      if (label !== button.textContent) button.textContent = label;
       button.title = button.textContent;
     });
     function apply(name, save = false) {
@@ -773,7 +782,7 @@ const PersonalDesign = (() => {
     edge.setAttribute('role', 'separator');
     edge.setAttribute('aria-orientation', 'vertical');
     edge.setAttribute('aria-controls', uniqueId(side, 'pds-side'));
-    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || '侧栏');
+    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || message(side, 'sidebar', '侧栏'));
     if (right) edge.dataset.edge = 'left';
     side.append(edge);
     let drag = null,
@@ -792,7 +801,7 @@ const PersonalDesign = (() => {
       edge.setAttribute('aria-valuemin', Math.round(lo));
       edge.setAttribute('aria-valuemax', Math.round(hi));
       edge.setAttribute('aria-valuenow', now);
-      edge.setAttribute('aria-valuetext', now + ' 像素');
+      edge.setAttribute('aria-valuetext', message(side, 'width', '{width} 像素', { width: now }));
     }
     function apply(value) {
       if (ratio === value) return;
@@ -1019,15 +1028,11 @@ const PersonalDesign = (() => {
         const current = ++request;
         ctx.cancelTimer(timer);
         status.textContent = '';
-        let success;
-        try {
-          await navigator.clipboard.writeText(text);
-          success = true;
-        } catch {
-          success = false;
-        }
+        const success = await copy(text);
         if (ctx.alive && current === request) {
-          status.textContent = success ? '已复制到剪贴板' : '未能复制，请重试。';
+          status.textContent = success
+            ? message(button, 'clipboard', '已复制到剪贴板')
+            : message(button, 'copy-error', '未能复制，请重试。');
           status.dataset.result = success ? 'success' : 'error';
           if (success)
             timer = ctx.timeout(() => {
@@ -1156,6 +1161,7 @@ const PersonalDesign = (() => {
     create,
     get,
     uniqueId,
+    message,
     reduced,
     copy,
     replay,

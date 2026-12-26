@@ -96,7 +96,7 @@ import { PersonalDesign } from "./runtime.js";
           pending = null;
           root.removeAttribute('aria-busy');
           if (button) button.disabled = originalDisabled;
-          paint(false, e?.message || '校验未完成，请重试。');
+          paint(false, e?.message || PersonalDesign.message(root, 'validation-error', '校验未完成，请重试。'));
           return false;
         }
       }
@@ -320,7 +320,7 @@ import { PersonalDesign } from "./runtime.js";
           input.removeAttribute('aria-activedescendant');
           root.setAttribute('aria-busy', 'true');
           input.setAttribute('aria-busy', 'true');
-          status.textContent = root.dataset.loadingLabel || '正在查找…';
+          status.textContent = root.dataset.loadingLabel || PersonalDesign.message(root, 'searching', '正在查找…');
           status.hidden = false;
         }
         const result = await Promise.race([
@@ -345,7 +345,7 @@ import { PersonalDesign } from "./runtime.js";
           0,
           current.findIndex(v => !v.disabled)
         );
-        status.textContent = current.length ? '' : root.dataset.emptyLabel || '没有匹配的选项';
+        status.textContent = current.length ? '' : root.dataset.emptyLabel || PersonalDesign.message(root, 'no-options', '没有匹配的选项');
         status.hidden = Boolean(current.length) || !engaged();
         paint();
         return true;
@@ -356,7 +356,7 @@ import { PersonalDesign } from "./runtime.js";
         input.removeAttribute('aria-busy');
         current = [];
         paint();
-        status.textContent = error?.message || root.dataset.errorLabel || '查找未完成，请重试。';
+        status.textContent = error?.message || root.dataset.errorLabel || PersonalDesign.message(root, 'search-error', '查找未完成，请重试。');
         status.hidden = !engaged();
         return false;
       }

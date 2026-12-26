@@ -90,7 +90,7 @@ import { PersonalDesign } from "./runtime.js";
         if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
         clear();
         spec.cancel?.();
-        status.textContent = error?.message || root.dataset.errorLabel || '操作未完成，请重试。';
+        status.textContent = error?.message || root.dataset.errorLabel || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         return false;
       }
@@ -354,7 +354,7 @@ import { PersonalDesign } from "./runtime.js";
       },
       success() {
         button.classList.remove('loading');
-        label.show(root.dataset.successLabel || '已完成');
+        label.show(root.dataset.successLabel || PersonalDesign.message(root, 'complete', '已完成'));
         timer = ctx.timeout(restore, 1500);
       },
       cancel: restore
@@ -406,12 +406,12 @@ import { PersonalDesign } from "./runtime.js";
       busy = false;
       if (success !== true) {
         restore();
-        status.textContent = root.dataset.errorLabel || '未能复制，请重试。';
+        status.textContent = root.dataset.errorLabel || PersonalDesign.message(root, 'copy-error', '未能复制，请重试。');
         status.hidden = false;
         return false;
       }
       wrap.classList.add('done');
-      label.show(root.dataset.successLabel || '已复制');
+      label.show(root.dataset.successLabel || PersonalDesign.message(root, 'copied', '已复制'));
       emit(root, 'copied', { text: root.dataset.copyText });
       timer = ctx.timeout(restore, 1700);
       return true;
@@ -505,7 +505,9 @@ import { PersonalDesign } from "./runtime.js";
       root.dataset.count = String(count);
       badge.textContent = count > maximum ? maximum + '+' : String(count);
       badge.hidden = count === 0;
-      button.setAttribute('aria-label', root.dataset.label + '，' + count + '条未读');
+      button.setAttribute('aria-label', PersonalDesign.message(root, 'unread', '{label}，{count}条未读', {
+        label: root.dataset.label, count
+      }));
       ctx.cancelTimer(timer);
       badge.classList.remove('bump');
       if (animate && count && !PersonalDesign.reduced()) {

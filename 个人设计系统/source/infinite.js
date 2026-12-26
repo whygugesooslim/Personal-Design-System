@@ -24,7 +24,9 @@
       loader.hidden = !pending;
       button.disabled = Boolean(pending);
       button.hidden = done || Boolean(pending) || (!error && root.dataset.manual !== 'true');
-      button.textContent = error ? '重试加载' : '加载更多';
+      button.textContent = error
+        ? PersonalDesign.message(root, 'retry', '重试加载')
+        : PersonalDesign.message(root, 'load-more', '加载更多');
     }
     function records(items, existing = new Set(values())) {
       if (!Array.isArray(items)) throw new Error('加载结果须包含items数组');
@@ -115,7 +117,9 @@
         done = result.done;
         pending = null;
         state();
-        status.textContent = done ? '已显示全部资料' : '新增 ' + result.items.length + ' 项';
+        status.textContent = done
+          ? PersonalDesign.message(root, 'loaded', '已显示全部资料')
+          : PersonalDesign.message(root, 'added', '新增 {count} 项', { count: result.items.length });
         status.hidden = false;
         root.dispatchEvent(
           new CustomEvent('pds:load', {
@@ -129,7 +133,7 @@
         if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
         pending = null;
         error = true;
-        status.textContent = e?.message || '加载未完成，请重试。';
+        status.textContent = e?.message || PersonalDesign.message(root, 'load-error', '加载未完成，请重试。');
         status.hidden = false;
         state();
         return false;

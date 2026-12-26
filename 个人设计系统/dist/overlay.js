@@ -97,7 +97,9 @@ import { PersonalDesign } from "./runtime.js";
       content.tabIndex = scrolling ? 0 : -1;
       if (scrolling) {
         content.setAttribute('role', 'region');
-        content.setAttribute('aria-label', (title?.textContent || '浮层') + '内容');
+        content.setAttribute('aria-label', PersonalDesign.message(root, 'overlay-content', '{title}内容', {
+          title: title?.textContent || PersonalDesign.message(root, 'overlay', '浮层')
+        }));
       } else {
         content.removeAttribute('role');
         content.removeAttribute('aria-label');
@@ -230,7 +232,7 @@ import { PersonalDesign } from "./runtime.js";
       } catch (error) {
         if (!ctx.alive || id !== request || controller.signal.aborted) return false;
         clearWork();
-        status.textContent = error?.message || '操作未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         return false;
       }

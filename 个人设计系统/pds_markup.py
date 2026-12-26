@@ -52,7 +52,7 @@ def button(label, *, variant='secondary', symbol='', ident='', disabled=False, s
     kind = 'submit' if _boolean(submit) else 'button'
     return f'<button type="{kind}" class="{classes}"{attrs}>{glyph}{text}</button>'
 
-def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut='', keys='',
+def search_field(label='搜索', *, placeholder='', clear_label='清空搜索', ident='', name='', shortcut='', keys='',
                  maxlength=None, value='', listbox='', extra_class='', required=False, disabled=False):
     """One search shell for content, toolbars and command lists. The caller owns filtering."""
     if not isinstance(label,str) or not label.strip():
@@ -69,7 +69,7 @@ def search_field(label='搜索', *, placeholder='', ident='', name='', shortcut=
     cls = 'pds-field pds-search'+(' '+escape(extra_class,quote=True) if extra_class else '')
     return ('<div class="'+cls+'" data-pds-search'+('' if listbox else ' role="search"')+'>'+icon('search')+
             '<input type="search" autocomplete="off" spellcheck="false"'+extra+(' autofocus' if listbox else '')+'>'+
-            hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="清空搜索">'+
+            hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="'+escape(clear_label,quote=True)+'">'+
             icon('close')+'</button></div>')
 
 def _label_text(label):
@@ -230,9 +230,9 @@ def segment(items, *, label, name='', value=None, disabled=False):
     return '<div class="pds-content-segment" data-pds-selection="segment" aria-label="'+escape(label,quote=True)+'">'+field+'<span class="thumb" data-indicator aria-hidden="true"></span>'+buttons+'</div>'
 
 
-def theme_picker(system, default=None):
+def theme_picker(system, default=None, *, label='配色主题'):
     items = [{'value':key, 'label':palette['label']} for key,palette in system['themes'].items()]
-    return segment(items, label='配色主题', value=default or system['project']['theme'])
+    return segment(items, label=label, value=default or system['project']['theme'])
 
 
 def _overlay(kind, label, content, *, trigger, background='', ident=None, local=False, close_label='完成', confirm_label=None, cancel_label='取消', action='confirm', danger=False):
@@ -317,7 +317,8 @@ def _special_overlay(kind, label, content, triggers, *, ident, local=False, shor
             '<div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" role="dialog" aria-modal="'+str(not local).lower()+'" aria-labelledby="'+key+'-title" tabindex="-1">'+
             '<h3 class="pds-visually-hidden" id="'+key+'-title">'+escape(label)+'</h3><div class="pds-overlay-content">'+content+'</div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p></section></div></div>'+triggers+'</div>')
 
-def command_palette(label, items, *, trigger='打开命令', shortcut='k', ident=None, local=False):
+def command_palette(label, items, *, trigger='打开命令', shortcut='k', ident=None, local=False,
+                    placeholder='搜索命令…', clear_label='清空搜索', empty_label='没有匹配的命令'):
     _require_items(items,'value','label')
     key=_key(ident,'pds-command')
     if len(shortcut)>1:raise ValueError('快捷键使用单个字符，空字符串表示关闭')
@@ -326,7 +327,7 @@ def command_palette(label, items, *, trigger='打开命令', shortcut='k', ident
         value=str(item['value']);values.append(value)
         rows.append('<li role="presentation"><button type="button" role="option" tabindex="-1" id="'+key+'-option-'+str(i)+'" data-command="'+escape(value,quote=True)+'" data-keywords="'+escape(' '.join(item.get('keywords',[])),quote=True)+'"'+(' disabled' if item.get('disabled') else '')+'><span>'+escape(item['label'])+'</span><small>'+escape(item.get('shortcut',''))+'</small></button></li>')
     if len(values)!=len(set(values)):raise ValueError('同一命令面板的value不可重复')
-    inner=search_field(label,placeholder='搜索命令…',listbox=key+'-list')+'<ul role="listbox" id="'+key+'-list" aria-label="'+escape(label,quote=True)+'">'+''.join(rows)+'</ul><p class="pds-command-empty" data-command-empty hidden>没有匹配的命令</p>'
+    inner=search_field(label,placeholder=placeholder,clear_label=clear_label,listbox=key+'-list')+'<ul role="listbox" id="'+key+'-list" aria-label="'+escape(label,quote=True)+'">'+''.join(rows)+'</ul><p class="pds-command-empty" data-command-empty hidden>'+escape(empty_label)+'</p>'
     button='<button class="pds-button" type="button" data-overlay-trigger aria-haspopup="dialog">'+escape(trigger)+'</button>'
     return _special_overlay('command',label,inner,button,ident=key,local=local,shortcut=shortcut)
 
@@ -380,9 +381,9 @@ def card_stack(items, *, trusted_html=False, label='卡片资料', ident=None):
     cards=''.join('<div class="pds-stack-card" data-value="'+escape(v,quote=True)+'" role="button" tabindex="'+('0' if i==len(rows)-1 else '-1')+'" aria-label="'+escape(item['label'],quote=True)+'">'+item.get('content',escape(item['label']))+'</div>' for i,(v,item) in enumerate(rows))
     return '<div class="pds-stack" data-pds-stack id="'+_key(ident,'pds-stack')+'" role="group" aria-label="'+escape(label,quote=True)+'">'+cards+'</div>'
 
-def reorder_list(items, *, trusted_html=False, label='调整资料顺序', ident=None):
+def reorder_list(items, *, trusted_html=False, label='调整资料顺序', keyboard_label='Alt 加上下键调整顺序', ident=None):
     items=_content_items(items,trusted_html)
-    rows=''.join('<div class="pds-reorder-item" data-value="'+escape(v,quote=True)+'" role="button" tabindex="0" aria-label="'+escape(item['label'],quote=True)+'" aria-description="Alt 加上下键调整顺序">'+item.get('content',escape(item['label']))+'</div>' for v,item in _records(items))
+    rows=''.join('<div class="pds-reorder-item" data-value="'+escape(v,quote=True)+'" role="button" tabindex="0" aria-label="'+escape(item['label'],quote=True)+'" aria-description="'+escape(keyboard_label,quote=True)+'">'+item.get('content',escape(item['label']))+'</div>' for v,item in _records(items))
     return '<div class="pds-reorder" data-pds-reorder id="'+_key(ident,'pds-reorder')+'" role="group" aria-label="'+escape(label,quote=True)+'">'+rows+'</div>'
 
 def swipe_list(items, *, trusted_html=False, label='资料列表', delete_label='删除', empty='没有条目了', ident=None):
@@ -434,7 +435,8 @@ def continuous_rows(rows, *, label='连续滚动资料', height=None, durations=
     markup=''.join('<div class="pds-loop-row" data-duration="'+str(durations[i])+'" data-reverse="'+str(i%2==1).lower()+'"><div class="pds-loop-track"><span class="pds-loop-group" data-loop-original>'+escape(text)+'</span></div></div>' for i,text in enumerate(rows))
     return '<div class="pds-continuous" data-pds-continuous tabindex="0" role="region"'+_scroll_attrs(ident,'pds-continuous',label,height)+'>'+markup+'</div>'
 
-def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=None, ident=None):
+def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=None, ident=None,
+                  previous_label='上一张', next_label='下一张', role_label='轮播', slide_label='幻灯片'):
     items=_content_items(items,trusted_html)
     rows=_records(items)
     if not rows:raise ValueError('轮播至少需要一张卡片')
@@ -442,8 +444,8 @@ def snap_carousel(items, *, trusted_html=False, label='资料轮播', height=Non
     for i,(value,item) in enumerate(rows):
         tone=item.get('tone','paper')
         if tone not in ['paper','line','ink']:raise ValueError('轮播色面须为已登记中性色角色')
-        cards.append('<div class="pds-carousel-slide" role="group" aria-roledescription="幻灯片" aria-label="'+escape(item['label'],quote=True)+'" data-value="'+escape(value,quote=True)+'" data-tone="'+tone+'">'+item.get('content',escape(item['label']))+'</div>')
-    return '<div class="pds-carousel" data-pds-carousel role="region" aria-roledescription="轮播"'+_scroll_attrs(ident,'pds-carousel',label,height)+'><div class="pds-carousel-track" tabindex="0">'+''.join(cards)+'</div><span class="pds-carousel-count" aria-live="polite"></span><div class="pds-carousel-nav"><button class="pds-button" type="button" data-carousel-prev aria-label="上一张">←</button><button class="pds-button" type="button" data-carousel-next aria-label="下一张">→</button></div></div>'
+        cards.append('<div class="pds-carousel-slide" role="group" aria-roledescription="'+escape(slide_label,quote=True)+'" aria-label="'+escape(item['label'],quote=True)+'" data-value="'+escape(value,quote=True)+'" data-tone="'+tone+'">'+item.get('content',escape(item['label']))+'</div>')
+    return '<div class="pds-carousel" data-pds-carousel role="region" aria-roledescription="'+escape(role_label,quote=True)+'"'+_scroll_attrs(ident,'pds-carousel',label,height)+'><div class="pds-carousel-track" tabindex="0">'+''.join(cards)+'</div><span class="pds-carousel-count" aria-live="polite"></span><div class="pds-carousel-nav"><button class="pds-button" type="button" data-carousel-prev aria-label="'+escape(previous_label,quote=True)+'">←</button><button class="pds-button" type="button" data-carousel-next aria-label="'+escape(next_label,quote=True)+'">→</button></div></div>'
 
 def scroll_header(label, content, *, trusted_html=False, mode='shrink', height=None, ident=None):
     content=_content(content,trusted_html)
@@ -506,9 +508,9 @@ def surface_elevation(layers, *, trusted_html=False, label='分层内容', heigh
     body='<div class="d-el" tabindex="0" data-material-target><div class="stack">'+''.join('<div class="s s'+str(i)+'"><div data-material-content>'+v+'</div></div>' for i,v in enumerate(layers,1))+'</div></div>'
     return _material(body,'elevation',label,height,ident)
 
-def inner_highlight(content, *, trusted_html=False, label='内高光内容', active=False, controls=False, height=None, ident=None):
+def inner_highlight(content, *, trusted_html=False, label='内高光内容', active=False, controls=False, height=None, ident=None, control_label='切换内高光'):
     content=_content(content,trusted_html)
-    return _material('<div class="d-in'+(' lit' if active else '')+'"><div class="box">'+_material_copy(content)+'</div></div>','inner-highlight',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">切换内高光</button>' if _boolean(controls) else '')
+    return _material('<div class="d-in'+(' lit' if active else '')+'"><div class="box">'+_material_copy(content)+'</div></div>','inner-highlight',label,height,ident,active=active,controls='<button class="pds-button" type="button" data-material-toggle aria-pressed="'+str(active).lower()+'">'+escape(control_label)+'</button>' if _boolean(controls) else '')
 
 def ambient_shadow(content, *, trusted_html=False, label='阴影层次', active=True, controls=False, height=None, ident=None):
     content=_content(content,trusted_html)
@@ -607,23 +609,23 @@ def count_up(value, label, *, from_value=0, decimals=0, auto=True, height=None, 
     if isinstance(decimals,bool) or not isinstance(decimals,int) or not 0<=decimals<=6:raise ValueError('decimals须为0至6')
     return _feedback('<div class="d-count"><div><b data-count-value>'+format(value,',.'+str(decimals)+'f')+'</b><span>'+escape(label)+'</span></div></div>','count-up',label,height,ident,data={'value':value,'from':from_value,'decimals':decimals,'auto':_boolean(auto)})
 
-def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料', loaded=False, controls=False, height=None, ident=None):
+def skeleton_card(content, *, trusted_html=False, avatar='', label='加载资料', loaded=False, controls=False, height=None, ident=None, control_label='加载'):
     loaded=_boolean(loaded)
     if not _boolean(trusted_html):
         content=escape(content)
         avatar=escape(avatar)
     source=('<div class="real-avatar" aria-hidden="true">'+avatar+'</div>' if avatar else '')+'<div class="real-copy">'+content+'</div>'
     body='<div class="d-sk'+(' done' if loaded else '')+'"'+(' data-simple' if not avatar else '')+'><div class="av shim" aria-hidden="true"></div><div class="lines" aria-hidden="true">'+''.join('<i class="ln shim '+('s ' if i else '')+'w'+str(w)+'"></i>' for i,w in enumerate([70,90,50,80]))+'</div><div class="real" data-skeleton-content'+('' if loaded else ' inert aria-hidden="true"')+'>'+source+'</div></div>'
-    return _feedback(body,'skeleton',label,height,ident,data={'loaded':loaded},controls=_feedback_button('加载','data-feedback-run') if _boolean(controls) else '')
+    return _feedback(body,'skeleton',label,height,ident,data={'loaded':loaded},controls=_feedback_button(control_label,'data-feedback-run') if _boolean(controls) else '')
 
 def confetti_action(label, *, value='submit', disabled=False, height=None, ident=None):
     return _feedback('<div class="d-conf">'+_feedback_button(label,'data-feedback-run',disabled=disabled,inline=True)+'</div>','confetti',label,height,ident,data={'value':value})
 
-def progress_ring(value, *, label='进度', auto=True, controls=False, height=None, ident=None):
+def progress_ring(value, *, label='进度', auto=True, controls=False, height=None, ident=None, control_label='跑一次'):
     _finite(value,0,100)
     initial=0 if _boolean(auto) else value
     body='<div class="d-ring" role="progressbar" aria-label="'+escape(label,quote=True)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+str(initial)+'"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="bg" cx="48" cy="48" r="42"></circle><circle class="fg" cx="48" cy="48" r="42"></circle></svg><b>'+str(round(initial))+'%</b></div>'
-    return _feedback(body,'progress-ring',label,height,ident,data={'value':value,'auto':_boolean(auto)},controls=_feedback_button('跑一次','data-feedback-replay') if _boolean(controls) else '')
+    return _feedback(body,'progress-ring',label,height,ident,data={'value':value,'auto':_boolean(auto)},controls=_feedback_button(control_label,'data-feedback-replay') if _boolean(controls) else '')
 
 def _feedback_input(label, field, name, value, input_type, required, disabled, *, floating=False):
     if input_type=='search':
@@ -741,20 +743,20 @@ def masonry_layout(items, *, trusted_html=False, label='资料瀑布流', column
     if isinstance(columns,bool) or not isinstance(columns,int) or not 1<=columns<=8:raise ValueError('列数须为1至8')
     return _sequence('<div class="d-mas" style="--pds-grid-columns:'+str(columns)+'"'+(' data-illustration' if _boolean(illustration) else '')+'>'+_composition_items(items,illustration)+'</div>','masonry-layout',label,height,ident)
 
-def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=False, height=None, ident=None):
+def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=False, height=None, ident=None, control_label='开跑'):
     items=_content_items(items,trusted_html)
     curves={'linear':1,'ease-in-out':2,'quintic-out':3,'back-out':4};rows=[]
     if not isinstance(items,(list,tuple)) or not items:raise ValueError('至少提供一条缓动内容')
     for item in items:
         if not isinstance(item,dict) or item.get('easing') not in curves:raise ValueError('缓动须为linear/ease-in-out/quintic-out/back-out')
         rows.append('<div class="lane l'+str(curves[item['easing']])+'"><div class="nm">'+escape(item.get('label',item['easing']))+'</div><div class="rail"><div class="ball"'+(' data-real-object' if item.get('content') else '')+'>'+item.get('content','')+'</div></div></div>')
-    return _sequence('<div class="d-race">'+''.join(rows)+'</div>','easing-compare',label,height,ident,controls=_feedback_button('开跑','data-sequence-replay') if _boolean(controls) else '')
+    return _sequence('<div class="d-race">'+''.join(rows)+'</div>','easing-compare',label,height,ident,controls=_feedback_button(control_label,'data-sequence-replay') if _boolean(controls) else '')
 
-def spring_drop(content, *, trusted_html=False, label='对象回弹', controls=False, height=None, ident=None):
+def spring_drop(content, *, trusted_html=False, label='对象回弹', controls=False, height=None, ident=None, control_label='落下'):
     content=_content(content,trusted_html)
-    return _sequence('<div class="d-spring"><div class="ball"'+(' data-real-object' if content else '')+'>'+content+'</div></div>','spring-drop',label,height,ident,controls=_feedback_button('落下','data-sequence-replay') if _boolean(controls) else '')
+    return _sequence('<div class="d-spring"><div class="ball"'+(' data-real-object' if content else '')+'>'+content+'</div></div>','spring-drop',label,height,ident,controls=_feedback_button(control_label,'data-sequence-replay') if _boolean(controls) else '')
 
-def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', auto=True, controls=False, height=None, illustration=False, ident=None):
+def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', auto=True, controls=False, height=None, illustration=False, ident=None, control_label='重播'):
     items=_content_items(items,trusted_html,strings=True)
     if not isinstance(items,(list,tuple)):raise ValueError('items须为内容列表')
     rows=[]
@@ -763,16 +765,16 @@ def stagger_reveal(items, *, trusted_html=False, label='内容依次进入', aut
         _finite(opacity,0,1)
         _finite(h,0,100)
         tag='i' if _boolean(illustration) else 'div';rows.append('<'+tag+('' if illustration else ' class="pds-stagger-item"')+' style="--i:'+str(i)+';--o:'+str(opacity)+(' ;height:'+str(h)+'%' if illustration else '')+'">'+item.get('content','')+'</'+tag+'>')
-    return _sequence('<div class="d-stag"'+(' data-illustration' if illustration else '')+'>'+''.join(rows)+'</div>','stagger-reveal',label,height,ident,controls=_feedback_button('重播','data-sequence-replay') if _boolean(controls) else '',data={'auto':_boolean(auto)})
+    return _sequence('<div class="d-stag"'+(' data-illustration' if illustration else '')+'>'+''.join(rows)+'</div>','stagger-reveal',label,height,ident,controls=_feedback_button(control_label,'data-sequence-replay') if _boolean(controls) else '',data={'auto':_boolean(auto)})
 
 def _sequence_url(value):
     return local_url(value)
 
-def shared_object(src, alt, content, *, trusted_html=False, label='资料详情', opened=False, height=None, ident=None):
+def shared_object(src, alt, content, *, trusted_html=False, label='资料详情', opened=False, height=None, ident=None, close_label='关闭详情'):
     content=_content(content,trusted_html)
     key=ident or 'pds-shared-'+uuid4().hex
     image='<img src="'+escape(local_url(src, image=True),quote=True)+'" alt="'+escape(alt,quote=True)+'">' if src else ''
-    body='<div class="d-share'+(' open' if _boolean(opened) else '')+'"><div class="detail" id="'+escape(key,quote=True)+'-detail"'+('' if opened else ' inert aria-hidden="true"')+'>'+content+'</div><button class="thumb" type="button" data-share aria-label="'+escape(alt or label,quote=True)+'" aria-expanded="'+str(opened).lower()+'" aria-controls="'+escape(key,quote=True)+'-detail">'+image+'</button><button class="close-shared" type="button" aria-label="关闭详情"'+('' if opened else ' inert')+'>'+'×</button></div>'
+    body='<div class="d-share'+(' open' if _boolean(opened) else '')+'"><div class="detail" id="'+escape(key,quote=True)+'-detail"'+('' if opened else ' inert aria-hidden="true"')+'>'+content+'</div><button class="thumb" type="button" data-share aria-label="'+escape(alt or label,quote=True)+'" aria-expanded="'+str(opened).lower()+'" aria-controls="'+escape(key,quote=True)+'-detail">'+image+'</button><button class="close-shared" type="button" aria-label="'+escape(close_label,quote=True)+'"'+('' if opened else ' inert')+'>'+'×</button></div>'
     return _sequence(body,'shared-object',label,height,key,data={'open':opened})
 
 def text_scramble(text, *, label='文字揭示', auto=True, height=None, ident=None):

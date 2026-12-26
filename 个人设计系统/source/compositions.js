@@ -45,7 +45,9 @@
       root.dataset.lines = String(shown);
       surface.classList.toggle('on', shown);
       if (toggle) {
-        toggle.textContent = shown ? '隐藏网格线' : '显示网格线';
+        toggle.textContent = shown
+          ? PersonalDesign.message(root, 'grid-hide', '隐藏网格线')
+          : PersonalDesign.message(root, 'grid-show', '显示网格线');
         toggle.setAttribute('aria-expanded', String(shown));
       }
       schedule();

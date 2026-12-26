@@ -166,7 +166,7 @@
       image.alt = button.dataset.alt;
       caption.textContent = button.dataset.caption || button.dataset.alt;
       count.textContent = selected + 1 + ' / ' + buttons.length;
-      status.textContent = root.dataset.loadingLabel || '正在载入图片';
+      status.textContent = root.dataset.loadingLabel || PersonalDesign.message(root, 'image-loading', '正在载入图片');
       status.hidden = false;
       if (document.activeElement === retry)
         root.querySelector('[data-overlay-dismiss=close]').focus({ preventScroll: true });
@@ -188,7 +188,7 @@
       loader.onerror = () => {
         if (!ctx.alive || id !== token) return;
         root.dataset.imageState = 'error';
-        status.textContent = root.dataset.errorLabel || '图片未能加载，请重试。';
+        status.textContent = root.dataset.errorLabel || PersonalDesign.message(root, 'image-error', '图片未能加载，请重试。');
         status.hidden = false;
         retry.hidden = false;
         loader.onload = null;
@@ -348,7 +348,7 @@
       } catch (error) {
         if (!ctx.alive || request !== id || controller.signal.aborted) return false;
         clear();
-        status.textContent = error?.message || '操作未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
         return false;
       }

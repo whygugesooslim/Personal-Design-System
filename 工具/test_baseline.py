@@ -365,6 +365,17 @@ class Baseline(unittest.TestCase):
 
     def test_control_labels(self):
         import pds_markup as ui
+        rows=[dict(value='a',label='A')]
+        command=ui.command_palette('Actions',rows,placeholder='Type "here"',empty_label='No <hits>',clear_label='Clear')
+        for text in ['placeholder="Type &quot;here&quot;"','No &lt;hits&gt;','aria-label="Clear"']:
+            self.assertIn(text,command)
+        self.assertIn('aria-label="清空搜索"',ui.search_field())
+        self.assertIn('aria-description="Alt &amp; arrows"',ui.reorder_list(rows,keyboard_label='Alt & arrows'))
+        carousel=ui.snap_carousel(rows,role_label='Carousel',slide_label='Slide',previous_label='Prev',next_label='Next')
+        for text in ['roledescription="Carousel"','roledescription="Slide"','aria-label="Prev"','aria-label="Next"']:
+            self.assertIn(text,carousel)
+        self.assertIn('aria-label="Close"',ui.shared_object('','Photo','Text',close_label='Close'))
+        self.assertIn('Load &lt;item&gt;',ui.skeleton_card('Item',controls=True,control_label='Load <item>'))
         photos=[{'src':'one.jpg'},{'src':'two.jpg'}]
         self.assertNotIn('data-lightbox-next',ui.lightbox('Photo',photos[:1]))
         gallery=ui.lightbox('Photo',photos,previous_label='Back',next_label='Next')

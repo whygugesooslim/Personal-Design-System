@@ -60,7 +60,7 @@ import { PersonalDesign } from "./runtime.js";
         pending = null;
         root.setAttribute('aria-busy', 'false');
         content.style.transform = '';
-        status.textContent = error?.message || '刷新未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'refresh-error', '刷新未完成，请重试。');
         status.hidden = false;
         return false;
       }

@@ -104,7 +104,7 @@
         pending = null;
         root.removeAttribute('aria-busy');
         paint();
-        status.textContent = error?.message || '当前步骤未完成，请重试。';
+        status.textContent = error?.message || PersonalDesign.message(root, 'step-error', '当前步骤未完成，请重试。');
         status.hidden = false;
         return false;
       }
