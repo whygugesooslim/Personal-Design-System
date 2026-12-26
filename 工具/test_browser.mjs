@@ -1594,6 +1594,9 @@ async function interactions() {
     'badge',
     '下拉筛选',
     'drag reorder',
+    '不要筛选、排序和批量选择，只要异步导出和完成提示',
+    'No filtering, sorting or bulk selection, but export asynchronously with a toast',
+    '点击消息气泡查看内容',
     'export data without toast'
   ]) {
     const cli = JSON.parse(

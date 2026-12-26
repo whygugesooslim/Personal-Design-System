@@ -794,6 +794,25 @@
         {
           "render": "input",
           "terms": [
+            "邮箱输入",
+            "邮箱校验",
+            "邮箱验证",
+            "邮箱地址",
+            "email input",
+            "email validation"
+          ],
+          "props": {
+            "label": "邮箱",
+            "name": "email",
+            "input_type": "email",
+            "required": true
+          },
+          "use": "邮箱用原生 email。校验失败时在字段旁保留具体原因，用 aria-describedby 关联，提交后聚焦首个错误。",
+          "factory": "text_input"
+        },
+        {
+          "render": "input",
+          "terms": [
             "日期输入",
             "日期框",
             "日期选择",
@@ -930,6 +949,20 @@
             "dropzone"
           ],
           "use": "用按钮关联原生文件输入。选择文件后再处理校验和上传，拖放需业务接入。"
+        },
+        {
+          "terms": [
+            "输入验证",
+            "输入框验证",
+            "校验输入框",
+            "输入框校验",
+            "表单校验",
+            "表单验证",
+            "输入校验",
+            "field validation",
+            "form validation"
+          ],
+          "use": "用原生输入和业务校验，逐项显示错误原因并关联字段，提交后聚焦首个错误。明确要求抖动时再取 58。"
         }
       ],
       "intents": [
@@ -955,6 +988,12 @@
         "单行文本",
         "文本输入框",
         "普通输入框",
+        "邮箱输入",
+        "邮箱校验",
+        "邮箱验证",
+        "邮箱地址",
+        "email input",
+        "email validation",
         "日期输入",
         "日期框",
         "日期选择",
@@ -1009,6 +1048,15 @@
         "file upload",
         "file picker",
         "dropzone",
+        "输入验证",
+        "输入框验证",
+        "校验输入框",
+        "输入框校验",
+        "表单校验",
+        "表单验证",
+        "输入校验",
+        "field validation",
+        "form validation",
         "清空按钮",
         "输入边框"
       ]
@@ -1509,7 +1557,10 @@
         "导航栏",
         "页面导航",
         "navigation bar",
-        "navbar"
+        "navbar",
+        "可调目录",
+        "可调节目录",
+        "可拖动目录"
       ],
       "scenes": [
         "整页布局"

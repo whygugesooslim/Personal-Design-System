@@ -165,6 +165,8 @@ def effect_factory(spec, requested):
 
 def control_matches(item, query):
     """Prefer the specific operation, e.g. 多行输入框 over 输入框. Keep distinct requests."""
+    if item['id']=='page-layouts':
+        query=re.sub(r'(?:滚动|文章|阅读|环形)进度条|(?:reading|scroll|article) progress bar',' ',query)
     ranked=[]
     for control in item.get('controls',[]):
         hits=[term for term in control['terms'] if contains(query,term)]
@@ -240,12 +242,16 @@ def excluded(query, items):
     omitted=' '.join(EXCLUSION.findall(query.lower())).strip()
     if not omitted:
         return set()
-    blocked=set(action_materials(omitted))-set(action_materials(query))
+    keep=positive(query).lower()
+    blocked=set(action_materials(omitted))-set(action_materials(keep))
+    blocked.update(record_materials(omitted)-record_materials(keep))
     counts = count_exclusions(query.lower()) if count_intent(query)[1] else omitted
     for item in items:
         scope = counts if item.get('number')==41 else omitted
-        if 'number' in item and any(contains(scope,t.lower()) for t in
-                (item['id'],item['name'],item['english'],*item['intents'])):
+        terms=(item['id'],item['name'],item.get('english',''),*item['intents'])
+        if 'number' not in item and any(contains(keep,t.lower()) for t in terms):
+            blocked.discard(item['id'])
+        elif any(contains(scope,t.lower()) for t in terms):
             blocked.add(item['id'])
     return blocked
 
@@ -325,11 +331,27 @@ def search(query, limit):
     return {**release, 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
-def records_task(text):
-    # Recognize the combination even when the user doesn't name a sample page.
-    return all(re.search(pattern,text,re.I|re.ASCII) for pattern in (
-        r'筛选|过滤|\bfilter(?:s|ing)?\b',r'排序|\bsort(?:ing)?\b',
-        r'批量|批选|\b(?:batch|bulk)\b'))
+def record_materials(text):
+    """Identify filtering and data order separately from manual drag reordering."""
+    result=set()
+    if re.search(r'(?<!下拉)筛选(?!下拉)|过滤|只看|\bfilter(?:s|ing)?\b|\bfor a selected \w+',text,re.I|re.ASCII):
+        result.add('field')
+    if re.search(r'(?<!拖动)(?<!拖拽)(?<!列表)排序(?!菜单|下拉)|[升降]序|从[高低大小]到[高低大小]|'
+                 r'(?:排在|放)(?:最)?[前后上下]面|\bsort(?:ing)?\b|\b(?:newest|oldest|highest|lowest) first\b',text,re.I|re.ASCII):
+        result.add('table')
+    return result
+
+
+def business_work(text):
+    """Business logic the closest controls cannot provide on their own."""
+    notes={}
+    if re.search(r'看板.{0,12}拖[动拽]|拖[动拽].{0,12}看板|\bkanban\b|跨列(?:移动|拖)',text):
+        notes['看板']='55 只在同一列重排。跨列移动、权限与保存由业务实现。'
+    if re.search(r'树形表格|树表|\btree[ -]?(?:grid|table)\b',text):
+        notes['树形表格']='普通表格只处理平铺行。层级、展开和树形键盘导航由业务实现。'
+    if '消息气泡' in text:
+        notes['消息气泡']='短暂结果用 09，点击查看用 05。右上角定位与持久通知列表由业务实现。'
+    return notes
 
 
 def task_materials(query, items, picks=None, profiles=None, *, required=None):
@@ -338,7 +360,7 @@ def task_materials(query, items, picks=None, profiles=None, *, required=None):
     blocked = excluded(query,items)
     picks = picks or {}
     implied = action_materials(q)
-    records = records_task(q)
+    records = record_materials(q)
     # A page name alone is not an explicit request for an effect. Specific actions
     # still outrank page defaults, which are advice only and never affect init.
     defaults = []
@@ -351,6 +373,14 @@ def task_materials(query, items, picks=None, profiles=None, *, required=None):
             for term in sorted(profile['terms'],key=len,reverse=True):
                 if contains(intent,term.lower()):
                     intent = intent.replace(term.lower(),' ')
+    # A compound control may contain the name of a different, simpler one.
+    # Keep the full request for composition advice and explicit IDs.
+    motion=re.sub(r'多选下拉(?:框)?|下拉多选|multi[ -]?select(?: dropdown)?',' ',intent)
+    if motion!=intent:
+        motion=re.sub(r'管理(?:系统|后台)|admin panel|management console',' ',motion)
+    if 'effect-07' in implied:
+        motion=re.sub(r'搜索命令(?:的弹窗)?|命令搜索(?:弹窗)?',' ',motion)
+        intent=re.sub(r'搜索命令|命令搜索',' ',intent)
     explicit = requested_names(q)
     numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
     if re.fullmatch(r'\d{1,2}', q):
@@ -365,19 +395,23 @@ def task_materials(query, items, picks=None, profiles=None, *, required=None):
         ident = item['id']
         number = item.get('number')
         phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
-        matches = [t.lower() for t in phrases if len(t)>=2 and contains(intent,t.lower())]
+        target=motion if number else intent
+        matches = [t.lower() for t in phrases if len(t)>=2 and contains(target,t.lower())]
         if (exact or (exact_motion and item.get('controls'))) and intent not in matches:
             matches = []
         if 'number' in item:
             matches = [t for t in matches if t not in basics or t == item['name'].lower() or ident=='effect-52' and t in ('switch','toggle switch')]
-        if q.replace('-','_') in renderer_names(item):
+        names=renderer_names(item)
+        named=(ident.replace('-','_') in explicit or number in numbers
+               or any('_' in key and key in explicit for key in names))
+        operation=ident in implied or ident in records
+        if q.replace('-','_') in names:
             score = 220
-        elif ident.replace('-','_') in explicit or item.get('number') in numbers or any(
-                '_' in key and key in explicit for key in renderer_names(item)):
+        elif named:
             score = 200
         elif number==41 and count_intent(q)==(True,False):
             continue
-        elif ident in implied or (records and ident in {'table','field','effect-53'}):
+        elif operation:
             score = 150
         elif ident in defaults and not matches:
             score = 99-defaults.index(ident)
@@ -392,7 +426,12 @@ def task_materials(query, items, picks=None, profiles=None, *, required=None):
                 score -= 20
         else:
             continue
-        if required is not None and score >= 100:
+        # init adopts the same operations as brief, without page suggestions or
+        # loose keyword matches. Explicit identifiers and renderer names win.
+        if required is not None and ident not in blocked and (
+                named or operation or not explicit.isdisjoint(names)
+                or matches and (not number or item['name'].lower() in matches
+                                or any(term in matches for term in item.get('direct',())))):
             required.add(ident)
         ranked.append((score, item))
     if not ranked and q and not numbers and not count_intent(q)[0]:
@@ -519,7 +558,11 @@ def brief(query, known_rules=None):
     items = task_materials(query, lookup_items(system,catalog),picks,profiles,required=required)
     # Only lower-ranked suggestions count toward the cutoff for a large explicit request.
     limit_materials = max(8,len(required))
-    records = records_task(positive(query))
+    request=positive(query).lower()
+    records = record_materials(request)
+    notes=business_work(request)
+    if notes:
+        result['business']=notes
     layout_index = next((i for i,item in enumerate(items[:limit_materials]) if item['id']=='page-layouts'),None)
     # A layout plus other operations needs the same concise brief as a named page.
     # Keep the full sidebar example for focused layout queries and describe --example.
@@ -566,9 +609,9 @@ def brief(query, known_rules=None):
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         controls=control_matches(item,positive(query).lower())
-        if records and ident=='table':
+        if ident=='table' and ident in records:
             material['use']='表格可启用 data-pds-table，管理排序方向、焦点与可见行勾选。业务提供数据、排序比较、批量处理和导出动作。'
-        if records and ident=='field' and not controls:
+        if ident=='field' and ident in records and not controls:
             controls=[dict(item['controls'][0],use='按文字筛选用搜索框，按枚举值筛选用单选下拉或复选框组。')]
         if not controls and 'sampleProps' in item:
             controls=[{'render':ident,'props':item['sampleProps']}]
@@ -577,7 +620,7 @@ def brief(query, known_rules=None):
         base_material=material
         for control in controls:
             material=base_material.copy()
-            if len(controls)>1:
+            if len(controls)>1 or 'render' not in control:
                 material['operation']=control['terms'][0]
             if 'use' in control or control.get('render',ident)!=ident:
                 material.pop('check',None)
@@ -600,7 +643,7 @@ def brief(query, known_rules=None):
     if instant:
         hint = '数字滚动（41）只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
         result['instant']=hint+'搜索、筛选和勾选计数与结果同步更新。'
-    if re.search(r'\bdark[ -](?:mode|theme)\b|深色(?:模式|主题)|暗色(?:模式|主题)',query,re.I):
+    if re.search(r'\bdark[ -](?:mode|theme)\b|(?:深色|暗色|暗黑)(?:模式|主题)',request):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
     requested = set(re.findall(r'effect-\d{2}\b',positive(query).lower(),re.ASCII))
     unknown = requested - {item['id'] for item in catalog['cases']}
@@ -742,6 +785,42 @@ def describe(requested, example=False, snapshot=None):
     return data
 
 
+def material_summary(requested, snapshot):
+    """Compact discovery first. An unknown operation must not discard its neighbours."""
+    release,system,catalog,_=snapshot
+    rows=[]
+    if not requested:
+        for item in lookup_items(system,catalog):
+            if item.get('adoption')=='topic':
+                continue
+            names=renderer_names(item) or list(dict.fromkeys(c['render'] for c in item.get('controls',[]) if 'render' in c))
+            if not names and 'sampleProps' in item:
+                names=[item['id']]
+            rows.append(' '.join((item['id'],item['name'],','.join(names) or '—',item['intents'][0])))
+        return {**release,'materials':rows,'next':'按名称或入口批量查 describe --summary，含专题。'}
+    for name in requested:
+        try:
+            item=describe(name,snapshot=snapshot)
+        except Failure as error:
+            if error.code!='unknown-material':
+                raise
+            notes=business_work(name.lower())
+            rows.append(dict(query=name,status='unknown',use=next(iter(notes.values()),'未收录')))
+            continue
+        contract=item['contract']
+        row=dict(query=name,id=item['id'],name=contract['name'],status=item['status'],use=contract['boundary'])
+        if LOCAL:
+            row['selected']=item['id'] in config['materials']
+        if 'render' in item:
+            row['render']=item['render']
+        elif item['status']=='indexed':
+            row['next']=item['next']
+        elif 'implementation' in contract:
+            row['entry']=contract['implementation']
+        rows.append(row)
+    return {**release,'materials':rows}
+
+
 def resolve_project(path):
     root = boundary(path)
     if LOCAL and root != LIBRARY:
@@ -847,24 +926,15 @@ def init_project(args):
         raise Failure('target-exists','已有同名路径，未覆盖：'+str(target/'design' if runtime else target))
     release, system, catalog, portable = inventory(writing=True)
     picks = scenarios(positive(args.purpose).lower(),catalog)
-    candidates = task_materials(args.purpose, lookup_items(system,catalog),picks)
+    items=lookup_items(system,catalog)
+    wanted=set()
+    candidates = task_materials(args.purpose,items,picks,catalog.get('profiles'),required=wanted)
     implied = action_materials(args.purpose)
     # An explicit list is authoritative. Without one, only include unambiguous actions.
     if args.materials is None:
-        request = positive(args.purpose).lower()
-        ids = ['button','field','selection']
-        for item in candidates:
-            if 'number' not in item:
-                if item['id'] not in ids and ((item['id']=='table' and records_task(request)) or any(
-                        contains(request,t.lower()) for t in (item['name'],item['id'],*item.get('intents',[])))):
-                    ids.append(item['id'])
-                continue
-            explicit = (contains(request,item['id']) or contains(request,item['name'].lower())
-                        or any(contains(request,term) for term in item.get('direct',()))
-                        or not requested_names(request).isdisjoint(renderer_names(item))
-                        or request in (str(item['number']),str(item['number']).zfill(2)))
-            if item['id'] in implied or explicit:
-                ids.append(item['id'])
+        omitted=excluded(args.purpose,items)
+        ids=[key for key in ('button','field','selection') if key not in omitted]
+        ids.extend(i['id'] for i in candidates if i['id'] in wanted and i['id'] not in ids)
     else:
         ids = material_ids(args.materials,system,catalog)
     if 'page-layouts' not in ids:
@@ -1030,7 +1100,10 @@ def main():
     p=commands.add_parser('brief',help='按本次任务汇总现行规则、材料和复查重点');p.add_argument('query',nargs='?',default='')
     p.add_argument('--known-rules',help='已读的 rulesId，匹配时省略全局规则')
     p=commands.add_parser('search');p.add_argument('query',nargs='?',default='');p.add_argument('--limit',type=int,choices=range(1,21),default=8)
-    p=commands.add_parser('describe');p.add_argument('material',nargs='+');p.add_argument('--example',action='store_true')
+    p=commands.add_parser('describe');p.add_argument('material',nargs='*')
+    detail=p.add_mutually_exclusive_group()
+    detail.add_argument('--example',action='store_true')
+    detail.add_argument('--summary',action='store_true',help='不指定材料时列常用与按场景目录，指定时逐项核对入口和缺口')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
         for name in ('add','remove'):
@@ -1068,9 +1141,14 @@ def main():
         elif args.command=='brief':result=brief(args.query,args.known_rules)
         elif args.command=='search':result=search(args.query,args.limit)
         elif args.command=='describe':
+            if not args.summary and not args.material:
+                parser.error('describe 需要材料名称或 --summary')
             snapshot=inventory()
-            rows=[describe(name,args.example,snapshot) for name in args.material]
-            result=rows[0] if len(rows)==1 else rows
+            if args.summary:
+                result=material_summary(args.material,snapshot)
+            else:
+                rows=[describe(name,args.example,snapshot) for name in args.material]
+                result=rows[0] if len(rows)==1 else rows
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
         elif args.command in ('upgrade','add','remove'):result=update_project(args)

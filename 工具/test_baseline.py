@@ -178,9 +178,9 @@ class Baseline(unittest.TestCase):
             for phrase,expected in [
                 ('写一个表单，有输入框、单选下拉、复选框、开关和提交按钮','input select checkbox switch button'),
                 ('按钮、复选框、开关、弹窗、轻提示和搜索框','button checkbox switch modal toast field'),
-                ('按钮、搜索框、表单验证、单选下拉和分段切换','button field validation_field select segment'),
+                ('按钮、搜索框、校验抖动、单选下拉和分段切换','button field validation_field select segment'),
                 ('设置页，带开关、滑块、单选、分段切换和危险确认弹窗','switch slider radio segment modal'),
-                ('工单管理页面、表单校验、单选下拉、弹窗、搜索、开关、按钮','select field button modal switch validation_field'),
+                ('工单管理页面、校验抖动、单选下拉、弹窗、搜索、开关、按钮','select field button modal switch validation_field'),
                 ('build a kanban task board with drag reorder, modal dialog, toast notification','reorder_list modal toast')]:
                 with self.subTest(phrase=phrase):
                     data=cli['brief'](phrase)
@@ -200,6 +200,109 @@ class Baseline(unittest.TestCase):
             self.assertIn('工务',page['pages'])
             self.assertTrue({'effect-02','page-layouts','table','field','effect-08'} <= {m['id'] for m in page['materials']})
             self.assertEqual(cli['brief']('导航栏')['materials'][0]['id'],'page-layouts')
+            # Original workbench requests and independently phrased controls. Compare
+            # recommendations with the actual manifest, including built-in effects.
+            request_set={'field','table','effect-53','effect-59','effect-09'}
+            tasks=[
+                '带筛选、排序、批量操作与异步导出的真实桌面工作台',
+                '维修工单表，支持筛选、排序、批量分派和异步导出，导出成功后提示。',
+                '客户列表，按地区筛选，按成交额从高到低排，勾选多行一起分配销售，后台生成 CSV，文件好了通知我。',
+                '合同台账，筛选负责人，按到期日排序，勾选多份合同一起归档，导出要等几秒，完成后给个提示。',
+                '报销明细，可按部门过滤、按金额降序排列、批量审批，导出文件时按钮进入等待状态，完成后提示。',
+                '书目清单，只看未归还的书，最早到期的排在最上面，勾选多本一起续借。导出选中结果需要等待，成功后轻提示。',
+                '排课表，筛选年级和班级、按上课时间排序、批量调整教室，异步导出结果并提示成功。',
+                '设备库存，能按仓库筛选，数量少的放前面，允许多选几行一起调拨。生成下载文件时防重复点击，成功后提醒。',
+                '文档审校，按作者过滤，按更新时间排序，勾选若干篇一并退回，后台导出清单并提示结果。',
+                '发票列表，按开票月份筛选，点表头切换金额升降序，勾选后批量核对，异步导出并反馈成功。',
+                'Filter and sort a table, select rows for bulk actions, export asynchronously and show a success toast.',
+                'Show orders for a selected region, newest first. Let staff check several rows and assign them together. Generate a CSV in the background, disable the export button until it is ready and show a confirmation.',
+            ]
+            def recommendations(task):
+                result=cli['brief'](task)
+                self.assertLess(len((json.dumps(result,ensure_ascii=False,indent=2)+'\n').replace('\n','\r\n').encode()),6144,task)
+                return {m['id'] for m in result['materials']}
+            kit=self.root/'kit'
+            for source in inventory():
+                dest=kit/source.relative_to(ROOT)
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(source,dest)
+            def installed(task,*args):
+                target=self.root/'workbench'
+                command(kit,'init',str(target),'--mode','runtime','--id','demo','--purpose',task,*args)
+                ids=json.loads((target/'design/project.json').read_text(encoding='utf-8'))['materials']
+                shutil.rmtree(target)
+                return set(ids)
+            normalized=cli['material_summary']('field table checkbox loading toast'.split(),index)['materials']
+            self.assertEqual({m['id'] for m in normalized},request_set)
+            for task in tasks:
+                chosen=','.join(m['id'] for m in normalized)
+                self.assertEqual(installed(task,'--materials',chosen),request_set|{'page-layouts'},task)
+                ids=recommendations(task)
+                self.assertTrue(request_set <= ids <= request_set|{'button'},(task,ids))
+                self.assertEqual(installed(task),request_set|{'button','page-layouts','selection'},task)
+            denials=[
+                '客户列表，不要筛选、排序和批量选择，只要异步导出和完成提示。',
+                '客户列表，不要筛选，不要排序，不要批量选择，只要异步导出和完成提示。',
+                '客户列表，只要异步导出和完成提示。',
+                '客户列表，可以筛选、排序和批量选择，还要异步导出和完成提示。',
+                '客户列表，不要筛选、排序、批量选择，只要异步导出和完成提示。',
+                '客户列表，不要筛选、排序、批量选择，只要导出。',
+                '客户列表，不需要筛选、排序和批量选择，只要异步导出和完成提示。',
+                '不要筛选、排序和批量选择，但要异步导出并提示成功。',
+                'No filtering, sorting or bulk selection, but export asynchronously with a toast.',
+                'Without filtering and sorting or bulk actions, only async export and a toast.',
+            ]
+            for i,task in enumerate(denials):
+                expected=request_set if i==3 else {'effect-09'} if i==5 else {'effect-09','effect-59'}
+                self.assertEqual(recommendations(task),expected,task)
+                actual=installed(task)
+                self.assertEqual(actual & request_set - {'field'},expected - {'field'},task)
+                if i not in (2,3):self.assertNotIn('field',actual,task)
+            audit=[
+                '写一个登录注册表单，包含邮箱校验、密码强度提示、记住我和提交加载态',
+                'Build a Kanban board with drag-and-drop reordering and inline status dropdown',
+                'SaaS 定价页，有卡片切换年付月付、常见问答折叠面板和快捷命令面板',
+                '长文博客阅读页，左边可调目录，顶部阅读进度条，底部上一篇下一篇',
+                '创建一个支持快捷键 Ctrl+K 搜索命令的弹窗和右上角消息气泡',
+                '做一个暗黑模式的React后台管理系统，包含多选下拉框、日期范围选择器、树形表格、拖拽看板、全局Toast',
+            ]
+            for task,want,skip in zip(audit,[
+                    'field 53 59 66','55 08','62 07 04','45 47 page-layouts','07 09','selection field table 55 09'],
+                    ['58 65','','52','','02','08 01 18']):
+                def names(line):
+                    return {'effect-'+s if s.isdigit() else s for s in line.split()}
+                result=cli['brief'](task)
+                ids=recommendations(task)
+                self.assertTrue(names(want)<=ids and ids.isdisjoint(names(skip)),(task,ids))
+                self.assertTrue(names(want)<=installed(task),task)
+            self.assertIn('dark',result['unavailableTheme'])
+            self.assertEqual({i['operation'] for i in result['materials'] if i.get('status')=='composition'},{'多选下拉','日期范围'})
+            self.assertIn('树形表格',result['business'])
+            self.assertIn('跨列',cli['brief'](audit[1])['business']['看板'])
+            self.assertIn('右上',cli['brief'](audit[4])['business']['消息气泡'])
+            self.assertNotIn('progress',[m.get('render') for m in cli['brief'](audit[3])['materials']])
+            self.assertIn('progress',[m.get('render') for m in cli['brief']('阅读进度条和任务进度条')['materials']])
+            self.assertIn('effect-05',recommendations('点开消息气泡查看内容'))
+            self.assertNotIn('effect-09',recommendations('点开消息气泡查看内容'))
+            self.assertEqual(recommendations('邮箱校验'),{'field'})
+            self.assertEqual(recommendations('表单验证'),{'field'})
+            self.assertIn('effect-58',recommendations('校验失败时抖动'))
+            self.assertNotIn('effect-08',recommendations('multi-select dropdown and a date range'))
+            self.assertIn('effect-08',recommendations('多选下拉和单选下拉'))
+            self.assertNotIn('effect-59',recommendations('立即导出，无需等待'))
+            self.assertNotIn('effect-09',recommendations('异步导出，不要轻提示'))
+            self.assertNotIn('effect-53',recommendations('不要勾选多行、批量选择，只要搜索框'))
+            self.assertNotIn('effect-59',installed('不要等待提交、异步导出，只要复制订单号'))
+            self.assertNotIn('effect-55',installed('海报编辑器'))
+        directory=json.loads(command(ROOT,'describe','--summary'))
+        self.assertEqual(len(directory['materials']),63)
+        self.assertLess(len(json.dumps(directory,ensure_ascii=False,indent=2).encode()),6144)
+        self.assertEqual(len({v.split()[0] for v in directory['materials']}),63)
+        rows=json.loads(command(ROOT,'describe','--summary','field','树形表格','toast','多选下拉','select'))['materials']
+        self.assertEqual([m['status'] for m in rows],['foundation','unknown','portable','composition','portable'])
+        self.assertEqual(rows[-1]['render'],'select')
+        self.assertEqual(rows[2]['render'],'toast')
+        self.assertNotIn('render',rows[3])
         for words,ids in [('tabs and drawer',{'effect-01','effect-18'}),('switches',{'effect-52'}),
                           ('export data',{'effect-09'}),('export PNG',{'effect-09','effect-59'}),
                           ('table',{'table'}),('search',{'field'})]:
@@ -1138,6 +1241,9 @@ class Baseline(unittest.TestCase):
         local=json.loads((dest/'system/catalog.json').read_text(encoding='utf-8'))
         self.assertEqual([row['id'] for row in local['cases']],list(portable))
         self.assertLess((dest/'system/catalog.json').stat().st_size,64*1024)
+        rows=json.loads(command(dest,'describe','--summary','table','field','checkbox','toast'))['materials']
+        self.assertEqual([r['status'] for r in rows],['indexed','foundation','available','indexed'])
+        self.assertEqual([r['selected'] for r in rows],[False,True,False,False])
         self.assertFalse((dest/'system/actions.js').exists())
         self.assertFalse((dest/'system/results.js').exists())
         self.assertTrue(json.loads(command(dest,'brief'))['materials'])

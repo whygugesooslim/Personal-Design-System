@@ -402,7 +402,8 @@
         "折叠分类",
         "展开子分类",
         "faq",
-        "collapsible sections"
+        "collapsible sections",
+        "常见问答折叠"
       ],
       "applications": {
         "工务": "在详情中展开和收起处理记录。",
@@ -424,6 +425,10 @@
         "trusted_html": true,
         "ident": "sample-04"
       },
+      "direct": [
+        "折叠面板",
+        "常见问答折叠"
+      ],
       "names": [
         "accordion"
       ],
@@ -677,7 +682,8 @@
         "快捷指令",
         "快速跳转",
         "find commands",
-        "command launcher"
+        "command launcher",
+        "快捷命令面板"
       ],
       "applications": {
         "工务": "用快捷操作查找逾期工单。"
@@ -696,6 +702,9 @@
         ],
         "ident": "sample-07"
       },
+      "direct": [
+        "快捷命令面板"
+      ],
       "names": [
         "command",
         "command_palette"
@@ -3924,7 +3933,8 @@
         "reading progress",
         "阅读到哪",
         "文章进度",
-        "article progress"
+        "article progress",
+        "阅读进度"
       ],
       "applications": {
         "间页": "滚动正文，观察页首的阅读进度。"
@@ -3934,6 +3944,9 @@
         "trusted_html": true,
         "ident": "sample-45"
       },
+      "direct": [
+        "阅读进度"
+      ],
       "names": [
         "scroll_progress"
       ],
@@ -4630,6 +4643,8 @@
         "勾选框",
         "全选",
         "checkbox",
+        "记住我",
+        "remember me",
         "复选",
         "多选框",
         "multi select"
@@ -4649,7 +4664,9 @@
         "复选框",
         "勾选框",
         "全选",
-        "checkbox"
+        "checkbox",
+        "记住我",
+        "remember me"
       ],
       "names": [
         "checkbox"
@@ -4822,7 +4839,9 @@
         "reorder layers",
         "拖拽排序",
         "drag reorder",
-        "drag to reorder"
+        "drag to reorder",
+        "拖拽看板",
+        "drag-and-drop reordering"
       ],
       "applications": {
         "叠印": "拖动左栏图层改变叠放顺序，或聚焦后按 Alt 加上下方向键。"
@@ -4856,7 +4875,9 @@
       "direct": [
         "拖拽排序",
         "drag reorder",
-        "drag to reorder"
+        "drag to reorder",
+        "拖拽看板",
+        "drag-and-drop reordering"
       ],
       "names": [
         "reorder_list"
@@ -5113,15 +5134,9 @@
         "输错提醒",
         "shake on error",
         "invalid field shake",
-        "输入验证",
-        "输入框验证",
-        "校验输入框",
-        "输入框校验",
-        "表单校验",
-        "表单验证",
-        "输入校验",
-        "field validation",
-        "form validation"
+        "输入错误时抖动",
+        "校验失败时抖动",
+        "验证失败时抖动"
       ],
       "applications": {},
       "props": {
@@ -5130,15 +5145,10 @@
         "ident": "sample-58"
       },
       "direct": [
-        "输入验证",
-        "输入框验证",
-        "校验输入框",
-        "输入框校验",
-        "表单校验",
-        "表单验证",
-        "输入校验",
-        "field validation",
-        "form validation"
+        "输入错误时抖动",
+        "校验失败时抖动",
+        "验证失败时抖动",
+        "shake on error"
       ],
       "names": [
         "validation_field"
@@ -5224,7 +5234,8 @@
         "保存期间禁用",
         "busy button",
         "prevent duplicate submit",
-        "async submit"
+        "async submit",
+        "提交加载态"
       ],
       "applications": {
         "光册": "选择本机照片后，读取期间“打开照片”保持原宽并防止重复操作。",
@@ -5236,6 +5247,9 @@
         "value": "save",
         "ident": "sample-59"
       },
+      "direct": [
+        "提交加载态"
+      ],
       "names": [
         "loading",
         "loading_button"
@@ -5844,16 +5858,14 @@
         "标签上浮",
         "输入框聚焦",
         "表单输入",
-        "登录表单",
-        "注册表单",
-        "registration form",
         "floating label",
         "form label",
         "输入后标签上移",
         "输入框内标题",
         "标签浮起",
         "label on focus",
-        "floating placeholder"
+        "floating placeholder",
+        "表单标签上浮"
       ],
       "applications": {},
       "props": {

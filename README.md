@@ -250,6 +250,7 @@ if ($LASTEXITCODE -eq 0) {
 
 `design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
+- 用 `describe --summary` 浏览目录，按操作批查 `describe --summary field table checkbox loading toast`。先核对排除项和业务缺口，再用 `init --materials` 指定所需实现。
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
 - 在取用源运行 `status --project ../my-project`。同一构建用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`，保留其他材料仍用的依赖。
 - `upgrade ../my-project` 只列差异。核对后加 `--apply`，有冲突整批停止。`design/pds.lock.json` 登记受管文件，业务文件归项目管理。跨构建且无清单时加 `--from 可信旧库目录`，会调用该库的 CLI 复建旧文件。

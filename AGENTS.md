@@ -1,12 +1,12 @@
 # 个人前端审美基准
 
-在库或项目根目录运行，把示例换成本次任务。下文命令接在 `pds.py` 后。Windows 用 `py -3` 代替 `python3`。
+在根目录运行，Windows 用 `py -3`。下文命令接在 `pds.py` 后。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 ```
 
-已有项目先读 `DESIGN.md` 和 `design/project.json`。
+已有项目先读 `DESIGN.md` 和 `design/project.json`。列出操作、排除项和业务逻辑。用 `describe --summary` 浏览，按操作批查，如 `describe --summary field table toast`。
 
 <!-- pds:rules -->
 ## 每次都遵守
@@ -24,12 +24,12 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 
 ## 在项目里使用
 
-按 `inspect` 返回的选择器 `scope` 设置根元素，按 `entry` 引入样式和脚本。插入控件后调用 `design/index.js` 导出的 `mount(root)`，移除前调用 `destroy(root)`。
+用 `inspect` 的 `scope` 设置根元素，按 `entry` 引入样式和脚本。插入后调用 `mount(root)`，移除前调用 `destroy(root)`。
 
-用 `describe select --example` 查单选下拉示例，将 `props` 换成业务数据，以 JSON 传给 `render select --props`。`indexed` 表示缺少实现，按 `next` 的指引在同版基准库补齐。用 `brief U33` 查开关尺寸的纠错案例。
+用 `describe select --example` 查单选下拉，改好 `props` 后用 `render select --props`。`indexed` 表示缺少实现，按 `next` 的指引在同版基准库补齐。用 `brief U33` 查开关尺寸的纠错案例。
 
 <!-- pds:library -->
-例如用 `init ../my-project --id my-project --purpose "工单列表，单选下拉筛选"` 新建项目，再进入新目录开发。
+核对后显式取用，如 `init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`。
 
 [取用](README.md#快速开始) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)
 

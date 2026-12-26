@@ -6,7 +6,8 @@ import re
 # ASCII boundaries let English commands sit next to Chinese text in either engine.
 FLAGS = re.I | re.ASCII
 EXCLUSION = re.compile(r'(?:不要|不需要|无需|不用|禁止|不做|不支持|\b(?:without|no(?![ -]results?\b)|do not|exclude)\b)'
-                       r'([^,，、。;；\n]*?)(?=但|改为|而是|功能的|[,，、。;；\n]|$)', FLAGS)
+                       r'([^，。;；.\n]*?)(?=但|改为|而是|只要|保留|功能的|[,，] *(?=[\u4e00-\u9fff])'
+                       r'|\b(?:but|instead|only|with|keep|include|add)\b|[，。;；.\n]|$)', FLAGS)
 COUNT_CLAUSE = re.compile(r'[,，、。;；\n&+和与]|同时|并且|以及|但|(?:都|均|一律|全部)(?=不|禁止|无需)'
                           r'|\b(?:and|but|while|with)\b',FLAGS)
 INSTANT_COUNT = re.compile(r'(?:搜索|筛选|检索|过滤|选中|已选|勾选|批量选择).*(?:数量|数目|计数|条数|结果数|个数|匹配数)'
@@ -29,10 +30,32 @@ ACTIONS = {
         {'effect-47': '文字链接悬停或聚焦时扫线'}),
     'wait': (
         r'等待(?:提交|保存|上传|导出)|异步(?:提交|保存|导出)|(?:提交|保存|上传)中|(?:打开|导入)照片|防止重复提交'
-        r'|导出\s*png\b|\b(?:export png|import photos|async submit|async export|asynchronous export|while saving)\b',
+        r'|提交加载|(?:后台|异步)(?:生成|导出)|导出[^，。；,]{0,16}(?:要等|需等|等待|防重复)|防重复点击'
+        r'|导出\s*png\b|\b(?:export png|import photos|async submit|async export|asynchronous export|while saving'
+        r'|export asynchronously|disable the export button|generate [^,.]{0,24} in the background)\b',
         {'effect-59': '有实际等待时锁定按钮，完成后恢复'}),
+    'batch': (
+        r'批量(?:选择|操作|勾选|分派|审批|调整|核对|处理|选中)|(?:勾选|多选)(?:多|几|若干|数)(?!少)'
+        r'|记住我|\b(?:(?:bulk|batch) (?:actions?|select(?:ion)?|operations?)|remember me'
+        r'|(?:select|check) (?:(?:all|several|multiple) )?rows)\b',
+        {'effect-53': '复选框保留原生值。批量操作按记录标识保存勾选，操作前核对范围'}),
+    'reading': (
+        r'(?:阅读|滚动|文章)进度|\b(?:reading|scroll|article) progress\b',
+        {'effect-45': '按正文滚动位置显示阅读进度，标明实际滚动容器'}),
+    'reorder': (
+        r'拖[拽动](?:看板|重排|排序)|看板.{0,8}拖[拽动]|\bdrag[ -]and[ -]drop(?: reorder(?:ing)?)?\b',
+        {'effect-55': '同一列表内拖动或用键盘调整顺序'}),
+    'billing': (
+        r'(?:年付|按年).{0,6}(?:月付|按月)|(?:月付|按月).{0,6}(?:年付|按年)|\bmonthly (?:or|and|vs) (?:annual|yearly)\b',
+        {'effect-62': '用分段控件切换互斥的计费周期，价格和选中值同步更新'}),
+    'command': (
+        r'(?:ctrl|cmd|⌘)\s*\+?\s*k\b|命令面板|搜索命令|\bcommand palette\b',
+        {'effect-07': '保留可见的命令入口，快捷键与按钮打开同一面板'}),
+    'message': (
+        r'(?:点击|点开|展开|查看).{0,5}消息气泡|消息气泡.{0,5}(?:查看|展开|点开)',
+        {'effect-05': '用触发器旁的浮层展示可点击查看的短消息'}),
     'notice': (
-        r'轻提示|(?:收藏|提交|保存|操作)成功|操作完成提示|完成后提示|(?:打开|导入)照片'
+        r'轻提示|(?:收藏|提交|保存|操作)成功|完成(?:后)?提示|(?:打开|导入)照片'
         r'|\b(?:toast|snackbar|import photos)\b',
         {'effect-09': '操作完成后短暂提示结果，倒计时线随提示一起收起'}),
     'export': (
@@ -79,7 +102,10 @@ def actions(text):
 
 
 def action_materials(text):
-    cues = actions(positive(text))
+    request = positive(text)
+    cues = actions(request)
+    if '消息气泡' in request and 'message' not in cues:
+        cues.add('notice')
     return {ident:reason for key,(_,effects) in ACTIONS.items() if key in cues
             for ident,reason in effects.items()}
 

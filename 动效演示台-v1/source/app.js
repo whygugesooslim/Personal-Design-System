@@ -80,7 +80,9 @@ const instantCount = new RegExp(data.searchPolicy.instant, 'i');
 const summaryCount = new RegExp(data.searchPolicy.summary, 'i');
 const actionRules = data.searchPolicy.actions.map(([pattern, ids]) => [new RegExp(pattern, 'i'), ids]);
 function impliedEffects(text) {
-  return new Set(actionRules.flatMap(([pattern, ids]) => (pattern.test(text) ? ids : [])));
+  const effects = new Set(actionRules.flatMap(([pattern, ids]) => (pattern.test(text) ? ids : [])));
+  if (text.includes('消息气泡') && !effects.has('effect-05')) effects.add('effect-09');
+  return effects;
 }
 function searchIntent(text) {
   const input = text.trim().toLowerCase();

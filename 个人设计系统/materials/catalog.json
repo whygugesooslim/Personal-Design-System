@@ -410,7 +410,11 @@
         ],
         "trusted_html": true,
         "ident": "sample-04"
-      }
+      },
+      "direct": [
+        "折叠面板",
+        "常见问答折叠"
+      ]
     },
     {
       "id": "effect-05",
@@ -675,7 +679,10 @@
           }
         ],
         "ident": "sample-07"
-      }
+      },
+      "direct": [
+        "快捷命令面板"
+      ]
     },
     {
       "id": "effect-08",
@@ -3822,7 +3829,10 @@
         "content": "<p>城市与书店</p><p>新书上架</p><p>读书会</p><p>五月选书</p><p>夏季书展</p><p>作者访谈</p><p>编辑手记</p>",
         "trusted_html": true,
         "ident": "sample-45"
-      }
+      },
+      "direct": [
+        "阅读进度"
+      ]
     },
     {
       "id": "effect-46",
@@ -4508,7 +4518,9 @@
         "复选框",
         "勾选框",
         "全选",
-        "checkbox"
+        "checkbox",
+        "记住我",
+        "remember me"
       ]
     },
     {
@@ -4707,7 +4719,9 @@
       "direct": [
         "拖拽排序",
         "drag reorder",
-        "drag to reorder"
+        "drag to reorder",
+        "拖拽看板",
+        "drag-and-drop reordering"
       ]
     },
     {
@@ -4966,15 +4980,10 @@
         "ident": "sample-58"
       },
       "direct": [
-        "输入验证",
-        "输入框验证",
-        "校验输入框",
-        "输入框校验",
-        "表单校验",
-        "表单验证",
-        "输入校验",
-        "field validation",
-        "form validation"
+        "输入错误时抖动",
+        "校验失败时抖动",
+        "验证失败时抖动",
+        "shake on error"
       ]
     },
     {
@@ -5069,7 +5078,10 @@
         "label": "保存资料",
         "value": "save",
         "ident": "sample-59"
-      }
+      },
+      "direct": [
+        "提交加载态"
+      ]
     },
     {
       "id": "effect-60",
@@ -5656,16 +5668,14 @@
         "标签上浮",
         "输入框聚焦",
         "表单输入",
-        "登录表单",
-        "注册表单",
-        "registration form",
         "floating label",
         "form label",
         "输入后标签上移",
         "输入框内标题",
         "标签浮起",
         "label on focus",
-        "floating placeholder"
+        "floating placeholder",
+        "表单标签上浮"
       ],
       "applications": {},
       "props": {

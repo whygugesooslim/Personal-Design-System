@@ -208,7 +208,7 @@ Keep `.agents` and `.workbuddy` when extracting. Setup uses only Python 3.10+ an
 
 In Claude Code, Cursor or another agent, point to [AGENTS.md](AGENTS.md). Tools with skill support can also use [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
 
-> Read AGENTS.md. Run the local `pds.py brief` for `<task>` and use `init` to copy the selected components to `<new directory>`. Work from that project's own copy. Verify with `check` and `PersonalDesign.checkGeometry()` after moving the source folder away.
+> Read AGENTS.md. Run `pds.py brief` for `<task>`. Copy selected components with `init` and use the new project’s copy. Verify with `check` and `PersonalDesign.checkGeometry()` after moving the source folder away.
 
 ### Set up a project in the terminal
 
@@ -248,12 +248,13 @@ if ($LASTEXITCODE -eq 0) {
 To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
 <!-- /pds:Windows -->
 
-`design/project.json` pins the copy in `system/`. The commands below use the same script path as above. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
+`design/project.json` pins the copy in `system/`. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
 
-- Try `describe search --example` and `render search --props '{}'`. Use `input` for plain fields. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
+- Browse with `describe --summary`. Check `describe --summary field table checkbox loading toast`. Review gaps and exclusions before choosing `init --materials`.
+- Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
 - Run `status --project ../my-project` in the library. For a matching build use `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
 - `upgrade ../my-project` previews changes. Add `--apply` to write them. Conflicts stop the whole update. For a different build without `design/pds.lock.json`, add `--from trusted-old-library`. This runs the specified library’s CLI to reconstruct the old files.
-- `brief` targets 6 KiB in UTF-8. It omits examples and lower-priority suggestions first and keeps long custom rules intact. Pass `--known-rules <rulesId>` to omit rules you have read. See `portable` in `describe ID --example` for the integration contract. If `stale: true` appears, the query used newer source. Follow `rebuild` before copying. Errors use JSON on stderr, with exit code 1 for execution errors and 2 for invalid arguments.
+- `brief` targets 6 KiB in UTF-8. It keeps custom rules and drops examples first. Skip known rules with `--known-rules <rulesId>`. See `portable` in `describe ID --example` for the integration contract. If `stale: true` appears, the query used newer source. Follow `rebuild` before copying. Errors go to stderr as JSON. Exit 1 means failure, 2 means invalid arguments.
 - `init ../app --mode runtime --id app --purpose "Orders" --materials button,select` adds only `design/` to an existing app. Use `--project ../app` with `build`, `render` and `check` in the matching library. The app runs independently.
 
 ### Minimal HTML Starter
