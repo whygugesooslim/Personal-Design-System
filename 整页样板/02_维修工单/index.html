@@ -1207,6 +1207,8 @@ tr[aria-current=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 #counter .d-count b{font-weight:600;color:var(--pds-ink)}
 #sample-note{font-size:12px}
 #ticket-export{position:relative;display:flex;gap:10px;align-items:center;padding:0;border:0;margin:0;min-width:0;white-space:nowrap}
+#csv button{gap:0}
+#csv button[aria-label] #export-range{display:none} /* The loading controller temporarily names the result. */
 #ticket-export [data-feedback-status]{position:absolute;inset:auto 0 100% auto;z-index:5;padding:8px 12px;background:var(--pds-paper);border-radius:var(--pds-corner-control);box-shadow:var(--pds-button-primary-shadow)}
 #states th button[data-sort]{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;color:inherit;background:none;font:inherit;cursor:pointer;min-height:30px}
 #states th button:is(:hover,:focus-visible),#states th[aria-sort] button{color:var(--pds-accent)}
@@ -1482,7 +1484,8 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    <p id="selection" hidden></p>
    <div class="bulk" hidden><button id="bulk-clear" type="button" class="pds-button pds-button--quiet" aria-label="取消选择" title="取消选择"><span data-pds-sweep>取消<span class="bulk-extra">选择</span></span></button><button id="bulk-watch" type="button" class="pds-button pds-button--quiet" aria-label="关注" title="关注"><span data-pds-sweep>关注</span></button><button id="bulk-assign" type="button" class="pds-button pds-button--primary" aria-label="批量分派" title="批量分派"><span><span class="bulk-extra">批量</span>分派</span></button></div>
    <span id="sample-note">演示数据 · 2026.12.22 10:30</span>
-   <fieldset id="ticket-export"><span id="export-range">当前结果</span><div class="pds-feedback-block" data-pds-feedback="loading-button" role="region" tabindex="-1" id="csv" aria-label="导出 CSV" data-value="export" data-success-label="已生成" data-pds-inline="true"><div class="pds-feedback"><div class="d-load"><button class="pds-button btn" type="button" data-feedback-run aria-describedby="export-range" data-pds-result="notice" aria-label="导出 CSV"><span>导出 CSV</span><i class="spin" aria-hidden="true"></i></button></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div></fieldset>
+   <button class="pds-button pds-button--quiet" type="button" hidden id="use-results">改用当前结果</button>
+   <fieldset id="ticket-export"><div class="pds-feedback-block" data-pds-feedback="loading-button" role="region" tabindex="-1" id="csv" aria-label="导出 CSV" data-value="export" data-success-label="已生成" data-pds-inline="true"><div class="pds-feedback"><div class="d-load"><button class="pds-button btn" type="button" data-feedback-run data-pds-result="notice" title="导出 CSV"><span>导出</span><span id="export-range">全部 32 项</span><i class="spin" aria-hidden="true"></i></button></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div></fieldset>
   </footer>
  </main>
  <aside id="right" data-pds-sidebar="ticket" data-pds-side="right" aria-label="工单详情">
@@ -5803,6 +5806,7 @@ const activeId=new URLSearchParams(location.search).get('ticket');
 const blankFilter=()=>({levels:[],worker:'',site:'',area:''});
 let view='all', status='any', filter=blankFilter(), sort={key:'new',direction:'descending'}, current=issues.find(r=>r.id===activeId)||issues[0];
 const singlePane=matchMedia('(max-width:1119px)');
+let selectionExpired=false;
 let visible=[], checked=new Set(), details=!singlePane.matches, editing=null, nextId=Number(issues[0].id)+1;
 const toast = message => get('notice','toast').show(message);
 const overlay = id => get(id,'overlay');
@@ -5903,17 +5907,34 @@ function makeRow(item) {
   return row;
 }
 function updateSelection(selection) {
-  const table=activePanel().querySelector('table');
-  selection??=PersonalDesign.get(table,'table').refresh({sort,current:details?current?.id:null,selected:checked});
-  checked=new Set(selection.selected);
-  const n=selection.count;
-  byId('ticket-export').disabled=!visible.length;
-  byId('export-range').textContent=n?'仅已选':'当前结果';
-  byId('counter').hidden=!!n;
-  byId('selection').hidden=!n;
-  byId('selection').textContent='已选 '+n+' 项';
+  // A covered list has no visible rows. Only a changed result set can invalidate its IDs.
+  const previous=checked.size;
+  if(selection) {
+    checked=new Set(selection.selected);
+    selectionExpired=false;
+  } else {
+    if(byId('desk').hidden) {
+      checked=new Set(selectedRecords().map(item=>item.id));
+    } else {
+      const table=activePanel().querySelector('table');
+      const state=PersonalDesign.get(table,'table').refresh({sort,current:details?current?.id:null,selected:checked});
+      checked=new Set(state.selected);
+    }
+    if(previous && !checked.size)selectionExpired=true;
+  }
+  const n=checked.size, needsChoice=selectionExpired && visible.length>0;
+  // Dismiss the previous result label without cancelling a download in progress.
+  const csv=get('csv','loading-button');
+  if(!csv.getBusy())csv.cancel();
+  byId('ticket-export').disabled=!visible.length||selectionExpired;
+  byId('ticket-export').hidden=needsChoice;
+  byId('use-results').hidden=!needsChoice;
+  byId('export-range').textContent=n?'所选 '+n+' 项':'全部 '+visible.length+' 项';
+  byId('counter').hidden=!!n||needsChoice;
+  byId('selection').hidden=!n&&!needsChoice;
+  byId('selection').textContent=needsChoice?'所选工单已不在当前结果中':'已选 '+n+' 项';
   $('.bulk').hidden=!n;
-  byId('sample-note').hidden=!!n;
+  byId('sample-note').hidden=!!n||needsChoice;
   const targets=selectedRecords();
   byId('bulk-watch').querySelector('span').textContent=n&&targets.every(item=>item.watch)?'取消关注':'关注';
   byId('bulk-watch').setAttribute('aria-label',byId('bulk-watch').textContent);
@@ -5971,10 +5992,6 @@ function bringIntoView() {
   const bounds=panel.getBoundingClientRect(), rect=row.getBoundingClientRect(), header=panel.querySelector('thead').offsetHeight;
   if(rect.top<bounds.top+header)panel.scrollTop+=rect.top-bounds.top-header-2;
   else if (rect.bottom>bounds.bottom)panel.scrollTop+=rect.bottom-bounds.bottom+2;
-}
-function paintActive(){
-  const table=activePanel().querySelector('table');
-  PersonalDesign.get(table,'table').refresh({current:details?current?.id:null,selected:checked});
 }
 function placePanels(){
   byId('right').hidden=!(current&&details);
@@ -6040,13 +6057,13 @@ function openTicket(item,{move=false,focusPanel=false}={}) {
   current=item;
   details=true;
   placePanels();
-  paintActive();
+  updateSelection();
   renderDetails(true);
   if(move)bringIntoView();
   if(focusPanel||singlePane.matches&&!move)focus(byId('detail-scroll'));
 }
 function closeDetails(){
-  details=false;placePanels();paintActive();
+  details=false;placePanels();updateSelection();
   const link=activePanel().querySelector('tr[data-id="'+current?.id+'"] .lk');
   if(link)focus(link);
 }
@@ -6055,7 +6072,7 @@ function setTab(value) {
   PersonalDesign.get($('#states .bar'),'selection').select(value,false,false);
 }
 function resetAll(){
-  view='all';sort={key:'new',direction:'descending'};filter=blankFilter();checked.clear();
+  view='all';sort={key:'new',direction:'descending'};filter=blankFilter();
   byId('search').value='';byId('order-name').textContent='排序';setTab('any');
   updateSort();
 }
@@ -6066,7 +6083,7 @@ function selectView(key){
   view=key;
   filter=blankFilter();
   byId('search').value='';
-  setTab('any');checked.clear();
+  setTab('any');
   render({reset:true,choose:true,animate:true});
 }
 function syncFilters(values){
@@ -6129,7 +6146,7 @@ function edit() {
     addLog(item,actionName+name);
     changed++;
   }
-  checked.clear();
+  if(action==='bulk')checked.clear();
   return changed?'已将 '+changed+' 项工单分派给'+name:'所选工单已由'+name+'负责';
 }
 function createTicket(){
@@ -6269,7 +6286,13 @@ async function generateCSV(records,signal){
     throw new Error('未能生成 CSV，请重试');
   }
 }
+onClick('use-results',()=>{
+  selectionExpired=false;
+  updateSelection();
+  focus($('#csv button'));
+});
 events('csv','pds:action',e=>{
+  if(selectionExpired||!visible.length)return;
   get('notice','toast').close();
   const records=checked.size?selectedRecords():visible.slice();
   e.detail.respondWith(generateCSV(records,e.detail.signal));
@@ -6283,14 +6306,14 @@ events('sort','pds:action',e=>{
 });
 events('density','pds:select',e=>{document.body.dataset.density=e.detail.value;bringIntoView()});
 $('[name=summary]').addEventListener('change',e=>{document.body.classList.toggle('summaries',e.target.checked);bringIntoView()});
-$('[name=inspector]').addEventListener('change',e=>{details=e.target.checked;placePanels();paintActive();bringIntoView()});
+$('[name=inspector]').addEventListener('change',e=>{details=e.target.checked;placePanels();updateSelection();bringIntoView()});
 onClick('navigation',e=>{
   const view=e.target.closest('[data-view]');
   if(view)selectView(view.dataset.view);
 });
 events('states','pds:select',e=>{
   if(!e.target.matches('.bar'))return;
-  status=e.detail.value;checked.clear();
+  status=e.detail.value;
   render({reset:true,choose:true,animate:true});
 });
 onClick('states',e=>{
@@ -6365,7 +6388,7 @@ let splitDetails=details;
 singlePane.addEventListener('change',()=>{
   if(singlePane.matches)splitDetails=details;
   details=!singlePane.matches&&splitDetails;
-  placePanels();paintActive();bringIntoView();
+  placePanels();updateSelection();bringIntoView();
 });
 updateSort();
 render({reveal:true});

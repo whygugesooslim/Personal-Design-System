@@ -992,6 +992,51 @@ async function tableContract() {
   assert.deepEqual(test,[[true,true,'b'],['a,b'],['a','b'],['b'],true,true],'表格同名行、隐藏和禁用、卸载');
 }
 
+// Read the downloadable data, not just the selection label or the table state.
+async function ticketExportAfterDetail(action, filter='') {
+  const q = selector => document.querySelector(selector);
+  const ticket = id => q('#states [role=tabpanel]:not([hidden]) tr[data-id="' + id + '"]');
+  const chosen = () => [...document.querySelectorAll('#states tbody [data-row-select]:checked')]
+    .map(input => input.closest('tr').dataset.id);
+  const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
+  let file;
+  try {
+    URL.createObjectURL = blob => { file = blob; return create.call(URL, blob); };
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
+    if (!filter) for (const id of ['1036', '1035']) ticket(id).querySelector('input').click();
+    ticket('1034').querySelector('.lk').click();
+    if (action) q('#' + action).click();
+    q('#close-detail').click();
+    const focus = document.activeElement.closest('tr')?.dataset.id;
+    if (filter) {
+      q('#search').value = filter;
+      q('#search').dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    const selection = chosen();
+    await PersonalDesign.get(q('#csv'), 'loading-button').run();
+    const ids = (await file.text()).trim().split('\r\n').slice(1).map(row => row.match(/^"GW-(\d+)"/)?.[1]);
+    return { selection, ids, focus };
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+    URL.createObjectURL = create;
+  }
+}
+
+async function ticketExportChecks() {
+  const ids = ['1036','1035'];
+  for (const [width,action] of [[950,'watch'],[950,''],[950,'advance'],[640,'watch'],[1119,'watch'],[1120,'watch'],[1512,'watch']]) {
+    await viewport(width);
+    const href = url + encodeURI(pages['02']) + '?detail=' + width + action;
+    await send('Page.navigate', {url:href});
+    await until(()=>evaluate(target=>location.href===target && !!document.querySelector('#states tbody tr'),href),'工单列表');
+    assert.deepEqual(await evaluate(ticketExportAfterDetail,action),{selection:ids,ids,focus:'1034'},
+      '详情返回后的勾选与 CSV：' + width + ' ' + (action || '只读'));
+  }
+  await viewport(715);
+  assert.deepEqual(await evaluate(ticketExportAfterDetail,'watch','GW-1035'),
+    {selection:['1035'],ids:['1035'],focus:'1034'},'缩窄后保留勾选，筛掉的工单不导出');
+}
+
 async function orderWorkflow() {
   const th = '#states table button[data-sort=urgent]';
   await click(th);
@@ -1050,7 +1095,7 @@ async function orderWorkflow() {
       let resume;
       Response.prototype.blob=function(){return new Promise(resolve=>{resume=()=>resolve(read.call(this))})};
       const chosen=selected();
-      verify(chosen.length===2&&q('#export-range').textContent==='仅已选','选定范围');
+      verify(chosen.length===2&&button.textContent==='导出所选 2 项','选定范围');
       const first=job.run();
       button.click();
       verify(job.getBusy()&&button.disabled&&!(await job.run())&&!files.length&&
@@ -1062,7 +1107,7 @@ async function orderWorkflow() {
       verify(downloads.length===1&&downloads[0].endsWith('2项.csv')&&files.length===1&&
         (await lines(0)).join()===chosen.join()&&q('#notice').dataset.open==='true','文件采用点击时的勾选和排序');
       table.querySelector('[data-select-all]').click();
-      verify(!selected().length&&q('#export-range').textContent==='当前结果','导出单条筛选结果');
+      verify(!selected().length&&q('#export-range').textContent==='全部 1 项','导出单条筛选结果');
       Response.prototype.blob=async()=>{throw new Error('模拟失败')};
       verify(!(await job.run())&&!job.getBusy()&&!button.disabled&&downloads.length===1&&
         !csv.querySelector('[data-feedback-status]').hidden&&q('#notice').dataset.open!=='true','失败恢复');
@@ -1073,6 +1118,12 @@ async function orderWorkflow() {
       search('');
       verify(!selected().length&&ids().length===issues.length&&table.querySelector('.due[aria-sort=ascending]'),'清空筛选保留排序');
       verify(await job.run()&&(await lines(2)).join()===ids().join(),'满页导出顺序和数量');
+      table.querySelector('tbody [data-row-select]').click();
+      search('不存在的编号');
+      search('');
+      verify(!q('#use-results').hidden && !(await job.run()) && downloads.length===3,'勾选失效不得自动全量导出');
+      q('#use-results').click();
+      verify(document.activeElement===button && await job.run()&&(await lines(3)).join()===ids().join(),'主动切回当前结果');
       PersonalDesign.get(q('#notice'),'toast').close();
       const sorter=PersonalDesign.get(q('#sort'),'anchored');
       sorter.open();
@@ -1620,6 +1671,7 @@ try {
       if (layout.length) await layoutAdvice(layout);
       await ordersChecks();
       await assignTickets();
+      await ticketExportChecks();
     }
     if (name === '06') await layerChecks();
     assert.deepEqual(errors, [], name);
