@@ -1737,6 +1737,11 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
 
     def test_documents(self):
         from check_docs import embedded_sample, shorthand_lines
+        from review_changes import business, explanations_only
+        self.assertTrue(explanations_only('base',['README.en.md','工具/维护.md']))
+        for files in [[],['AGENTS.md'],['个人设计系统/source/toast.js'],['README.md','个人设计系统/project.py']]:
+            self.assertFalse(explanations_only('base',files))
+        self.assertFalse(explanations_only(None,['README.md']))
         self.assertFalse(local_trials() & source_files(inventory()))
         self.assertFalse(any('试样' in p.parts or '工具' in p.parts for p in inventory()))
         with patch('check_docs.ROOT',self.root):
@@ -1749,6 +1754,19 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         portable=json.loads((SYSTEM/'dist/portable.json').read_text(encoding='utf-8'))
         page=(ROOT/'整页样板/05_数据分析与可视化/index.html').read_text(encoding='utf-8')
         custom=page.replace('<title>','<title>自定义')
+        content,sections=business(page)
+        self.assertNotIn('/* pds:js ',content)
+        self.assertEqual(set(sections),{'版本','css','js'})
+        self.assertNotEqual(business(custom)[0],content)
+        self.assertEqual(business(custom)[1],sections)
+        self.assertNotEqual(business(page.replace('"materials": [','"materials": ["extra", ',1))[0],content)
+        version=system['version']
+        updated=page.replace('personal-frontend-'+version,'personal-frontend-next')
+        for key in ('version','release'):
+            updated=updated.replace(f'"{key}": "{version}"',f'"{key}": "next"')
+        self.assertEqual(business(updated)[0],content)
+        with self.assertRaisesRegex(ValueError,'手工改动'):
+            business(page.replace('/* /pds:js */','custom();\n/* /pds:js */'))
         self.assertEqual(embedded_sample(custom,system,portable),custom)
         with self.assertRaisesRegex(ValueError,'手工改动'):
             embedded_sample(page.replace('/* /pds:js */','custom();\n/* /pds:js */'),system,portable)

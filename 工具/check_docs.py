@@ -88,9 +88,10 @@ def source_files(kit):
     files = kit | {ROOT/name for name in ('demos.html',
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
     files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py','test_browser.mjs',
-                                               'react-host.jsx','host-fixture.mjs','gesture-checks.mjs'))
+                                               'react-host.jsx','host-fixture.mjs','gesture-checks.mjs','review_changes.py'))
     files.add(ROOT/'工具/requirements-dev.txt')
     files.add(ROOT/'.gitignore')
+    files.add(ROOT/'.gitattributes')
     files.add(ROOT/'.github/workflows/pages.yml')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
     files.update(gallery)
@@ -490,6 +491,16 @@ def sample_config(text):
     return spec[0],json.loads(spec[0])
 
 
+def sample_block(text,kind,name):
+    start, end = '/* pds:'+kind+' ', '/* /pds:'+kind+' */'
+    require(text.count(start)==text.count(end)==1,f'{name} 缺少唯一的 {kind} 生成区')
+    head, body = text.split(start)
+    digest, body = body.split(' */\n',1)
+    original, tail = body.split('\n'+end,1)
+    require(stamp(original)==digest,f'{name} 的 {kind} 生成区有手工改动，先核对并将定制移到区外')
+    return head,original,tail
+
+
 def embedded_sample(text, system, portable, *, upgrade=False):
     raw,config=sample_config(text)
     version, name = config['version'], config['id']
@@ -513,12 +524,7 @@ def embedded_sample(text, system, portable, *, upgrade=False):
     values = theme_values(system, config['theme'], density, tokens)
     palette = project_palette(f'.pds[data-pds-project="{name}"]',system,values,density,tokens)
     for kind, names in [('css',(*CORE_CSS,*css)),('js',('runtime.js',*js))]:
-        start, end = '/* pds:'+kind+' ', '/* /pds:'+kind+' */'
-        require(text.count(start)==text.count(end)==1,f'{name} 缺少唯一的 {kind} 生成区')
-        head, body = text.split(start)
-        digest, body = body.split(' */\n',1)
-        original, tail = body.split('\n'+end,1)
-        require(stamp(original)==digest,f'{name} 的 {kind} 生成区有手工改动，先核对并将定制移到区外')
+        head,_,tail=sample_block(text,kind,name)
         parts = [script_body(f,inside(DIST,DIST/f).read_text(encoding='utf-8')).strip() for f in names]
         if kind=='css':
             parts.append(palette)
@@ -526,7 +532,7 @@ def embedded_sample(text, system, portable, *, upgrade=False):
             parts.append('window.PersonalDesign = PersonalDesign;')
         source = '\n\n'.join(parts)
         require(not re.search('</(?:style|script)\\b',source,re.I),f'{name} 不能直接内嵌 {kind}')
-        text = head+start+stamp(source)+' */\n'+source+'\n'+end+tail
+        text = head+f'/* pds:{kind} {stamp(source)} */\n{source}\n/* /pds:{kind} */'+tail
     return text
 
 
