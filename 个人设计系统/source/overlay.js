@@ -67,6 +67,10 @@
     trigger.setAttribute('aria-controls', unique(panel, 'pds-overlay-panel'));
     if (title) panel.setAttribute('aria-labelledby', unique(title, 'pds-overlay-title'));
     const entry = { root, layer, panel, local: root.hasAttribute('data-overlay-local') };
+    if (root.dataset.pdsOverlay === 'drawer') {
+      const sidebar = PersonalDesign.create('sidebar', panel, { drawer: root });
+      ctx.cleanup(sidebar.destroy);
+    }
     // Manual popovers preserve DOM ancestry, theme inheritance and the existing Esc stack.
     const topLayer = !entry.local && typeof layer.showPopover === 'function';
     const initialPopover = layer.getAttribute('popover');

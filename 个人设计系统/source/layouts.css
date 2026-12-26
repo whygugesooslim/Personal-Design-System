@@ -3,18 +3,26 @@
 .pds,.pds :where(:has(>[data-pds-sidebar])){
   --pds-sidebar-limit:max(var(--pds-rail-min),min(var(--pds-rail-max),100vw - var(--pds-work-min)));
   --pds-sidebar-default:min(var(--pds-rail),var(--pds-rail-cap,320px));
-  --pds-sidebar-width:clamp(var(--pds-rail-min),var(--pds-rail-choice,var(--pds-sidebar-default)),var(--pds-sidebar-limit));
+  --pds-sidebar-min:var(--pds-rail-floor,var(--pds-rail-min));
+  --pds-sidebar-width:clamp(var(--pds-sidebar-min),var(--pds-rail-choice,max(var(--pds-rail-min),var(--pds-sidebar-default))),var(--pds-sidebar-limit));
 }
 .pds [data-pds-sidebar]{
   position:relative;flex:none;width:var(--pds-sidebar-width);
-  min-width:var(--pds-rail-min);max-width:var(--pds-sidebar-limit)
+  min-width:var(--pds-sidebar-min);max-width:var(--pds-sidebar-limit)
 }
-.pds [data-pds-sidebar]>.pds-splitter{
-  position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
-  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
+.pds [data-pds-sidebar][data-pds-side=right]{
+  --pds-panel-choice:initial;
+  width:var(--pds-panel-choice,var(--pds-panel-width,clamp(280px,25vw,440px)));
+  min-width:var(--pds-panel-min,240px);max-width:var(--pds-panel-max,42vw)
 }
-.pds[data-pds-focus=keyboard] [data-pds-sidebar]>.pds-splitter:focus-visible::after{
-  content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
+.pds .pds-splitter{
+  position:absolute;inset:0 -7px 0 auto;width:12px;z-index:3;cursor:col-resize;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none;
+  display:var(--pds-splitter-display,block)
+}
+.pds .pds-splitter[data-edge=left]{inset:0 auto 0 -7px}
+.pds[data-pds-focus=keyboard] .pds-splitter:focus-visible::after{
+  content:"";position:absolute;inset:0 auto 0 calc(50% - 1px);width:2px;background:var(--pds-accent)
 }
 .pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}

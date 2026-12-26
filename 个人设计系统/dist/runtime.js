@@ -754,27 +754,35 @@ const PersonalDesign = (() => {
   });
   /* theme-picker:end */
   /* sidebar:start */
-  register('sidebar', '[data-pds-sidebar]', (side, ctx) => {
-    const shell = side.parentElement,
-      project = side.closest('[data-pds-project]')?.dataset.pdsProject;
-    const name = side.dataset.pdsSidebar || side.id || 'left';
-    const key = 'pds:sidebar:' + (project || location.pathname) + ':' + name;
-    const property = '--pds-rail-choice',
-      original = shell.style.getPropertyValue(property);
+  register('sidebar', '[data-pds-sidebar]', (side, ctx, { drawer } = {}) => {
+    const right = !!drawer || side.dataset.pdsSide === 'right';
+    // The reading column uses the left rail width. Right panels keep their choice local.
+    const owner = right ? side : side.parentElement;
+    const project = side.closest('[data-pds-project]')?.dataset.pdsProject;
+    const name = drawer?.id || side.dataset.pdsSidebar || side.id || 'left';
+    const key = 'pds:sidebar:' + (project || location.pathname) + ':' +
+      (drawer ? 'drawer:' : right ? 'right:' : '') + name;
+    const property = right ? '--pds-panel-choice' : '--pds-rail-choice';
+    const original = owner.style.getPropertyValue(property);
+    const direction = right ? -1 : 1;
+    const basis = () => drawer ? side.parentElement.clientWidth : innerWidth;
     const edge = document.createElement('div');
     edge.className = 'pds-splitter';
     edge.tabIndex = 0;
     edge.setAttribute('role', 'separator');
     edge.setAttribute('aria-orientation', 'vertical');
     edge.setAttribute('aria-controls', uniqueId(side, 'pds-side'));
-    edge.setAttribute('aria-label', side.getAttribute('aria-label') || '侧栏');
+    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || '侧栏');
+    if (right) edge.dataset.edge = 'left';
     side.append(edge);
     let drag = null,
       ratio = null;
     const width = () => side.getBoundingClientRect().width;
     function bounds() {
       const style = getComputedStyle(side);
-      return [parseFloat(style.minWidth), parseFloat(style.maxWidth)];
+      const pixels = value => value.endsWith('%') ? parseFloat(value) * basis() / 100 : parseFloat(value);
+      const lo = pixels(style.minWidth) || 0;
+      return [lo, Math.max(lo, pixels(style.maxWidth) || basis())];
     }
     function describe() {
       if (!width()) return;
@@ -789,7 +797,7 @@ const PersonalDesign = (() => {
       if (ratio === value) return;
       side.dispatchEvent(new Event('pds:beforeresize'));
       ratio = value;
-      shell.style.setProperty(property, value === null ? original : value + 'vw');
+      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : 'vw'));
       side.dispatchEvent(new Event('pds:resize'));
     }
     function save() {
@@ -803,7 +811,7 @@ const PersonalDesign = (() => {
     function move(next) {
       const [lo, hi] = bounds();
       const px = Math.max(lo, Math.min(next, hi));
-      if (Number.isFinite(px)) apply((px * 100) / innerWidth);
+      if (Number.isFinite(px) && basis()) apply((px * 100) / basis());
     }
     function finish(commit) {
       if (!drag) return;
@@ -825,7 +833,7 @@ const PersonalDesign = (() => {
       drag = { id: e.pointerId, x: e.clientX, start: width(), previous: ratio };
     });
     ctx.on(edge, 'pointermove', e => {
-      if (drag?.id === e.pointerId) move(drag.start + e.clientX - drag.x);
+      if (drag?.id === e.pointerId) move(drag.start + direction * (e.clientX - drag.x));
     });
     ctx.on(edge, 'pointerup', e => {
       if (drag?.id === e.pointerId) finish(true);
@@ -851,7 +859,7 @@ const PersonalDesign = (() => {
     ctx.on(edge, 'dblclick', reset);
     ctx.on(edge, 'keydown', e => {
       if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
-      const step = e.shiftKey ? 32 : 8;
+      const step = direction * (e.shiftKey ? 32 : 8);
       const offsets = { ArrowLeft: -step, ArrowRight: step, Home: -Infinity, End: Infinity };
       if (e.key === 'Enter') reset();
       else if (Object.hasOwn(offsets, e.key)) {
@@ -869,9 +877,10 @@ const PersonalDesign = (() => {
     }
     ctx.on(window, 'resize', describe);
     ctx.observe(new ResizeObserver(describe), side);
+    if (drawer) ctx.observe(new ResizeObserver(describe), side.parentElement);
     ctx.cleanup(() => {
       finish(false);
-      shell.style.setProperty(property, original);
+      owner.style.setProperty(property, original);
       edge.remove();
     });
     describe();

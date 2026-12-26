@@ -572,6 +572,7 @@ export function installGeometry(PersonalDesign) {
       'U31',
       '.d-link .lk,a[rel~=next],a[rel~=prev],[data-pds-sweep],.pds-button--quiet',
       (el, r, s) => {
+        if (el.matches('.pds-table tbody tr[data-id] .lk')) return;
         const quiet = el.matches('.pds-button--quiet');
         if (
           quiet &&
@@ -610,15 +611,22 @@ export function installGeometry(PersonalDesign) {
       if (face && visible(face) && r.top < rect(face).bottom - 1) return '步骤操作与步骤展示区发生重叠';
     });
     observe('U39', '[data-pds-sidebar]', (el, r, s) => {
+      if (s.display === 'contents' || s.getPropertyValue('--pds-splitter-display').trim() === 'none') return;
       const edge = el.querySelector(':scope>.pds-splitter');
-      if (!visible(edge) || getComputedStyle(edge).pointerEvents === 'none')
+      if (!visible(edge) || getComputedStyle(edge).pointerEvents === 'none' || rect(edge).width < 6)
         return '常驻侧栏没有可操作的拖动边界';
-      if (edge.textContent.trim()) return '侧栏边界存在可见拖动提示';
+      if (edge.textContent.trim() || edge.title) return '侧栏边界存在可见拖动提示';
+      const right = el.dataset.pdsSide === 'right';
+      const boundary = right ? r.left : r.right;
+      if (rect(edge).left > boundary + 1 || rect(edge).right < boundary - 1)
+        return '调宽边界应靠近主体';
+      if (right) return;
       const target = Math.min(
         px(s.getPropertyValue('--pds-rail').trim() || '20vw'),
         px(s.getPropertyValue('--pds-rail-cap').trim() || '320px')
       );
-      const initial = Math.max(parseFloat(s.minWidth), Math.min(parseFloat(s.maxWidth), target));
+      const initial = Math.max(parseFloat(s.minWidth), Math.min(parseFloat(s.maxWidth),
+        Math.max(px(s.getPropertyValue('--pds-rail-min').trim()), target)));
       if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width - initial) > 1)
         return '默认侧栏应按视口宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
     });
@@ -749,7 +757,7 @@ export function installGeometry(PersonalDesign) {
         clipped(n) && getComputedStyle(n).textOverflow === 'ellipsis')) return '主区有文字被截断';
     }
     advise('U49', 'aside,[role=complementary],.right-panel,.detail-panel,.right-sidebar,.right-pane,.detail-pane,.inspector', (el, r, s) => {
-      if (!el.parentElement || el.closest('dialog,[role=dialog],[data-pds-sidebar],nav,[popover],[role=navigation]') ||
+      if (!el.parentElement || el.closest('dialog,[role=dialog],[data-pds-sidebar]:not([data-pds-side=right]),nav,[popover],[role=navigation]') ||
           /absolute|fixed/.test(s.position) || /url\(|image-set\(/.test(s.backgroundImage) ||
           el.querySelector('[aria-busy=true],[role=progressbar],progress:not([value])')) return;
       const main = [...el.parentElement.children].filter(n => n !== el && visible(n) && !n.matches('nav,[data-pds-sidebar]'))
@@ -821,6 +829,14 @@ export function installGeometry(PersonalDesign) {
         if (gap >= 0 && gap < controlsHeight(s) * .15 && Math.min(a.right,b.right) > Math.max(a.left,b.left))
           return '上下两组筛选只隔 ' + Math.round(gap) + 'px，核对组间层级与常用操作。';
       }
+    });
+    advise('U51', '.pds-table tbody tr[data-id]:hover .lk,[data-pds-option]:hover [data-pds-sweep]', (el,r,s) => {
+      if (forced || el.closest(':focus-visible')) return;
+      const line = getComputedStyle(el, '::after');
+      if (s.textDecorationLine.includes('underline') || (line.content === '""' && line.display !== 'none' &&
+          line.visibility === 'visible' && parseFloat(line.height) > 0 && Number(line.opacity) > 0 &&
+          (line.transform === 'none' || new DOMMatrixReadOnly(line.transform).a > .1)))
+        return '行悬停已有底色反馈，题名不需要再加下划线。';
     });
     advise('U51', '[aria-current=true],[aria-current=page],[aria-selected=true],[aria-pressed=true],[data-active=true],.is-active,.is-current,.is-selected,.selected,.active,.current', (el, r, s, current) => {
       if (forced || !el.closest('nav,aside,[data-pds-sidebar],[data-pds-title-list],[role=navigation],[role=listbox]') ||

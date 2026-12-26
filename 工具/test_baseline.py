@@ -365,7 +365,7 @@ class Baseline(unittest.TestCase):
                 self.assertTrue({'U24',case} <= data['cases'].keys())
                 self.assertNotIn('U45',data['cases'])
         self.assertNotIn('pages',json.loads(command(ROOT,'brief','分段控件')))
-        for phrase in ('侧栏','侧边栏宽度','左侧栏','拖动调宽','标题滚动'):
+        for phrase in ('侧栏','侧边栏宽度','左侧栏','右侧边栏','拖动右边栏','拖动调宽','标题滚动'):
             with self.subTest(phrase=phrase):
                 self.assertEqual(json.loads(command(ROOT,'search',phrase))['results'][0]['id'],'page-layouts')
         for query,expected in [('切换工单状态',[18,62]),('批量选择',[53]),('查看详细资料',[1,4]),
@@ -1008,6 +1008,12 @@ class Baseline(unittest.TestCase):
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
 
     def test_layout_advice(self):
+        side=json.loads(command(ROOT,'brief','右侧栏'))
+        self.assertIn('U39',side['cases'])
+        self.assertIn('data-pds-side="right"',side['materials'][0]['example'])
+        row=json.loads(command(ROOT,'brief','工单标题'))
+        self.assertEqual([entry['id'] for entry in row['materials']],['table'])
+        self.assertIn('U51',row['cases'])
         for query,code in [('右侧栏','U49'),('信息密度','U50'),('selection stripe','U51')]:
             brief=json.loads(command(ROOT,'brief',query))
             self.assertIn(code,brief['cases'])

@@ -163,8 +163,8 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 - Interface text defaults to `14px`. Reading text has its own scale. Buttons, search, single-line fields, selects, tabs and segments share one outer height (`42px` by default).
 - For continuous corners, multiply the height by `14 / 48.5`. Subtract the inset from the outer radius for nested surfaces. A circular thumb sits on a capsule track.
 - Search stays white in both themes and supports Esc to clear. Rows distinguish hover, current and checked states. Avoid a second marker when the current row is already clear.
-- Buttons sink `1px` on press. Tabs share a sliding indicator. Segments settle with a small rebound. Text links use a sweep. Dropdown arrows rotate in place. Support keyboard input and reduced motion.
-- The draggable sidebar starts at `20vw` and caps at `320px`. If a minimum page width is needed, keep it at or below `620px` by default. Check the main action and return path at 200% zoom on a 1280px desktop. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
+- Buttons sink `1px` on press. Tabs share a sliding indicator. Segments settle with a small rebound. Standalone links can use an underline sweep. Dense rows with a hover fill skip the underline. Dropdown arrows rotate in place. Support keyboard input and reduced motion.
+- Drag either sidebar or a drawer by its inner edge. The left sidebar defaults to `20vw`, capped at `320px`. Keep the minimum page width at or below `620px`. Check the main action and return path at 200% zoom on a 1280px desktop. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
 
 ---
 

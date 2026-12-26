@@ -872,7 +872,7 @@
       "text-effects.css"
     ],
     "js": [],
-    "contract": "items 传 label 与真实 href。沿单个入口从左向右扫线，保留原生导航，切换内容的标签改用标签页（18）。"
+    "contract": "items 传 label 与真实 href。独立文字入口从左向右扫线。密集列表已有行悬停底色时，题名不叠加扫线。切换内容用标签页（18）。"
   },
   "effect-48": {
     "factory": "pds_markup.confetti_action",

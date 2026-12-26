@@ -8,7 +8,7 @@
 <!-- 独立样板。页面样式查 page-layout，正文查 essays，业务逻辑查“间页 · 阅读与整理”。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.17.0">
-/* pds:css 552a4df78868ce1ba00c9c9a */
+/* pds:css 6717e2e835e64f12e1889a5a */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -402,6 +402,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th{font-weight:500;background:var(--pds-stage)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tr:last-child td{border:0}
+/* 行底色已标明悬停范围，题名不再叠加链接扫线。 */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr[data-id] .lk{cursor:pointer;text-decoration:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr[data-id] .lk::after{content:none}
 /* 当前与批选重合时才补侧标。强制配色下保留独立标识。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:where([aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-checked)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td{background:var(--pds-soft)}
@@ -511,18 +514,26 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where(:has(>[data-pds-sidebar])){
   --pds-sidebar-limit:max(var(--pds-rail-min),min(var(--pds-rail-max),100vw - var(--pds-work-min)));
   --pds-sidebar-default:min(var(--pds-rail),var(--pds-rail-cap,320px));
-  --pds-sidebar-width:clamp(var(--pds-rail-min),var(--pds-rail-choice,var(--pds-sidebar-default)),var(--pds-sidebar-limit));
+  --pds-sidebar-min:var(--pds-rail-floor,var(--pds-rail-min));
+  --pds-sidebar-width:clamp(var(--pds-sidebar-min),var(--pds-rail-choice,max(var(--pds-rail-min),var(--pds-sidebar-default))),var(--pds-sidebar-limit));
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar]{
   position:relative;flex:none;width:var(--pds-sidebar-width);
-  min-width:var(--pds-rail-min);max-width:var(--pds-sidebar-limit)
+  min-width:var(--pds-sidebar-min);max-width:var(--pds-sidebar-limit)
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar]>.pds-splitter{
-  position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
-  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar][data-pds-side=right]{
+  --pds-panel-choice:initial;
+  width:var(--pds-panel-choice,var(--pds-panel-width,clamp(280px,25vw,440px)));
+  min-width:var(--pds-panel-min,240px);max-width:var(--pds-panel-max,42vw)
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] [data-pds-sidebar]>.pds-splitter:focus-visible::after{
-  content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-splitter{
+  position:absolute;inset:0 -7px 0 auto;width:12px;z-index:3;cursor:col-resize;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none;
+  display:var(--pds-splitter-display,block)
+}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-splitter[data-edge=left]{inset:0 auto 0 -7px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] .pds-splitter:focus-visible::after{
+  content:"";position:absolute;inset:0 auto 0 calc(50% - 1px);width:2px;background:var(--pds-accent)
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}
@@ -667,7 +678,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-content>p+p{margin-top:8px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-actions{display:flex;flex-wrap:wrap;gap:8px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-status{margin:0;font-size:13px;color:var(--pds-danger);overflow-wrap:anywhere}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=drawer]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:0;right:0;bottom:0;width:min(var(--pds-overlay-drawer-width,220px),78%);padding:24px;border-top:0;border-right:0;border-bottom:0;border-radius:var(--pds-corner-nested) 0 0 var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);transform:translateX(102%);transition:transform var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=drawer]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:0;right:0;bottom:0;--pds-panel-choice:initial;width:var(--pds-panel-choice,min(var(--pds-overlay-drawer-width,220px),78%));min-width:var(--pds-drawer-min,180px);max-width:var(--pds-drawer-max,90%);padding:24px;border-top:0;border-right:0;border-bottom:0;border-radius:var(--pds-corner-nested) 0 0 var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);transform:translateX(102%);transition:transform var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-surface>.pds-splitter[data-edge=left]{left:0;width:9px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{left:50%;top:50%;width:min(var(--pds-overlay-dialog-width,270px),calc(100% - 40px));max-height:calc(100% - 40px);padding:20px;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);box-shadow:none;gap:9px;transform:translate(-50%,-50%) scale(.94);opacity:0;transition:transform .45s var(--pds-ease),opacity .35s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface>h3{font-size:15px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog] .pds-overlay-actions>button{flex:1}
@@ -981,7 +993,7 @@ button{touch-action:manipulation}
 #mode [aria-checked=true]{color:var(--pds-accent)}
 #mode svg{width:18px;height:18px}
 #drawer:has(>button[hidden]){display:none}
-#drawer .pds-overlay-surface{width:min(var(--pds-overlay-drawer-width),calc(100% - 32px));padding:0;gap:0;background:var(--pds-canvas)}
+#drawer .pds-overlay-surface{--pds-drawer-min:244px;padding:0;gap:0;background:var(--pds-canvas)}
 #drawer h3{padding:22px 24px;font-size:17px}
 #drawer [data-overlay-dismiss=complete]{position:absolute;right:14px;top:14px}
 #drawer .pds-overlay-content,#shelf-slot{height:100%;overflow:hidden}
@@ -1013,6 +1025,9 @@ button{touch-action:manipulation}
 #rail .entry{padding-inline:calc(1.25 * var(--shelf-gap) + 1px);gap:var(--shelf-gap)}
 @container (max-width:236px){
   #shortcut{display:none}
+}
+@container (max-width:206px){
+  #rail #filter .bar{--pds-content-tab-pad:3px;gap:6px}
 }
 .entry[aria-current=true] strong{font-weight:600;color:var(--pds-accent)}
 .entry:focus-visible{box-shadow:var(--pds-focus-inset)}
@@ -1118,6 +1133,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
   [data-mode=focus] #plate{margin:22px 0}
 }
 @media(max-width:760px){
+  .desk{--pds-rail-floor:184px}
   .brand{white-space:nowrap;gap:6px}
   .mast{grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px;padding-inline:14px}
   #mode{justify-self:center;--pds-content-segment-pad:12px}
@@ -1171,7 +1187,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 </div>
 <div class="pds-toast" data-pds-toast data-duration="3000" id="notice"><div class="pds-toast-surface" data-toast-surface hidden aria-hidden="true"><span role="status" aria-live="polite" aria-atomic="true" data-toast-message></span><div class="pds-toast-progress" aria-hidden="true"></div></div></div>
 <div id="announce" class="sr" role="status" aria-atomic="true"></div>
-<template id="entry-template"><button class="entry" data-pds-option type="button"><span class="entry-text"><strong class="pds-title"><span data-pds-sweep></span></strong><span class="entry-meta"></span></span><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.4l-6.5 4.1V5A1.5 1.5 0 0 1 7 3.5Z"/></svg></button></template>
+<template id="entry-template"><button class="entry" data-pds-option type="button"><span class="entry-text"><strong class="pds-title"><span></span></strong><span class="entry-meta"></span></span><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.4l-6.5 4.1V5A1.5 1.5 0 0 1 7 3.5Z"/></svg></button></template>
 <script id="essays" type="application/json">
 [
   {
@@ -1297,7 +1313,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 837872767ae8ce81f3890211 */
+/* pds:js 0d7db64345cb7c740efa4edd */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -2054,27 +2070,35 @@ const PersonalDesign = (() => {
   });
   /* theme-picker:end */
   /* sidebar:start */
-  register('sidebar', '[data-pds-sidebar]', (side, ctx) => {
-    const shell = side.parentElement,
-      project = side.closest('[data-pds-project]')?.dataset.pdsProject;
-    const name = side.dataset.pdsSidebar || side.id || 'left';
-    const key = 'pds:sidebar:' + (project || location.pathname) + ':' + name;
-    const property = '--pds-rail-choice',
-      original = shell.style.getPropertyValue(property);
+  register('sidebar', '[data-pds-sidebar]', (side, ctx, { drawer } = {}) => {
+    const right = !!drawer || side.dataset.pdsSide === 'right';
+    // The reading column uses the left rail width. Right panels keep their choice local.
+    const owner = right ? side : side.parentElement;
+    const project = side.closest('[data-pds-project]')?.dataset.pdsProject;
+    const name = drawer?.id || side.dataset.pdsSidebar || side.id || 'left';
+    const key = 'pds:sidebar:' + (project || location.pathname) + ':' +
+      (drawer ? 'drawer:' : right ? 'right:' : '') + name;
+    const property = right ? '--pds-panel-choice' : '--pds-rail-choice';
+    const original = owner.style.getPropertyValue(property);
+    const direction = right ? -1 : 1;
+    const basis = () => drawer ? side.parentElement.clientWidth : innerWidth;
     const edge = document.createElement('div');
     edge.className = 'pds-splitter';
     edge.tabIndex = 0;
     edge.setAttribute('role', 'separator');
     edge.setAttribute('aria-orientation', 'vertical');
     edge.setAttribute('aria-controls', uniqueId(side, 'pds-side'));
-    edge.setAttribute('aria-label', side.getAttribute('aria-label') || '侧栏');
+    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || '侧栏');
+    if (right) edge.dataset.edge = 'left';
     side.append(edge);
     let drag = null,
       ratio = null;
     const width = () => side.getBoundingClientRect().width;
     function bounds() {
       const style = getComputedStyle(side);
-      return [parseFloat(style.minWidth), parseFloat(style.maxWidth)];
+      const pixels = value => value.endsWith('%') ? parseFloat(value) * basis() / 100 : parseFloat(value);
+      const lo = pixels(style.minWidth) || 0;
+      return [lo, Math.max(lo, pixels(style.maxWidth) || basis())];
     }
     function describe() {
       if (!width()) return;
@@ -2089,7 +2113,7 @@ const PersonalDesign = (() => {
       if (ratio === value) return;
       side.dispatchEvent(new Event('pds:beforeresize'));
       ratio = value;
-      shell.style.setProperty(property, value === null ? original : value + 'vw');
+      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : 'vw'));
       side.dispatchEvent(new Event('pds:resize'));
     }
     function save() {
@@ -2103,7 +2127,7 @@ const PersonalDesign = (() => {
     function move(next) {
       const [lo, hi] = bounds();
       const px = Math.max(lo, Math.min(next, hi));
-      if (Number.isFinite(px)) apply((px * 100) / innerWidth);
+      if (Number.isFinite(px) && basis()) apply((px * 100) / basis());
     }
     function finish(commit) {
       if (!drag) return;
@@ -2125,7 +2149,7 @@ const PersonalDesign = (() => {
       drag = { id: e.pointerId, x: e.clientX, start: width(), previous: ratio };
     });
     ctx.on(edge, 'pointermove', e => {
-      if (drag?.id === e.pointerId) move(drag.start + e.clientX - drag.x);
+      if (drag?.id === e.pointerId) move(drag.start + direction * (e.clientX - drag.x));
     });
     ctx.on(edge, 'pointerup', e => {
       if (drag?.id === e.pointerId) finish(true);
@@ -2151,7 +2175,7 @@ const PersonalDesign = (() => {
     ctx.on(edge, 'dblclick', reset);
     ctx.on(edge, 'keydown', e => {
       if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
-      const step = e.shiftKey ? 32 : 8;
+      const step = direction * (e.shiftKey ? 32 : 8);
       const offsets = { ArrowLeft: -step, ArrowRight: step, Home: -Infinity, End: Infinity };
       if (e.key === 'Enter') reset();
       else if (Object.hasOwn(offsets, e.key)) {
@@ -2169,9 +2193,10 @@ const PersonalDesign = (() => {
     }
     ctx.on(window, 'resize', describe);
     ctx.observe(new ResizeObserver(describe), side);
+    if (drawer) ctx.observe(new ResizeObserver(describe), side.parentElement);
     ctx.cleanup(() => {
       finish(false);
-      shell.style.setProperty(property, original);
+      owner.style.setProperty(property, original);
       edge.remove();
     });
     describe();
@@ -2522,6 +2547,10 @@ const PersonalDesign = (() => {
     trigger.setAttribute('aria-controls', unique(panel, 'pds-overlay-panel'));
     if (title) panel.setAttribute('aria-labelledby', unique(title, 'pds-overlay-title'));
     const entry = { root, layer, panel, local: root.hasAttribute('data-overlay-local') };
+    if (root.dataset.pdsOverlay === 'drawer') {
+      const sidebar = PersonalDesign.create('sidebar', panel, { drawer: root });
+      ctx.cleanup(sidebar.destroy);
+    }
     // Manual popovers preserve DOM ancestry, theme inheritance and the existing Esc stack.
     const topLayer = !entry.local && typeof layer.showPopover === 'function';
     const initialPopover = layer.getAttribute('popover');

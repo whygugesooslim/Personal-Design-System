@@ -8,7 +8,7 @@
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-0.17.0">
-/* pds:css 898fcbeca44bfa60e487dde0 */
+/* pds:css 9424c1cc2624930af2295286 */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -402,6 +402,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th{font-weight:500;background:var(--pds-stage)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tr:last-child td{border:0}
+/* 行底色已标明悬停范围，题名不再叠加链接扫线。 */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr[data-id] .lk{cursor:pointer;text-decoration:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr[data-id] .lk::after{content:none}
 /* 当前与批选重合时才补侧标。强制配色下保留独立标识。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:where([aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-checked)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td{background:var(--pds-soft)}
@@ -511,18 +514,26 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds :where(:has(>[data-pds-sidebar])){
   --pds-sidebar-limit:max(var(--pds-rail-min),min(var(--pds-rail-max),100vw - var(--pds-work-min)));
   --pds-sidebar-default:min(var(--pds-rail),var(--pds-rail-cap,320px));
-  --pds-sidebar-width:clamp(var(--pds-rail-min),var(--pds-rail-choice,var(--pds-sidebar-default)),var(--pds-sidebar-limit));
+  --pds-sidebar-min:var(--pds-rail-floor,var(--pds-rail-min));
+  --pds-sidebar-width:clamp(var(--pds-sidebar-min),var(--pds-rail-choice,max(var(--pds-rail-min),var(--pds-sidebar-default))),var(--pds-sidebar-limit));
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar]{
   position:relative;flex:none;width:var(--pds-sidebar-width);
-  min-width:var(--pds-rail-min);max-width:var(--pds-sidebar-limit)
+  min-width:var(--pds-sidebar-min);max-width:var(--pds-sidebar-limit)
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar]>.pds-splitter{
-  position:absolute;inset:0 -9px 0 auto;width:12px;z-index:3;cursor:col-resize;
-  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-sidebar][data-pds-side=right]{
+  --pds-panel-choice:initial;
+  width:var(--pds-panel-choice,var(--pds-panel-width,clamp(280px,25vw,440px)));
+  min-width:var(--pds-panel-min,240px);max-width:var(--pds-panel-max,42vw)
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] [data-pds-sidebar]>.pds-splitter:focus-visible::after{
-  content:"";position:absolute;inset:0 auto 0 2px;width:2px;background:var(--pds-accent)
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-splitter{
+  position:absolute;inset:0 -7px 0 auto;width:12px;z-index:3;cursor:col-resize;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:none;
+  display:var(--pds-splitter-display,block)
+}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-splitter[data-edge=left]{inset:0 auto 0 -7px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds[data-pds-focus=keyboard] .pds-splitter:focus-visible::after{
+  content:"";position:absolute;inset:0 auto 0 calc(50% - 1px);width:2px;background:var(--pds-accent)
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}
@@ -667,7 +678,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-content>p+p{margin-top:8px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-actions{display:flex;flex-wrap:wrap;gap:8px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-status{margin:0;font-size:13px;color:var(--pds-danger);overflow-wrap:anywhere}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=drawer]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:0;right:0;bottom:0;width:min(var(--pds-overlay-drawer-width,220px),78%);padding:24px;border-top:0;border-right:0;border-bottom:0;border-radius:var(--pds-corner-nested) 0 0 var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);transform:translateX(102%);transition:transform var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=drawer]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:0;right:0;bottom:0;--pds-panel-choice:initial;width:var(--pds-panel-choice,min(var(--pds-overlay-drawer-width,220px),78%));min-width:var(--pds-drawer-min,180px);max-width:var(--pds-drawer-max,90%);padding:24px;border-top:0;border-right:0;border-bottom:0;border-radius:var(--pds-corner-nested) 0 0 var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);transform:translateX(102%);transition:transform var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay-surface>.pds-splitter[data-edge=left]{left:0;width:9px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{left:50%;top:50%;width:min(var(--pds-overlay-dialog-width,270px),calc(100% - 40px));max-height:calc(100% - 40px);padding:20px;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);box-shadow:none;gap:9px;transform:translate(-50%,-50%) scale(.94);opacity:0;transition:transform .45s var(--pds-ease),opacity .35s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface>h3{font-size:15px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-overlay[data-pds-overlay=dialog] .pds-overlay-actions>button{flex:1}
@@ -1095,7 +1107,7 @@ body.pds>[data-pds-overlay],body.pds>.pds-toast{position:absolute;inset:0 auto a
 .mast-actions{justify-content:flex-end;gap:clamp(10px,1vw,18px)}
 #commands>[data-overlay-trigger]{font-size:14px;color:var(--pds-ink);padding-inline:10px}
 #create>[data-overlay-trigger]{padding-inline:16px;font-size:14px}
-#workspace{min-width:0;min-height:0;align-items:stretch;--pds-work-min:calc(536px + var(--info) + 2 * var(--inset))}
+#workspace{min-width:0;min-height:0;align-items:stretch;--pds-work-min:calc(500px + var(--info) + 2 * var(--inset))}
 #left{background:var(--pds-canvas);border-right:1px solid var(--hair);container-type:inline-size}
 #navigation{display:flex;flex-direction:column;height:100%;min-height:0;color:var(--pds-ink);--navpad:clamp(12px,1.05vw,22px)}
 .nav-body{flex:1;min-height:0;overflow:auto;padding:26px var(--navpad) 14px}
@@ -1159,9 +1171,7 @@ h1#main-title{font-size:var(--head-size);font-weight:620;line-height:1.4}
 #states .pds-table .number{color:var(--mute);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #states .pds-table td.subject{padding-block:9px}
 .row-title{gap:6px;max-width:100%;position:relative}
-.row-title .pds-sequence-block{width:auto;min-width:0;max-width:100%}
-.row-title .pds-sequence .d-link{padding:0;gap:0}
-.row-title .pds-sequence .lk{display:block;padding-bottom:0;max-width:100%;font-size:var(--font);font-weight:500;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-title .lk{display:block;min-width:0;max-width:100%;font-size:var(--font);font-weight:500;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-title .pds-icon{flex:none;width:13px;height:13px;color:var(--star);fill:currentColor}
 tr[aria-current=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 .subline,.summary{display:block;color:var(--mute);font-size:12px;line-height:1.55;margin-top:2px}
@@ -1218,7 +1228,11 @@ tr[aria-current=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 .empty svg{width:32px;height:32px;margin-bottom:8px}
 .empty .pds-button{margin-top:12px}
 /* 行为和时长来自材料库。详情内的步骤、记录和复制动作使用业务尺寸。 */
-#right{flex:none;width:var(--info);min-height:0;border-left:1px solid var(--hair)}
+#right{
+  --pds-panel-width:var(--info);--pds-panel-min:calc(254px + 2 * var(--inner));
+  --pds-panel-max:min(43vw,100vw - var(--pds-sidebar-width) - 2 * var(--inset) - 460px);
+  min-height:0;border-left:1px solid var(--hair)
+}
 #inspector{height:100%;display:flex;flex-direction:column;min-height:0;background:var(--pds-paper);color:var(--ink);line-height:1.65}
 .inspector-header{padding:16px calc(var(--inner) - 6px) 9px var(--inner);justify-content:space-between;gap:6px;flex:none}
 #ticket-no{font-size:13px;color:var(--mute);letter-spacing:.045em}
@@ -1275,7 +1289,7 @@ tr[aria-current=true] .row-title .lk{color:var(--pds-accent);font-weight:600}
 #display .pds-switch{width:100%;justify-content:space-between;flex-direction:row-reverse}
 #sort [data-pds-action]{display:flex;justify-content:space-between}
 #sort [aria-checked=true]::after{content:"";display:block;margin:0 3px 4px 8px;width:9px;height:5px;transform:rotate(-45deg);border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
-#filters-panel{width:min(370px,calc(100% - 22px));gap:18px}
+#filters-panel{--pds-overlay-drawer-width:370px;--pds-drawer-min:310px;gap:18px}
 #filters-title,#create-title,#editor-title{font-size:20px;font-weight:600}
 #cancel-filter{position:absolute;right:18px;top:20px}
 #filters .pds-overlay-actions{justify-content:space-between}
@@ -1397,11 +1411,12 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
   .park{padding-left:12px}
   #commands>[data-overlay-trigger] span{display:none}
   #commands>[data-overlay-trigger]{padding-inline:5px}
-  #right{flex:1;min-width:0;border-left:none}
+  #right{flex:1;width:auto;min-width:0;max-width:none;border-left:none;--pds-splitter-display:none}
   #inspector{max-width:850px;margin:auto}
   #campus{max-height:220px}
   .desk-head{min-height:66px;padding:12px 0}
 }
+@media(max-width:760px){#workspace{--pds-rail-floor:184px}}
 @media(max-width:850px){
   #mast{gap:12px;padding-inline:16px}
   .park{display:none}
@@ -1469,7 +1484,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    <fieldset id="ticket-export"><span id="export-range">当前结果</span><div class="pds-feedback-block" data-pds-feedback="loading-button" role="region" tabindex="-1" id="csv" aria-label="导出 CSV" data-value="export" data-success-label="已生成" data-pds-inline="true"><div class="pds-feedback"><div class="d-load"><button class="pds-button btn" type="button" data-feedback-run aria-describedby="export-range" data-pds-result="notice" aria-label="导出 CSV"><span>导出 CSV</span><i class="spin" aria-hidden="true"></i></button></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div></fieldset>
   </footer>
  </main>
- <aside id="right">
+ <aside id="right" data-pds-sidebar="ticket" data-pds-side="right" aria-label="工单详情">
 <section id="inspector" aria-label="当前工单">
  <header class="inspector-header">
   <span id="ticket-no"></span>
@@ -1508,9 +1523,9 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
      <th scope="col" class="state">状态</th><th scope="col" class="priority"><button type="button" data-sort="urgent" data-first="descending">优先级<span aria-hidden="true" data-sort-icon>↕</span></button></th><th scope="col" class="owner">负责人</th>
      <th scope="col" class="due"><button type="button" data-sort="due">截止时间<span aria-hidden="true" data-sort-icon>↕</span></button></th><th scope="col" class="updated"><button type="button" data-sort="recent" data-first="descending">更新时间<span aria-hidden="true" data-sort-icon>↕</span></button></th>
     </tr></thead></template>
-<template id="row-template"><tr data-pds-sweep-row>
+<template id="row-template"><tr>
  <td class="pick"><label class="pds-checkbox select-row"><input data-row-select type="checkbox" aria-label="选择工单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg></label></td><td class="number"></td>
- <td class="subject"><div class="row-title"><div class="pds-sequence-block" data-pds-sequence="underline-links" role="presentation"><div class="pds-sequence" data-natural><div class="d-link"><a class="lk pds-title" href="?ticket=1036"><span>查看工单</span></a></div></div></div><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.86 5.82 6.4.93-4.63 4.52 1.1 6.39L12 17.64l-5.73 3.02 1.1-6.39-4.63-4.52 6.4-.93L12 3Z"/></svg></div><span class="subline"></span><span class="summary"></span></td>
+ <td class="subject"><div class="row-title"><a class="lk pds-title" href="?ticket=1036"><span>查看工单</span></a><svg class="pds-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.86 5.82 6.4.93-4.63 4.52 1.1 6.39L12 17.64l-5.73 3.02 1.1-6.39-4.63-4.52 6.4-.93L12 3Z"/></svg></div><span class="subline"></span><span class="summary"></span></td>
  <td class="location"></td><td class="group"></td><td class="state"><span class="status"></span></td>
  <td class="priority"><span class="priority-label"><svg aria-hidden="true" viewBox="0 0 18 16"><path d="M2 14v-3m4 3V8m4 6V5m4 9V2"/></svg><span></span></span></td>
  <td class="owner"></td><td class="due"></td><td class="updated"></td>
@@ -2009,7 +2024,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 05d719ac7184f0d1183830b6 */
+/* pds:js 2ac80bd168c986969299d84c */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '0.17.0';
@@ -2766,27 +2781,35 @@ const PersonalDesign = (() => {
   });
   /* theme-picker:end */
   /* sidebar:start */
-  register('sidebar', '[data-pds-sidebar]', (side, ctx) => {
-    const shell = side.parentElement,
-      project = side.closest('[data-pds-project]')?.dataset.pdsProject;
-    const name = side.dataset.pdsSidebar || side.id || 'left';
-    const key = 'pds:sidebar:' + (project || location.pathname) + ':' + name;
-    const property = '--pds-rail-choice',
-      original = shell.style.getPropertyValue(property);
+  register('sidebar', '[data-pds-sidebar]', (side, ctx, { drawer } = {}) => {
+    const right = !!drawer || side.dataset.pdsSide === 'right';
+    // The reading column uses the left rail width. Right panels keep their choice local.
+    const owner = right ? side : side.parentElement;
+    const project = side.closest('[data-pds-project]')?.dataset.pdsProject;
+    const name = drawer?.id || side.dataset.pdsSidebar || side.id || 'left';
+    const key = 'pds:sidebar:' + (project || location.pathname) + ':' +
+      (drawer ? 'drawer:' : right ? 'right:' : '') + name;
+    const property = right ? '--pds-panel-choice' : '--pds-rail-choice';
+    const original = owner.style.getPropertyValue(property);
+    const direction = right ? -1 : 1;
+    const basis = () => drawer ? side.parentElement.clientWidth : innerWidth;
     const edge = document.createElement('div');
     edge.className = 'pds-splitter';
     edge.tabIndex = 0;
     edge.setAttribute('role', 'separator');
     edge.setAttribute('aria-orientation', 'vertical');
     edge.setAttribute('aria-controls', uniqueId(side, 'pds-side'));
-    edge.setAttribute('aria-label', side.getAttribute('aria-label') || '侧栏');
+    edge.setAttribute('aria-label', side.getAttribute('aria-label') || (drawer && side.querySelector('h3')?.textContent) || '侧栏');
+    if (right) edge.dataset.edge = 'left';
     side.append(edge);
     let drag = null,
       ratio = null;
     const width = () => side.getBoundingClientRect().width;
     function bounds() {
       const style = getComputedStyle(side);
-      return [parseFloat(style.minWidth), parseFloat(style.maxWidth)];
+      const pixels = value => value.endsWith('%') ? parseFloat(value) * basis() / 100 : parseFloat(value);
+      const lo = pixels(style.minWidth) || 0;
+      return [lo, Math.max(lo, pixels(style.maxWidth) || basis())];
     }
     function describe() {
       if (!width()) return;
@@ -2801,7 +2824,7 @@ const PersonalDesign = (() => {
       if (ratio === value) return;
       side.dispatchEvent(new Event('pds:beforeresize'));
       ratio = value;
-      shell.style.setProperty(property, value === null ? original : value + 'vw');
+      owner.style.setProperty(property, value === null ? original : value + (drawer ? '%' : 'vw'));
       side.dispatchEvent(new Event('pds:resize'));
     }
     function save() {
@@ -2815,7 +2838,7 @@ const PersonalDesign = (() => {
     function move(next) {
       const [lo, hi] = bounds();
       const px = Math.max(lo, Math.min(next, hi));
-      if (Number.isFinite(px)) apply((px * 100) / innerWidth);
+      if (Number.isFinite(px) && basis()) apply((px * 100) / basis());
     }
     function finish(commit) {
       if (!drag) return;
@@ -2837,7 +2860,7 @@ const PersonalDesign = (() => {
       drag = { id: e.pointerId, x: e.clientX, start: width(), previous: ratio };
     });
     ctx.on(edge, 'pointermove', e => {
-      if (drag?.id === e.pointerId) move(drag.start + e.clientX - drag.x);
+      if (drag?.id === e.pointerId) move(drag.start + direction * (e.clientX - drag.x));
     });
     ctx.on(edge, 'pointerup', e => {
       if (drag?.id === e.pointerId) finish(true);
@@ -2863,7 +2886,7 @@ const PersonalDesign = (() => {
     ctx.on(edge, 'dblclick', reset);
     ctx.on(edge, 'keydown', e => {
       if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
-      const step = e.shiftKey ? 32 : 8;
+      const step = direction * (e.shiftKey ? 32 : 8);
       const offsets = { ArrowLeft: -step, ArrowRight: step, Home: -Infinity, End: Infinity };
       if (e.key === 'Enter') reset();
       else if (Object.hasOwn(offsets, e.key)) {
@@ -2881,9 +2904,10 @@ const PersonalDesign = (() => {
     }
     ctx.on(window, 'resize', describe);
     ctx.observe(new ResizeObserver(describe), side);
+    if (drawer) ctx.observe(new ResizeObserver(describe), side.parentElement);
     ctx.cleanup(() => {
       finish(false);
-      shell.style.setProperty(property, original);
+      owner.style.setProperty(property, original);
       edge.remove();
     });
     describe();
@@ -3234,6 +3258,10 @@ const PersonalDesign = (() => {
     trigger.setAttribute('aria-controls', unique(panel, 'pds-overlay-panel'));
     if (title) panel.setAttribute('aria-labelledby', unique(title, 'pds-overlay-title'));
     const entry = { root, layer, panel, local: root.hasAttribute('data-overlay-local') };
+    if (root.dataset.pdsOverlay === 'drawer') {
+      const sidebar = PersonalDesign.create('sidebar', panel, { drawer: root });
+      ctx.cleanup(sidebar.destroy);
+    }
     // Manual popovers preserve DOM ancestry, theme inheritance and the existing Esc stack.
     const topLayer = !entry.local && typeof layer.showPopover === 'function';
     const initialPopover = layer.getAttribute('popover');

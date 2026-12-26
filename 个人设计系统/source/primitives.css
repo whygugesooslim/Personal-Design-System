@@ -253,6 +253,9 @@ html[data-motion=reduced] .pds :is([data-pds-sweep],.pds-button--quiet,.d-link .
 .pds-table th,.pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 .pds-table th{font-weight:500;background:var(--pds-stage)}
 .pds-table tr:last-child td{border:0}
+/* 行底色已标明悬停范围，题名不再叠加链接扫线。 */
+.pds-table tbody tr[data-id] .lk{cursor:pointer;text-decoration:none}
+.pds-table tbody tr[data-id] .lk::after{content:none}
 /* 当前与批选重合时才补侧标。强制配色下保留独立标识。 */
 .pds-table tbody tr:where([aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-checked)}
 .pds-table tbody tr:is([aria-current=true],[data-active=true])>td{background:var(--pds-soft)}

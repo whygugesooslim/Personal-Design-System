@@ -4,9 +4,10 @@ body.pds-catalog{
   --column-gap:clamp(20px,1.55vw,40px);
   --tile:clamp(316px,17cqw,378px);
 }
-.lab-shell{min-height:0;display:flex;align-items:stretch}
+.lab-shell{min-height:0;display:flex;align-items:stretch;--pds-work-min:min(880px,max(412px,100vw - 300px))}
+@media(max-width:760px){.lab-shell{--pds-rail-floor:184px}}
 .lab-shell:has(#inspector:not([hidden])){--tile:clamp(314px,19cqw,375px)}
-.lab-side,#inspector{display:flex;flex-direction:column;min-height:0;min-width:0}
+.lab-side,#inspector{display:flex;flex-direction:column;min-height:0}
 .lab-side{container-type:inline-size;background:var(--pds-canvas);border-right:1px solid var(--rule)}
 .lab-rail{flex:1;padding:17px calc(var(--page-inset) * .5) 16px;overflow-wrap:normal}
 .lab-rail nav,.lab-rail .pds-disclosure-content{display:grid;gap:2px;padding:3px}
@@ -32,6 +33,11 @@ body.pds-catalog{
   .pds .lab-rail .lab-row{gap:8px;padding-inline:9px}
   .pds .lab-scenes button{padding-inline:7px}
   .lab-preference{padding-inline:22px}
+}
+@container (max-width:206px){
+  .lab-rail{padding-inline:7px}
+  .lab-scenes{column-gap:4px}
+  .pds .lab-scenes button{padding-inline:4px}
 }
 @container (min-width:430px){
   .pds .lab-rail .lab-row{font-size:clamp(15px,2.6cqw,16px);padding-inline:16px}
@@ -135,7 +141,9 @@ body.pds-catalog{
 #lab-notice .pds-toast-surface{margin:auto;justify-content:center;width:max-content;min-width:190px;font-size:13px;padding:11px 22px}
 
 /* Inspector shares the actual description nodes with side-by-side comparison. */
-#inspector{width:var(--info-width);flex:none;border-left:1px solid var(--rule);--info-inset:clamp(22px,1.75vw,38px)}
+#inspector{
+  --pds-panel-width:var(--info-width);--pds-panel-min:300px;--pds-panel-max:min(44cqw,100cqw - 560px);
+  border-left:1px solid var(--rule);--info-inset:clamp(22px,1.75vw,38px)}
 #inspector>header{padding:21px var(--info-inset) 10px}
 #inspector>header>div{gap:4px}
 #detail-code{font-size:13px;color:var(--pds-muted)}
@@ -283,13 +291,13 @@ body.pds-catalog{
 /* Size the split after the draggable rail. Keep the toolbar and both views reachable. */
 @container lab (max-width:960px){
   #browse-tools,#selection-bar{grid-column:1/-1}
-  #inspector{grid-row:3;width:clamp(336px,46cqw,388px)}
+  #inspector{grid-row:3;--pds-panel-width:clamp(336px,46cqw,388px);--pds-panel-max:min(52cqw,100cqw - 350px)}
   #inspector>header{padding-block:12px 6px}
   #inspector .lab-info-foot{gap:10px;padding-block:13px 6px}
   .lab-toolbar{padding-top:16px}
 }
 @container lab (max-width:699px){
-  #inspector{grid-column:1/-1;width:auto;border:0}
+  #inspector{grid-column:1/-1;width:auto;min-width:0;max-width:none;border:0;--pds-splitter-display:none}
   #lab-main:has(#inspector:not([hidden])) #gallery{display:none}
 }
 @media (max-width:935px){

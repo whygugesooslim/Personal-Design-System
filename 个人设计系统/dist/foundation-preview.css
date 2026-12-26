@@ -277,6 +277,8 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-results small{flex:none;color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-results span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-shell{display:flex;min-height:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).studio-shell{--pds-work-min:min(880px,max(412px,100vw - 300px))}
+@media(max-width:760px){:where(.pds[data-pds-project],.pds[data-pds-project] *).studio-shell{--pds-rail-floor:184px}}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-side{display:flex;flex-direction:column;background:var(--pds-canvas);border-right:1px solid var(--rule);min-height:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-index{flex:1;min-height:0;overflow:auto;padding:17px calc(var(--page-inset)*.5) 16px}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).studio-group{display:grid;gap:2px;padding:3px}

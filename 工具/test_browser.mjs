@@ -788,6 +788,94 @@ async function referenceChecks() {
   }
 }
 
+// U39. Move the actual boundary. A resize cursor is not proof that a rail can move.
+async function resizeSide(selector, right, cancel = false) {
+  const read = () => evaluate(s => {
+    const panel = document.querySelector(s);
+    const handle = panel.querySelector(':scope > .pds-splitter');
+    const box = handle.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const style = getComputedStyle(handle);
+    return { x, y, width: panel.offsetWidth, hit: document.elementFromPoint(x, y) === handle,
+      quiet: !handle.textContent && !handle.title && !handle.children.length &&
+        style.cursor === 'col-resize' && style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+        getComputedStyle(handle, '::after').content === 'none',
+      value: Number(handle.getAttribute('aria-valuenow')) };
+  }, selector);
+  const before = await read();
+  assert(before.hit && before.quiet, 'U39 透明边界应可拖动 ' + selector);
+  const drag = async (delta, abort) => {
+    const point = { x: before.x, y: before.y, button: 'left', clickCount: 1 };
+    await send('Input.dispatchMouseEvent', { type:'mousePressed', ...point, buttons:1 });
+    point.x += right ? -delta : delta;
+    await send('Input.dispatchMouseEvent', { type:'mouseMoved', ...point, buttons:1 });
+    assert(Math.abs((await read()).width - before.width - delta) <= 1, 'U39 拖动方向和距离 ' + selector);
+    if (abort) await key('Escape',27);
+    await send('Input.dispatchMouseEvent', { type:'mouseReleased', ...point });
+    if (abort) assert.equal((await read()).width, before.width, 'U39 Esc 取消 ' + selector);
+  };
+  if (cancel) await drag(20, true);
+  await drag(32, false);
+  await evaluate(s => document.querySelector(s+' > .pds-splitter').focus({preventScroll:true}), selector);
+  await key(right ? 'ArrowRight' : 'ArrowLeft',right ? 39 : 37);
+  await until(async () => {
+    const next = await read();
+    return Math.abs(next.width - before.width - 24) <= 1 && next.value === next.width;
+  }, 'U39 方向键改变宽度且同步读屏值 ' + selector);
+  await key('Enter',13);
+  assert.equal((await read()).width, before.width, 'U39 复位 ' + selector);
+  await send('Input.dispatchMouseEvent', {type:'mouseMoved',x:0,y:0});
+}
+
+async function sidebarChecks(name) {
+  if (name === 'gallery') await evaluate(() => document.querySelector('#cards [data-detail]').click());
+  const rails = await evaluate(() => [...document.querySelectorAll('aside')].filter(n => n.offsetWidth && n.offsetHeight)
+    .map(n => [n.dataset.pdsSidebar, n.dataset.pdsSide === 'right']));
+  for (const [id,right] of rails) {
+    assert(id, 'U39 并排侧栏应接入调宽 ' + name);
+    await resizeSide('aside[data-pds-sidebar="'+id+'"]',right,name==='02' && right);
+  }
+  if (name==='gallery') await evaluate(() => document.querySelector('#close-detail').click());
+  if (!['01','02','05','06'].includes(name)) return;
+  await viewport(900,820);
+  if (name==='01') await evaluate(() => document.querySelector('#focus').click());
+  const drawers = await evaluate(() => [...document.querySelectorAll('[data-pds-overlay=drawer]')].map(n=>n.id));
+  for (const id of drawers) {
+    const selector = '#'+id+' .pds-overlay-surface';
+    await evaluate(id => {
+      if (id==='detail') document.querySelector('#records tbody .lk').click();
+      else PersonalDesign.get(document.getElementById(id),'overlay').open();
+    },id);
+    await until(() => evaluate(s => {
+      const el = document.querySelector(s);
+      return el.offsetWidth && getComputedStyle(el).transform==='none';
+    },selector), '抽屉展开 '+id);
+    await resizeSide(selector,true,id==='filters');
+    await key('Escape',27);
+    await until(() => evaluate(id => document.getElementById(id).querySelector('[data-overlay-layer]').hidden,id), '抽屉退出 '+id);
+  }
+  if (name==='01') await evaluate(() => document.querySelector('#mode [data-value=split]').click());
+  await viewport();
+}
+
+// Dense records already advertise the whole target with a hover fill.
+async function rowHover(name) {
+  const selector = (name==='02' ? '#states [role=tabpanel]:not([hidden]) table' : '#records') + ' tbody tr[data-id]:not([aria-current=true]) .lk';
+  const x = await evaluate(s => {
+    const el = document.querySelector(s);
+    el.scrollIntoView({block:'center'});
+    const r=el.getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2,base:getComputedStyle(el.closest('td')).backgroundColor};
+  },selector);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x.x,y:x.y});
+  await until(() => evaluate((s,base)=>{
+    const el=document.querySelector(s);
+    return el.matches(':hover') && getComputedStyle(el.closest('td')).backgroundColor !== base &&
+      !getComputedStyle(el).textDecorationLine.includes('underline') && getComputedStyle(el,'::after').content==='none';
+  },selector,x.base),'U51 表格行悬停只用底色，不叠加下划线 '+name);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+  await evaluate(()=>window.scrollTo(0,0));
+}
+
 async function analyticsWorkflow() {
   await evaluate(()=>document.querySelector('#records [data-sort=orders]').focus());
   await key('Enter',13);
@@ -1473,6 +1561,7 @@ try {
     await until(() => evaluate(async () => {
       return await window.PersonalDesign.checkReady === true && typeof window.PersonalDesign.checkGeometry === 'function';
     }), name + ' 本机几何检查器');
+    if (!cases || cases.includes('U39')) await sidebarChecks(name);
     for (const theme of ['clay', 'neutral']) {
       const active = await evaluate(async value => {
         await document.fonts.ready;
@@ -1499,6 +1588,7 @@ try {
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         name + ' 整页横向溢出'
       );
+      if (name==='02' || name==='05') await rowHover(name);
       if (name==='02') await orderWorkflow();
       if (name==='05') await analyticsWorkflow();
       if (!cases || /\bU(?:24|47|48)\b/.test(process.env.PDS_CASES))

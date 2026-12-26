@@ -236,12 +236,14 @@ def layout_inputs(sample, n):
     names=' '.join((n.tag,a.get('class',''),a.get('id',''),a.get('role','')))
     def shape():
         return [stamp(a.get('style','')),len(n.children),stamp(n.label())]
-    if not n.has('data-pds-sidebar') and PANEL.search(names) and a.get('role')!='navigation':
+    if (not n.has('data-pds-sidebar') or a.get('data-pds-side')=='right') and PANEL.search(names) and a.get('role')!='navigation':
         # Only changes to visible neighbours can crowd an otherwise unchanged sidebar.
         peers = [stamp([p.a,p.label(),len(p.children)]) for p in (n.parent.children if n.parent else [])
                  if p is not n and p.tag not in ('nav','aside','header','footer','script','style','template')
                  and 'hidden' not in p.a and not p.has('data-pds-sidebar')]
         sample('U49',[shape(),peers],lambda _: '',True)
+    if (n.tag=='tr' and 'data-id' in a and n.ancestor('pds-table')) or n.has('data-pds-option'):
+        sample('U51',[n.has('data-pds-sweep-row'),n.contains('data-pds-sweep'),n.contains('lk')],lambda _: '',True)
     if n.has('data-pds-feedback') or n.has('data-pds-sequence'):
         sample('U50',[shape(),a.get('data-pds-feedback'),a.get('data-pds-sequence')],lambda _: '',True)
     if COLLECTION.search(names) or n.tag in ('ol','ul','dl'):
@@ -399,7 +401,7 @@ def attributes(review, path, doc, navigation, business, images):
         if n.has('data-pds-sidebar'):
             sample('U39',bool(re.search('拖动(此处|边界|侧栏)|拖拽调宽',n.label())),
                    lambda v:problem(v,'常驻侧栏出现了可见拖动说明'),True)
-        elif tag=='aside' and n.classes & {'sidebar','side-bar','pds-sidebar','left-rail'}:
+        elif tag=='aside' and n.classes & {'sidebar','side-bar','pds-sidebar','left-rail','right-rail','right-sidebar'}:
             sample('U39',bool(n.ancestor('data-pds-sidebar')),lambda v:problem(not v,'疑似常驻侧栏未接入拖边调宽'))
         if n.has('pds-demo') and business:
             sample('U17',a.get('data-material',''),lambda _: '业务页面直接嵌入了演示舞台')
@@ -656,8 +658,9 @@ def css(review,path,blocks,*,motion_only=False,baseline=None):
                 check('U24',('min-width','min-inline-size'),lambda d:problem(
                     any(float(m[1])>620 for v in d.values() if (m:=re.fullmatch(r'(\d+(?:\.\d+)?)px',v))),
                     '页面最小宽度超过默认上限 620px。复查 1280 桌面放大 200% 后的主操作与返回，宽表可在局部滚动'))
-            if path.name=='catalog.css' and selector.strip()=='#inspector':
-                check('U48',('position','width','grid-area','grid-column','grid-row'),
+            if path.name=='catalog.css' and raw_selector.strip()=='#inspector':
+                check('U48',('position','width','grid-area','grid-column','grid-row',
+                             '--pds-panel-width','--pds-panel-min','--pds-panel-max'),
                       lambda d:problem(d.get('position') in ('absolute','fixed'),
                                        '非模态资料栏脱离布局，请复查预览遮挡和键盘焦点'))
             if path.name=='catalog.css' and re.search(r'#cards|\.lab-card|\.pds-demo|\.stage',selector):
@@ -849,7 +852,7 @@ def shared(review,base,system,*,library=False):
             ('U40',r'\.pds-button\b',('var(--pds-button-shadow-press)','--pds-button-depth:1',
                 'var(--pds-button-line)'),'核对按钮描边与按住时的内凹阴影')],
         'layouts.css': [
-            ('U39',r'data-pds-sidebar',('width:var(--pds-sidebar-width)','--pds-rail-choice','.pds-splitter'),
+            ('U39',r'data-pds-sidebar|\.pds-splitter',('width:var(--pds-sidebar-width)','--pds-rail-choice','--pds-panel-choice','cursor:col-resize'),
                 '侧栏宽度或拖边样式变化')],
         'feedback.css': [
             ('U36',r'\.pds-feedback',('.pds-feedback-controls{display:flex','padding-top:'),
@@ -865,7 +868,7 @@ def shared(review,base,system,*,library=False):
             part=''.join(block for block in blocks if re.search(pattern,block))
             guard(code,path,'共用样式',part,markers,message)
     # Gesture behaviour is tested in a real browser. Changed implementations still queue review.
-    for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29',)),
+    for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29','U39')),
                        ('anchored.js',('U29',)),('actions.js',('U29',)),('table.js',('U37','U38','U47'))]:
         path=inside(base,base/name)
         if path.is_file():

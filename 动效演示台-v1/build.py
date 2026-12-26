@@ -315,7 +315,7 @@ def main():
          {link('查看设计手册','../个人设计系统/index.html','guide-link')}
          {link('浏览整页样板','comparison.html','sample-link')}</footer>
         </div>
-       <aside id="inspector" aria-label="取用资料" hidden>
+       <aside id="inspector" data-pds-sidebar="inspector" data-pds-side="right" aria-label="取用资料" hidden>
         <header><span class="pds-mono" id="detail-code"></span>
          <div>{control('chevron','上一项','id="previous-case"')}{control('chevron','下一项','id="next-case"')}
          {control('close','关闭资料','id="close-detail"')}</div>
