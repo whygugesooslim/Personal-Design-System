@@ -260,7 +260,7 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
 .pds-table th,.pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 .pds-table th{font-weight:500;background:var(--pds-stage)}
 .pds-table tr:last-child td{border:0}
-/* 查看由标记和底色指出，批量操作由勾选框指出。悬停不覆盖这两种状态。 */
+/* 当前与批选重合时才补侧标。强制配色下保留独立标识。 */
 .pds-table tbody tr:where([aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-checked)}
 .pds-table tbody tr:is([aria-current=true],[data-active=true])>td{background:var(--pds-soft)}
 .pds-table tbody tr:is([aria-current=true],[data-active=true],[aria-selected=true],:has(input[type=checkbox]:checked),[data-id]:hover){
@@ -273,7 +273,7 @@ html[data-pds-focus=keyboard] .pds .pds-search:has(>input:focus-visible){box-sha
   border-start-end-radius:var(--pds-row-edge,0);border-end-end-radius:var(--pds-row-edge,0);corner-shape:var(--pds-corner-profile)
 }
 .pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child{position:relative}
-.pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child::before{
+.pds-table tbody tr:is([aria-current=true],[data-active=true]):where([aria-selected=true],:has(input[type=checkbox]:checked))>td:first-child::before{
   content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;width:3px;background:var(--pds-accent);border-radius:2px;corner-shape:var(--pds-corner-profile)
 }
 @media(hover:hover){
@@ -342,7 +342,10 @@ html[data-pds-focus=quiet] .pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus
 /* Native choice keeps its behavior; chevron shares the icon source and field inset. */
 .pds-select-wrap{position:relative;display:inline-grid;align-items:center;min-width:0;max-width:100%}
 .pds-select-wrap>select.pds-select{appearance:none;-webkit-appearance:none;grid-area:1/1;min-width:0;width:100%;padding-inline-end:calc(var(--pds-field-pad-x) * 2 + 20px)}
-.pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--pds-muted);pointer-events:none}
+/* 08 复用 04 的转向节奏。定位与旋转分开，菜单向上翻转也只看真实开合状态。 */
+.pds-select-chevron{pointer-events:none;transform-origin:center;transition:transform var(--pds-disclosure) var(--pds-ease)}
+.pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;translate:0 -50%;width:20px;height:20px;color:var(--pds-muted)}
+.pds-select-wrap>select[aria-expanded=true]~.pds-select-chevron,[data-pds-anchor=dropdown]>[data-anchor-trigger][aria-expanded=true]>.pds-select-chevron{transform:rotate(180deg)}
 .pds-select-wrap:has(select:disabled)>.pds-select-chevron{opacity:.5}
 
 @media (prefers-contrast:more){
@@ -352,6 +355,9 @@ html[data-pds-focus=quiet] .pds{--pds-focus-ring:0 0 0 0 transparent;--pds-focus
 }
 /* 系统强制配色会消去阴影。焦点与选中标记分开，组合控件只画一圈。 */
 @media (forced-colors:active){
+  .pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child::before{
+    content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;border-inline-start:3px solid CanvasText
+  }
   .pds :is([data-pds-selection],.pds-tabs,.bar) button:is([aria-checked=true],[aria-selected=true]),
   .pds :is(button,a):is([aria-current=true],[aria-current=page]){
     text-decoration:underline;text-underline-offset:4px

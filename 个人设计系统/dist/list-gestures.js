@@ -194,12 +194,16 @@
       const d = drag;
       drag = null;
       release(d.node, d.id);
-      if (!d.placeholder) return;
+      // Preventing the drag's default press also suppressed native click focus.
+      if (!d.placeholder) {
+        if (!cancel) d.node.focus({ preventScroll: true });
+        return;
+      }
       const rect = d.node.getBoundingClientRect();
       delete d.node.dataset.dragging;
       d.node.style.cssText = d.style;
       if (cancel) {
-        d.nodes.forEach(n => root.append(n));
+        // Only the placeholder moved. Reattaching the rows loses keyboard focus.
         d.placeholder.remove();
         stop();
       } else {
@@ -220,9 +224,10 @@
             value: d.node.dataset.value,
             reason: 'pointer'
           });
+        d.node.focus({ preventScroll: true });
       }
     }
-    function setOrder(values, reason = 'api') {
+    function setOrder(values, reason = 'api', value) {
       if (!ctx.alive || blocked(root)) return false;
       finish(true);
       const rows = items(),
@@ -236,7 +241,7 @@
       values.forEach(v => root.append(map.get(v)));
       flip(before);
       if (values.join('\0') !== previous.join('\0'))
-        emit(root, 'reorder', { order: order(root), previous, reason });
+        emit(root, 'reorder', { order: order(root), previous, reason, value });
       return true;
     }
     ctx.on(root, 'pointerdown', e => {
@@ -254,7 +259,6 @@
         offset: e.clientY - r.top,
         rect: r,
         style: node.style.cssText,
-        nodes: items(),
         order: order(root)
       };
       capture(node, e);
@@ -298,22 +302,25 @@
       ctx.on(root, type, e => {
         if (drag?.id === e.pointerId) finish(true);
       });
+    // A pointer drag can begin with focus outside the list. Cancel it before
+    // the editor handles Escape as a request to clear its selection.
+    ctx.on(document, 'keydown', e => {
+      if (!drag || e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(true);
+    }, true);
     ctx.on(root, 'keydown', e => {
-      if (e.key === 'Escape' && drag) {
-        e.preventDefault();
-        e.stopPropagation();
-        finish(true);
-        return;
-      }
       const node = e.target.closest('.pds-reorder-item');
-      if (!node || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key) || blocked(root)) return;
+      if (node !== e.target || node.parentElement !== root || !e.altKey ||
+          !['ArrowUp', 'ArrowDown'].includes(e.key) || blocked(root)) return;
       e.preventDefault();
       const values = order(root),
         i = values.indexOf(node.dataset.value),
         next = i + (e.key === 'ArrowUp' ? -1 : 1);
       if (next < 0 || next >= values.length) return;
       [values[i], values[next]] = [values[next], values[i]];
-      setOrder(values, 'keyboard');
+      setOrder(values, 'keyboard', node.dataset.value);
       node.focus({ preventScroll: true });
     });
     ctx.on(window, 'blur', () => finish(true));

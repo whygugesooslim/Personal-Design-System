@@ -32,7 +32,130 @@
         .transitionDuration.split(',')
         .map(v => parseFloat(v) * (v.trim().endsWith('ms') ? 1 : 1000))
     );
-  PersonalDesign.register('anchored', '[data-pds-anchor]', (root, ctx, options) => {
+  // Keep the actual field in the form and in the tab order. Only the open list belongs to 08.
+  function selectMenu(root, field, ctx, toggle) {
+    const panel = document.createElement('span');
+    panel.className = 'pds-anchor-panel pds-select-menu';
+    panel.dataset.anchorPanel = '';
+    panel.setAttribute('role', 'listbox');
+    panel.setAttribute('popover', 'manual');
+    panel.hidden = true;
+    const list = document.createElement('span');
+    list.className = 'pds-select-options';
+    panel.append(list);
+    const saved = ['aria-controls', 'aria-expanded', 'aria-haspopup', 'aria-activedescendant']
+      .map(name => [name, field.getAttribute(name)]);
+    root.classList.add('pds-anchor', 'pds-anchor--dropdown');
+    root.dataset.pdsAnchor = 'dropdown';
+    field.dataset.anchorTrigger = '';
+    field.setAttribute('aria-haspopup', 'listbox');
+    root.append(panel);
+    let rows = [], current = -1, typed = '', lastKey = 0;
+    const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
+    function populate() {
+      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || '选项');
+      rows = [];
+      for (const option of field.options) {
+        if (option.hidden || option.closest('optgroup[hidden]')) continue;
+        const row = document.createElement('span');
+        row.id = panel.id + '-' + option.index;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', String(option.selected));
+        row.setAttribute('aria-disabled', String(!enabled(option)));
+        row.textContent = option.label;
+        rows.push({ option, row });
+      }
+      list.replaceChildren(...rows.map(item => item.row));
+      typed = '';
+      current = -1;
+    }
+    function activate(i, center = false) {
+      if (!enabled(rows[i]?.option)) return;
+      rows[current]?.row.removeAttribute('data-active');
+      current = i;
+      const { row } = rows[i];
+      row.dataset.active = '';
+      field.setAttribute('aria-activedescendant', row.id);
+      const top = row.offsetTop, bottom = top + row.offsetHeight;
+      if (center) list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+      else if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+    function choose(index) {
+      const option = rows[index]?.option;
+      if (field.matches(':disabled') || !enabled(option) || !field.contains(option)) return;
+      toggle(false);
+      if (field.selectedIndex === option.index) return;
+      field.selectedIndex = option.index;
+      field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    ctx.on(field, 'mousedown', e => {
+      if (e.button !== 0 || field.matches(':disabled')) return;
+      e.preventDefault();
+      field.focus({ preventScroll: true });
+    });
+    ctx.on(field, 'click', e => e.preventDefault());
+    ctx.on(panel, 'mousedown', e => e.preventDefault());
+    ctx.on(panel, 'click', e => {
+      e.preventDefault(); // A surrounding label must not forward the click to the select.
+      const i = rows.findIndex(item => item.row === e.target);
+      if (i >= 0) choose(i);
+    });
+    ctx.on(field, 'keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || field.matches(':disabled')) return;
+      const open = root.dataset.open === 'true', key = e.key;
+      if (key === 'Tab') {
+        if (open) toggle(false);
+        return;
+      }
+      if (key === 'Enter' || key === ' ' || key === 'F4' || (e.altKey && key === 'ArrowDown')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (open) choose(current);
+        else toggle(true);
+        return;
+      }
+      const moves = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown'];
+      if (!moves.includes(key) && !(open && key.length === 1)) return;
+      e.preventDefault();
+      if (!open && !toggle(true)) return;
+      const indices = rows.map((_, i) => i).filter(i => enabled(rows[i].option));
+      if (!indices.length) return;
+      if (!moves.includes(key)) {
+        typed = (e.timeStamp - lastKey > 800 ? '' : typed) + key.toLocaleLowerCase();
+        lastKey = e.timeStamp;
+        const next = indices.find(i => rows[i].option.label.trim().toLocaleLowerCase().startsWith(typed));
+        if (next !== undefined) activate(next);
+        return;
+      }
+      const step = key.startsWith('Page') ? Math.max(1, Math.floor(list.clientHeight / rows[indices[0]].row.offsetHeight)) : 1;
+      const index = indices.indexOf(current) + (key.endsWith('Down') ? step : -step);
+      activate(key === 'Home' ? indices[0] : key === 'End' ? indices.at(-1) :
+        indices[Math.max(0, Math.min(indices.length - 1, index))]);
+    });
+    ctx.cleanup(() => {
+      panel.remove();
+      root.classList.remove('pds-anchor', 'pds-anchor--dropdown');
+      for (const key of ['pdsAnchor', 'state', 'open', 'pressing']) delete root.dataset[key];
+      delete field.dataset.anchorTrigger;
+      for (const [name, value] of saved) {
+        if (value === null) field.removeAttribute(name);
+        else field.setAttribute(name, value);
+      }
+    });
+    return {
+      populate,
+      highlight() {
+        const selected = rows.findIndex(item => item.option.selected && enabled(item.option));
+        activate(selected < 0 ? rows.findIndex(item => enabled(item.option)) : selected, true);
+      }
+    };
+  }
+  PersonalDesign.register('anchored', '[data-pds-anchor],.pds-select-wrap', (root, ctx, options) => {
+    const field = root.querySelector(':scope > select.pds-select');
+    if (root.matches('.pds-select-wrap') && (!field || field.multiple || field.size > 1)) return;
+    const picker = field && selectMenu(root, field, ctx, open => state(open, 'keyboard'));
     const kind = root.dataset.pdsAnchor,
       tip = kind === 'tooltip',
       press = kind === 'press',
@@ -153,6 +276,7 @@
       }
       const availableWidth = Math.max(0, b.right - b.left - pad * 2),
         availableHeight = Math.max(0, b.bottom - b.top - pad * 2);
+      if (picker) panel.style.minWidth = Math.min(availableWidth, a.width) + 'px';
       if (availableWidth < 1 || availableHeight < 1) {
         state(false, 'no-space');
         return;
@@ -163,8 +287,8 @@
         h = panel.offsetHeight,
         left,
         top,
-        side = (root.dataset.placement || 'top-start').split('-')[0],
-        align = (root.dataset.placement || 'top-start').split('-')[1];
+        placement = root.dataset.placement || (picker ? 'bottom-start' : 'top-start'),
+        [side, align] = placement.split('-');
       const gap = tip ? 7 : 8;
       let point = origin ? { x: a.left + origin.x * a.width, y: a.top + origin.y * a.height } : null;
       if (point) {
@@ -232,6 +356,7 @@
       if (
         open &&
         (!trigger.isConnected ||
+          (picker && (trigger.matches(':disabled') || !trigger.options.length)) ||
           trigger.disabled ||
           !trigger.getClientRects().length ||
           trigger.closest('[hidden],[inert]'))
@@ -253,6 +378,7 @@
           status.hidden = true;
           status.textContent = '';
         }
+        picker?.populate();
         panel.hidden = false;
         panel.inert = false;
         panel.setAttribute('aria-hidden', 'false');
@@ -264,7 +390,8 @@
         root.dataset.open = 'true';
         if (!tip) {
           trigger.setAttribute('aria-expanded', 'true');
-          if (menu) items()[0]?.focus({ preventScroll: true });
+          if (picker) picker.highlight();
+          else if (menu) items()[0]?.focus({ preventScroll: true });
           else
             (panel.querySelector('button,input,a[href],[tabindex="0"]') || panel).focus({
               preventScroll: true
@@ -276,6 +403,7 @@
         watch(entry, false);
         release();
         clearWork();
+        if (picker) trigger.removeAttribute('aria-activedescendant');
         if (!tip) trigger.setAttribute('aria-expanded', 'false');
         if (
           panel.contains(document.activeElement) &&

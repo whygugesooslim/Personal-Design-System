@@ -193,19 +193,20 @@ def project_entries(config_path):
         {'id': name, 'version': release['version'], 'release': release['version'],
          'theme': theme, 'themes': list(system['themes']), 'materials': materials, 'assets': assets}, ensure_ascii=False) + ');\n'
     js += 'export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}\n'
-    js += 'function roots(root){return [...(root.matches?.(\'.pds[data-pds-project="' + name + '"]\')?[root]:[]),...root.querySelectorAll(\'.pds[data-pds-project="' + name + '"]\')];}\n'
     js += 'const picker = ' + json.dumps(theme_picker(system, theme), ensure_ascii=False) + ';\n'
-    js += """export function mount(root=document){
-  roots(root).forEach(el=>{
-    el.querySelectorAll('[data-pds-theme-picker]').forEach(slot=>{
-      if(!slot.children.length && slot.closest('.pds[data-pds-project]')===el) slot.innerHTML=picker;
-    });
-    window.PersonalDesign.mount(el);
-  });
-  return root;
+    js += """const owns = el => el.closest('.pds[data-pds-project]')?.dataset.pdsProject === project.id;
+export function mount(root=document){
+  const selector = '[data-pds-theme-picker]';
+  const slots = root.matches?.(selector) ? [root] : root.querySelectorAll(selector);
+  for(const slot of slots){
+    if(!slot.children.length && owns(slot)) slot.innerHTML=picker;
+  }
+  return window.PersonalDesign.mount(root,owns);
+}
+export function destroy(root=document){
+  window.PersonalDesign.destroy(root,owns);
 }
 """
-    js += 'export function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}\n'
     if extra_js:
         split=js.index('export const project')
         js=js[:split]+''.join('import '+url(file)+';\n' for file in extra_js)+js[split:]

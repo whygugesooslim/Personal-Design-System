@@ -10,6 +10,18 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-anchor--tooltip>[data-anchor-trigger]{--pds-button-pad-y:9px;padding-inline:12px;font-size:13px;cursor:help;font-weight:400;line-height:1.75}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor--tooltip>.pds-anchor-panel{width:max-content;max-width:min(320px,calc(100vw - 16px));padding:5px 8px;border:0;border-radius:10px;corner-shape:var(--pds-corner-profile);background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;box-shadow:none;transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,4px));transition:opacity .2s var(--pds-ease),transform .25s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor--dropdown>.pds-anchor-panel{width:180px;padding:var(--pds-menu-padding);box-shadow:0 -8px 26px -10px rgba(22,21,15,.28);transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,6px)) scale(.98);transition:opacity .22s var(--pds-ease),transform .28s var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor.pds-select-wrap{display:inline-grid}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-menu{display:flex;flex-direction:column;width:max-content;overflow:hidden;font:inherit;font-size:var(--pds-field-font);font-weight:400;line-height:var(--pds-field-leading);text-align:start}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options{position:relative;overflow:auto;overscroll-behavior:contain;max-height:calc(7 * var(--pds-field-height))}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[role=option]{display:flex;align-items:center;min-height:var(--pds-field-height);padding:4px var(--pds-field-pad-x);border-radius:var(--pds-menu-corner);corner-shape:var(--pds-corner-profile);white-space:normal;overflow-wrap:anywhere;color:var(--pds-ink);cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:var(--pds-accent);background:var(--pds-soft)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=true]{color:var(--pds-muted);opacity:.55;cursor:default}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=false][aria-selected=false]:hover{background:var(--pds-hover)}
+html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
+@media(forced-colors:active){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:HighlightText;background:Highlight;forced-color-adjust:none}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{outline:2px solid Highlight;outline-offset:-2px}
+}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]{display:block;width:100%;min-height:var(--pds-button-height);padding:4px 12px;border:0;border-radius:var(--pds-menu-corner);corner-shape:var(--pds-corner-profile);background:none;color:var(--pds-muted);font:inherit;font-size:13px;line-height:1.75;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:hover{background:rgba(22,21,15,.06);color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
@@ -22,12 +34,10 @@
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-press-target img{display:block;max-width:100%;border-radius:inherit;corner-shape:inherit;-webkit-user-drag:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor[data-pressing=true]>.pds-press-target{transform:scale(.95)}
 /* Preview composition only; the popover/controller is identical in real projects. */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview{position:relative;height:230px;min-width:0;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview .pds-anchor{position:absolute;left:16px;bottom:16px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview{position:relative;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview>.pds-demo-controls>.pds-anchor{display:flex}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--tooltip{display:flex;align-items:center;justify-content:center;gap:14px}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--tooltip .pds-anchor{position:relative;inset:auto}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--press{display:grid;place-items:center}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--press .pds-anchor{position:relative;inset:auto}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-press-target>.pds-press-sample{display:block;width:132px;height:132px;border-radius:inherit;corner-shape:inherit;background:linear-gradient(140deg,#C6C0AF,#7E7868)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor-preview--press>.pds-press-hint{position:absolute;bottom:10px;font-size:12px;color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){font-size:13px}
@@ -35,7 +45,3 @@
 
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-anchor--popover>.pds-anchor-panel:focus{box-shadow:0 10px 24px -6px rgba(22,21,15,.22)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor--popover>[data-anchor-trigger]{font-size:12px}
-
-/* Four ordinary menu items fit the local preview without manufacturing overflow. */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview:has(.pds-anchor--dropdown),:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor-preview:has(.pds-anchor--dropdown){height:250px}

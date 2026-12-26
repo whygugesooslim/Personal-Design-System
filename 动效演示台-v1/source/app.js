@@ -75,27 +75,36 @@ function save() {
 
 // The builder supplies the same action patterns used by the offline CLI.
 const exclusion = new RegExp(data.searchPolicy.exclusion, 'gi');
+const countClause = new RegExp(data.searchPolicy.clause, 'i');
 const instantCount = new RegExp(data.searchPolicy.instant, 'i');
+const summaryCount = new RegExp(data.searchPolicy.summary, 'i');
 const actionRules = data.searchPolicy.actions.map(([pattern, ids]) => [new RegExp(pattern, 'i'), ids]);
 function impliedEffects(text) {
   return new Set(actionRules.flatMap(([pattern, ids]) => (pattern.test(text) ? ids : [])));
 }
 function searchIntent(text) {
   const input = text.trim().toLowerCase();
-  const omitted = [...input.matchAll(exclusion)]
+  const omissions = text => [...text.matchAll(exclusion)]
     .map(m => m[1])
     .join(' ')
     .trim();
+  const omitted = omissions(input);
   const query = input.replace(exclusion, ' ').trim();
+  const clauses = query.split(countClause);
+  const summary = clauses.some(s => !instantCount.test(s) && summaryCount.test(s));
+  const counts = omitted && summary
+    ? input.split(countClause).filter(s => !instantCount.test(s)).map(omissions).join(' ')
+    : omitted;
   const implied = impliedEffects(query),
     blocked = impliedEffects(omitted);
   for (const id of implied) blocked.delete(id);
   if (omitted)
     for (const c of data.cases) {
-      if ([c.id, c.name, c.english, ...c.intents].some(t => contains(omitted, t.toLowerCase())))
+      const scope = c.number === 41 ? counts : omitted;
+      if ([c.id, c.name, c.english, ...c.intents].some(t => contains(scope, t.toLowerCase())))
         blocked.add(c.id);
     }
-  if (instantCount.test(query)) blocked.add('effect-41');
+  if (!summary && clauses.some(s => instantCount.test(s))) blocked.add('effect-41');
   return { query, implied, blocked, excludedAll: !!input && !query };
 }
 
@@ -227,7 +236,7 @@ function pageExamples(id) {
   }
   const count = section.querySelectorAll('[data-view]:not([hidden])').length;
   section.hidden = !count;
-  section.toggleAttribute('data-beside', count > 0 && count <= 2);
+  cards.toggleAttribute('data-single', !!id);
 }
 
 let renderedTerm;
@@ -314,7 +323,7 @@ function inspect(id, { source = null, focus = false } = {}) {
   panel.querySelector('.lab-info-body').scrollTop = 0;
   byId('detail-code').textContent = 'NO. ' + num(items.get(id));
   updateArrows();
-  if (focus) byId('close-detail').focus({ preventScroll: true });
+  if (focus || !gallery.offsetWidth) byId('close-detail').focus({ preventScroll: true });
   keepInView(id);
 }
 
@@ -748,6 +757,16 @@ root.addEventListener('pds:action', event => {
 // CSS loops inherit a pause independently of manual controls. Marquees use the same visibility signal.
 PersonalDesign.register('catalog-visibility', '#gallery', (view, ctx) => {
   const entries = [...cards.children];
+  // A different column count moves the selected preview even when scrollTop is unchanged.
+  let width = view.clientWidth;
+  ctx.observe(new ResizeObserver(() => {
+    if (view.clientWidth === width) return;
+    width = view.clientWidth;
+    if (!detail) return;
+    if (width) keepInView(detail);
+    else if (document.activeElement === document.body || view.contains(document.activeElement))
+      byId('close-detail').focus({ preventScroll: true });
+  }), view);
   const setOffscreen = (card, hidden) => {
     card.toggleAttribute('data-offscreen', hidden);
     const loop = card.querySelector('[data-pds-continuous]');

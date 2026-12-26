@@ -7,9 +7,19 @@ import re
 FLAGS = re.I | re.ASCII
 EXCLUSION = re.compile(r'(?:不要|不需要|无需|不用|禁止|不做|不支持|\b(?:without|no|do not|exclude)\b)'
                        r'([^,，、。;；\n]*?)(?=但|改为|而是|功能的|[,，、。;；\n]|$)', FLAGS)
-INSTANT_COUNT = re.compile(r'(?:搜索|筛选|选中|已选|勾选).{0,6}(?:数量|数目|计数|条数|结果数|个数)'
-                          r'|(?:search|filter\w*|selected|checked)\b.{0,18}\bcount\b',FLAGS)
+COUNT_CLAUSE = re.compile(r'[,，、。;；\n&+和与]|同时|并且|以及|但|(?:都|均|一律|全部)(?=不|禁止|无需)'
+                          r'|\b(?:and|but|while|with)\b',FLAGS)
+INSTANT_COUNT = re.compile(r'(?:搜索|筛选|检索|过滤|选中|已选|勾选|批量选择).*(?:数量|数目|计数|条数|结果数|个数|匹配数)'
+                           r'|\b(?:search\w*|filter\w*|selected|checked)\b.*\bcounts?\b',FLAGS)
+SUMMARY_COUNT = re.compile(r'汇总|统计数字|统计指标|关键指标|数字滚动|营收数字|数字增长|销售趋势'
+                           r'|\b(?:kpi|count up|number counter|animated number|sales metrics|summary|totals?)\b',FLAGS)
 ACTIONS = {
+    'dropdown': (
+        r'下拉(?:框|栏|菜单|选单|选择|箭头)|(?:状态|进度|排序)下拉|行内(?:状态|操作)菜单|\b(?:dropdowns?|select menu|select chevron)\b',
+        {'effect-08': '单选用 render select，操作菜单用 render dropdown。08 贴边翻转，箭头随开合原位转向，收起复位'}),
+    'tabs': (
+        r'标签页|同级选项卡|页签切换|\b(?:tabs|tab bar|tablist)\b',
+        {'effect-18': '同级内容共用一条平移指示线，悬停不要逐项扫线'}),
     'explain': (
         r'统计口径|计算方式|指标定义|计费规则|指标说明|如何计算|\b(?:metric definitions?|billing rules?|how .{1,20} calculated)\b',
         {'effect-47': '说明入口悬停或聚焦时扫线', 'effect-05': '点击后就近解释'}),
@@ -37,7 +47,8 @@ ACTIONS = {
 
 def search_policy():
     # Embedded in the gallery only. Independent projects already have this module.
-    return dict(exclusion=EXCLUSION.pattern, instant=INSTANT_COUNT.pattern,
+    return dict(exclusion=EXCLUSION.pattern, clause=COUNT_CLAUSE.pattern, instant=INSTANT_COUNT.pattern,
+                summary=SUMMARY_COUNT.pattern,
                 actions=[[pattern,list(effects)] for pattern,effects in ACTIONS.values()])
 
 
@@ -45,8 +56,21 @@ def positive(text):
     return EXCLUSION.sub(' ',text).strip()
 
 
-def instant_count(text):
-    return bool(INSTANT_COUNT.search(text))
+def count_intent(text):
+    """Only a separate statistical target can also use 41 in a live-count request."""
+    instant = summary = False
+    for clause in COUNT_CLAUSE.split(positive(text)):
+        if INSTANT_COUNT.search(clause):
+            instant = True
+        elif SUMMARY_COUNT.search(clause):
+            summary = True
+    return instant, summary
+
+
+def count_exclusions(text):
+    """A local ‘不要数字滚动’ on a live count leaves a separate KPI untouched."""
+    return ' '.join(term for clause in COUNT_CLAUSE.split(text)
+                    if not INSTANT_COUNT.search(clause) for term in EXCLUSION.findall(clause))
 
 
 def actions(text):
@@ -131,16 +155,30 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
     for n in nodes:
         a, role = n.a, n.a.get('role')
         selection = a.get('data-pds-selection')
-        if role=='tablist' or selection in ('tabs','segment'):
-            number = 62 if selection=='segment' else 18
-            ready = n.find('data-indicator') if selection else n.contains('data-indicator')
-            if ready:
-                detected.add(number)
-            if number==18:
-                check(n,'U17','tabs','' if ready else '标签切换未发现滑动指示条，请核对 18',18)
-            elif not ready:
-                # U35 already reports the missing plate in the geometry checks.
+        if selection=='segment':
+            if n.find('data-indicator'):
+                detected.add(62)
+            else:
                 suggest(n,62,'分段切换未发现选中底板，请核对 62',observe=False)
+        elif (role=='tablist' or selection=='tabs' or n.has('pds-tabs') and selection!='navigation') and a.get('aria-orientation')!='vertical':
+            count=sum(child.has('data-indicator') for child in n.children)
+            sweep=any(child.contains('data-pds-sweep') or child.contains('lk') for child in n.children
+                      if child.tag in ('button','a') or child.a.get('role')=='tab')
+            reason=('横向标签应共用一条滑动指示线，请核对 18' if count!=1 else
+                    '标签已用 18，移除逐项触发的 47 扫线' if sweep else '')
+            if count==1:
+                detected.add(18)
+            check(n,'U27','tabs',reason,18)
+        if n.tag=='select' and 'multiple' not in a and a.get('size','1') in ('','0','1'):
+            if n.has('pds-select') and n.parent and n.parent.has('pds-select-wrap'):
+                if selected is not None and 'effect-08' not in selected:
+                    check(n,'U28','select-menu','单选只有收起样式，取用 08 后挂载下拉菜单',8)
+                else:
+                    detected.add(8)
+            else:
+                suggest(n,8,'单选用 render select 保留表单值，并接入 08 下拉菜单')
+        if a.get('aria-haspopup')=='menu' and not n.ancestor('data-pds-anchor'):
+            suggest(n,8,'检查菜单是否按触发器展开、贴边翻转并支持键盘关闭')
         if n.has('data-pds-sweep') or n.has('lk'):
             detected.add(47)
         if n.has('data-pds-copy'):

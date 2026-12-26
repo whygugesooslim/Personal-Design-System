@@ -238,7 +238,8 @@ def tooltip(label, content, *, ident=None, local=False, placement='top'):
     return _anchor('tooltip',label,escape(content),trigger=label,ident=ident,local=local,placement=placement)
 
 def dropdown(label, items, *, trigger='更多操作', ident=None, local=False, placement='top-start'):
-    return _anchor('dropdown',label,_actions(items),trigger=trigger,ident=ident,local=local,placement=placement)
+    content=escape(trigger)+icon('chevron','pds-icon pds-select-chevron')
+    return _anchor('dropdown',label,_actions(items),trigger=trigger,ident=ident,local=local,placement=placement,trigger_content=content)
 
 def press_menu(label, items, *, trusted_html=False, content='', ident=None, local=False):
     content=_content(content,trusted_html)
@@ -793,7 +794,7 @@ def studio_search(label, placeholder):
 
 
 def select_control(options=(), *, label, ident='', name='', selected=None, disabled=False):
-    """A native select with the shared chevron and predictable trailing inset."""
+    """Native form state and shared chevron. Effect 08 enhances the open list on mount."""
     attrs=' class="pds-select" aria-label="'+escape(label,quote=True)+'"'
     if ident:attrs+=' id="'+escape(ident,quote=True)+'"'
     if name:attrs+=' name="'+escape(name,quote=True)+'"'
@@ -803,5 +804,7 @@ def select_control(options=(), *, label, ident='', name='', selected=None, disab
         if isinstance(item,dict) and not {'label','value'}<=item.keys():
             raise ValueError(f'第 {i} 个选项须提供 label 和 value')
         value,text=(str(item['value']),str(item['label'])) if isinstance(item,dict) else (str(item),str(item))
-        rows.append('<option value="'+escape(value,quote=True)+'"'+(' selected' if value==selected else '')+'>'+escape(text)+'</option>')
+        chosen=' selected' if selected is not None and value==str(selected) else ''
+        locked=' disabled' if isinstance(item,dict) and _boolean(item.get('disabled',False)) else ''
+        rows.append('<option value="'+escape(value,quote=True)+'"'+chosen+locked+'>'+escape(text)+'</option>')
     return '<span class="pds-select-wrap"><select'+attrs+'>'+''.join(rows)+'</select>'+icon('chevron','pds-icon pds-select-chevron')+'</span>'

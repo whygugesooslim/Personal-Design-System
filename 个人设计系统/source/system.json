@@ -731,7 +731,7 @@
       "id": "table",
       "name": "数据表格",
       "implementation": "pds-table-wrap / pds-table",
-      "boundary": "当前行用 aria-current 或 data-active 加侧标，勾选用复选框和 checked 底色。悬停仅改变普通行底色。表格局部滚动，紧凑时保留编号或位置。",
+      "boundary": "当前行用 aria-current 或 data-active，勾选用复选框和 checked 底色。二者重合时可加侧标。悬停只改普通行底色。表格局部滚动，紧凑时保留编号或位置。",
       "verification": "同名行在各密度仍可区分。勾选后悬停、切换当前行、筛选，检查当前项与数量。",
       "intents": [
         "表格",
@@ -883,6 +883,14 @@
         "标题单行",
         "目录宽度",
         "右侧正文",
+        "信息密度",
+        "详情栏",
+        "右侧栏",
+        "重复强调",
+        "选中竖条",
+        "information density",
+        "detail panel",
+        "selection stripe",
         "layout",
         "dashboard",
         "resize sidebar",
@@ -897,9 +905,9 @@
         "动效库": "素材分类与使用场景"
       },
       "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation",
-      "boundary": "保留左栏宽度，根据余量排正文、字段或网格。开合右栏时保持当前选择和浏览位置。",
+      "boundary": "按对照频率和实有信息分配空间。稀疏区可分块、并入正文或按需展开。开合右栏保留左宽、选择和位置。",
       "example": "<div style=\"display:flex\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\" style=\"flex:1;min-width:0\"></main></div>",
-      "verification": "桌面和宽屏实拖左右边界，检查取消、复位、右栏开合和最长题名悬停前后。"
+      "verification": "空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
     },
     {
       "id": "switch",

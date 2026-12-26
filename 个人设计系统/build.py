@@ -61,10 +61,13 @@ def stage_content(case):
         source=html.fromstring(case['stageHTML'])
         background=''.join(etree.tostring(el,encoding='unicode',method='html') for el in source.xpath('.//*[@class="page"]'))
         actions=[{'label':v,'value':str(i)} for i,v in enumerate({8:['重命名','复制链接','移动到…','删除'],11:['保存图片','复制链接','举报'],21:['分享','收藏','编辑']}.get(n,[]))]
-        if n==5:markup='<div class="stage pds-anchor-preview">'+background+popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',ident=ident,local=True,trusted_html=True)+'</div>'
+        if n in (5,8):
+            trigger=(popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',ident=ident,local=True,trusted_html=True)
+                     if n==5 else dropdown('资料操作',actions,ident=ident,local=True))
+            markup=('<div class="pds-anchor-preview"><div class="stage">'+background+'</div>'+
+                    '<div class="pds-demo-controls">'+trigger+'</div></div>')
         elif n==6:markup='<div class="stage pds-anchor-preview pds-anchor-preview--tooltip">'+tooltip('悬停看提示','复制链接',ident=ident+'-1',local=True)+tooltip('延迟 280ms','再等一下就出来',ident=ident+'-2',local=True)+'</div>'
         elif n==7:markup=command_palette('搜索命令',[{'value':'new','label':'新建文件','shortcut':'↵'},{'value':'theme','label':'切换主题','shortcut':'⌘T'},{'value':'export','label':'导出','shortcut':'⌘E'}],trigger='⌘K 呼出',ident=ident,local=True)
-        elif n==8:markup='<div class="stage pds-anchor-preview">'+background+dropdown('资料操作',actions,ident=ident,local=True)+'</div>'
         elif n==9:markup=toast('已保存到「我的收藏」',trigger='触发提示',ident=ident,local=True)
         elif n==10:markup=lightbox('图片预览',reference_media(),ident=ident,local=True)
         elif n==11:markup='<div class="stage pds-anchor-preview pds-anchor-preview--press">'+press_menu('长按或 Shift+F10 打开操作菜单',actions,content='<span class="pds-press-sample" aria-hidden="true"></span>',ident=ident,local=True,trusted_html=True)+'<span class="pds-press-hint">按住 0.55 秒</span></div>'
@@ -269,7 +272,7 @@ def release_files():
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
     signals = channels(ROOT)
-    system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check')},
+    system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check','terms') if k in u},
                                     'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
     files = {ROOT/'经验与纠错.md': experience_document(lessons, signals)}
     out = inside(ROOT, ROOT/'dist')
@@ -283,7 +286,8 @@ def release_files():
     files[out/'tokens.css'] = '\n'.join(css+['}'])+'\n'
     cases = catalog_entries(catalog)
     samples = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))['samples']
-    profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority']}
+    profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority'],
+                      'foundation':row['foundation'],'layout':row['layout'],'checks':row['checks']}
                 for name,row in samples.items()}
     portable = {c['id']:c['portable'] for c in cases}
     css_files, js_files = material_files(portable, portable)

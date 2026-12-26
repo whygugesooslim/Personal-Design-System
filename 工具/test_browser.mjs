@@ -132,6 +132,510 @@ async function until(check, label) {
   throw Error('等待超时 ' + label);
 }
 
+async function viewport(width = 1512, height = 982) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
+}
+
+async function click(selector) {
+  const point = await evaluate(s => {
+    const el = document.querySelector(s), r = el.getBoundingClientRect();
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    return el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+  }, selector);
+  assert(point, '无法点击 ' + selector);
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+}
+
+async function key(code, windowsVirtualKeyCode, modifiers = 0) {
+  for (const type of ['keyDown', 'keyUp'])
+    await send('Input.dispatchKeyEvent', { type, key: code, code, windowsVirtualKeyCode, modifiers });
+}
+
+// Exercise the detectors on counterexamples. A real page warning never fails the smoke test.
+async function layoutAdvice(ids) {
+  const sample = only => evaluate(wanted => {
+    const host = document.createElement('div');
+    host.style.cssText='position:fixed;top:20px;left:20px;background:white;width:940px';
+    document.querySelector('.pds[data-pds-project]').append(host);
+    const result = {};
+    function probe(id, html) {
+      host.innerHTML = html;
+      const r = PersonalDesign.checkGeometry(host, [id]);
+      if (r.issues.length || r.pending.length || r.warnings.some(w => w.id !== id))
+        throw Error(id + ' 布局建议干扰其他检查');
+      return r.warnings.length;
+    }
+    try {
+      if (wanted.includes('U49')) {
+        const panel = (body, css = '', display = 'grid') => probe('U49',
+          '<div style="display:'+display+';grid-template-columns:2fr 1fr"><section style="height:640px">列表</section>' +
+          '<aside style="'+css+'">'+body+'</aside></div>');
+        result.panel = [panel('详情'),panel('<canvas width="280" height="580"></canvas>'),
+          panel('<section style="background:white">内容</section>'.repeat(2),'background:transparent'),
+          panel('摘要','position:absolute'),panel('摘要','','block'),
+          panel('<canvas width="200" height="280"></canvas>')];
+        host.style.top = 'calc(100vh - 120px)';
+        result.panel.push(panel('刚进入视口'));
+        host.style.top = '20px';
+      }
+      if (wanted.includes('U50')) {
+        const list = css => probe('U50','<ul>'+('<li style="'+css+'">记录</li>').repeat(3)+'</ul>');
+        const detail = font => probe('U50','<div role="dialog" style="width:320px;height:220px"><dl>'+
+          ('<dt>地点</dt><dd style="font-size:'+font+'px">放映厅</dd>').repeat(3)+'</dl></div>');
+        const toolbar = gap => probe('U50','<div role="toolbar" style="display:grid;gap:'+gap+'px">'+
+          '<div><button>一</button><button>二</button></div>'.repeat(2)+'</div>');
+        result.density = [list('height:160px'),list('font-size:11px'),list('font-size:15px'),
+          detail(11),detail(16),toolbar(2),toolbar(14)];
+      }
+      if (wanted.includes('U51')) {
+        const nav = (style,cls='') => probe('U51',
+          '<style>#probe-nav button{display:block;position:relative;width:200px;height:42px;border:0;background:white;transition:none}'+
+          '#probe-nav .stripe::before{content:"";position:absolute;left:0;top:8px;width:3px;height:26px;background:#444}</style>'+
+          '<nav id="probe-nav"><button aria-current="page" class="'+cls+'" style="'+style+'">当前</button><button>其他</button></nav>');
+        const fill = 'background:#e5d3bf;';
+        result.nav = [nav(fill,'stripe'),nav(fill),nav(fill+'box-shadow:inset 3px 0 #333'),nav('','stripe')];
+        host.innerHTML = '<table class="pds-table"><tbody><tr aria-current="true"><td><input type="checkbox"></td></tr></tbody></table>';
+        const mark = () => !['none','normal'].includes(getComputedStyle(host.querySelector('td'),'::before').content);
+        result.single = mark();
+        host.querySelector('input').checked = true;
+        result.mixed = mark();
+      }
+      return result;
+    } finally {
+      host.remove();
+    }
+  }, only);
+  const r = await sample(ids);
+  if (ids.includes('U49')) assert.deepEqual(r.panel,[1,0,0,0,0,1,0],'U49');
+  if (ids.includes('U50')) assert.deepEqual(r.density,[1,1,0,1,0,1,0],'U50');
+  if (ids.includes('U51')) {
+    assert.deepEqual(r.nav,[1,0,1,0],'U51');
+    assert.deepEqual([r.single,r.mixed],[false,true],'U51 当前与批选');
+    try {
+      await send('Emulation.setEmulatedMedia', { features: [{name:'forced-colors',value:'active'}] });
+      const high = await sample(['U51']);
+      assert.deepEqual([high.nav,high.single],[[0,0,0,0],true],'U51 强制配色');
+    } finally {
+      await send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  }
+}
+
+async function selectionProbes() {
+  const results = await evaluate(() => {
+    const form = document.createElement('form');
+    form.style.cssText = 'position:fixed;top:120px;left:160px;z-index:9999;width:340px';
+    form.innerHTML = '<div class="pds-tabs" data-pds-selection="tabs"><button type="button" aria-selected="true">发放</button>' +
+      '<button type="button">素材</button><i data-indicator></i></div><table><tbody><tr><td></td></tr></tbody></table>';
+    const cell = form.querySelector('td'), row = cell.parentElement;
+    const wrap = document.createElement('span');
+    wrap.className = 'pds-select-wrap';
+    const field = document.createElement('select');
+    field.name = 'progress';
+    field.add(new Option('未发放', '0', true, true));
+    field.add(new Option('不可选', '1'));
+    field.add(new Option('已收回', '2'));
+    field.options[1].disabled = true;
+    cell.append(field);
+    document.body.append(form);
+    const issues = id => PersonalDesign.checkGeometry(form, [id]).issues.length;
+    try {
+      const native = issues('U28');
+      field.className = 'pds-select';
+      wrap.append(field, document.querySelector('#store + .pds-select-chevron').cloneNode(true));
+      cell.append(wrap);
+      PersonalDesign.mount(form);
+      const line = form.querySelector('[data-indicator]');
+      line.getAnimations().forEach(a => a.finish());
+      const tabs = issues('U27');
+      form.querySelector('button').dataset.pdsSweep = '';
+      const sweep = issues('U27');
+      line.remove();
+      const missing = issues('U27');
+      form.querySelector('.pds-tabs').append(line);
+      delete form.querySelector('button').dataset.pdsSweep;
+      const icon = wrap.querySelector('svg');
+      icon.style.insetInlineEnd = '0px';
+      const flush = issues('U28');
+      icon.style.removeProperty('inset-inline-end');
+      field.style.cssText = 'transition:none;border:0;background:#f8f5f1';
+      row.style.background = '#f8f5f1';
+      const merged = issues('U28');
+      field.style.border = '1px solid #947b6b';
+      const restored = issues('U28');
+      icon.style.transition = 'none';
+      const frozen = issues('U28');
+      icon.style.removeProperty('transition');
+      const events = [];
+      for (const type of ['input', 'change']) field.addEventListener(type, () => events.push(type));
+      const press = key => field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      press('Enter');
+      // Settle each end explicitly. A working transition alone does not prove the arrow turns.
+      const settle = () => {
+        icon.getAnimations().forEach(a => a.finish());
+        return issues('U28');
+      };
+      const up = settle();
+      icon.style.transform = 'none';
+      const wrong = settle();
+      icon.style.removeProperty('transform');
+      const recovered = settle();
+      press('ArrowDown');
+      press('Enter');
+      const down = settle();
+      if ([frozen, up, wrong, recovered, down].join() !== '1,0,1,0,0')
+        throw Error('U28 下拉箭头正反例 ' + [frozen, up, wrong, recovered, down]);
+      const value = new FormData(form).get('progress');
+      form.reset();
+      PersonalDesign.destroy(form);
+      const clean = !wrap.querySelector('[data-anchor-panel]') && !field.hasAttribute('aria-expanded');
+      PersonalDesign.mount(form);
+      return [native, tabs, sweep, missing, flush, merged, restored, value, field.value, events, clean,
+        wrap.querySelectorAll('[data-anchor-panel]').length];
+    } finally {
+      PersonalDesign.destroy(form);
+      form.remove();
+    }
+  });
+  assert.deepEqual(results, [1, 0, 1, 1, 1, 1, 0, '2', '0', ['input', 'change'], true, 1],
+    'U27/U28 指示线、箭头、行背景、表单事件或卸载恢复');
+}
+
+async function selectChecks(name) {
+  // Hidden controls must be exercised through their actual callers.
+  const groups = {
+    '02': [
+      ['#create [data-overlay-trigger]', ['new-site', 'new-area', 'new-worker']],
+      ['#filters [data-overlay-trigger]', ['owner-filter', 'area-filter', 'site-filter']],
+      ['#reassign', ['who']]
+    ],
+    gallery: [['#compare-open', ['pair-0', 'pair-1']]],
+    '05': [[null, ['store', 'month']]],
+    '06': [[null, ['family', 'weight']]]
+  };
+  for (const [show, fields] of groups[name] || []) {
+    if (show) {
+      await click(show);
+      await until(() => evaluate(id => {
+        const field = document.getElementById(id);
+        return field.offsetHeight && !field.closest('[inert]') &&
+          !field.closest('[data-pds-overlay]')?.getAnimations({ subtree: true }).some(a => a.playState === 'running');
+      }, fields[0]), '打开 ' + show);
+    }
+    for (const id of fields) {
+      const initial = await evaluate(id => document.getElementById(id).value, id);
+      await click('#' + id);
+      await until(() => evaluate(id => {
+        const field = document.getElementById(id), wrap = field.parentElement;
+        const panel = document.getElementById(field.getAttribute('aria-controls'));
+        const item = document.getElementById(field.getAttribute('aria-activedescendant'));
+        if (!panel || panel.hidden || !item || panel.getAnimations().length) return false;
+        const icon = wrap.querySelector('.pds-select-chevron');
+        const a = field.getBoundingClientRect(), b = icon.getBoundingClientRect();
+        const r = panel.getBoundingClientRect(), c = item.getBoundingClientRect();
+        const report = PersonalDesign.checkGeometry(wrap, ['U02', 'U28']);
+        return document.activeElement === field && field.getAttribute('aria-expanded') === 'true' &&
+          item.textContent === field.selectedOptions[0].label && Math.abs(a.right - b.right - 12) < 1 &&
+          new DOMMatrixReadOnly(getComputedStyle(icon).transform).a < -.999 &&
+          r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+          c.top >= r.top && c.bottom <= r.bottom && !report.pending.length && !report.issues.length;
+      }, id), 'U28 展开与定位 ' + id);
+      await key('End', 35);
+      await key('Escape', 27);
+      await until(() => evaluate((id, initial) => {
+        const field = document.getElementById(id);
+        const icon = field.parentElement.querySelector('.pds-select-chevron');
+        return field.value === initial && field.getAttribute('aria-expanded') === 'false' &&
+          !icon.getAnimations().length && getComputedStyle(icon).transform === 'none' &&
+          document.activeElement === field && field.offsetHeight && !field.closest('[inert]');
+      }, id, initial), 'U28 退出菜单误提交或关闭了所在页面 ' + id);
+    }
+    if (show) {
+      if (name === 'gallery') await click('#compare-close');
+      else await key('Escape', 27);
+      await until(() => evaluate(id => !document.getElementById(id).offsetHeight, fields[0]), '关闭 ' + show);
+    }
+  }
+}
+
+async function referenceChecks() {
+  // U45: use the generated entry, not just PersonalDesign.mount on a whole document.
+  const state = await evaluate(async () => {
+    const { mount, destroy } = await import(new URL('./index.js', location.href).href);
+    const host = document.createElement('section');
+    const field = document.querySelector('#studio-search').parentElement.cloneNode(true);
+    const segment = document.querySelector('[data-pds-selection=segment]:has([data-value=week])').cloneNode(true);
+    const picker = document.createElement('div'), nested = document.createElement('div');
+    picker.dataset.pdsThemePicker = 'probe';
+    nested.className = 'pds';
+    nested.dataset.pdsProject = 'other';
+    const input = field.querySelector('input'), other = field.cloneNode(true);
+    input.removeAttribute('id');
+    other.querySelector('input').removeAttribute('id');
+    nested.append(other);
+    host.append(field, segment, nested);
+    document.body.append(host, picker);
+    try {
+      mount(host);
+      const api = PersonalDesign.get(segment, 'selection');
+      mount(host);
+      mount(picker);
+      input.value = '标题';
+      field.querySelector('[data-search-clear]').click();
+      segment.querySelector('[data-value=all]').click();
+      const result = [input.value, api?.getValue(), !!api && api === PersonalDesign.get(segment, 'selection'),
+        !!PersonalDesign.get(picker, 'theme'), !PersonalDesign.get(other, 'search')];
+      const foreign = PersonalDesign.create('search', other);
+      destroy(host);
+      result.push(!PersonalDesign.get(segment, 'selection'), !PersonalDesign.get(field, 'search'),
+        !!PersonalDesign.get(picker, 'theme'), foreign === PersonalDesign.get(other, 'search'));
+      mount(field);
+      result.push(!!PersonalDesign.get(field, 'search'));
+      return result;
+    } finally {
+      PersonalDesign.destroy(host);
+      destroy(picker);
+      host.remove();
+      picker.remove();
+    }
+  });
+  assert.deepEqual(state, ['', 'all', ...Array(8).fill(true)], 'U45 局部挂载、重复调用或实例隔离');
+
+  for (const [width, hash, selector] of [
+    [960, 'reference-type', '#type-display-small .pds-reference-type-text'],
+    [720, 'reference-sizes', '#size-radius-control h3']
+  ]) {
+    await viewport(width, 820);
+    await evaluate(id => { location.hash = id; }, hash);
+    await until(() => evaluate(s => !!document.querySelector(s).offsetHeight, selector), hash);
+    const result = await evaluate(s => {
+      const el = document.querySelector(s);
+      const type = el.matches('.pds-reference-type-text');
+      const style = getComputedStyle(el);
+      const ok = el.scrollWidth <= el.clientWidth + 1 && (type
+        ? style.fontSize === '36px' && el.offsetHeight <= parseFloat(style.lineHeight) + 1
+        : el.querySelector('code').textContent.endsWith('px') &&
+          el.querySelector('code').getBoundingClientRect().right <= el.getBoundingClientRect().right + 1);
+      const problems = () => PersonalDesign.checkGeometry(el, ['U30']).issues.length;
+      const before = problems(), saved = el.style.cssText;
+      el.style.cssText += ';width:76px;white-space:normal;overflow-wrap:anywhere';
+      const caught = problems() > 0;
+      el.style.cssText = saved;
+      return [ok, before, caught];
+    }, selector);
+    assert.deepEqual(result, [true, 0, true], 'U30 ' + hash);
+  }
+}
+
+async function ordersChecks() {
+  // U38: compare in the same event turn, before a count-up could catch up.
+  const counts = await evaluate(() => {
+    const q = s => document.querySelector(s), search = q('#search');
+    const panel = document.getElementById(q('#states [aria-selected=true]').getAttribute('aria-controls'));
+    const totals = [q('#states tbody td.number').textContent.trim(), '无此工单', ''].map(text => {
+      search.value = text;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      return [panel.querySelectorAll('tbody tr').length, +q('#result-count [data-count-value]').textContent];
+    });
+    const boxes = panel.querySelectorAll('tbody input[type=checkbox]');
+    const selected = [0, 1, 0, 1].map(i => {
+      boxes[i].click();
+      return q('#selection').hidden ? '' : q('#selection').textContent;
+    });
+    return { totals, selected };
+  });
+  const total = counts.totals[2][0];
+  assert.deepEqual(counts.totals, [[1, 1], [0, 0], [total, total]], 'U38 筛选数应即时更新');
+  assert.deepEqual(counts.selected, ['已选 1 项', '已选 2 项', '已选 1 项', ''], 'U38 连续勾选与取消');
+  for (const density of ['roomy', 'compact']) {
+    await evaluate(d => document.querySelector('#density [data-value=' + d + ']').click(), density);
+    let last;
+    for (const width of [1649, 1650, 2099, 2100]) {
+      await viewport(width, 920);
+      const row = await evaluate(() => {
+        const rows = [...document.querySelectorAll('#states tbody tr')].filter(el => el.offsetHeight);
+        const edge = rows[0].closest('[role=tabpanel]').getBoundingClientRect().bottom;
+        return {
+          density: document.body.dataset.density,
+          size: getComputedStyle(rows[0].querySelector('td.subject')).fontSize,
+          height: rows[0].offsetHeight,
+          count: rows.filter(el => el.getBoundingClientRect().bottom <= edge + 0.5).length,
+          issues: PersonalDesign.checkGeometry(document, ['U47']).issues
+        };
+      });
+      assert.equal(row.density, density);
+      assert.deepEqual(row.issues, [], 'U47 编号断行 ' + width);
+      if (width === 1650 || width === 2100)
+        assert.deepEqual(row, last, 'U47 跨宽屏断点改变了用户选择的密度 ' + width);
+      last = row;
+    }
+  }
+}
+
+async function layerChecks() {
+  const row = '#layers > .pds-reorder-item';
+  const value = await evaluate(s => {
+    const rows = document.querySelectorAll(s);
+    rows[0].focus();
+    return rows[3].dataset.value;
+  }, row);
+  await key('Enter', 13);
+  await click(row + ':nth-child(4)');
+  for (const [arrow, code, index] of [['ArrowDown', 40, 4], ['ArrowUp', 38, 3]]) {
+    await key(arrow, code, 1);
+    const actual = await evaluate(i => {
+      const target = document.getElementById('layers').children[i];
+      return [target.dataset.value, target === document.activeElement, target.getAttribute('aria-current')];
+    }, index);
+    assert.deepEqual(actual, [value, true, 'true'], 'U46 选中对象、键盘焦点与图层顺序');
+  }
+  const selection = () => evaluate(() => {
+    const list = document.getElementById('layers');
+    return [
+      [...list.children].map(el => el.dataset.value),
+      list.querySelector('[aria-current=true]')?.dataset.value,
+      document.activeElement.dataset.action || document.activeElement.tagName
+    ];
+  });
+  await evaluate(() => document.querySelector('#layers [aria-current=true] [data-action=lock]').focus());
+  const before = await selection();
+  await key('ArrowDown', 40, 1);
+  assert.deepEqual(await selection(), before, 'U46 行内按钮不响应排序快捷键');
+  for (const outside of [false, true]) {
+    if (outside) await evaluate(() => document.activeElement.blur());
+    const original = await selection();
+    const { x, y, end } = await evaluate(s => {
+      const list = document.querySelectorAll(s), r = list[1].getBoundingClientRect();
+      return { x: r.left + 30, y: r.top + r.height / 2, end: list[4].getBoundingClientRect().top };
+    }, row);
+    const mouse = (type, y, buttons) =>
+      send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 });
+    await mouse('mousePressed', y, 1);
+    await mouse('mouseMoved', end, 1);
+    assert(await evaluate(() => !!document.querySelector('#layers [data-dragging]')));
+    await key('Escape', 27);
+    await mouse('mouseReleased', end, 0);
+    assert.deepEqual(await selection(), original, 'U46 取消拖动保留原顺序、选择和焦点');
+  }
+}
+
+// U36 只量演示台。按当前实际排的卡片分组，内嵌的长按、悬停目标无需移到操作行。
+async function previewRows() {
+  for (const width of [1512, 1920, 2560]) {
+    await viewport(width);
+    const gaps = await evaluate(() => {
+      const rows = new Map(), errors = [];
+      for (const card of document.querySelectorAll('#cards > .lab-card:not([hidden])')) {
+        const demo = card.querySelector('.pds-demo');
+        const stage = demo.querySelector('.stage,.pds-feedback,.pds-material,.pds-overlay-viewport,.pds-toast-viewport,.pds-fab');
+        const button = demo.querySelector('.pds-demo-controls button,.pds-button[data-overlay-trigger],.pds-button[data-toast-trigger]');
+        const row = card.offsetTop;
+        if (!stage || !stage.offsetHeight) {
+          errors.push(card.id + ' 未找到预览区');
+          continue;
+        }
+        const face = stage.getBoundingClientRect();
+        const edges = { top:face.top, bottom:face.bottom, caption:card.querySelector('.lab-card-caption').getBoundingClientRect().top };
+        if (button) {
+          edges.action = button.getBoundingClientRect().top;
+          if (edges.action < face.bottom) errors.push(card.id + ' 操作挤入预览');
+        }
+        if (!rows.has(row)) rows.set(row, {});
+        const ref = rows.get(row);
+        for (const [key, value] of Object.entries(edges)) {
+          ref[key] ??= value;
+          if (Math.abs(ref[key] - value) > 1) errors.push(card.id + ' ' + key + ' 偏差 ' + (value-ref[key]));
+        }
+      }
+      return errors;
+    });
+    assert.deepEqual(gaps, [], 'U36 同排预览或操作错位 ' + width);
+  }
+  await viewport();
+}
+
+async function dropdownPreview() {
+  const trigger = '#effect-08 [data-anchor-trigger]';
+  await evaluate(() => document.getElementById('effect-08').scrollIntoView({ block:'center', behavior:'instant' }));
+  await click(trigger);
+  await until(() => evaluate(() => {
+    const demo = document.getElementById('effect-08'), menu = demo.querySelector('[role=menu]');
+    const icon = demo.querySelector('.pds-select-chevron');
+    const { issues, pending } = PersonalDesign.checkGeometry(demo, ['U02','U28']);
+    return icon && !menu.hidden && menu.scrollHeight <= menu.clientHeight + 1 &&
+      !issues.length && !pending.length && new DOMMatrixReadOnly(getComputedStyle(icon).transform).a < -.999;
+  }), 'U28 菜单应能完整展开，箭头朝上');
+  await key('Escape', 27);
+  await until(() => evaluate(() => {
+    const icon = document.querySelector('#effect-08 .pds-select-chevron');
+    return !icon.getAnimations().length && getComputedStyle(icon).transform === 'none' &&
+      document.activeElement === icon.parentElement;
+  }), 'U28 关闭时箭头复位并归还焦点');
+  await evaluate(() => document.getElementById('gallery').scrollTo({ top:0, behavior:'instant' }));
+}
+
+async function galleryChecks() {
+  await viewport(2560, 1080);
+  const preview = await evaluate(() => {
+    const input = document.querySelector('#lab-search');
+    input.value = '62';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const stage = document.querySelector('#effect-62 .stage').getBoundingClientRect();
+    const examples = document.querySelector('#page-examples').getBoundingClientRect();
+    return stage.width > 0 && stage.width <= 580 && examples.left > stage.right && examples.width > 0;
+  });
+  assert(preview, 'U25 只有一个小控件时，预览应收窄并与整页实例并排');
+  await viewport(960, 820);
+  const trigger = '#effect-62 [data-detail]';
+  const rail = await evaluate(() => document.querySelector('.lab-side').offsetWidth);
+  await click(trigger);
+  await key('Tab', 9);
+  assert(await evaluate(() => {
+    const el = document.activeElement, r = el.getBoundingClientRect();
+    const info = document.querySelector('#inspector').getBoundingClientRect();
+    const gallery = document.querySelector('#gallery');
+    return el.closest('#effect-62') && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
+      info.width > 0 && gallery.getBoundingClientRect().right <= info.left + 1 &&
+      gallery.scrollWidth <= gallery.clientWidth + 1 &&
+      document.querySelector('#compare-open').getBoundingClientRect().bottom <= info.top;
+  }), 'U48 资料遮挡预览、工具或焦点');
+  for (const value of [1, 2]) {
+    const selector = '#effect-62 button[data-value="' + value + '"]';
+    await click(selector);
+    assert.equal(await evaluate(s => document.querySelector(s).getAttribute('aria-checked'), selector), 'true');
+  }
+  assert.equal(await evaluate(() => document.querySelector('.lab-side').offsetWidth), rail);
+  await key('Escape', 27);
+  await viewport(720, 820);
+  await click(trigger);
+  assert(await evaluate(() => !document.querySelector('#gallery').offsetWidth &&
+    document.activeElement.id === 'close-detail'), 'U48 狭窄窗口仍能聚焦隐藏内容');
+  await key('Escape', 27);
+  assert(await evaluate(s => document.activeElement === document.querySelector(s) &&
+    document.querySelector('#effect-62 [aria-checked=true]').dataset.value === '2', trigger),
+    'U48 退出资料未恢复焦点或丢失了选择');
+  await viewport();
+  await evaluate(s => {
+    const input = document.querySelector('#lab-search');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector(s).click();
+    document.querySelector('#effect-62 [aria-checked=true]').focus();
+  }, trigger);
+  await viewport(720, 820);
+  assert.equal(await evaluate(() => document.activeElement.id), 'close-detail', 'U48 收窄时焦点丢失');
+  await viewport(960, 820);
+  assert(await evaluate(() => {
+    const card = document.querySelector('#effect-62').getBoundingClientRect();
+    const box = document.querySelector('#gallery').getBoundingClientRect();
+    return card.height > 0 && card.top >= box.top - 1 && card.bottom <= box.bottom + 1;
+  }), 'U48 重新分列后选中预览离开可视区');
+  await key('Escape', 27);
+  await viewport();
+}
+
 // Exercise the public entry directly, without the page's automatic mount.
 async function interactions() {
   const field = await evaluate(() => {
@@ -172,6 +676,13 @@ async function interactions() {
   for (const query of [
     '不要数字滚动',
     '搜索结果数量变化',
+    '搜索后显示匹配的工单数量',
+    '统计数字滚动，筛选结果数量即时更新',
+    '统计数字滚动和筛选结果数量即时更新',
+    '营收数字滚动，搜索结果数量不要数字滚动',
+    '营收数字与搜索结果数量都不要数字滚动',
+    '显示营收数字和筛选数量，不要数字滚动',
+    'filtered ticket count and KPI counter',
     '统计口径',
     'tabs and drawer',
     'export data without toast'
@@ -200,11 +711,7 @@ async function interactions() {
     }, query);
     assert.deepEqual(actual, ids, query);
   }
-  await evaluate(() => {
-    const input = document.querySelector('#lab-search');
-    input.value = '';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await galleryChecks();
   const result = await evaluate(async () => {
     const status = document.querySelector('#effect-55 [data-demo-status]'),
       card = status.closest('[data-case]'),
@@ -285,13 +792,8 @@ try {
   }, '浏览器初始页');
   sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
   for (const domain of ['Page', 'Runtime', 'Log']) await send(domain + '.enable');
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 1512,
-    height: 982,
-    deviceScaleFactor: 1,
-    mobile: false
-  });
   for (const name of selected) {
+    await viewport();
     const href = url + encodeURI(pages[name]);
     await send('Page.navigate', { url: href });
     await until(
@@ -326,12 +828,26 @@ try {
         console.error(report);
         throw e;
       });
+      for (const w of report.warnings || []) console.warn(name, theme, w.id, w.control, w.reason);
       assert(
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         name + ' 整页横向溢出'
       );
     }
-    if (name === 'gallery') await interactions();
+    if (name === '05' && (!cases || cases.includes('U27') || cases.includes('U28'))) await selectionProbes();
+    if (!cases || cases.includes('U28')) await selectChecks(name);
+    if (name === 'gallery') {
+      if (!cases || cases.includes('U36')) await previewRows();
+      if (!cases || cases.includes('U28')) await dropdownPreview();
+      await interactions();
+    }
+    if (name === 'reference') await referenceChecks();
+    if (name === '02') {
+      const layout = ['U49','U50','U51'].filter(id => !cases || cases.includes(id));
+      if (layout.length) await layoutAdvice(layout);
+      await ordersChecks();
+    }
+    if (name === '06') await layerChecks();
     assert.deepEqual(errors, [], name);
     console.log(name, 'clay / neutral OK');
   }

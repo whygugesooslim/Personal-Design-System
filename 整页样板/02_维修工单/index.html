@@ -407,7 +407,7 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table th{font-weight:500;background:var(--pds-stage)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tr:last-child td{border:0}
-/* 查看由标记和底色指出，批量操作由勾选框指出。悬停不覆盖这两种状态。 */
+/* 当前与批选重合时才补侧标。强制配色下保留独立标识。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:where([aria-selected=true],:has(input[type=checkbox]:checked))>td{background:var(--pds-checked)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td{background:var(--pds-soft)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true],[aria-selected=true],:has(input[type=checkbox]:checked),[data-id]:hover){
@@ -420,7 +420,7 @@ html[data-pds-focus=keyboard] :where(.pds[data-pds-project],.pds[data-pds-projec
   border-start-end-radius:var(--pds-row-edge,0);border-end-end-radius:var(--pds-row-edge,0);corner-shape:var(--pds-corner-profile)
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child{position:relative}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child::before{
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true]):where([aria-selected=true],:has(input[type=checkbox]:checked))>td:first-child::before{
   content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;width:3px;background:var(--pds-accent);border-radius:2px;corner-shape:var(--pds-corner-profile)
 }
 @media(hover:hover){
@@ -489,7 +489,10 @@ html[data-pds-focus=quiet] :where(.pds[data-pds-project],.pds[data-pds-project] 
 /* Native choice keeps its behavior; chevron shares the icon source and field inset. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap{position:relative;display:inline-grid;align-items:center;min-width:0;max-width:100%}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>select.pds-select{appearance:none;-webkit-appearance:none;grid-area:1/1;min-width:0;width:100%;padding-inline-end:calc(var(--pds-field-pad-x) * 2 + 20px)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--pds-muted);pointer-events:none}
+/* 08 复用 04 的转向节奏。定位与旋转分开，菜单向上翻转也只看真实开合状态。 */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-chevron{pointer-events:none;transform-origin:center;transition:transform var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;translate:0 -50%;width:20px;height:20px;color:var(--pds-muted)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>select[aria-expanded=true]~.pds-select-chevron,:where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-anchor=dropdown]>[data-anchor-trigger][aria-expanded=true]>.pds-select-chevron{transform:rotate(180deg)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap:has(select:disabled)>.pds-select-chevron{opacity:.5}
 
 @media (prefers-contrast:more){
@@ -499,6 +502,9 @@ html[data-pds-focus=quiet] :where(.pds[data-pds-project],.pds[data-pds-project] 
 }
 /* 系统强制配色会消去阴影。焦点与选中标记分开，组合控件只画一圈。 */
 @media (forced-colors:active){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-table tbody tr:is([aria-current=true],[data-active=true])>td:first-child::before{
+    content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;border-inline-start:3px solid CanvasText
+  }
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is([data-pds-selection],.pds-tabs,.bar) button:is([aria-checked=true],[aria-selected=true]),
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(button,a):is([aria-current=true],[aria-current=page]){
     text-decoration:underline;text-underline-offset:4px
@@ -796,6 +802,18 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-anchor--tooltip>[data-anchor-trigger]{--pds-button-pad-y:9px;padding-inline:12px;font-size:13px;cursor:help;font-weight:400;line-height:1.75}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor--tooltip>.pds-anchor-panel{width:max-content;max-width:min(320px,calc(100vw - 16px));padding:5px 8px;border:0;border-radius:10px;corner-shape:var(--pds-corner-profile);background:var(--pds-ink);color:var(--pds-canvas);font-size:12px;line-height:1.75;box-shadow:none;transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,4px));transition:opacity .2s var(--pds-ease),transform .25s var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor--dropdown>.pds-anchor-panel{width:180px;padding:var(--pds-menu-padding);box-shadow:0 -8px 26px -10px rgba(22,21,15,.28);transform:translate(var(--pds-anchor-shift-x,0px),var(--pds-anchor-shift-y,6px)) scale(.98);transition:opacity .22s var(--pds-ease),transform .28s var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor.pds-select-wrap{display:inline-grid}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-menu{display:flex;flex-direction:column;width:max-content;overflow:hidden;font:inherit;font-size:var(--pds-field-font);font-weight:400;line-height:var(--pds-field-leading);text-align:start}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options{position:relative;overflow:auto;overscroll-behavior:contain;max-height:calc(7 * var(--pds-field-height))}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[role=option]{display:flex;align-items:center;min-height:var(--pds-field-height);padding:4px var(--pds-field-pad-x);border-radius:var(--pds-menu-corner);corner-shape:var(--pds-corner-profile);white-space:normal;overflow-wrap:anywhere;color:var(--pds-ink);cursor:pointer}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:var(--pds-accent);background:var(--pds-soft)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=true]{color:var(--pds-muted);opacity:.55;cursor:default}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-disabled=false][aria-selected=false]:hover{background:var(--pds-hover)}
+html:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{box-shadow:var(--pds-focus-inset)}
+@media(forced-colors:active){
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[aria-selected=true]{color:HighlightText;background:Highlight;forced-color-adjust:none}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-options>[data-active]{outline:2px solid Highlight;outline-offset:-2px}
+}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]{display:block;width:100%;min-height:var(--pds-button-height);padding:4px 12px;border:0;border-radius:var(--pds-menu-corner);corner-shape:var(--pds-corner-profile);background:none;color:var(--pds-muted);font:inherit;font-size:13px;line-height:1.75;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:hover{background:rgba(22,21,15,.06);color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-panel>[data-pds-action]:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
@@ -808,12 +826,10 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-press-target img{display:block;max-width:100%;border-radius:inherit;corner-shape:inherit;-webkit-user-drag:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor[data-pressing=true]>.pds-press-target{transform:scale(.95)}
 /* Preview composition only; the popover/controller is identical in real projects. */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview{position:relative;height:230px;min-width:0;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview .pds-anchor{position:absolute;left:16px;bottom:16px}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview{position:relative;min-width:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview>.pds-demo-controls>.pds-anchor{display:flex}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--tooltip{display:flex;align-items:center;justify-content:center;gap:14px}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--tooltip .pds-anchor{position:relative;inset:auto}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--press{display:grid;place-items:center}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview--press .pds-anchor{position:relative;inset:auto}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-press-target>.pds-press-sample{display:block;width:132px;height:132px;border-radius:inherit;corner-shape:inherit;background:linear-gradient(140deg,#C6C0AF,#7E7868)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor-preview--press>.pds-press-hint{position:absolute;bottom:10px;font-size:12px;color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){font-size:13px}
@@ -821,10 +837,6 @@ body:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-studio{
 
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-anchor--popover>.pds-anchor-panel:focus{box-shadow:0 10px 24px -6px rgba(22,21,15,.22)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor:not(.pds-anchor--tooltip)>[data-anchor-trigger]:not(.pds-press-target){--pds-button-pad-y:7px;padding-inline:12px;line-height:1.5}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor--popover>[data-anchor-trigger]{font-size:12px}
-
-/* Four ordinary menu items fit the local preview without manufacturing overflow. */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-anchor-preview:has(.pds-anchor--dropdown),:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-demo .pds-anchor-preview:has(.pds-anchor--dropdown){height:250px}
 
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence{position:relative;width:100%;min-width:0;height:var(--pds-sequence-height,230px);isolation:isolate;background:var(--pds-stage);border:1px solid var(--pds-stage-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;--ink:var(--pds-ink);--ink2:var(--pds-muted);--ink3:var(--pds-muted);--card:var(--pds-paper);--paper:var(--pds-canvas);--red:var(--pds-accent);--line:var(--pds-line);--line2:var(--pds-line);--sans:var(--pds-font);--mono:var(--pds-mono);--ease:var(--pds-ease)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-block{width:100%;min-width:0}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence-controls{display:flex;gap:8px;padding-top:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-sequence [hidden]{display:none!important}
@@ -1115,7 +1127,6 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
   --pds-button-pad-y:6px;
   --pds-button-pad-x:12px;
   --pds-field-pad-y:7px;
-  --pds-field-pad-x:10px;
   --pds-choice-height:28px;
   --pds-choice-size:20px;
   --pds-choice-gap:8px;
@@ -1254,7 +1265,7 @@ h1#main-title{font-size:var(--head-size);font-weight:620;line-height:1.4}
 .pick .pds-check-frame{stroke:var(--pds-control-line)}
 .pick input:indeterminate+svg .pds-check-frame{fill:var(--pds-accent);stroke:var(--pds-accent)}
 .pick input:indeterminate+svg path{d:path("M6 12h12");stroke-dashoffset:0}
-#states .pds-table .number{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+#states .pds-table .number{color:var(--mute);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #states .pds-table td.subject{padding-block:9px}
 .row-title{gap:6px;max-width:100%;position:relative}
 .row-title .pds-sequence-block{width:auto;min-width:0;max-width:100%}
@@ -1449,38 +1460,6 @@ body[data-density=compact] #states .pds-table td.subject{padding-block:5px}
 body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margin-top:0}
 @container (max-width:684px){
  #states .subline::before{content:attr(data-number) " · "}
-}
-@media(min-width:1650px){
- body.pds{--font:15px;--head-size:28px;--row-h:65px;--mast:76px}
- .view{font-size:15px}
- .desk-head{padding:28px 0 18px}
- #states .pds-table th{font-size:14px;height:43px}
- #states .pds-table .number,.subline,#states .bar span,#conditions,.tools .small-tool{font-size:14px}
- #list-foot{min-height:62px}
- #sample-note{font-size:13px}
- .description h3,#history summary,#history .pds-stagger-item,.where,#ticket-no,#workflow .st span{font-size:14px}
- .attributes dt,.nav-head h2,#groups .acc-h,.view small,.daily small{font-size:14px}
- .detail-content{padding-bottom:32px}
- .attributes{padding-block:22px;row-gap:20px}
- .detail-actions{padding-block:18px}
-}
-@media(min-width:2100px){
- body.pds{--font:16px;--mast:82px;--row-h:69px;--head-size:30px}
- body.pds[data-density=compact]{--row-h:49px}
- #brand{font-size:26px}
- .view,.park,.daily b{font-size:16px}
- #today-ring,#today-ring .pds-feedback,#today-ring svg{width:64px;height:64px}
- #today-ring b{font-size:15px}
- .pds .pds-button,#states .pds-table .number,#states .pds-table th,#history .pds-stagger-item,.where,.asof{font-size:15px}
- .nav-body{padding-top:36px}
- #groups .acc{margin-top:24px}
- #states .pds-table :where(th,td){padding-inline:12px}
- #states .pds-table th{height:46px}
- #states{gap:20px}
- #states .pick svg{width:21px;height:21px}
- .inspector-header{padding-top:26px}
- #workflow .pds-feedback{height:110px}
- #workflow .d-step{padding-top:40px}
 }
 @media(max-width:1310px){
  #mast{padding-inline:18px}
@@ -2306,22 +2285,23 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
     live.add(record);
     return record.handle;
   }
-  function mount(root = document) {
+  function mount(root = document, accepts = () => true) {
     const parent = batch;
     batch = new WeakMap();
     try {
-      matches(root, '[data-pds-accordion],[data-pds-tabs]').forEach(el => {
+      const find = selector => matches(root, selector).filter(accepts);
+      find('[data-pds-accordion],[data-pds-tabs]').forEach(el => {
         if (el.id) uniqueId(el, 'pds-group');
       });
-      definitions.forEach((def, id) => matches(root, def.selector).forEach(el => create(id, el)));
+      definitions.forEach((def, id) => find(def.selector).forEach(el => create(id, el)));
       return root;
     } finally {
       batch = parent;
     }
   }
-  function destroy(root = document) {
+  function destroy(root = document, accepts = () => true) {
     [...live]
-      .filter(r => r.element === root || root.contains(r.element))
+      .filter(r => (r.element === root || root.contains(r.element)) && accepts(r.element))
       .reverse()
       .forEach(r => r.handle.destroy());
   }
@@ -3283,6 +3263,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       );
     };
     const issues = [],
+      warnings = [],
       pending = [],
       profiles = CSS.supports('corner-shape:superellipse(1.375)');
     const near = (a, b) => Math.abs(a - b) < 0.08;
@@ -3525,7 +3506,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       el?.getClientRects().length && el.checkVisibility?.({ visibilityProperty: true }) !== false;
     const rect = el => el.getBoundingClientRect();
     const labelOf = el => el.id || el.getAttribute('aria-label') || el.closest('[id]')?.id || el.localName;
-    function observe(id, selector, test) {
+    function observe(id, selector, test, results = issues) {
       if (!wanted(id)) return;
       for (const el of matches(root, selector)) {
         if (!visible(el) || !el.closest('.pds')) continue;
@@ -3535,12 +3516,12 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
             .getAnimations()
             .some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
         ) {
-          pending.push(name);
+          if (results === issues) pending.push(name);
           continue;
         }
         const reason = test(el, rect(el), getComputedStyle(el));
         checked++;
-        if (reason) issues.push({ id, control: name, reason });
+        if (reason) results.push({ id, control: name, reason });
       }
     }
     observe(
@@ -3699,19 +3680,112 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       const used = Math.max(...frames.map(f => f.right)) - Math.min(...frames.map(f => f.left));
       if (Math.abs(used - r.width) > 2) return '照片没有对齐预定行宽，检查比例分配与间隙';
     });
-    observe('U28', 'select.pds-select:not([multiple])', (el, r, s) => {
-      const icon = el.parentElement.querySelector('.pds-select-chevron');
-      if (!visible(icon)) return '下拉缺少独立箭头';
-      const i = rect(icon),
-        end = s.direction === 'rtl' ? i.left - r.left : r.right - i.right;
-      if (
-        Math.abs(i.top + i.bottom - (r.top + r.bottom)) > 2 ||
-        Math.abs(end - px(s.getPropertyValue('--pds-field-pad-x').trim())) > 1.1 ||
-        parseFloat(s.paddingInlineEnd) < end + i.width
-      )
-        return '下拉箭头未等距居中，或文字占用了箭头空间';
+    observe('U27', '[role=tablist],.pds-tabs,[data-pds-selection=tabs]', group => {
+      if (group.matches('[aria-orientation=vertical],[data-pds-selection=segment]')) return;
+      const tabs = [...group.querySelectorAll(':scope > :is(button,[role=tab])')].filter(visible);
+      const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
+      if (!tabs.length) return;
+      const lines = group.querySelectorAll(':scope > [data-indicator]');
+      if (lines.length !== 1 || !visible(lines[0])) return '横向标签应共用一条可见的 18 指示线';
+      const line = lines[0];
+      if (!settled(line)) {
+        pending.push(labelOf(group));
+        return;
+      }
+      for (const tab of tabs) {
+        if (tab.matches('[data-pds-sweep],.lk') || tab.querySelector('[data-pds-sweep],.lk'))
+          return '横向标签不可叠加 47 扫线';
+        for (const pseudo of ['::before', '::after']) {
+          const bar = getComputedStyle(tab, pseudo);
+          if (
+            bar.content !== 'none' && bar.position === 'absolute' && parseFloat(bar.height) > 0 &&
+            parseFloat(bar.height) <= 3 && parseFloat(bar.width) >= tab.clientWidth / 2 &&
+            Math.abs(parseFloat(bar.bottom)) <= 3 && bar.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+            bar.display !== 'none' && bar.visibility !== 'hidden'
+          )
+            return '标签单独画了下划线，悬停和切换时只保留共用指示线';
+        }
+      }
+      if (!active) return;
+      const a = rect(active), b = rect(line), style = getComputedStyle(line);
+      if (!b.height || Math.abs(b.left - a.left) > 1.1 || Math.abs(b.right - a.right) > 1.1)
+        return '共用指示线未对齐当前项，请按实际位置和宽度落位';
+      const times = style.transitionDuration.split(',');
+      if (!reduced() && !style.transitionProperty.split(',').some((prop, i) =>
+        ['all', 'transform', 'translate'].includes(prop.trim()) && parseFloat(times[i % times.length]) > 0
+      ))
+        return '指示线缺少平移过渡，请实测 18 的正向与反向切换';
     });
-    observe('U30', 'h1,h2,h3,h4,h5,h6,[role=heading],.pds-title', (el, r, s) => {
+    observe(
+      'U28',
+      'select:not([multiple]),[aria-haspopup=menu]:has(.pds-select-chevron),' +
+        '[data-pds-anchor=dropdown]>button[data-anchor-trigger]:not(:has(svg,img,[role=img]))',
+      (el, r, s) => {
+        const native = el.localName === 'select';
+        if (native && el.size > 1) return;
+        const shell = native ? el.parentElement : el;
+        const icon = shell.querySelector(':scope > .pds-select-chevron');
+        if (!native && !icon && !el.textContent.trim()) return;
+        if (native && (!shell.matches('.pds-select-wrap') || s.appearance !== 'none'))
+          return '系统下拉箭头不能独立内缩，请用 render select 和 08';
+        if (!visible(icon) || getComputedStyle(icon).pointerEvents !== 'none')
+          return '下拉缺少独立箭头，或箭头遮挡点击';
+        if (!settled(icon)) {
+          pending.push(labelOf(el));
+          return;
+        }
+        const host = native ? shell : el.parentElement;
+        const open = el.getAttribute('aria-expanded') === 'true';
+        if (el.getAttribute('aria-expanded') !== host.dataset.open)
+          return '08 下拉的展开状态与触发器不同步，请检查挂载和关闭路径';
+        const arrow = getComputedStyle(icon), times = arrow.transitionDuration.split(',');
+        if (!reduced() && !arrow.transitionProperty.split(',').some((prop, index) =>
+          ['all', 'transform', 'rotate'].includes(prop.trim()) && parseFloat(times[index % times.length]) > 0
+        )) return '下拉箭头缺少开合旋转过渡，请复用 08';
+        const matrix = new DOMMatrixReadOnly(arrow.transform === 'none' ? undefined : arrow.transform);
+        const angle = Math.atan2(matrix.b, matrix.a) + (parseFloat(arrow.rotate) || 0) * Math.PI / 180;
+        if (Math.cos(angle) * (open ? -1 : 1) < 0.999)
+          return open ? '08 展开后箭头应转向上方' : '08 收起后箭头应回到朝下状态';
+        const i = rect(icon),
+          end = s.direction === 'rtl' ? i.left - r.left : r.right - i.right,
+          pad = px(s.getPropertyValue('--pds-field-pad-x').trim()) || parseFloat(s.paddingInlineStart);
+        if (
+          !i.width || !i.height || Math.abs(i.top + i.bottom - (r.top + r.bottom)) > 2 ||
+          !pad || (native || arrow.position === 'absolute'
+            ? Math.abs(end - pad) > 1.1 || parseFloat(s.paddingInlineEnd) < i.width + 2 * pad - 1
+            : end < pad - 1)
+        )
+          return '下拉箭头未按字段内缩居中，或文字占用了箭头空间';
+        if (native) {
+          const menu = shell.querySelector(':scope > [data-anchor-panel][role=listbox]');
+          if (!menu || !shell.matches('[data-pds-anchor=dropdown]') || el.getAttribute('aria-controls') !== menu.id)
+            return '单选只有收起样式，未挂载 08 下拉菜单';
+          const panel = getComputedStyle(menu);
+          if (!['fixed', 'absolute'].includes(panel.position) ||
+              (!reduced() && !panel.transitionDuration.split(',').some(t => parseFloat(t) > 0)))
+            return '08 缺少定位或展开过渡，请核对菜单样式';
+          if (el.getAttribute('aria-expanded') === 'true' && !visible(menu))
+            return '单选已展开，但列表不可见';
+        }
+        if (forced || !el.closest('tr,[role=row]') || el.disabled) return;
+        const backdrop = surface(shell.parentElement), ratio = contrast(surface(el), backdrop);
+        if (ratio == null || ratio > 1.02) return;
+        const outlined = style => style.boxShadow !== 'none' || style.outlineStyle !== 'none' ||
+          ['Top', 'Bottom', 'Left', 'Right'].every(side =>
+            parseFloat(style['border' + side + 'Width']) > 0 &&
+            contrast(luminance(style['border' + side + 'Color']), backdrop) > 1.02
+          );
+        if (!outlined(s) && !(native && outlined(getComputedStyle(shell))))
+          return '下拉框与表格行融为同一底色，请核对常态和整行悬停时的边界';
+      }
+    );
+    observe('U30', '.size-list h3 > [data-pds-token-value]', (el, r) => {
+      const label = el.parentElement;
+      if (r.right > rect(label).right + 1 || label.scrollWidth > label.clientWidth + 1)
+        return '尺寸名称、数值或单位显示不全，请减少列数';
+    });
+    const typeTitle = ':is([data-type-token=display],[data-type-token=display-small],[data-type-token=heading],[data-type-token=subheading]) .pds-reference-type-text';
+    observe('U30', 'h1,h2,h3,h4,h5,h6,[role=heading],.pds-title,' + typeTitle, (el, r, s) => {
       if (!el.textContent.trim()) return;
       const h =
         r.height -
@@ -3841,7 +3915,143 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       if (!bar.getAnimations().some(a => a.playState === 'running' || a.playState === 'finished'))
         return '倒计时线未随提示剩余时间变化';
     });
-    return { checked, continuousCorners: profiles, pending, issues };
+    observe('U47', '.pds-table td.number', (el, r) => {
+      if (el.childElementCount || !/^\S+$/.test(el.textContent.trim())) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = [...range.getClientRects()].filter(box => box.width);
+      if (lines.some(box => box.top > lines[0].top + 2 || box.right > r.right + 1))
+        return '表格编号断行或越界，请保留完整的单行编号';
+    });
+    // 下面的比例只筛出值得复看的画面，不参与排版，也不计入 issues。
+    const modal = ['U49','U50','U51'].some(wanted) && document.querySelector('dialog[open]:modal');
+    const advise = (id, selector, test) => observe(id, selector, (el, r, s) => {
+      if ((modal && !modal.contains(el)) || el.closest('[inert],[hidden],[aria-hidden=true],[aria-busy=true],.pds-demo') ||
+          r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight ||
+          !Number(s.opacity) || el.checkVisibility?.({opacityProperty:true}) === false) return;
+      return test(el, r, s, selector);
+    }, warnings);
+    const media = 'img,video,canvas,svg,[role=img],iframe';
+    // Merge vertical ranges of rendered text, controls and media. A stretched wrapper is not content.
+    function coverage(el, top, height) {
+      const bands = [], range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node; (node = walker.nextNode()); ) {
+        if (!node.data.trim() || !visible(node.parentElement) || node.parentElement.closest('script,style')) continue;
+        range.selectNodeContents(node);
+        for (const box of range.getClientRects()) if (box.width) bands.push(box);
+      }
+      for (const child of el.querySelectorAll(media + ',input,select,textarea,button,[role=button]')) {
+        if (visible(child) && child.checkVisibility?.({ opacityProperty: true }) !== false) bands.push(rect(child));
+      }
+      let end = top, space = 0, gap = 0;
+      for (const b of bands.sort((a,b) => a.top - b.top)) {
+        if (b.bottom <= end || b.top >= top + height) continue;
+        gap = Math.max(gap, b.top - end);
+        space += Math.max(0, b.top - end);
+        end = Math.min(top + height, b.bottom);
+      }
+      const tail = top + height - end;
+      return { filled: 1 - (space + tail) / height, gap: Math.max(gap, tail) / height };
+    }
+    const controlsHeight = s => px(s.getPropertyValue('--pds-button-height').trim() || '42px');
+    const textSize = s => px(s.getPropertyValue('--pds-control-font').trim() || '14px');
+    const percent = n => Math.round(100 * n) + '%';
+    advise('U49', 'aside,[role=complementary],.right-panel,.detail-panel,.right-sidebar,.right-pane,.detail-pane,.inspector', (el, r, s) => {
+      if (!el.parentElement || el.closest('dialog,[role=dialog],[data-pds-sidebar],nav,[popover],[role=navigation]') ||
+          /absolute|fixed/.test(s.position) || /url\(|image-set\(/.test(s.backgroundImage) ||
+          el.querySelector('[aria-busy=true],[role=progressbar]')) return;
+      const peer = [...el.parentElement.children].filter(n => n !== el && visible(n)).map(rect)
+        .filter(b => b.right <= r.left + 1 && b.top < r.bottom && b.bottom > r.top)
+        .sort((a,b) => b.width - a.width)[0];
+      if (!peer || peer.width < r.width || r.width < peer.width * .2) return;
+      const top = Math.max(0, r.top, peer.top);
+      const height = Math.min(innerHeight, peer.bottom) - top;
+      if (height < controlsHeight(s) * 10) return;
+      // Independent, naturally sized blocks beside a long page leave useful whitespace.
+      if (s.backgroundColor === 'rgba(0, 0, 0, 0)' && !parseFloat(s.borderLeftWidth) &&
+          [...el.children].filter(n => visible(n) && (parseFloat(getComputedStyle(n).borderTopWidth) ||
+            getComputedStyle(n).backgroundColor !== 'rgba(0, 0, 0, 0)')).length >= 2) return;
+      const used = coverage(el, top, height);
+      // A single unused band can outweigh all the content even in an otherwise dense panel.
+      if (used.gap > .3 && (used.filled < .4 || used.gap > used.filled))
+        return '右栏占相邻两区宽度的 ' + percent(r.width / (r.width + peer.width)) + '，连续留空约 ' +
+          percent(used.gap) + '。核对少量与满载时是否需要常驻对照，可考虑分块或按需展开。';
+    });
+    advise('U50', 'tbody,ul,ol,[role=list],[role=grid],.list,.grid,.results,.cards,[class$="-list"],[class$="-grid"]', (el, r, s) => {
+      if (el.closest('nav,aside,[data-pds-sidebar],[data-pds-photo-grid],.pds-reading,[role=menu],[role=navigation]')) return;
+      const rows = [];
+      for (const n of el.children) {
+        if (!n.matches('li,tr,article,[role=row],[role=listitem],a,button,.card,.row,[class$="-card"],[class$="-row"]') ||
+            !visible(n) || n.closest('[aria-hidden=true],[aria-busy=true]')) continue;
+        const box = rect(n);
+        if (box.bottom > 0 && box.top < innerHeight) rows.push(n);
+        if (rows.length === 6) break;
+      }
+      if (rows.length < 3) return;
+      let sparse = 0, tiny = 0;
+      for (const row of rows) {
+        const box = rect(row), style = getComputedStyle(row);
+        const key = row.querySelector('h2,h3,h4,[role=heading],.pds-title,.title,[scope=row],strong') || row;
+        if (!key.textContent.trim() || !visible(key) || style.backgroundImage !== 'none') continue;
+        if (parseFloat(getComputedStyle(key).fontSize) < textSize(s) * .9) tiny++;
+        if (box.height >= controlsHeight(s) * 3 && !row.querySelector('img,video,canvas,figure,iframe') &&
+            coverage(row, box.top, box.height).filled < .27) sparse++;
+      }
+      if (tiny >= rows.length * 2 / 3) return '多条记录的主要文字小于常规控件文字，请核对相近记录能否直接辨认。';
+      if (sparse >= rows.length * 2 / 3) return '多条记录占用较大，文字和操作集中在少数几行。核对关键差异能否直接扫读。';
+    });
+    advise('U50', 'dialog[open],[role=dialog],.detail-panel', (el, r, s) => {
+      const fields = [...el.querySelectorAll('dd,td,[data-field],.detail-specs')].filter(visible);
+      if (fields.length < 3 || r.width * r.height >= innerWidth * innerHeight * .18) return;
+      const small = fields.filter(n => parseFloat(getComputedStyle(n).fontSize) < textSize(s));
+      if (small.length > fields.length / 2)
+        return '详情占视口约 ' + percent(r.width * r.height / (innerWidth * innerHeight)) +
+          '，过半字段小于控件正文。核对关键内容是否比列表更易辨认，次要注释可保留。';
+    });
+    advise('U50', '[role=toolbar],.filter-bar,.filters,[role=search]', (el, r, s) => {
+      const groups = [...el.children].filter(n => visible(n) && n.querySelectorAll('button,[role=tab],[role=radio]').length >= 2);
+      for (let i = 1; i < groups.length; i++) {
+        const a = rect(groups[i-1]), b = rect(groups[i]), gap = b.top - a.bottom;
+        if (gap >= 0 && gap < controlsHeight(s) * .15 && Math.min(a.right,b.right) > Math.max(a.left,b.left))
+          return '上下两组筛选只隔 ' + Math.round(gap) + 'px，核对组间层级与常用操作。';
+      }
+    });
+    advise('U51', '[aria-current=true],[aria-current=page],[aria-selected=true],[aria-pressed=true],[data-active=true],.is-active,.is-current,.is-selected,.selected,.active,.current', (el, r, s, current) => {
+      if (forced || !el.closest('nav,aside,[data-pds-sidebar],[data-pds-title-list],[role=navigation],[role=listbox]') ||
+          el.closest('table,[role=tablist],[data-pds-selection],[aria-multiselectable=true]') ||
+          el.matches(':focus-visible,[aria-invalid=true],[role=tab],[role=checkbox]') ||
+          el.querySelector('input[type=checkbox],[role=checkbox]') || s.backgroundImage !== 'none') return;
+      // Also handle list navigation where each link is wrapped in its own li.
+      const wrapper = el.parentElement;
+      if (!wrapper) return;
+      const peers = wrapper.matches('li') && wrapper.childElementCount === 1 && wrapper.parentElement ?
+        [...wrapper.parentElement.children].map(n => n.firstElementChild) : [...wrapper.children];
+      const peer = peers.find(n => {
+        if (n?.localName !== el.localName || n.matches(current + ',:hover') || !visible(n)) return false;
+        const b = rect(n);
+        return (b.bottom <= r.top + 1 || b.top >= r.bottom - 1) &&
+          Math.min(b.right,r.right) - Math.max(b.left,r.left) > Math.min(b.width,r.width) / 2;
+      });
+      if (!peer || (contrast(surface(el), surface(peer)) || 1) < 1.05) return;
+      const stripe = node => {
+        const style = getComputedStyle(node);
+        if (['Left','Right'].some(side => parseFloat(style['border'+side+'Width']) >= 2 &&
+            parseFloat(style['border'+side+'Width']) > parseFloat(style.borderTopWidth) &&
+            style['border'+side+'Color'] !== 'rgba(0, 0, 0, 0)')) return true;
+        if (/(?:^|\s)-?[2-5]px 0px 0px 0px inset\b/.test(style.boxShadow)) return true;
+        return ['::before','::after'].some(part => {
+          const mark = getComputedStyle(node, part);
+          return mark.content === '""' && mark.position === 'absolute' && mark.display !== 'none' &&
+            mark.visibility === 'visible' && Number(mark.opacity) > .5 &&
+            mark.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(mark.width) > 0 &&
+            parseFloat(mark.width) <= 5 && parseFloat(mark.height) >= 10 &&
+            (Math.abs(parseFloat(mark.left)) <= 5 || Math.abs(parseFloat(mark.right)) <= 5);
+        });
+      };
+      if (stripe(el) && !stripe(peer)) return '当前项相比相邻项同时增加底色和竖条。若表达同一状态，可去掉竖条，保留焦点和独立业务标记。';
+    });
+    return { checked, continuousCorners: profiles, pending, issues, warnings };
   }
   /* check-geometry:end */
   window.PersonalDesign = {
@@ -4229,7 +4439,130 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
         .transitionDuration.split(',')
         .map(v => parseFloat(v) * (v.trim().endsWith('ms') ? 1 : 1000))
     );
-  PersonalDesign.register('anchored', '[data-pds-anchor]', (root, ctx, options) => {
+  // Keep the actual field in the form and in the tab order. Only the open list belongs to 08.
+  function selectMenu(root, field, ctx, toggle) {
+    const panel = document.createElement('span');
+    panel.className = 'pds-anchor-panel pds-select-menu';
+    panel.dataset.anchorPanel = '';
+    panel.setAttribute('role', 'listbox');
+    panel.setAttribute('popover', 'manual');
+    panel.hidden = true;
+    const list = document.createElement('span');
+    list.className = 'pds-select-options';
+    panel.append(list);
+    const saved = ['aria-controls', 'aria-expanded', 'aria-haspopup', 'aria-activedescendant']
+      .map(name => [name, field.getAttribute(name)]);
+    root.classList.add('pds-anchor', 'pds-anchor--dropdown');
+    root.dataset.pdsAnchor = 'dropdown';
+    field.dataset.anchorTrigger = '';
+    field.setAttribute('aria-haspopup', 'listbox');
+    root.append(panel);
+    let rows = [], current = -1, typed = '', lastKey = 0;
+    const enabled = option => option && !option.matches(':disabled,[hidden]') && !option.closest('optgroup[hidden]');
+    function populate() {
+      panel.setAttribute('aria-label', field.getAttribute('aria-label') || field.name || '选项');
+      rows = [];
+      for (const option of field.options) {
+        if (option.hidden || option.closest('optgroup[hidden]')) continue;
+        const row = document.createElement('span');
+        row.id = panel.id + '-' + option.index;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', String(option.selected));
+        row.setAttribute('aria-disabled', String(!enabled(option)));
+        row.textContent = option.label;
+        rows.push({ option, row });
+      }
+      list.replaceChildren(...rows.map(item => item.row));
+      typed = '';
+      current = -1;
+    }
+    function activate(i, center = false) {
+      if (!enabled(rows[i]?.option)) return;
+      rows[current]?.row.removeAttribute('data-active');
+      current = i;
+      const { row } = rows[i];
+      row.dataset.active = '';
+      field.setAttribute('aria-activedescendant', row.id);
+      const top = row.offsetTop, bottom = top + row.offsetHeight;
+      if (center) list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+      else if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+    function choose(index) {
+      const option = rows[index]?.option;
+      if (field.matches(':disabled') || !enabled(option) || !field.contains(option)) return;
+      toggle(false);
+      if (field.selectedIndex === option.index) return;
+      field.selectedIndex = option.index;
+      field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    ctx.on(field, 'mousedown', e => {
+      if (e.button !== 0 || field.matches(':disabled')) return;
+      e.preventDefault();
+      field.focus({ preventScroll: true });
+    });
+    ctx.on(field, 'click', e => e.preventDefault());
+    ctx.on(panel, 'mousedown', e => e.preventDefault());
+    ctx.on(panel, 'click', e => {
+      e.preventDefault(); // A surrounding label must not forward the click to the select.
+      const i = rows.findIndex(item => item.row === e.target);
+      if (i >= 0) choose(i);
+    });
+    ctx.on(field, 'keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || field.matches(':disabled')) return;
+      const open = root.dataset.open === 'true', key = e.key;
+      if (key === 'Tab') {
+        if (open) toggle(false);
+        return;
+      }
+      if (key === 'Enter' || key === ' ' || key === 'F4' || (e.altKey && key === 'ArrowDown')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (open) choose(current);
+        else toggle(true);
+        return;
+      }
+      const moves = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown'];
+      if (!moves.includes(key) && !(open && key.length === 1)) return;
+      e.preventDefault();
+      if (!open && !toggle(true)) return;
+      const indices = rows.map((_, i) => i).filter(i => enabled(rows[i].option));
+      if (!indices.length) return;
+      if (!moves.includes(key)) {
+        typed = (e.timeStamp - lastKey > 800 ? '' : typed) + key.toLocaleLowerCase();
+        lastKey = e.timeStamp;
+        const next = indices.find(i => rows[i].option.label.trim().toLocaleLowerCase().startsWith(typed));
+        if (next !== undefined) activate(next);
+        return;
+      }
+      const step = key.startsWith('Page') ? Math.max(1, Math.floor(list.clientHeight / rows[indices[0]].row.offsetHeight)) : 1;
+      const index = indices.indexOf(current) + (key.endsWith('Down') ? step : -step);
+      activate(key === 'Home' ? indices[0] : key === 'End' ? indices.at(-1) :
+        indices[Math.max(0, Math.min(indices.length - 1, index))]);
+    });
+    ctx.cleanup(() => {
+      panel.remove();
+      root.classList.remove('pds-anchor', 'pds-anchor--dropdown');
+      for (const key of ['pdsAnchor', 'state', 'open', 'pressing']) delete root.dataset[key];
+      delete field.dataset.anchorTrigger;
+      for (const [name, value] of saved) {
+        if (value === null) field.removeAttribute(name);
+        else field.setAttribute(name, value);
+      }
+    });
+    return {
+      populate,
+      highlight() {
+        const selected = rows.findIndex(item => item.option.selected && enabled(item.option));
+        activate(selected < 0 ? rows.findIndex(item => enabled(item.option)) : selected, true);
+      }
+    };
+  }
+  PersonalDesign.register('anchored', '[data-pds-anchor],.pds-select-wrap', (root, ctx, options) => {
+    const field = root.querySelector(':scope > select.pds-select');
+    if (root.matches('.pds-select-wrap') && (!field || field.multiple || field.size > 1)) return;
+    const picker = field && selectMenu(root, field, ctx, open => state(open, 'keyboard'));
     const kind = root.dataset.pdsAnchor,
       tip = kind === 'tooltip',
       press = kind === 'press',
@@ -4350,6 +4683,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       }
       const availableWidth = Math.max(0, b.right - b.left - pad * 2),
         availableHeight = Math.max(0, b.bottom - b.top - pad * 2);
+      if (picker) panel.style.minWidth = Math.min(availableWidth, a.width) + 'px';
       if (availableWidth < 1 || availableHeight < 1) {
         state(false, 'no-space');
         return;
@@ -4360,8 +4694,8 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
         h = panel.offsetHeight,
         left,
         top,
-        side = (root.dataset.placement || 'top-start').split('-')[0],
-        align = (root.dataset.placement || 'top-start').split('-')[1];
+        placement = root.dataset.placement || (picker ? 'bottom-start' : 'top-start'),
+        [side, align] = placement.split('-');
       const gap = tip ? 7 : 8;
       let point = origin ? { x: a.left + origin.x * a.width, y: a.top + origin.y * a.height } : null;
       if (point) {
@@ -4429,6 +4763,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
       if (
         open &&
         (!trigger.isConnected ||
+          (picker && (trigger.matches(':disabled') || !trigger.options.length)) ||
           trigger.disabled ||
           !trigger.getClientRects().length ||
           trigger.closest('[hidden],[inert]'))
@@ -4450,6 +4785,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
           status.hidden = true;
           status.textContent = '';
         }
+        picker?.populate();
         panel.hidden = false;
         panel.inert = false;
         panel.setAttribute('aria-hidden', 'false');
@@ -4461,7 +4797,8 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
         root.dataset.open = 'true';
         if (!tip) {
           trigger.setAttribute('aria-expanded', 'true');
-          if (menu) items()[0]?.focus({ preventScroll: true });
+          if (picker) picker.highlight();
+          else if (menu) items()[0]?.focus({ preventScroll: true });
           else
             (panel.querySelector('button,input,a[href],[tabindex="0"]') || panel).focus({
               preventScroll: true
@@ -4473,6 +4810,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
         watch(entry, false);
         release();
         clearWork();
+        if (picker) trigger.removeAttribute('aria-activedescendant');
         if (!tip) trigger.setAttribute('aria-expanded', 'false');
         if (
           panel.contains(document.activeElement) &&

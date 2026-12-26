@@ -767,7 +767,7 @@
       "id": "table",
       "name": "数据表格",
       "implementation": "pds-table-wrap / pds-table",
-      "boundary": "当前行用 aria-current 或 data-active 加侧标，勾选用复选框和 checked 底色。悬停仅改变普通行底色。表格局部滚动，紧凑时保留编号或位置。",
+      "boundary": "当前行用 aria-current 或 data-active，勾选用复选框和 checked 底色。二者重合时可加侧标。悬停只改普通行底色。表格局部滚动，紧凑时保留编号或位置。",
       "verification": "同名行在各密度仍可区分。勾选后悬停、切换当前行、筛选，检查当前项与数量。",
       "intents": [
         "表格",
@@ -919,6 +919,14 @@
         "标题单行",
         "目录宽度",
         "右侧正文",
+        "信息密度",
+        "详情栏",
+        "右侧栏",
+        "重复强调",
+        "选中竖条",
+        "information density",
+        "detail panel",
+        "selection stripe",
         "layout",
         "dashboard",
         "resize sidebar",
@@ -933,9 +941,9 @@
         "动效库": "素材分类与使用场景"
       },
       "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation",
-      "boundary": "保留左栏宽度，根据余量排正文、字段或网格。开合右栏时保持当前选择和浏览位置。",
+      "boundary": "按对照频率和实有信息分配空间。稀疏区可分块、并入正文或按需展开。开合右栏保留左宽、选择和位置。",
       "example": "<div style=\"display:flex\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\" style=\"flex:1;min-width:0\"></main></div>",
-      "verification": "桌面和宽屏实拖左右边界，检查取消、复位、右栏开合和最长题名悬停前后。"
+      "verification": "空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
     },
     {
       "id": "switch",
@@ -1041,6 +1049,11 @@
         "侧边栏",
         "左栏",
         "右栏",
+        "详情栏",
+        "右侧栏",
+        "留白",
+        "信息密度",
+        "主次层级",
         "标题",
         "宽屏",
         "阅读",
@@ -1052,6 +1065,8 @@
         "页尾",
         "拖动调宽",
         "标题滚动",
+        "information density",
+        "detail panel",
         "layout",
         "dashboard",
         "table",
@@ -1063,8 +1078,8 @@
         "reading",
         "wide screen"
       ],
-      "rule": "按任务分配余量。标题空间不足先移走次要信息，目录与详情长标题单行省略，悬停和键盘聚焦可读全文。只限制正文行长，紧凑列表也要保留编号或位置。",
-      "check": "实拖左栏边界，用同名记录与最长题名检查辨认、滚动和复位。复查首屏与页尾，空列表可新增，筛选无结果可清空，返回保留对象和位置。"
+      "rule": "按对照需要分栏。列表要能辨认关键差异，详情给出判断依据。目录与详情长标题单行省略，悬停或聚焦可读全文。",
+      "check": "只限正文行长，标题受挤先移次要信息。拖动左栏，用同名项与长题名核对辨认、滚动和复位。查首尾、空态新增、清空筛选和返回位置。"
     },
     {
       "id": "G03",
@@ -1116,6 +1131,8 @@
         "轨道",
         "当前行",
         "选中底色",
+        "重复强调",
+        "选中竖条",
         "主题",
         "表面",
         "占位",
@@ -1139,10 +1156,11 @@
         "track",
         "image",
         "clay",
-        "neutral"
+        "neutral",
+        "selection stripe"
       ],
       "rule": "预览中性，分段轨道与背景、底板须可辨。悬停、当前、批选分别用 hover、soft、checked。主图按内容选材，检查材质、光影和裁切。专题可独立用色。错误提示参与排版，骨架和正文互斥，隐藏同步退出交互和阅读。",
-      "check": "两套主题核对分段层次与文字。悬停已勾选行，当前行侧标与勾选须可辨。检查焦点、点击区与加载结果。危险动作仅在实际显露时用警示色，预览和展开同色。切换保留内容和操作进度。"
+      "check": "两主题核对分段与文字。当前项底色清楚时不叠竖条，批选、焦点和强制配色仍可辨。检查点击区、加载与切换进度。危险动作仅在显露时用警示色，预览和展开同色。"
     },
     {
       "id": "G05",
@@ -1233,7 +1251,7 @@
         "stepper",
         "bounce"
       ],
-      "rule": "同级内容用标签页，互斥设置用分段控件。指示条和底板按实际目标测量，只有分段底板在切换时轻微回弹一次。紧凑导航以边缘淡化提示溢出，保留键盘和滚动。",
+      "rule": "同级内容用 18，一条选中线按实测位置和宽度平移，悬停不另画 47 扫线。互斥设置用 62，只有底板轻微回弹一次。紧凑导航以边缘淡化提示溢出，保留键盘和滚动。",
       "check": "切换首尾、快速反向和调整宽度。核对底板落位、键盘焦点及减少动效时直接定位。"
     },
     {
@@ -1661,8 +1679,8 @@
         "page-layouts"
       ],
       "problem": "非动效页面缺少完整布局与用途",
-      "fix": "按任务选择内容与操作，完整样板使用真实可操作页面。原版仅作维护资料",
-      "check": "看桌面与宽屏的首屏、页尾、空态、展开、返回和深链接",
+      "fix": "整页任务先给布局、基础组件和可用样板，再列相关动效。点名操作优先，副本不回指原库",
+      "check": "用六类整页任务核对 brief，再查单项操作。看桌面与宽屏的首屏、页尾、空态、展开、返回和深链接",
       "via": [
         "check",
         "checkGeometry"
@@ -1676,8 +1694,8 @@
         "effect-68"
       ],
       "problem": "网格右侧留空，下一排大小失衡",
-      "fix": "材料卡按内容接续。照片按原比例确定每排成员，排内分配余宽，避免二次折行",
-      "check": "收展资料，复查相邻宽度与缩放。照片用 data-pds-photo-grid 和 data-pds-photo-row 标记容器与行，检查等高、边沿和少量照片",
+      "fix": "材料卡按内容接续。单个小控件限制预览宽度，宽屏把整页实例放右侧。照片按原比例分行并分配余宽",
+      "check": "宽屏搜 62 再清空，对照单项与多项。照片用 data-pds-photo-grid 和 data-pds-photo-row 标记容器与行，检查缩放、等高、边沿和少量照片",
       "via": [
         "check",
         "checkGeometry"
@@ -1698,23 +1716,26 @@
     "U27": {
       "rule": "G05, C02",
       "targets": [
-        "page-layouts"
+        "page-layouts",
+        "effect-18"
       ],
-      "problem": "站内切页丢失滑动衔接",
-      "fix": "保留共用导航指示条，单独定位加载等待",
-      "check": "观察真实切页、快速反向和返回时的方向、连续性及减少动效",
+      "problem": "切页丢失滑动衔接，悬停出现第二条线",
+      "fix": "保留共用导航，横向标签用 18 实测位置和宽度，整条线平移。47 留给独立文字链接",
+      "check": "悬停邻项仍只有一条线。切页、快速反向和返回时从当前位置接续，减少动效直接落位",
       "via": [
-        "check"
+        "check",
+        "checkGeometry"
       ]
     },
     "U28": {
       "rule": "G03",
       "targets": [
-        "field"
+        "field",
+        "effect-08"
       ],
-      "problem": "原生下拉箭头贴边",
-      "fix": "用共用包装与箭头，按输入框横向内缩居中并预留文字空间",
-      "check": "检查长中文、禁用状态及实际键盘选择",
+      "problem": "下拉箭头贴边、展开不转或关闭不复位，行悬停时边界消失",
+      "fix": "08 单选用 render select 保留表单值，操作菜单用 render dropdown。箭头内缩居中避让长值，随 aria-expanded 原位转 180°，展开朝上、收起朝下",
+      "check": "看最长值和行悬停，测键盘、禁用、选定、Esc、外部关闭与快速反向。贴边翻转不改箭头含义，减少动效直接到位",
       "via": [
         "check",
         "checkGeometry"
@@ -1746,8 +1767,8 @@
         "table"
       ],
       "problem": "宽屏正文过窄，标题挤成两行",
-      "fix": "默认桌面与宽屏，按可用宽度分配正文。标题单行省略，目录与详情溢出时悬停或键盘聚焦可读全，离开复位",
-      "check": "拖窄侧栏检查真实长标题，放宽后核对行长与右侧可用空间",
+      "fix": "按余宽移走次要说明或减列，保留字号和单位。标题单行省略，目录与详情溢出时悬停或聚焦可读全，离开复位",
+      "check": "拖动侧栏复查长标题和正文行长。项目基准在 960px 查单字换行，在 720px 查圆角数值与单位",
       "via": [
         "check",
         "checkGeometry"
@@ -1829,11 +1850,14 @@
     "U36": {
       "rule": "C02",
       "targets": [
+        "effect-05",
+        "effect-07",
+        "effect-08",
         "effect-63"
       ],
-      "problem": "步骤条与操作按钮挤在同一块展示区",
-      "fix": "步骤本体居中，操作区单独放在展示面下方。仅约束带操作的步骤展示",
-      "check": "比较同排预览与操作基线，推进到末步并重置",
+      "problem": "同排演示底边和操作按钮错位",
+      "fix": "同排预览等高，独立操作放到下方对齐。步骤居中，悬停、长按等原位交互留在预览内",
+      "check": "换列和筛选后比较底边与按钮，展开完整菜单，步骤推进到末步并重置",
       "via": [
         "check",
         "checkGeometry"
@@ -1860,8 +1884,8 @@
         "table"
       ],
       "problem": "筛选或勾选数滞后于结果",
-      "fix": "41 用于汇总统计，搜索、筛选、批量勾选数同步更新",
-      "check": "快速筛选和连续勾选，核对屏幕上的真实条数",
+      "fix": "按操作对象选材，41 只用于汇总统计，搜索、筛选和勾选数即时更新",
+      "check": "分别检索结果数、统计数字及两者组合，区分仅结果数禁用滚动和全部禁用。快速筛选和连续勾选，核对真实条数",
       "via": [
         "check"
       ]
@@ -1944,14 +1968,131 @@
         "check",
         "checkGeometry"
       ]
+    },
+    "U45": {
+      "rule": "G01",
+      "targets": [
+        "field",
+        "selection"
+      ],
+      "problem": "动态插入的控件无法单独挂载或卸载",
+      "fix": "在传入范围内按最近的项目根判断归属，包含节点自身，重复挂载复用实例",
+      "check": "局部插入搜索框和分段控件，清空、切换再卸载。检查相邻控件、嵌套的其他项目和重新挂载",
+      "via": [
+        "check"
+      ]
+    },
+    "U46": {
+      "rule": "C04, G04",
+      "targets": [
+        "effect-55"
+      ],
+      "problem": "点击一层后快捷键却移动另一层",
+      "fix": "点击聚焦当前行，排序后跟随移动对象。行内按钮独立操作，取消拖动时保留原选择和焦点",
+      "check": "键盘选首行，点击第四行按 Alt 加上下箭头，核对焦点、顺序、选中对象和属性。再测行内锁定，以及焦点在列表内外时按 Esc 取消拖动",
+      "via": [
+        "check"
+      ]
+    },
+    "U47": {
+      "rule": "G02",
+      "targets": [
+        "table"
+      ],
+      "problem": "窗口加宽后工单编号断行、可见行减少",
+      "fix": "余宽优先恢复字段，保持编号单行。字号和行高随用户选择的密度或缩放变化",
+      "check": "固定高度，跨过 1650px 和 2100px 核对编号、行高及完整行数，再切换紧凑密度",
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U48": {
+      "rule": "G02, C01",
+      "targets": [
+        "specimen"
+      ],
+      "problem": "资料栏盖住预览，键盘仍能选中被挡的控件",
+      "fix": "扣除左栏后排版，工具栏跨列，预览与资料并排。空间不足时切换视图，关闭后回到原入口",
+      "check": "960px 打开 62 号资料，点击周和月，再用 Tab 检查焦点。缩到 720px 再放宽，核对选中预览、Esc 返回和左栏宽度",
+      "via": [
+        "check"
+      ]
+    },
+    "U49": {
+      "rule": "G02",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "右栏长期空置，主区却要让出整列",
+      "fix": "需要反复对照可保留，其他情况考虑分块、并入主区或按需展开",
+      "check": "空、少、多条时看主区与右栏，滚动后再核对。分块留白和短暂加载不作缺陷",
+      "terms": [
+        "右栏",
+        "右侧栏",
+        "详情栏",
+        "分栏",
+        "空栏",
+        "right sidebar",
+        "detail panel"
+      ],
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U50": {
+      "rule": "G02, G04",
+      "targets": [
+        "page-layouts",
+        "table"
+      ],
+      "problem": "列表占地大却难扫读，详情关键字段仍难辨，或筛选组挤在一起",
+      "fix": "列表露出区分项，详情突出判断依据，密集工具按用途分组。保留阅读和图像留白",
+      "check": "选两条相近记录，先扫读再打开详情。核对关键字段、截断和相邻操作组间距",
+      "terms": [
+        "信息密度",
+        "扫读",
+        "主次层级",
+        "留白",
+        "布局太空",
+        "information density",
+        "scanability"
+      ],
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
+    },
+    "U51": {
+      "rule": "G04",
+      "targets": [
+        "page-layouts"
+      ],
+      "problem": "目录选中底色上又加竖条",
+      "fix": "底色已清楚时可去掉装饰条，保留当前项语义及独立状态提示",
+      "check": "对比当前项和相邻项。检查键盘焦点、批选、业务标记与强制配色",
+      "terms": [
+        "重复强调",
+        "竖条",
+        "侧标",
+        "选中底色",
+        "选中状态",
+        "selection stripe",
+        "active sidebar"
+      ],
+      "via": [
+        "check",
+        "checkGeometry"
+      ]
     }
   },
   "fingerprints": {
     "tokens.css": "c89c5ae8faf192a9c37e2bc0",
     "actions.css": "e28f13a79316c8670e257e82",
     "actions.js": "540f24227a19418220acab29",
-    "anchored.css": "63be08985bc32db74ce76300",
-    "anchored.js": "cc94e5f392fe5dd2ec0a178d",
+    "anchored.css": "4de81e35da0aaed64c092c32",
+    "anchored.js": "3aa8a45693d92ffdc4ec0ec8",
     "carousel.css": "be2d0ca5e6b97d0636b90f10",
     "carousel.js": "03f536db2fc27b9d5bae182b",
     "choice.css": "3a5aa86b4b0b1b86ee8b6756",
@@ -1965,28 +2106,28 @@
     "feedback.css": "a8a6f30f9cb97e78ff8a9864",
     "forms.css": "1e91190469640c6d6ae57e4c",
     "forms.js": "ebb4a924ceae777cb61f778e",
-    "foundation-preview.css": "b1f42520745268d8c02e8ab5",
+    "foundation-preview.css": "8390333329c0a0f11842aed1",
     "foundation-preview.js": "4e4d42cabdb9c04ac7932ab2",
     "icons.svg": "87181abbf3482213204bb353",
     "infinite.css": "96086d82614a4d770a3b78c7",
     "infinite.js": "58328b2a017b2bcc0d6a45b8",
     "layouts.css": "074ae8e80529cf99b5d68787",
     "list-gestures.css": "62fdc0d0e304de028fe9210d",
-    "list-gestures.js": "73d0d260155ef0ac5a8ca60b",
+    "list-gestures.js": "6f2e26a0fa8a4d6313115626",
     "media-gestures.css": "a92c0f21b399943925d978df",
     "media-gestures.js": "82205e562fd70ba9020562c2",
     "overlay.css": "b2f5e02ca7a9bce1d95f10e8",
     "overlay.js": "764f5353d9094513dd80dddc",
     "pointer.css": "901cea4f7cea7721fad9a5f4",
     "pointer.js": "948746ff7ae9a22d86513853",
-    "primitives.css": "b5da3b68bd8611295b04f272",
+    "primitives.css": "81dc6a39667851df696ae20c",
     "refresh.css": "1bed3f62514308ee5b61356d",
     "refresh.js": "a6589a05c0dafe7c6a387eb2",
     "results.css": "108e8edb3581b00a1c5abc97",
     "results.js": "7e6eb144b64bc221c2ce7336",
     "reveals.css": "bd3351aa28f132ab3ad94568",
     "reveals.js": "11b2a2daf70304b35908992e",
-    "runtime.js": "9a5e0e61d565613bcb6fafc1",
+    "runtime.js": "a96b91708ac2922e0e461744",
     "scroll.css": "bd78d675530cc3d12bb46776",
     "scroll.js": "c21b01e6fa9d413ece6c8663",
     "shared-object.css": "4e75c07be794a7ac9ebe4330",

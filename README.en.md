@@ -174,7 +174,7 @@ Every new project starts with the warm **Clay** palette and can switch to crisp 
 | --- | --- | --- |
 | **Foundations** | **14 modules** | Semantic tokens & dual themes, page layouts & resizable rail, buttons, inputs & search field, tabs & segments, checkbox, switch, data tables, inline disclosure, overlay panels, context actions, notices, specimen layout, linear icons |
 | **Motion Patterns** | **73 patterns** | Shared markup factories and isolated runtime scripts: **32 default candidates**, **19 conditional**, **22 topic-specific** |
-| **Rules & Lessons** | By task | Use `brief` for relevant materials or `brief U33` for the switch example and its checks |
+| **Rules & Lessons** | By task | `brief "maintenance tickets"` suggests a layout, components, motion and checks. The source repository also links to the working example. Use `brief U33` for switch checks. |
 | **Reference Pages** | **6 in the source repository** | Reading, work orders, motion library, photography, analytics and poster editing |
 
 <details>
@@ -256,7 +256,7 @@ The generated `design/project.json` pins the local copy under `system/`. Run `bu
 
 ### Minimal HTML Starter
 
-Save this as `index.html` in the project root. Match `data-pds-project` to your project ID. With the server above running, open `localhost:8000`. Call `destroy(root)` before unmounting dynamic views.
+Save this as `index.html` in the project root. Match `data-pds-project` to your project ID. With the server above running, open `localhost:8000`. Call `mount(view)` after inserting a view and `destroy(view)` on that same container before removing it.
 
 ```html
 <!doctype html>

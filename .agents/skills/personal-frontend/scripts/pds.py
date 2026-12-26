@@ -55,7 +55,7 @@ try:
     from pds_links import Site
     from pds_review import audit
     from project import project_root, project_entries, material_files
-    from pds_motion import EXCLUSION, actions, action_materials, availability, positive, instant_count
+    from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
 
@@ -102,6 +102,7 @@ def selected(text):
     return list(dict.fromkeys(x.strip() for x in text.split(',') if x.strip()))
 
 COMPONENTS = {'tabs':'effect-18', 'segment':'effect-62', 'accordion':'effect-04',
+              'dropdown':'effect-08', 'select':'effect-08',
               'toast':'effect-09', 'copy':'effect-60', 'loading':'effect-59', 'popover':'effect-05'}
 BASE_FACTORIES = {'button':'button', 'field':'search_field', 'disclosure':'disclosure',
                   'switch':'switch', 'checkbox':'checkbox'}
@@ -155,8 +156,10 @@ def excluded(query, items):
     if not omitted:
         return set()
     blocked=set(action_materials(omitted))-set(action_materials(query))
+    counts = count_exclusions(query.lower()) if count_intent(query)[1] else omitted
     for item in items:
-        if 'number' in item and any(contains(omitted,t.lower()) for t in
+        scope = counts if item.get('number')==41 else omitted
+        if 'number' in item and any(contains(scope,t.lower()) for t in
                 (item['id'],item['name'],item['english'],*item['intents'])):
             blocked.add(item['id'])
     return blocked
@@ -210,7 +213,7 @@ def search(query, limit):
             rank = max(rank,99)
         if item.get('number') in picks:
             rank = max(rank,75-list(picks).index(item['number']))
-        if item.get('number')==41 and instant_count(query):
+        if item.get('number')==41 and count_intent(query)==(True,False):
             continue
         if groups and not rank: continue
         ident = item['id']
@@ -227,12 +230,24 @@ def search(query, limit):
     return {'version':release['version'], 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
-def task_materials(query, items, picks=None):
+def task_materials(query, items, picks=None, profiles=None):
     """Match several operations in a sentence using the same registry as search."""
     q = positive(query).lower()
     blocked = excluded(query,items)
     picks = picks or {}
     implied = action_materials(q)
+    # A page name alone is not an explicit request for an effect. Specific actions
+    # still outrank page defaults, which are advice only and never affect init.
+    defaults = []
+    intent = q
+    if profiles and picks:
+        defaults.append('page-layouts')
+        for name in dict.fromkeys(picks.values()):
+            profile = profiles[name]
+            defaults.append(profile['foundation'])
+            for term in sorted(profile['terms'],key=len,reverse=True):
+                if contains(intent,term.lower()):
+                    intent = intent.replace(term.lower(),' ')
     explicit = set(re.findall(r'(?<![a-z0-9-])[a-z][a-z0-9-]*(?![a-z0-9-])', q))
     numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
     if re.fullmatch(r'\d{1,2}', q):
@@ -245,15 +260,17 @@ def task_materials(query, items, picks=None):
         ident = item['id']
         number = item.get('number')
         phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
-        matches = [t.lower() for t in phrases if len(t)>=2 and contains(q,t.lower())]
+        matches = [t.lower() for t in phrases if len(t)>=2 and contains(intent,t.lower())]
         if 'number' in item:
             matches = [t for t in matches if t not in basics or t == item['name'].lower() or ident=='effect-52' and t in ('switch','toggle switch')]
         if ident in explicit or item.get('number') in numbers:
             score = 200
-        elif number==41 and instant_count(q):
+        elif number==41 and count_intent(q)==(True,False):
             continue
         elif ident in implied:
             score = 150
+        elif ident in defaults and not matches:
+            score = 99-defaults.index(ident)
         elif number in picks and not matches:
             score = 95-list(picks).index(number)
         elif matches:
@@ -266,7 +283,7 @@ def task_materials(query, items, picks=None):
         else:
             continue
         ranked.append((score, item))
-    if not ranked and q and not numbers and not instant_count(q):
+    if not ranked and q and not numbers and not count_intent(q)[0]:
         for item in items:
             score = search_score(item, q)
             if score>=80:
@@ -303,7 +320,22 @@ def brief(query, known_rules=None):
         query = re.sub(r'^#.*\n?', '', content).strip()
     picks = scenarios(positive(query).lower(),catalog)
     implied = action_materials(query)
-    items = task_materials(query, system['foundations']+catalog['cases'],picks)
+    profiles = catalog.get('profiles',{})
+    if picks:
+        names = list(dict.fromkeys(picks.values()))
+        result['scenarios'] = names
+        pages = result['pages'] = {name:{'layout':profiles[name]['layout']} for name in names}
+        # Source previews are deliberately absent from offline kits and project copies.
+        if not LOCAL and (SOURCE/'source/site-navigation.json').is_file():
+            samples = read(inside(SOURCE,SOURCE/'source/site-navigation.json'))['samples']
+            for name,page in pages.items():
+                folder = samples[name].get('folder')
+                path = ('整页样板/'+folder if folder else '动效演示台-v1')+'/index.html'
+                if inside(LIBRARY,LIBRARY/path).is_file():
+                    page['sample'] = path
+    items = task_materials(query, system['foundations']+catalog['cases'],picks,profiles)
+    layout_index = next((i for i,item in enumerate(items[:5]) if item['id']=='page-layouts'),None)
+    page_task = bool(picks) and layout_index is not None
     materials = []
     params = {k:values[k] for k in ('canvas','paper','ink','accent','button-height','radius-control',
                                     'selection-inset','radius-surface','radius-nested')}
@@ -317,11 +349,13 @@ def brief(query, known_rules=None):
                             scope=SCOPE[item['adoption']],status=availability(item,config['materials'] if LOCAL else None))
             if ident in portable:
                 material.update(entry=portable[ident]['factory'],render=component(ident))
+                if ident=='effect-08':
+                    material['example']='单选 render select --props \'{"label":"进度","options":["未发放","已收回"]}\'，动作菜单 render dropdown'
             elif ident=='effect-47' and LOCAL and 'button' in config['materials']:
                 material['alternative']='文字入口已有基础实现，可用 render button 的 quiet 样式。'
         else:
             material.update(use=item['boundary'], entry=item['implementation'])
-            if item.get('verification'):
+            if item.get('verification') and not page_task:
                 material['check']=item['verification']
         if ident=='semantic-tokens':
             material['themes'] = {k:t['label'] for k,t in system['themes'].items()}
@@ -336,17 +370,18 @@ def brief(query, known_rules=None):
             material['example']='render field --props \'{"label":"搜索资料","ident":"search"}\''
         if ident=='page-layouts':
             params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
-            material['example'] = item['example']
+            if not picks:
+                material['example'] = item['example']
         if ident=='button':
             material['example']='render button --props \'{"label":"新建记录","variant":"primary"}\''
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         materials.append(material)
     result.update(parameters=params,materials=materials)
-    if instant_count(query):
-        result['instant']='搜索、筛选和勾选计数与结果同步更新，不使用 41。'
-    if picks:
-        result['scenarios']=list(dict.fromkeys(picks.values()))
+    instant = count_intent(query)[0]
+    if instant:
+        hint = '41 只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
+        result['instant']=hint+'搜索、筛选和勾选计数与结果同步更新。'
     if re.search(r'\bdark[ -](?:mode|theme)\b|深色(?:模式|主题)|暗色(?:模式|主题)',query,re.I):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
     requested = set(re.findall(r'effect-\d{2}\b',query.lower(),re.ASCII))
@@ -358,10 +393,13 @@ def brief(query, known_rules=None):
     relevant = []
     for r in system['rules']:
         score = sum(len(t) for t in r['terms'] if contains(context,t))
-        if r['id'].lower() in query.lower(): score+=100
+        if r['id'].lower() in query.lower() or page_task and r['id']=='G02': score+=100
         if score: relevant.append((score,r))
     relevant.sort(key=lambda pair:-pair[0])
-    result['review'] = {r['id']:r['rule']+' '+r['check'] for _,r in relevant[:3]}
+    limit = 2 if page_task else 3
+    # Page briefs already carry the general layout advice in rules, page-layouts and pages.
+    result['review'] = {r['id']:r['check'] if page_task and r['id']=='G02' and 'g02' not in query.lower()
+                        else r['rule']+' '+r['check'] for _,r in relevant[:limit]}
     case_id = re.fullmatch(r'U\d+', query.strip(), re.I)
     feedback = system.get('feedback',{})
     if case_id:
@@ -378,6 +416,8 @@ def brief(query, known_rules=None):
             result['targets']=info['targets']
     elif not query.strip():
         result['next']='brief 后附本次操作或已有编号可查看适用材料与复查要点。'
+    elif not materials and instant:
+        result['next']='更新列表时读出实际条数，连续操作后核对显示值。'
     elif LOCAL and not materials:
         result['next']='本项目未匹配到材料。先换具体操作词，确实缺少时另行取用，不能回链或自造替代。'
     elif not materials and result['review']:
@@ -393,14 +433,38 @@ def brief(query, known_rules=None):
             result['next']='用 describe ID --example 查参数，render 可直接生成已选或随基础包提供的组件。'
     else:
         result['next']='按用途选用，不必全部采用。describe ID --example 查看参数，init 将选定材料复制到独立项目。'
-    if len(items)>5 or len(relevant)>3:
+    if len(items)>5 or len(relevant)>limit:
         result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
-    if not case_id and query.strip():
+    checks = ['U38'] if instant else []
+    def action_case(ident):
+        # Prefer the most specific case, then the most recent one at the same specificity.
+        keys = [k for k in reversed(feedback) if ident in feedback[k]['targets']]
+        if keys:
+            checks.append(min(keys,key=lambda k:len(feedback[k]['targets'])))
+    specific = [key for key, info in feedback.items()
+                if any(contains(query, term) for term in info.get('terms',[]))]
+    if page_task:
+        # Only actions ahead of the layout were requested explicitly. A default
+        # field or selection control does not imply a dynamic mounting issue.
+        checks.append('U24')
+        for action in items[:layout_index]:
+            if 'number' in action:
+                action_case(action['id'])
+        checks.extend(specific)
+        checks.extend(key for name in names for key in profiles[name]['checks'])
+    elif not case_id and query.strip():
         selected_ids={m['id'] for m in materials}
-        matched=[(key,info['problem']) for key,info in feedback.items()
-                 if selected_ids.intersection(info['targets']) or query.upper() in info['rule'].split(', ')]
-        if matched:
-            result['cases']=dict(matched[-3:])
+        # Give each explicit action one relevant case before general layout matches.
+        for material in materials:
+            if material['id'] in implied:
+                action_case(material['id'])
+        checks.extend(specific)
+        matched=[key for key,info in feedback.items()
+                 if (not info.get('terms') and selected_ids.intersection(info['targets'])) or query.upper() in info['rule'].split(', ')]
+        checks.extend(matched[-3:])
+    if checks:
+        result['cases'] = {key:feedback[key]['problem'] for key in list(dict.fromkeys(checks))[:3]
+                           if key in feedback}
     return result
 
 
@@ -436,6 +500,7 @@ def usage(portable):
     return 'JSON键直接对应signature；普通文字自动转义，HTML内容仅传可信业务模板。'+hints.get(primary,'按签名提供真实内容与状态，保留既有结构、运动和生命周期。')
 
 def describe(ident, example=False):
+    select = ident=='select'
     ident = COMPONENTS.get(ident,ident)
     entry, status, portable, release = find(ident)
     entry = entry.copy()
@@ -465,6 +530,13 @@ def describe(ident, example=False):
                     props=usage(portable))
         if example:
             data['example'] = module(SOURCE/'foundation_examples.py').portable_examples()[ident]
+        if select:
+            factory = module(SOURCE/'pds_markup.py').select_control
+            data.update(portable=dict(portable,factory='pds_markup.select_control'),render='select',
+                        signature='select_control'+str(inspect.signature(factory)),
+                        props='保留原生 select 的值与 input/change 事件。挂载 08，支持键盘选择、长列表和表单重置。')
+            if example:
+                data['example']=factory(['未发放','进行中','已收回'],label='进度',ident='progress')
     return data
 
 def resolve_project(path):
@@ -627,6 +699,8 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         remaining='只核对本轮受影响处，无需全页几何检查。'
     else:
         remaining='案例输入无变化，无需重复回归。'
+    if set(browser).intersection({'U49','U50','U51'}):
+        remaining+='用真实数据核对布局和状态，几何结果的 warnings 仅供判断，保留有意设计。'
     if review['warnings']:
         remaining+='警告不阻断，按编号查 brief。'
     if review['manual']:
@@ -650,7 +724,7 @@ def render(args):
     portable = entry['portable']
     ident = COMPONENTS.get(args.material,args.material)
     if ident in portable and (ident in config['materials'] or not any(material_files(portable,[ident]))):
-        factory = portable[ident]['factory'].split('.')[-1]
+        factory = 'select_control' if args.material=='select' else portable[ident]['factory'].split('.')[-1]
     elif ident in BASE_FACTORIES and (ident in config['materials'] or ident in ('checkbox','switch')):
         factory = BASE_FACTORIES[ident]
     else:

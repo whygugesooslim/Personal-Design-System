@@ -239,6 +239,30 @@ class Baseline(unittest.TestCase):
 
 
     def test_scenarios(self):
+        for task,sample,component,case in [
+                ('阅读器','间页','selection','U30'),('工单系统','工务','table','U47'),
+                ('素材库','动效库','field','U48'),('摄影集','光册','selection','U25'),
+                ('经营分析','刻度','table','U38'),('海报编辑器','叠印','context-actions','U46')]:
+            with self.subTest(page=task):
+                raw=command(ROOT,'brief',task)
+                self.assertLess(len(raw.encode()),6*1024)
+                data=json.loads(raw)
+                page=data['pages'][sample]
+                self.assertTrue(page['layout'])
+                self.assertTrue(inside(ROOT,ROOT/page['sample']).is_file())
+                self.assertEqual([m['id'] for m in data['materials'][:2]],['page-layouts',component])
+                self.assertTrue(any(m['id'].startswith('effect-') for m in data['materials']))
+                self.assertIn('G02',data['review'])
+                self.assertIn('U24',data['cases'])
+                self.assertIn(case,data['cases'])
+        for task,action,case in [('做一套工单系统，支持批量选择','effect-53','U37'),
+                                 ('给摄影集做缩略图轻微放大','effect-68','U25')]:
+            with self.subTest(page_action=task):
+                data=json.loads(command(ROOT,'brief',task))
+                self.assertEqual(data['materials'][0]['id'],action)
+                self.assertTrue({'U24',case} <= data['cases'].keys())
+                self.assertNotIn('U45',data['cases'])
+        self.assertNotIn('pages',json.loads(command(ROOT,'brief','分段控件')))
         for phrase in ('侧栏','侧边栏宽度','左侧栏','拖动调宽','标题滚动'):
             with self.subTest(phrase=phrase):
                 self.assertEqual(json.loads(command(ROOT,'search',phrase))['results'][0]['id'],'page-layouts')
@@ -545,6 +569,112 @@ class Baseline(unittest.TestCase):
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
 
+    def test_layout_advice(self):
+        for query,code in [('右侧栏','U49'),('信息密度','U50'),('selection stripe','U51')]:
+            brief=json.loads(command(ROOT,'brief',query))
+            self.assertIn(code,brief['cases'])
+            self.assertEqual(json.loads(command(ROOT,'brief',code))['checks'],['check','checkGeometry'])
+        dest=self.root/'资料库'
+        command(ROOT,'init',str(dest),'--id','shelf','--purpose','整理记录','--materials','page-layouts')
+        def inspect(bar='',panel='对照',row='记录',extra=''):
+            html=f'''<!doctype html><link rel="stylesheet" href="design/index.css">
+<style>nav a[aria-current=page]{{background:#ddd;{bar}}}
+{extra}
+@media (forced-colors:active){{nav a[aria-current=page]{{background:Highlight;border-left:3px solid CanvasText}}}}</style>
+<body class="pds" data-pds-project="shelf"><nav><a aria-current="page">当前</a><a>其他</a></nav>
+<main><ul><li>{row}</li></ul></main><aside>{panel}</aside>
+<script type="module">import {{mount}} from "./design/index.js";mount(document);</script></body>'''
+            write(dest,dest/'index.html',html)
+            return json.loads(command(dest,'check'))
+        normal=inspect()
+        self.assertFalse(normal['warnings'])
+        self.assertTrue({'U49','U50','U51'} <= {w['id'] for w in normal['manual']})
+        bar='border-inline-start:3px solid var(--pds-accent)'
+        flagged=inspect(bar)
+        self.assertTrue(flagged['ok'])
+        self.assertEqual(flagged['status'],'warning')
+        self.assertEqual(flagged['ran'],['U51'])
+        self.assertEqual([w['id'] for w in flagged['warnings']],['U51'])
+        same=inspect(bar)
+        self.assertEqual(same['ran'],[])
+        self.assertEqual(same['warnings'],flagged['warnings'])
+        self.assertEqual(inspect(bar,'已选记录')['ran'],['U49'])
+        self.assertEqual(inspect(bar,'已选记录','对象名称')['ran'],['U50'])
+        self.assertFalse(inspect('border-left:3px solid transparent')['warnings'])
+        marker='content:"";position:absolute;left:0;width:3px;top:8px;bottom:8px;background:var(--pds-accent)'
+        current='.entry[aria-pressed=true]'
+        combined=current+'{background:var(--pds-soft)}'
+        for suffix in [
+            current+'::before{'+marker+'}',
+            '.entry::before{'+marker+';opacity:0}'+current+'::before{opacity:1}',
+        ]:
+            self.assertEqual([w['id'] for w in inspect(extra=combined+suffix)['warnings']],['U51'])
+        for suffix in [current+':focus-visible::before{'+marker+'}',
+                       '@media(forced-colors:active){'+current+'::before{'+marker+'}}',
+                       current+'::after{'+marker+';opacity:0}']:
+            self.assertFalse(inspect(extra=combined+suffix)['warnings'])
+
+    def test_tab_and_dropdown_review(self):
+        from pds_review import attributes, css
+        from pds_markup import dropdown, select_control, tabs
+        catalog=json.loads((SYSTEM/'dist/catalog.json').read_text(encoding='utf-8'))['cases']
+        def inspect(markup,style=''):
+            doc=Markup()
+            doc.feed(markup)
+            doc.close()
+            review=Review(self.root,{})
+            page=self.root/'index.html'
+            attributes(review,page,doc,[],False,[])
+            css(review,page,[style])
+            hints=inspect_actions(review,page,doc,catalog)
+            result=review.run()
+            return {w['id'] for w in result['warnings']},{s['id'] for s in hints['suggestions']},result['ran']
+        raw='<select aria-label="任务进度"><option>未发放</option></select>'
+        bar='<nav role="tablist"><button role="tab" aria-selected="true">任务</button><button role="tab">素材</button></nav>'
+        errors,hints,_=inspect(bar+raw)
+        self.assertEqual(errors,{'U27','U28'})
+        self.assertEqual(hints,{'effect-08','effect-18'})
+        self.assertEqual(inspect(bar+raw)[2],[])
+        items=[dict(label=t,value=i,content=t) for i,t in enumerate(('任务','素材'))]
+        proper=tabs(items,label='切换页面',ident='views')
+        field=select_control(['门店','全部门店'],label='门店')
+        menu=dropdown('进度',items,ident='progress')
+        self.assertEqual(inspect(proper+field+menu)[:2],(set(),set()))
+        self.assertEqual(inspect(proper+field+menu,'.pds-select-chevron{inset-inline-end:0}')[2],['U28'])
+        self.assertIn('pds-select-chevron',menu)
+        self.assertEqual(inspect(menu.replace('aria-expanded="false"', ''))[0],{'U28'})
+        self.assertEqual(inspect(re.sub(r'<svg.*?</svg>','',menu))[0],{'U28'})
+        self.assertFalse(inspect(re.sub(r'<svg.*?</svg>','<svg aria-hidden="true"></svg>',menu))[0])
+        for css_override in ('.pds-select-chevron{transition:none}',
+                             '[aria-expanded=true]>.pds-select-chevron{transform:none}'):
+            self.assertEqual(inspect(field+menu,css_override)[0],{'U28'})
+        self.assertFalse(inspect(field,'@media(prefers-reduced-motion:reduce){.pds-select-chevron{transition:none}}')[0])
+        preview='<div class="pds-anchor-preview">{}</div>'
+        self.assertEqual(inspect(preview.format(menu))[0],{'U36'})
+        self.assertFalse(inspect(preview.format('<div class="stage"></div><div class="pds-demo-controls">'+menu+'</div>'))[0])
+        for wrong in (proper.replace('>任务</button>','><span data-pds-sweep>任务</span></button>'),
+                      proper.replace('<i class="ind"','<i data-indicator></i><i class="ind"')):
+            self.assertEqual(inspect(wrong)[:2],({'U27'},{'effect-18'}))
+        exceptions='<select multiple></select><select size="3"></select><div role="tablist" aria-orientation="vertical"></div>'
+        self.assertEqual(inspect(exceptions)[:2],(set(),set()))
+        self.assertIn('effect-08',action_materials('表格行内进度下拉框'))
+        self.assertIn('effect-08',action_materials('下拉栏箭头旋转'))
+        self.assertNotIn('effect-08',action_materials('下拉刷新'))
+        task='表格行内进度下拉框与标签页'
+        dest=self.root/'下拉选择'
+        brief=json.loads(command(ROOT,'brief',task))
+        self.assertTrue({'U27','U28'}<=brief['cases'].keys())
+        command(ROOT,'init',str(dest),'--id','review','--purpose',task)
+        single=command(dest,'render','select','--props',json.dumps(dict(label='进度',name='status',selected=0,
+            options=[dict(label='待发放',value=0),dict(label='已收回',value=1,disabled=True)])))
+        self.assertIn('pds-select-chevron',single)
+        self.assertIn('name="status"',single)
+        self.assertIn('value="0" selected',single)
+        self.assertIn('value="1" disabled',single)
+        self.assertEqual(json.loads(command(dest,'describe','select'))['render'],'select')
+        self.assertTrue({'effect-08','effect-18'}<=set(json.loads((dest/'design/project.json').read_text(encoding='utf-8'))['materials']))
+        self.assertIn('anchored.js',(dest/'design/index.js').read_text(encoding='utf-8'))
+
     def test_motion_discovery(self):
         cli=run_path(str(ROOT/CLI))
         _,system,catalog,portable=cli['inventory']()
@@ -557,6 +687,30 @@ class Baseline(unittest.TestCase):
         self.assertFalse((dest/'system/actions.js').exists())
         self.assertFalse((dest/'system/results.js').exists())
         self.assertTrue(json.loads(command(dest,'brief'))['materials'])
+        brief=json.loads(command(dest,'brief','工单系统'))
+        self.assertIn('并排',brief['pages']['工务']['layout'])
+        self.assertNotIn('sample',brief['pages']['工务'])
+        self.assertNotIn('U48',brief['cases'])
+        self.assertFalse(brief['materials'][1]['selected'])
+        self.assertNotIn('table',init['materials'])
+        for query,expected in [('搜索后显示匹配的工单数量',False),('筛选结果数量变化',False),
+                               ('统计数字滚动，筛选结果数量即时更新',True),
+                               ('统计数字滚动和筛选结果数量即时更新',True),
+                               ('营收数字滚动，搜索结果数量不要数字滚动',True),
+                               ('营收数字与搜索结果数量都不要数字滚动',False),
+                               ('显示营收数字和筛选数量，不要数字滚动',False),
+                               ('已选条数即时更新，同时显示营收数字',True),
+                               ('筛选结果数量变化，不需要数字滚动',False),
+                               ('filtered ticket count and KPI counter',True)]:
+            with self.subTest(count=query):
+                result=json.loads(command(dest,'brief',query))
+                self.assertIn('instant',result)
+                self.assertIn('U38',result['cases'])
+                self.assertNotIn('未匹配到材料',result['next'])
+                self.assertEqual('41 只用于汇总统计' in result['instant'],expected)
+                self.assertEqual(any(m['id']=='effect-41' for m in result['materials']),expected)
+                hits=json.loads(command(dest,'search',query))['results']
+                self.assertEqual(any(m['id']=='effect-41' for m in hits),expected)
         for cmd,field in [('brief','materials'),('search','results')]:
             hits=json.loads(command(dest,cmd,'给摄影集做缩略图轻微放大'))[field]
             self.assertEqual((hits[0]['id'],hits[0]['status']),('effect-68','indexed'))
@@ -935,6 +1089,26 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         self.assertTrue(geometry_source(runtime))
         self.assertEqual(geometry_source(runtime),geometry_source(runtime.replace('\n  ','\n    ')))
         self.assertFalse(geometry_source(runtime.replace('check-geometry:end','removed')))
+        for rules,alerts in [
+            ('@media(min-width:1650px){body.pds{--row-h:65px;--font:15px}}',{'U47'}),
+            ('@media(min-width:1650px){body.pds[data-density=compact]{--row-h:44px;--font:13px}}',set()),
+            ('@media(max-width:1179px){#inspector{position:absolute}}',{'U48'}),
+            ('@container lab (max-width:960px){#inspector{grid-row:3;width:340px}}',set())]:
+            review=Review(self.root,{})
+            check_css(review,self.root/'catalog.css',[rules])
+            self.assertEqual({w['id'] for w in review.run()['warnings']},alerts)
+        (self.root/'design').mkdir()
+        for broken in [True,False]:
+            entry=(SYSTEM/'design/index.js').read_text(encoding='utf-8')
+            gestures=(SYSTEM/'dist/list-gestures.js').read_text(encoding='utf-8')
+            if broken:
+                entry=entry.replace('mount(root,owns)','mount(document)')
+                gestures=gestures.replace('d.node.focus','d.node.blur')
+            write(self.root,self.root/'design/index.js',entry)
+            write(self.root,self.root/'list-gestures.js',gestures)
+            review=Review(self.root,{})
+            shared(review,self.root,{})
+            self.assertEqual({w['id'] for w in review.run()['warnings']},{'U45','U46'} if broken else set())
         nested='.pds-toast-progress{height:3px; &::before{background:red} @media (width>600px){transform-origin:left}}'
         for origin,expected in [('left',False),('right',True)]:
             write(self.root,self.root/'actions.css',nested.replace('left',origin))
