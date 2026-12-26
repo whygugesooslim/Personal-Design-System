@@ -184,11 +184,15 @@ def requested_names(query):
 def select_intent(query):
     return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选|筛选|选项)|(?:单选|状态|进度|筛选)下拉|\b(?:(?:status|filter) dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
 
-def find(requested):
-    release, system, catalog, portable = inventory()
+def find(requested, snapshot=None):
+    release, system, catalog, portable = snapshot or inventory()
     ident = aliases(system,catalog['cases']).get(requested,requested)
     entry = next((x for x in catalog['cases']+system['foundations'] if x['id'] == ident), None)
     if entry is None:
+        for item in system['foundations']:
+            for control in item.get('controls',[]):
+                if 'render' not in control and requested.lower() in control['terms']:
+                    return dict(item, name=control['terms'][0], boundary=control['use']), 'composition', None, release
         raise Failure('unknown-material','未知材料：'+ident)
     status = availability(entry, config['materials'] if LOCAL else None)
     return entry, status, portable.get(ident), release
@@ -312,12 +316,20 @@ def search(query, limit):
     return {**release, 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
-def task_materials(query, items, picks=None, profiles=None):
+def records_task(text):
+    # Recognize the combination even when the user doesn't name a sample page.
+    return all(re.search(pattern,text,re.I|re.ASCII) for pattern in (
+        r'筛选|过滤|\bfilter(?:s|ing)?\b',r'排序|\bsort(?:ing)?\b',
+        r'批量|批选|\b(?:batch|bulk)\b'))
+
+
+def task_materials(query, items, picks=None, profiles=None, *, required=None):
     """Match several operations in a sentence using the same registry as search."""
     q = positive(query).lower()
     blocked = excluded(query,items)
     picks = picks or {}
     implied = action_materials(q)
+    records = records_task(q)
     # A page name alone is not an explicit request for an effect. Specific actions
     # still outrank page defaults, which are advice only and never affect init.
     defaults = []
@@ -356,7 +368,7 @@ def task_materials(query, items, picks=None, profiles=None):
             score = 200
         elif number==41 and count_intent(q)==(True,False):
             continue
-        elif ident in implied:
+        elif ident in implied or (records and ident in {'table','field','effect-53'}):
             score = 150
         elif ident in defaults and not matches:
             score = 99-defaults.index(ident)
@@ -371,6 +383,8 @@ def task_materials(query, items, picks=None, profiles=None):
                 score -= 20
         else:
             continue
+        if required is not None and score >= 100:
+            required.add(ident)
         ranked.append((score, item))
     if not ranked and q and not numbers and not count_intent(q)[0]:
         for item in items:
@@ -492,8 +506,11 @@ def brief(query, known_rules=None):
                 path = ('整页样板/'+folder if folder else '动效演示台-v1')+'/index.html'
                 if inside(LIBRARY,LIBRARY/path).is_file():
                     page['sample'] = path
-    items = task_materials(query, lookup_items(system,catalog),picks,profiles)
-    limit_materials = 8
+    required = set()
+    items = task_materials(query, lookup_items(system,catalog),picks,profiles,required=required)
+    # Only lower-ranked suggestions count toward the cutoff for a large explicit request.
+    limit_materials = max(8,len(required))
+    records = records_task(positive(query))
     layout_index = next((i for i,item in enumerate(items[:limit_materials]) if item['id']=='page-layouts'),None)
     # A layout plus other operations needs the same concise brief as a named page.
     # Keep the full sidebar example for focused layout queries and describe --example.
@@ -538,12 +555,19 @@ def brief(query, known_rules=None):
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
         controls=control_matches(item,positive(query).lower())
+        if records and ident=='table':
+            material['use']='表格提供行状态和局部滚动。业务提供数据、排序比较、批量处理和导出动作，筛选后按可见行 ID 核对选择。'
+        if records and ident=='field' and not controls:
+            controls=[dict(item['controls'][0],use='按文字筛选用搜索框，按枚举值筛选用单选下拉或复选框组。')]
         if not controls and 'sampleProps' in item:
             controls=[{'render':ident,'props':item['sampleProps']}]
         if not controls and ident=='field' and query.strip()=='field':
             controls=item['controls'][:1]
-        if controls:
-            control=controls[0]
+        base_material=material
+        for control in controls:
+            material=base_material.copy()
+            if len(controls)>1:
+                material['operation']=control['terms'][0]
             if 'use' in control or control.get('render',ident)!=ident:
                 material.pop('check',None)
             if 'use' in control:
@@ -557,9 +581,9 @@ def brief(query, known_rules=None):
                 material.pop('example',None)
                 material.pop('entry',None)
                 material['status']='composition'
-            others=list(dict.fromkeys(c['render'] for c in controls if 'render' in c and c['render']!=material.get('render')))
-            if others:material['alsoRender']=others
-        materials.append(material)
+            materials.append(material)
+        if not controls:
+            materials.append(material)
     result.update(parameters=params,materials=materials)
     instant = count_intent(query)[0]
     if instant:
@@ -567,7 +591,7 @@ def brief(query, known_rules=None):
         result['instant']=hint+'搜索、筛选和勾选计数与结果同步更新。'
     if re.search(r'\bdark[ -](?:mode|theme)\b|深色(?:模式|主题)|暗色(?:模式|主题)',query,re.I):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
-    requested = set(re.findall(r'effect-\d{2}\b',query.lower(),re.ASCII))
+    requested = set(re.findall(r'effect-\d{2}\b',positive(query).lower(),re.ASCII))
     unknown = requested - {item['id'] for item in catalog['cases']}
     indexed = [m['id'] for m in materials if m.get('status')=='indexed']
     missing = (requested - set(portable)) | set(indexed)
@@ -664,13 +688,16 @@ def brief(query, known_rules=None):
     return fit_brief(result, overrides)
 
 
-def describe(requested, example=False):
-    row, status, portable, release = find(requested)
+def describe(requested, example=False, snapshot=None):
+    row, status, portable, release = find(requested,snapshot)
     entry = row.copy()
     sample = entry.pop('example',None)
     for key in ('portable','sampleProps','props','controls','layout','marker','direct'):
         entry.pop(key,None)
     data = {'id':row['id'], 'status':status, **release, 'contract':entry}
+    if status=='composition':
+        data['contract']={k:entry[k] for k in ('name','boundary')}
+        return data
     if status=='indexed':
         data['next']='仅有目录信息。在同版基准库运行 add 项目目录 --materials '+row['id']+' 后本地生成。'
         return data
@@ -790,8 +817,8 @@ def init_project(args):
         ids = ['button','field','selection']
         for item in candidates:
             if 'number' not in item:
-                if item['id'] not in ids and any(contains(request,t.lower()) for t in
-                        (item['name'],item['id'],*item.get('intents',[]))):
+                if item['id'] not in ids and ((item['id']=='table' and records_task(request)) or any(
+                        contains(request,t.lower()) for t in (item['name'],item['id'],*item.get('intents',[])))):
                     ids.append(item['id'])
                 continue
             explicit = (contains(request,item['id']) or contains(request,item['name'].lower())
@@ -963,7 +990,7 @@ def main():
     p=commands.add_parser('brief',help='按本次任务汇总现行规则、材料和复查重点');p.add_argument('query',nargs='?',default='')
     p.add_argument('--known-rules',help='已读的 rulesId，匹配时省略全局规则')
     p=commands.add_parser('search');p.add_argument('query',nargs='?',default='');p.add_argument('--limit',type=int,choices=range(1,21),default=8)
-    p=commands.add_parser('describe');p.add_argument('material');p.add_argument('--example',action='store_true')
+    p=commands.add_parser('describe');p.add_argument('material',nargs='+');p.add_argument('--example',action='store_true')
     if not LOCAL:
         p=commands.add_parser('connect');p.add_argument('project')
         p=commands.add_parser('add',help='从同版取用源向已有项目追加材料');p.add_argument('project')
@@ -992,7 +1019,10 @@ def main():
             result['next']='brief "本次任务"'
         elif args.command=='brief':result=brief(args.query,args.known_rules)
         elif args.command=='search':result=search(args.query,args.limit)
-        elif args.command=='describe':result=describe(args.material,args.example)
+        elif args.command=='describe':
+            snapshot=inventory()
+            rows=[describe(name,args.example,snapshot) for name in args.material]
+            result=rows[0] if len(rows)==1 else rows
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
         elif args.command=='add':result=add_project(args)

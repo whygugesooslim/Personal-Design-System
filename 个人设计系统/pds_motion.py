@@ -29,7 +29,7 @@ ACTIONS = {
         {'effect-47': '文字链接悬停或聚焦时扫线'}),
     'wait': (
         r'等待(?:提交|保存|上传|导出)|异步(?:提交|保存|导出)|(?:提交|保存|上传)中|(?:打开|导入)照片|防止重复提交'
-        r'|导出\s*png\b|\b(?:export png|import photos|async submit|while saving)\b',
+        r'|导出\s*png\b|\b(?:export png|import photos|async submit|async export|asynchronous export|while saving)\b',
         {'effect-59': '有实际等待时锁定按钮，完成后恢复'}),
     'notice': (
         r'轻提示|(?:收藏|提交|保存|操作)成功|操作完成提示|完成后提示|(?:打开|导入)照片'

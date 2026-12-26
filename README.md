@@ -250,7 +250,7 @@ if ($LASTEXITCODE -eq 0) {
 
 `design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
-- 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。单选下拉用 `select`，操作菜单用 `dropdown`。
+- 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
 - 需要补材料时，回到**与项目相同的取用源**，运行 `add ../my-project --materials skeleton,autocomplete,badge`。重复执行会跳过已有项。它会更新本地清单、入口和已有参考页，保留项目参数与业务文件。先用 `status` 确认两边的版本号 `version` 和构建标识 `revision` 都一致。遇到同名冲突，先核对差异。
 - `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略示例和次要推荐。自定义规则很长时仍保留原文。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了尚未重建的最新源码，按 `rebuild` 提示操作后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 - 接入已有工程时，先在新目录 `init` 并核对同名文件。React、Vue 等项目也可以只用 `brief` 参考规则与参数。

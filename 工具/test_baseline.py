@@ -163,6 +163,18 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(first.get('status'),'composition',phrase)
                 self.assertNotIn('render',first)
             self.assertFalse(cli['brief']('no tabs')['materials'])
+            for query in ['带筛选、排序、批量操作与异步导出的真实桌面工作台',
+                          'workbench with filtering, sorting, bulk actions and async export']:
+                rows=cli['brief'](query)['materials']
+                self.assertTrue({'field','table','effect-53','effect-09','effect-59'} <= {m['id'] for m in rows})
+                self.assertIn('排序',next(m['use'] for m in rows if m['id']=='table'))
+            for query in ['日期区间 文件上传','date range and file upload']:
+                rows=cli['brief'](query)['materials']
+                self.assertEqual({m['operation'] for m in rows if m.get('status')=='composition'},{'日期范围','文件上传'})
+            rows=cli['brief']('多选下拉，不要单选下拉')['materials']
+            self.assertNotIn('select',[m.get('render') for m in rows])
+            names=[f'effect-{n:02}' for n in range(1,11)]
+            self.assertEqual([m['id'] for m in cli['brief'](' '.join(names))['materials']],names)
             for phrase,expected in [
                 ('写一个表单，有输入框、单选下拉、复选框、开关和提交按钮','input select checkbox switch button'),
                 ('按钮、复选框、开关、弹窗、轻提示和搜索框','button checkbox switch modal toast field'),
@@ -202,6 +214,13 @@ class Baseline(unittest.TestCase):
         self.assertIn('rules',json.loads(command(ROOT,'brief','search','--known-rules','old')))
         self.assertEqual([i['id'] for i in json.loads(command(ROOT,'search','search'))['results']][:2],['field','effect-64'])
         self.assertEqual({i['id'] for i in json.loads(command(ROOT,'search','tabs and drawer'))['results']},{'effect-01','effect-18'})
+        rows=json.loads(command(ROOT,'describe','select','dropdown','table','--example'))
+        self.assertEqual([r.get('render') for r in rows],['select','dropdown',None])
+        self.assertIn('<select ',rows[0]['example'])
+        self.assertEqual(rows[1]['id'],'effect-08')
+        rows=json.loads(command(ROOT,'describe','文件上传','日期区间'))
+        self.assertEqual([r['status'] for r in rows],['composition']*2)
+        self.assertIn('原生文件',rows[0]['contract']['boundary'])
         raw=command(ROOT,'--compact','describe','effect-01','--example')
         self.assertEqual(raw.count('"portable":'),1)
         self.assertIn('example',json.loads(raw))
@@ -410,6 +429,8 @@ class Baseline(unittest.TestCase):
         self.assertNotIn('effect-99',hint['next'])
         self.assertIn('effect-99',hint['warningMaterial'])
         self.assertEqual(json.loads(command(project,'describe','骨架屏')),skeleton)
+        rows=json.loads(command(project,'describe','skeleton','select'))
+        self.assertEqual([r['status'] for r in rows],['indexed','portable'])
         self.assertEqual(command(project,'render','下拉菜单','--props',json.dumps(json.loads(
             command(project,'describe','下拉菜单'))['props'])),
             command(project,'render','08','--props',json.dumps(json.loads(command(project,'describe','08'))['props'])))
