@@ -875,7 +875,8 @@ def shared(review,base,system,*,library=False):
             guard(code,path,'共用样式',part,markers,message)
     # Gesture behaviour is tested in a real browser. Changed implementations still queue review.
     for name,cases in [('runtime.js',('U35','U39','U45')),('overlay.js',('U29','U39')),
-                       ('anchored.js',('U29',)),('actions.js',('U29',)),('toast.js',('U44',)),
+                       ('anchored.js',('U04','U29')),('list-gestures.js',('U11','U46')),
+                       ('actions.js',('U29',)),('toast.js',('U44',)),
                        ('table.js',('U37','U38','U47'))]:
         path=inside(base,base/name)
         if path.is_file():
@@ -889,9 +890,7 @@ def shared(review,base,system,*,library=False):
             entry=path.read_text(encoding='utf-8')
             review.add('U45',path,'动态挂载',stamp(entry),lambda _: '',observe=True)
     guards = {
-        'anchored.js':('U04',('pointerup','pointercancel','holding&&opened','stopImmediatePropagation','performance.now()<until'),'核对长按释放后的点击保护'),
         'cursor.js':('U08',('setPointerCapture','releasePointerCapture','lostpointercapture','pointercancel'),'指针捕获或释放路径变化，需实机观察'),
-        'list-gestures.js':('U11',("key==='Escape'","drag||row.dataset.open"),'空闲 Esc 的状态保护发生变化'),
         'refresh.js':('U14',('pending||','translateY(','await response','pointercancel'),'刷新等待或取消路径变化，检查正文偏移'),
         'scroll.js':('U15',('root.clientHeight+range','bg.style.height','bg.style.transform'),'视差覆盖范围或相对位移计算发生变化'),
         'text-effects.js':('U23',('Script=Han','pds-scramble-base','pds-scramble-live','elapsed-slot.changed>=80'),'中文字符、占位或更新时间保护发生变化'),
@@ -903,10 +902,6 @@ def shared(review,base,system,*,library=False):
             continue
         source=path.read_text(encoding='utf-8')
         guard(code,path,'交互保护',source,markers,message)
-        if name=='list-gestures.js':
-            reorder=source.partition("register('reorder'")[2].partition('register(')[0]
-            guard('U46',path,'排序焦点',reorder,('d.node.focus(', 'node.focus(', 'node!==e.target'),
-                  '复查点选后键盘排序的对象及行内按钮')
     path=inside(base,base/'surfaces.css')
     if path.is_file():
         review.add('U07',path,'.d-gt',path.read_text(encoding='utf-8'),gradient)

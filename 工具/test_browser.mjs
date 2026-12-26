@@ -1,6 +1,7 @@
 // Run against 工具/preview.py. Only Node and an installed Chromium browser are needed.
 import assert from 'node:assert/strict';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
+import { gestureChecks } from './gesture-checks.mjs';
 import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -565,6 +566,17 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
 subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
                 str(Path(sys.argv[1])/'toast'),'--mode','runtime','--id','toast','--purpose','结果',
                 '--materials','09'],check=True,stdout=subprocess.PIPE)
+page=Path(sys.argv[1])/'gestures'
+subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
+                str(page),'--mode','runtime','--id','gestures','--purpose','资料整理',
+                '--materials','11,55,56'],check=True,stdout=subprocess.PIPE)
+rows=[dict(value=v,label=v) for v in 'abcd']
+rows[1]['content']='<button id="lock" type="button">锁定</button>'
+(page/'index.html').write_text('<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+    '<link rel=stylesheet href="design/index.css"><body class=pds data-pds-project=gestures>'+
+    '<main style="width:460px;margin:90px auto;display:grid;gap:36px">'+
+    ui.press_menu('长按查看',[dict(value='save', label='保存')])+ui.swipe_list(rows[:1])+
+    ui.reorder_list(rows,trusted_html=True)+'</main>',encoding='utf-8')
 `, tmp], {encoding:'utf8'});
     for (const file of fs.readdirSync(tmp, {recursive:true})) {
       if (!/\.(css|js)$/.test(file)) continue;
@@ -747,6 +759,17 @@ subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pd
     }
     await columnExamples(server,files);
     await toastChecks(server,files);
+    const target=new URL('/gestures/index.html',url);
+    target.port=server.address().port;
+    files.set(target.pathname,{type:'text/html',data:fs.readFileSync(path.join(tmp,'gestures/index.html'))});
+    await viewport();
+    await send('Page.navigate',{url:target.href});
+    await until(()=>evaluate(href=>location.href===href && document.readyState==='complete',target.href),'手势项目');
+    const mouse=(type,point)=>send('Input.dispatchMouseEvent',{type,...point,button:'left',
+      buttons:type==='mouseReleased'?0:1,clickCount:1});
+    await gestureChecks({evaluate,until,click,key,mouse});
+    assert.deepEqual(errors,[],'手势项目');
+    console.log('U04 / U11 / U46 OK');
     console.log('Independent copies and input ownership OK');
   } finally {
     server.closeAllConnections();

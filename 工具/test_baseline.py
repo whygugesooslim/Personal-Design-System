@@ -1863,17 +1863,25 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
             check_css(review,self.root/'catalog.css',[rules])
             self.assertEqual({w['id'] for w in review.run()['warnings']},alerts)
         (self.root/'design').mkdir()
-        for broken in [True,False]:
+        gestures_to_review={code:dict(check='复测手势') for code in ('U04','U11','U46')}
+        for rename in [False,True]:
             entry=(SYSTEM/'design/index.js').read_text(encoding='utf-8')
             gestures=(SYSTEM/'dist/list-gestures.js').read_text(encoding='utf-8')
-            if broken:
+            anchored=(SYSTEM/'dist/anchored.js').read_text(encoding='utf-8')
+            if rename:
                 entry=entry.replace('owns','belongsToProject')
-                gestures=gestures.replace('d.node.focus','d.node.blur')
+                gestures=re.sub(r'\bdrag\b','currentDrag',gestures)
+                anchored=re.sub(r'\bholding\b','pressed',anchored)
             write(self.root,self.root/'design/index.js',entry)
             write(self.root,self.root/'list-gestures.js',gestures)
-            review=Review(self.root,{})
+            write(self.root,self.root/'anchored.js',anchored)
+            review=Review(self.root,gestures_to_review)
             shared(review,self.root,{})
-            self.assertEqual({w['id'] for w in review.run()['warnings']},{'U46'} if broken else set())
+            report=review.run()
+            self.assertFalse(report['warnings'])
+            self.assertLessEqual(gestures_to_review.keys(),set(report['ran']))
+            self.assertEqual({m['id'] for m in report['manual']},gestures_to_review.keys())
+            self.assertEqual(review.run()['ran'],[])
         nested='.pds-toast-progress{height:3px; &::before{background:red} @media (width>600px){transform-origin:left}}'
         for origin,expected in [('left',False),('right',True)]:
             write(self.root,self.root/'toast.css',nested.replace('left',origin))
