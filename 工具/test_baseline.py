@@ -111,6 +111,13 @@ class Baseline(unittest.TestCase):
                 self.assertEqual(data['rules'], [line for line in core.splitlines() if line.strip()])
                 self.assertEqual({m['id'] for m in data['materials']}, expected)
                 self.assertIn(rule, data['review'])
+                if 'page-layouts' in expected:
+                    layout=next(m for m in data['materials'] if m['id']=='page-layouts')
+                    if len(expected)==1:
+                        self.assertIn('data-pds-sidebar',layout['example'])
+                    else:
+                        self.assertNotIn('example',layout)
+                        self.assertTrue(all(m['when'] for m in data['materials'] if m['id'].startswith('effect-')))
         self.assertEqual(command(ROOT,'brief','按钮'),command(ROOT,'brief','按钮',script=OTHER))
         field=json.loads(command(ROOT,'brief','搜索框'))
         self.assertIn('render field',field['materials'][0]['example'])

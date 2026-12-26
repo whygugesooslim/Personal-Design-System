@@ -403,7 +403,9 @@ def brief(query, known_rules=None):
                     page['sample'] = path
     items = task_materials(query, lookup_items(system,catalog),picks,profiles)
     layout_index = next((i for i,item in enumerate(items[:5]) if item['id']=='page-layouts'),None)
-    page_task = bool(picks) and layout_index is not None
+    # A layout plus other operations needs the same concise brief as a named page.
+    # Keep the full sidebar example for focused layout queries and describe --example.
+    page_task = layout_index is not None and (bool(picks) or len(items) > 1)
     materials = []
     params = {k:values[k] for k in ('canvas','paper','ink','accent','button-height','radius-control',
                                     'selection-inset','radius-surface','radius-nested')}
@@ -438,7 +440,7 @@ def brief(query, known_rules=None):
             params.update({k:values[k] for k in ('hover','soft','checked','search-line')})
         if ident=='page-layouts':
             params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
-            if not picks:
+            if not page_task:
                 material['example'] = item['example']
         if ident=='button':
             params['button-press-offset'] = values['button-press-offset']
@@ -530,7 +532,7 @@ def brief(query, known_rules=None):
             checks.append(min(keys,key=lambda k:len(feedback[k]['targets'])))
     specific = [key for key, info in feedback.items()
                 if any(contains(query, term) for term in info.get('terms',[]))]
-    if page_task:
+    if page_task and picks:
         # Only actions ahead of the layout were requested explicitly. A default
         # field or selection control does not imply a dynamic mounting issue.
         checks.append('U24')
