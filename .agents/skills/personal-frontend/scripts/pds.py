@@ -1015,6 +1015,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
             if data is None or record['files'].get(key)!=digest(data):
                 raise Failure('stale-project','轻量交付文件缺失或已修改：'+key)
     site = Site(project_root(config_path), profile=profile, web_root=public,
+                inline_entries={'style':entry['css'],'script':entry['js']} if runtime else None,
                 protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
     candidates = ([local_file(root, root, n) for n in entries] if host else html_pages(root, base))
     pages,unresolved = [], set()
@@ -1023,10 +1024,15 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
             raise Failure('invalid-entry','--entry 只接受 HTML 入口。')
         doc = site.inspect(page)
         label = page.relative_to(root).as_posix()
-        if css not in doc.styles or js not in site.scripts(page) or config['id'] not in doc.scopes:
+        styled = css in doc.styles or 'style' in doc.embedded
+        scripted = js in site.scripts(page) or 'script' in doc.embedded
+        if not styled or not scripted or config['id'] not in doc.scopes:
             if not host:
-                raise Failure('missing-project-entry', label+' 未共同使用项目CSS/JS或项目作用域。')
+                hint = '轻量单页可将两个入口原样置于 style 和模块脚本开头。' if runtime else ''
+                raise Failure('missing-project-entry', label+' 未共同使用项目CSS/JS或项目作用域。'+hint)
             unresolved.add(label)
+        if runtime and profile=='offline' and 'script' not in doc.embedded:
+            site.deferred.add(f'{label} 引用了外部模块。需要双击打开时，把 design/index.js 原样放在模块脚本开头，接上业务代码并实测。')
         pages.append(label)
     site.inspect(config_path.parent/'index.css')
     site.inspect(config_path.parent/'index.js')

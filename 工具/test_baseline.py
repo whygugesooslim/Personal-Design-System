@@ -748,6 +748,30 @@ class Baseline(unittest.TestCase):
             command(ROOT,name,'--project',str(root))
         command(ROOT,'preview','--project',str(root),success=False)
         self.assertEqual(initial,snapshot())
+        # A runtime can be opened directly from disk with both generated entries inlined.
+        # Keep the user CSS and JS subject to the normal review and link checks.
+        single=root/'单页.html'
+        css,js=(initial['design/index.'+ext].decode() for ext in ('css','js'))
+        page=(f'<style>\n{css}</style><body class="pds" data-pds-project="simple">'
+              f'<button class="pds-button">保存</button><script type="module">\n{js}mount(document);</script>')
+        def check_single(text,success=True):
+            write(root,single,text)
+            return command(ROOT,'check','--project',str(root),'--profile','offline',success=success)
+        inline=json.loads(check_single(page))
+        self.assertFalse(inline['warnings'] or inline['deferred'])
+        linked=page.replace(js,'import {mount} from "./design/index.js";')
+        self.assertIn('双击',str(json.loads(check_single(linked))['deferred']))
+        hybrid=page.replace(f'<style>\n{css}</style>','<link rel="stylesheet" href="design/index.css">')
+        self.assertFalse(json.loads(check_single(hybrid))['deferred'])
+        custom=page.replace('</style>','.pds-button{height:15px}</style>')
+        self.assertIn('U32',[i['id'] for i in json.loads(check_single(custom))['warnings']])
+        self.assertIn('missing.js',check_single(page.replace('mount(document);','import "./missing.js"'),False))
+        for bad in (page.replace(css,css[6:]),page.replace(js,js[6:]),page.replace('type="module"',''),
+                    page.replace('<style>','<style media="print">'),'<template>'+page+'</template>',
+                    page.replace('data-pds-project="simple"','data-pds-project="other"')):
+            self.assertIn('missing-project-entry',check_single(bad,False))
+        single.unlink()
+        self.assertEqual(initial,snapshot())
         for action,changed in [('add',True),('add',False),('remove',True),('remove',False)]:
             result=json.loads(command(ROOT,action,str(root),'--materials','08,select'))
             self.assertEqual(result['changed'],changed)

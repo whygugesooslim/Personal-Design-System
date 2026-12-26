@@ -46,7 +46,7 @@ def image_data(url):
 
 
 class Document(HTMLParser):
-    def __init__(self, *, template=False):
+    def __init__(self, *, template=False, inline_entries=None):
         super().__init__()
         self.template = template
         self.images = {}
@@ -54,6 +54,10 @@ class Document(HTMLParser):
         self.css_blocks = []
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
         self.inline = None
+        self.inline_entries = inline_entries or {}
+        self.embedded = set()
+        self.inert_depth = 0
+        self.expected_entry = None
         self.dynamic = False
 
     def css(self, text, selector=''):
@@ -120,14 +124,30 @@ class Document(HTMLParser):
         if 'style' in a:
             selector = tag+('#'+a['id'] if a.get('id') else '')+''.join('.'+c for c in a.get('class','').split())
             self.css(a['style'], selector+('[data-indicator]' if 'data-indicator' in a else ''))
+        if tag in {'template', 'noscript'}:
+            self.inert_depth += 1
         if tag in {'script', 'style'} and a.get('type') != 'application/json':
             self.inline = tag
+            kind = a.get('type','').strip().lower()
+            active = not self.inert_depth and (
+                tag == 'script' and kind == 'module' and 'src' not in a or
+                tag == 'style' and kind in ('','text/css') and a.get('media','').strip().lower() in ('','all'))
+            self.expected_entry = self.inline_entries.get(tag) if active else None
 
     def handle_endtag(self, tag):
+        if tag in {'template', 'noscript'}:
+            self.inert_depth = max(0, self.inert_depth - 1)
         if tag == self.inline:
-            self.inline = None
+            self.inline = self.expected_entry = None
 
     def handle_data(self, data):
+        # Accept only an intact generated prefix. Its source is checked separately.
+        # Continue parsing all application code, including same-selector overrides.
+        if self.expected_entry:
+            body = data.lstrip()
+            if body.startswith(self.expected_entry) or body.rstrip() == self.expected_entry.rstrip():
+                self.embedded.add(self.inline)
+                data = body[len(self.expected_entry):]
         if self.inline == 'script':
             self.js(data)
         if self.inline == 'style':
@@ -159,10 +179,11 @@ class Document(HTMLParser):
 
 class Site:
     def __init__(self, root, allowed=None, overrides=None, *, profile='offline', web_root=None,
-                 protected=(), public_links=None):
+                 protected=(), public_links=None, inline_entries=None):
         self.root, self.allowed, self.overrides = root, allowed, overrides or {}
         self.profile, self.web_root = profile, web_root or root
         self.protected, self.public_links = protected, public_links or {}
+        self.inline_entries = inline_entries
         self.deferred = set()
         self.docs, self.anchors = {}, []
         self.count = 0
@@ -177,7 +198,8 @@ class Site:
         if self.allowed is not None and path not in self.allowed or not path.is_file():
             raise ValueError(f'缺少本地目标：{path.relative_to(self.root)}')
         ext = path.suffix.lower()
-        doc = self.docs[path] = Document(template=ext in {'.svelte','.vue'})
+        doc = self.docs[path] = Document(template=ext in {'.svelte','.vue'},
+                                         inline_entries=self.inline_entries if ext in {'.html','.htm'} else None)
         if ext not in {'.md','.html','.htm','.svg','.css'} and ext not in SOURCE:
             return doc
         text = self.overrides.get(path)

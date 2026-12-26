@@ -24,9 +24,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 
 ## 在项目里使用
 
-用 `inspect` 的 `scope` 设置根元素，按 `entry` 引入样式和脚本。插入后调用 `mount(root)`，移除前调用 `destroy(root)`。
+按 `inspect` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用轻量版内嵌入口，见《材料采用》。
 
-用 `describe select --example` 查单选下拉，改好 `props` 后用 `render select --props`。`indexed` 表示缺少实现，按 `next` 的指引在同版基准库补齐。用 `brief U33` 查开关尺寸的纠错案例。
+用 `describe select --example` 查单选下拉，改好 `props` 后用 `render select --props`。遇到 `indexed`，按 `next` 从同版库补齐实现。`brief U33` 可查开关尺寸纠错案例。
 
 <!-- pds:library -->
 核对后显式取用，如 `init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`。

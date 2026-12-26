@@ -259,7 +259,7 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 
 ### Minimal HTML Starter
 
-Save this as `index.html` in the project root. Match `data-pds-project` to your project ID. With the server above running, open `localhost:8000`. Call `mount(view)` after inserting a view and `destroy(view)` on that same container before removing it.
+Save as `index.html` at the project root. Set `data-pds-project` to your ID and visit `localhost:8000`. Call `mount(view)` after insertion and `destroy(view)` before removal. To open a runtime page directly from disk, replace the `import` line with the full contents of `design/index.js`.
 
 ```html
 <!doctype html>

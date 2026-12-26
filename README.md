@@ -259,7 +259,7 @@ if ($LASTEXITCODE -eq 0) {
 
 ### 最小页面接入示例
 
-将下方内容保存为新项目根目录的 `index.html`，把 `data-pds-project` 改成项目 ID。保持上方服务运行，打开 `localhost:8000` 即可预览。动态插入视图后调用 `mount(view)`，移除前调用 `destroy(view)`，两次传入同一子容器。
+保存为项目根目录的 `index.html`，将 `data-pds-project` 改为项目 ID，在 `localhost:8000` 预览。动态插入视图后调用 `mount(view)`，移除前对同一容器调用 `destroy(view)`。双击打开的轻量单页用 `design/index.js` 全文替换下方 `import` 行，保留模块脚本和挂载调用。
 
 ```html
 <!doctype html>
