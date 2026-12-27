@@ -6,7 +6,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { views, reach, visible } from './browser-workflows.mjs';
 
-export async function exampleChecks(driver) {
+export async function exampleChecks(browser) {
+  // Scroll for ordinary clicks only. Focus and visibility assertions inspect the page as it is.
+  const driver={...browser,async click(selector) {
+    await reach(browser,selector);
+    await browser.click(selector);
+  }};
   const {work,errors,evaluate,viewport,visit,click,until}=driver;
   const tmp=fs.mkdtempSync(path.join(work,'examples-'));
   const load=async (name,theme,long=false)=>{
@@ -84,7 +89,6 @@ async function batch(driver,name,{keyboard}) {
   assert.deepEqual(await attempts(),[0,0,0,0,0]);
   assert.deepEqual(await checked(),[false,true,true,false,false]);
   const before=await filters();
-  await reach(driver,'#apply button');
   await click('#apply button');
   assert(await evaluate(()=>{
     const button=document.querySelector('#apply button');
@@ -118,7 +122,6 @@ async function batch(driver,name,{keyboard}) {
   if (keyboard) {
     assert.deepEqual(await filters(),before);
     await viewport(views.split);
-    await reach(driver,'button[type=reset]');
   }
   await click('button[type=reset]');
   await until(()=>evaluate(()=>document.querySelectorAll('tbody tr:not([hidden])').length===5 &&
@@ -126,12 +129,10 @@ async function batch(driver,name,{keyboard}) {
   await click('thead input');
   assert.deepEqual(await checked(),[false,false,false,true,true]);
   if (keyboard) {
-    await reach(driver,'#apply button');
     await click('#apply button');
     await until(()=>evaluate(()=>document.activeElement.id==='result'),'分屏提交回焦到结果');
     assert(await evaluate(visible,'#result'));
     assert.deepEqual(await attempts(),[0,2,1,1,1]);
-    await reach(driver,'button[type=reset]');
     await click('button[type=reset]');
     await until(()=>evaluate(()=>!document.querySelector('#result').textContent),'返回筛选区后重置');
   }
@@ -241,7 +242,6 @@ async function reorder(driver,name,{keyboard}) {
   await until(()=>evaluate(()=>!!document.querySelector('#copy .done')),'重试复制');
   assert.deepEqual(await evaluate(()=>window.writes),[text,text]);
   for (let i=1;i<=3;i++) {
-    await reach(driver,'#undo');
     await click('#undo');
     assert.equal(await settled(),'next');
     assert(await evaluate(visible,next));
@@ -256,7 +256,6 @@ async function reorder(driver,name,{keyboard}) {
     for (let i=0;i<3;i++) await key('ArrowDown',40,1);
     assert.equal(await settled(),'news');
     assert(await evaluate(visible,'#queue [data-value=news]'));
-    await reach(driver,'#undo');
     await click('#undo');
     assert.equal(await settled(),'news');
     assert(await evaluate(visible,'#queue [data-value=news]'),'撤销后滚动到原节目');
@@ -316,8 +315,12 @@ async function longReorder(driver) {
     await check(index-3);
     assert(await position()<start,'U46 向上跨过滚动区边缘');
 
+    await evaluate(nested=>{
+      const list=document.querySelector('#queue');
+      if (nested) list.scrollTop=list.scrollHeight;
+      else list.lastElementChild.scrollIntoView({block:'end',behavior:'instant'});
+    },nested);
     await reach(driver,'#undo');
-    if (nested) await evaluate(()=>{const q=document.querySelector('#queue');q.scrollTop=q.scrollHeight;});
     assert(!await evaluate(visible,target),'撤销前节目应已滚出视野');
     await click('#undo');
     assert(await evaluate(visible,target),'撤销跨屏后立即显示原节目');
@@ -335,8 +338,9 @@ async function longApproval(driver) {
   const expected=await evaluate(()=>[...document.querySelectorAll('tbody tr')].map(row=>
     row.hasAttribute('data-complete')?0:row.hasAttribute('data-fail-once')?2:1));
   await click('thead input');
-  assert(!await evaluate(visible,'#apply button'),'长列表应能复现滚动提交');
-  await reach(driver,'#apply button');
+  const last='tbody tr:last-child input';
+  await reach(driver,last);
+  assert(await evaluate(s=>document.querySelector(s).checked,last),'核对全选是否包含末条合同');
   await click('#apply button');
   await until(()=>evaluate(()=>document.activeElement===document.querySelector('#retry button')),'列表末尾重试');
   assert(await evaluate(visible,'#retry button'));
@@ -345,7 +349,6 @@ async function longApproval(driver) {
   assert(await evaluate(visible,'#result'));
   assert.deepEqual(await evaluate(()=>[...document.querySelectorAll('tbody tr[data-complete]')].map(row=>
     Number(row.dataset.attempts))),expected,'仅失败的合同提交两次');
-  await reach(driver,'button[type=reset]');
   await click('button[type=reset]');
   await until(()=>evaluate(()=>!document.querySelector('#result').textContent),'滚回筛选区重置');
 }

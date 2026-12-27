@@ -762,18 +762,6 @@ export function installGeometry(PersonalDesign) {
     const collections = 'tbody,ul,ol,[role=list],[role=grid],.list,.grid,.results,.cards,[class$="-list"],[class$="-grid"]';
     const records = 'li,tr,article,[role=row],[role=listitem],a,button,.card,.row,[class$="-card"],[class$="-row"]';
     const quietSpace = '.pds-reading,[data-pds-photo-grid],.pds-empty-state,[aria-busy=true]';
-    // Use real records, not the height of an empty wrapper or the size of an illustration.
-    function continues(list) {
-      let bottom = innerHeight;
-      for (let p = list; p && p !== document.body; p = p.parentElement)
-        if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) bottom = Math.min(bottom, rect(p).bottom);
-      let count = 0;
-      for (const row of list.children) {
-        if (!row.matches(records) || !visible(row) || row.closest('[aria-hidden=true],[aria-busy=true]')) continue;
-        if (++count >= 3 && rect(row).bottom > bottom + 1) return true;
-      }
-      return false;
-    }
     function crowded(area) {
       if (area.closest(quietSpace)) return;
       const clipped = n => n.clientWidth && n.scrollWidth > n.clientWidth + 2 && visible(n) &&
@@ -831,18 +819,14 @@ export function installGeometry(PersonalDesign) {
         if (rows.length === 6) break;
       }
       if (rows.length < 3) return;
-      let sparse = 0, tiny = 0;
+      // Appending records must not turn deliberate spacing into a warning.
+      let tiny = 0;
       for (const row of rows) {
-        const box = rect(row), style = getComputedStyle(row);
         const key = row.querySelector('h2,h3,h4,[role=heading],.pds-title,.title,[scope=row],strong') || row;
-        if (!key.textContent.trim() || !visible(key) || style.backgroundImage !== 'none') continue;
+        if (!key.textContent.trim() || !visible(key) || getComputedStyle(row).backgroundImage !== 'none') continue;
         if (parseFloat(getComputedStyle(key).fontSize) < textSize(s) * .9) tiny++;
-        if (box.height >= controlsHeight(s) * 3 && !row.querySelector('img,video,canvas,figure,iframe') &&
-            coverage(row, box.top, box.height).filled < .27) sparse++;
       }
       if (tiny >= rows.length * 2 / 3) return '多条记录的主要文字小于常规控件文字，请核对相近记录能否直接辨认。';
-      if (sparse >= rows.length * 2 / 3 && continues(el))
-        return '记录间距较大。用实际数据核对相邻记录是否便于对照，保留有助于分组和扫读的留白。';
     });
     advise('U50', 'dialog[open],[role=dialog],.detail-panel', (el, r, s) => {
       const fields = [...el.querySelectorAll('dd,td,[data-field],.detail-specs')].filter(visible);

@@ -210,7 +210,8 @@ async function layoutAdvice(ids) {
           '<button style="height:42px">导出</button></div></div></div>');
         result.stage=[stage(),stage('pds-demo'),stage('pds-material-reference'),stage('','height:42px'),
           stage('','height:230px;border:none'),stage('',undefined,'skeleton')];
-        result.density = [list('height:160px',10),list('height:160px'),list('font-size:11px'),list('font-size:15px'),
+        result.spacedLists = [list('height:160px'),list('height:160px',10)];
+        result.density = [list('font-size:11px'),list('font-size:15px'),
           detail(11),detail(16),toolbar(2),toolbar(14)];
       }
       if (wanted.includes('U51')) {
@@ -233,8 +234,11 @@ async function layoutAdvice(ids) {
   }, only);
   const r = await sample(ids);
   if (ids.includes('U49')) assert.deepEqual(r.panel,[1,0,0,0,0,1,0,0,0,0,1,0,0,1,0],'U49');
-  if (ids.includes('U50')) assert.deepEqual(r.stage,[1,0,0,0,0,0],'U50 演示区');
-  if (ids.includes('U50')) assert.deepEqual(r.density,[1,0,1,0,1,0,1,0],'U50');
+  if (ids.includes('U50')) {
+    assert.deepEqual(r.stage,[1,0,0,0,0,0],'U50 演示区');
+    assert.deepEqual(r.spacedLists,[0,0],'U50 列表增加到需要滚动时仍可保留原有间距');
+    assert.deepEqual(r.density,[1,0,1,0,1,0],'U50 字号和筛选分组');
+  }
   if (ids.includes('U51')) {
     assert.deepEqual(r.nav,[1,0,1,0],'U51');
     assert.deepEqual([r.single,r.mixed],[false,true],'U51 当前与批选');
