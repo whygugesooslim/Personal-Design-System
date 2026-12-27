@@ -4813,7 +4813,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "reorder.getOrder/setOrder/reset/cancel。各项 value 唯一，完成后 pds:reorder 回传顺序。Alt 加上下键换位时保持焦点行可见。取消恢复起点，保存失败用 setOrder 回退。"
+        "contract": "reorder.getOrder/setOrder/reset/cancel。各项 value 唯一。pds:reorder 回传 order、previous、reason、value。Alt 加上下键换位时保持焦点行可见。取消恢复起点，保存失败用 setOrder(previous) 回退。撤销时用 setOrder(previous,'undo',value) 回焦并显示原项。"
       },
       "scenes": [
         "选择与编辑",

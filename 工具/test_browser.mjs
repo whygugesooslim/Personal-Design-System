@@ -142,6 +142,9 @@ async function viewport(width = 1512, height = 982, deviceScaleFactor = 1) {
   await evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 }
 
+const mouse=(type,point)=>send('Input.dispatchMouseEvent',{type,...point,button:'left',
+  buttons:type==='mouseReleased'?0:1,clickCount:1});
+
 async function click(selector) {
   const point = await evaluate(s => {
     const el = document.querySelector(s), r = el.getBoundingClientRect();
@@ -735,8 +738,6 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
     await viewport();
     await send('Page.navigate',{url:target.href});
     await until(()=>evaluate(href=>location.href===href && document.readyState==='complete',target.href),'手势项目');
-    const mouse=(type,point)=>send('Input.dispatchMouseEvent',{type,...point,button:'left',
-      buttons:type==='mouseReleased'?0:1,clickCount:1});
     await gestureChecks({evaluate,until,click,key,mouse});
     await reorderVisibility({evaluate,viewport,click,key});
     assert.deepEqual(errors,[],'手势项目');
@@ -1767,7 +1768,7 @@ try {
   }
   if (selected.includes('reference')) {
     await independentEntries();
-    await exampleChecks({work,errors,viewport,click,evaluate,until,key,
+    await exampleChecks({work,errors,viewport,click,evaluate,until,key,mouse,
       visit:url=>send('Page.navigate',{url}),insert:text=>send('Input.insertText',{text})});
   }
   if (react) await reactHost();

@@ -9,7 +9,7 @@ export async function exampleChecks(driver) {
   const {work,errors,evaluate,viewport,visit,click,until}=driver;
   const tmp=fs.mkdtempSync(path.join(work,'examples-'));
   try {
-    for (const [name,exercise] of [['approval',batch],['ledger',batch],['proofread',proofread]]) {
+    for (const [name,exercise] of [['approval',batch],['ledger',batch],['proofread',proofread],['reorder',reorder]]) {
       const page=path.join(tmp,name+'.html');
       fs.writeFileSync(page,execFileSync('python3',['-B','工具/batch_trial.py','--stdout',name]));
       for (const [theme,width] of [['clay',620],['neutral',1280]]) {
@@ -176,4 +176,81 @@ async function proofread({viewport,evaluate,click,insert,key,until},name,width) 
   assert.deepEqual(await state(),{...before,name:'沈苇'});
   await click('nav a[href="#sort"]');
   await until(()=>evaluate(()=>document.querySelector('nav [aria-current]')?.hash==='#sort'),'返回第一节');
+}
+
+async function reorder({viewport,evaluate,click,key,until,mouse},name,width) {
+  if (width===620) await viewport(640,400);
+  const next='#queue [data-value=next]',copy='#copy button';
+  const copyPosition=()=>evaluate(()=>{
+    const {x,y}=document.querySelector('#copy button').getBoundingClientRect();
+    return [Math.round(x),Math.round(y)];
+  });
+  const order=()=>evaluate(()=>[...document.querySelector('#queue').children].map(row=>row.dataset.value));
+  const settled=()=>evaluate(async()=>{
+    const queue=document.querySelector('#queue');
+    await Promise.allSettled(queue.getAnimations({subtree:true}).map(a=>a.finished));
+    return document.activeElement.dataset.value;
+  });
+  const initial=await order();
+  for (const id of initial) assert(await evaluate(visible,'#queue [data-value='+id+']'));
+  await evaluate(()=>{
+    // The page exercises its normal copy handler without touching the system clipboard.
+    window.writes=[];
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(text) {
+      if (window.writes.push(text)===1) throw new Error('模拟剪贴板拒绝');
+    }}});
+  });
+  await click(next);
+  for (let i=0;i<3;i++) await key('ArrowUp',38,1);
+  assert.equal(await settled(),'next');
+  assert(await evaluate(visible,next));
+  const moved=['next','news','street','books'];
+  assert.deepEqual(await order(),moved);
+  const text='下期预告、清晨简讯、街角来信、书店一刻';
+  assert.deepEqual(await evaluate(()=>[...document.querySelectorAll('#queue .start time,#total,#end,#preview')].map(e=>e.textContent)),
+    ['08:00:00','08:00:58','08:02:43','08:07:48','11:30','08:11:30',text]);
+  const position=await copyPosition();
+  await click(copy);
+  await until(()=>evaluate(()=>!document.querySelector('#copy [data-feedback-status]').hidden),'复制失败可重试');
+  assert.deepEqual(await order(),moved);
+  assert.deepEqual(await copyPosition(),position,'复制失败后重试按钮不移动');
+  for (const selector of [copy,'#preview','#copy [data-feedback-status]'])
+    assert(await evaluate(visible,selector),'复制失败后操作、提示和预览可见');
+  await click(copy);
+  await until(()=>evaluate(()=>!!document.querySelector('#copy .done')),'重试复制');
+  assert.deepEqual(await evaluate(()=>window.writes),[text,text]);
+  for (let i=1;i<=3;i++) {
+    await click('#undo');
+    assert.equal(await settled(),'next');
+    assert(await evaluate(visible,next));
+    assert.equal((await order()).indexOf('next'),i);
+  }
+  assert.deepEqual(await order(),initial);
+  assert(await evaluate(()=>document.querySelector('#undo').disabled && !document.querySelector('#copy .done') &&
+    document.querySelector('#preview').textContent===document.querySelector('#copy').dataset.copyText));
+  if (width===620) {
+    await viewport(620,320);
+    await evaluate(()=>document.querySelector('#queue').scrollTop=0);
+    await click('#queue [data-value=news]');
+    for (let i=0;i<3;i++) await key('ArrowDown',40,1);
+    assert.equal(await settled(),'news');
+    assert(await evaluate(visible,'#queue [data-value=news]'));
+    await evaluate(()=>document.querySelector('#queue').scrollTop=0);
+    await click('#undo');
+    assert.equal(await settled(),'news');
+    assert(await evaluate(visible,'#queue [data-value=news]'),'撤销后滚动到原节目');
+  } else {
+    const [first,last]=await evaluate(()=>['news','next'].map(id=>{
+      const r=document.querySelector('#queue [data-value='+id+']').getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2-5};
+    }));
+    await mouse('mousePressed',last);
+    await mouse('mouseMoved',first);
+    await mouse('mouseReleased',first);
+    assert.equal(await settled(),'next');
+    assert.deepEqual(await order(),moved);
+    await click('#undo');
+    assert.equal(await settled(),'next');
+    assert.deepEqual(await order(),initial);
+  }
 }

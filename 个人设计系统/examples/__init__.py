@@ -5,11 +5,11 @@ from pathlib import Path
 from export import ensure_current, install
 from pds_local import boundary, creating, inside, write
 from project import load_json, project_entries
-from . import batch, proofread
+from . import batch, proofread, reorder
 
 SYSTEM = Path(__file__).resolve().parents[1]
 PAGES = {name: (data[0],batch) for name,data in batch.EXAMPLES.items()}
-PAGES['proofread'] = ('长文校对', proofread)
+PAGES.update(proofread=('长文校对', proofread), reorder=('播出编排', reorder))
 
 
 def sources(module):

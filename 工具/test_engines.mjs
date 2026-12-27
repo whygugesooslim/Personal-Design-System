@@ -82,6 +82,11 @@ async function exercise(engine,origin) {
     console.log('  React select, dialog, Esc and remount OK');
     await exampleChecks({work:tmp,errors,evaluate,until,visit:url=>page.goto(url),
       viewport:(width,height)=>page.setViewportSize({width,height}),click:s=>page.locator(s).click(),
+      mouse:async (type,{x,y})=>{
+        await page.mouse.move(x,y);
+        if (type==='mousePressed') await page.mouse.down();
+        if (type==='mouseReleased') await page.mouse.up();
+      },
       key:(k,code,alt)=>page.keyboard.press((alt?'Alt+':'')+k),insert:text=>page.keyboard.insertText(text)});
   } finally {
     await browser.close();

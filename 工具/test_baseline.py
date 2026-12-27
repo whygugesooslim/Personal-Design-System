@@ -1064,7 +1064,7 @@ class Baseline(unittest.TestCase):
                 folder.mkdir()
                 kit=isolated_kit(folder,platform,archive)
                 names=json.loads(command(kit,'example'))['examples']
-                self.assertEqual(set(names),{'approval','ledger','proofread'})
+                self.assertEqual(set(names),{'approval','ledger','proofread','reorder'})
                 command(kit,'example','missing',success=False)
                 for key,title in names.items():
                     dest=folder/title
@@ -1895,7 +1895,7 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
             folder=self.root/'output/试样'
             trials=write_trials(folder)
             self.assertEqual(local_trials(),set(trials))
-            self.assertEqual({p.name for p in trials},{'合同审批.html','设备台账.html','长文校对.html'})
+            self.assertEqual({p.name for p in trials},{'合同审批.html','设备台账.html','长文校对.html','播出编排.html'})
             for name in ('合同审批','设备台账'):
                 self.assertIn('data-fail-once',(folder/(name+'.html')).read_text(encoding='utf-8'))
         system=json.loads((SYSTEM/'dist/system.json').read_text(encoding='utf-8'))

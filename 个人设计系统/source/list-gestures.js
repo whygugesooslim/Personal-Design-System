@@ -236,15 +236,16 @@
       if (values.length !== map.size || new Set(values).size !== map.size || values.some(v => !map.has(v)))
         throw new Error('顺序必须包含当前全部且唯一的value');
       const previous = order(root),
-        before = positions();
+        before = positions(),
+        target = value == null ? null : map.get(String(value));
       stop();
       values.forEach(v => root.append(map.get(v)));
       // Measure the destination before FLIP temporarily paints each row at its old position.
-      if (reason === 'keyboard')
-        map.get(value)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      target?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       flip(before);
       if (values.join('\0') !== previous.join('\0'))
         emit(root, 'reorder', { order: order(root), previous, reason, value });
+      target?.focus({ preventScroll: true });
       return true;
     }
     ctx.on(root, 'pointerdown', e => {
@@ -324,7 +325,6 @@
       if (next < 0 || next >= values.length) return;
       [values[i], values[next]] = [values[next], values[i]];
       setOrder(values, 'keyboard', node.dataset.value);
-      node.focus({ preventScroll: true });
     });
     ctx.on(window, 'blur', () => finish(true));
     ctx.on(window, 'resize', () => finish(true));
