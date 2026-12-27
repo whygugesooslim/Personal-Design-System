@@ -39,7 +39,7 @@ def content(_):
 
 CSS = '''
 body{margin:0;--title:"Songti SC","Noto Serif CJK SC",SimSun,serif}
-main{max-width:1160px;margin:auto;padding:clamp(20px,3vw,42px)}
+main{max-width:1160px;margin:auto;padding:clamp(24px,4vh,42px) clamp(20px,3vw,42px)}
 header,.station,.lead,.span{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .station{font-size:17px;letter-spacing:.06em;gap:10px}
 .station svg,h1 span{color:var(--pds-accent)}
@@ -81,28 +81,17 @@ footer:has([data-feedback-status]:not([hidden])) .preview span{display:none}
 #copy [data-feedback-status]{color:var(--pds-danger)}
 #preview{grid-area:2/1;user-select:all}
 #undo,#copy button{grid-row:1/3}
+@media(max-width:1100px){
+  main{padding-block:20px}h1{margin:16px 0 20px}
+  .desk{--gap:20px}#queue{margin-top:8px}
+  #queue .pds-reorder-item{min-height:66px}
+  .dial{max-width:204px}
+}
 @media(max-width:920px){
   .desk{display:block}.clock{flex-direction:row;align-items:center;gap:10px;border:0;padding-block:12px}
   .clock h2,.dial svg,.dial::before{display:none}
   .dial{display:block;width:auto;margin:0 auto 0 0;aspect-ratio:auto}
   .dial div{position:static}
   #total,.span time{display:inline;font-size:16px;margin:0 0 0 8px}
-  #queue .pds-reorder-item{min-height:66px}
-}
-@media(max-height:825px){
-  main{padding-block:16px}h1{font-size:clamp(42px,7vh,54px);margin:10px 0 16px}
-  .desk{--gap:clamp(16px,calc(8vh - 32px),32px)}#queue{gap:8px;margin-top:6px}
-  #queue .pds-reorder-item{min-height:clamp(56px,calc(10vh - 2px),74px)}
-  .dial{max-width:204px}footer{padding-block:10px}
-}
-@media(max-height:600px),(max-width:920px) and (max-height:670px){
-  main{padding:5px 18px}header{float:right}h1{font-size:28px;line-height:42px;margin:0 0 5px}
-  .station{display:none}.desk{--gap:14px;clear:both}.schedule{padding-block:4px}
-  .lead h2{font-size:18px}#queue{margin-top:0;max-height:max(114px,calc(100dvh - 201px));overflow:auto;gap:5px;padding-block:4px}
-  #queue .pds-reorder-item{min-height:44px;gap:12px}
-  #queue time,small{display:inline}small{margin-right:6px}
-  #queue strong{font-size:17px}#feedback{margin:0;line-height:20px;min-height:20px}
-  .clock{padding-block:5px;line-height:1.4}.dial{max-width:150px}
-  footer{padding-block:6px}
 }
 '''

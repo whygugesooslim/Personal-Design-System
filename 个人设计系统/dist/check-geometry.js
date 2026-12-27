@@ -842,7 +842,7 @@ export function installGeometry(PersonalDesign) {
       }
       if (tiny >= rows.length * 2 / 3) return '多条记录的主要文字小于常规控件文字，请核对相近记录能否直接辨认。';
       if (sparse >= rows.length * 2 / 3 && continues(el))
-        return '记录间距较大且列表需要滚动。试缩小行内空隙能否同时对照更多记录，保留分组间距。';
+        return '记录间距较大。用实际数据核对相邻记录是否便于对照，保留有助于分组和扫读的留白。';
     });
     advise('U50', 'dialog[open],[role=dialog],.detail-panel', (el, r, s) => {
       const fields = [...el.querySelectorAll('dd,td,[data-field],.detail-specs')].filter(visible);

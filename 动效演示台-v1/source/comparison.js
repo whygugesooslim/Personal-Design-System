@@ -4,7 +4,7 @@ import { mountPreview } from '../../个人设计系统/dist/foundation-preview.j
 mountPreview(mount);
 
 const main = document.querySelector('.sample-main');
-const sizes = { compact: [960, 900], desktop: [1512, 982], wide: [2560, 1440], ultrawide: [3440, 1440] };
+const sizes = JSON.parse(main.dataset.sizes);
 let mode = 'desktop',
   current;
 function fit() {
@@ -19,7 +19,7 @@ function fit() {
   frame.parentElement.style.width = width * scale + 'px';
   frame.parentElement.style.height = height * scale + 'px';
   current.querySelector('.sample-size').textContent =
-    width + ' × ' + height + '　·　' + Math.round(scale * 100) + '%';
+    width + ' × ' + height + ' CSS px　·　预览比例 ' + Math.round(scale * 100) + '%';
 }
 
 // Show the library's theme in the preview, without overwriting a standalone project's preference.

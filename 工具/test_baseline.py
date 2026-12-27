@@ -2027,9 +2027,7 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         self.assertEqual(geometry_source(runtime),geometry_source(runtime.replace('\n  ','\n    ')))
         self.assertFalse(geometry_source(runtime.replace('check-geometry:end','removed')))
         for rules,alerts in [
-            ('body.pds{min-width:720px}',{'U24'}),
-            ('.pds[data-pds-project]{min-inline-size:621px}',{'U24'}),
-            ('body{min-width:620px} .grid{min-width:900px} @media(min-width:960px){body{min-width:900px}}',set()),
+            ('body.pds{min-width:900px} .pds[data-pds-project]{min-inline-size:900px}',set()),
             ('@media(min-width:1650px){body.pds{--row-h:65px;--font:15px}}',{'U47'}),
             ('@media(min-width:1650px){body.pds[data-density=compact]{--row-h:44px;--font:13px}}',set()),
             ('@media(max-width:1179px){#inspector{position:absolute}}',{'U48'}),

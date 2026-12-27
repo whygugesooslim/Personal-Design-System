@@ -31,10 +31,6 @@ article p,.passage{margin:1em 0 0;text-wrap:pretty}
   font:inherit;font-weight:600;max-width:100%;--pds-button-fill:var(--pds-checked)}
 #rename .pds-overlay-layer{font-family:var(--pds-font);--pds-overlay-dialog-width:340px}
 #rename .pds-overlay-content p{margin:0 0 12px}
-@media(max-height:540px){
-  header{padding-block:6px}article{padding-top:16px}article>section{margin-top:16px}
-  article p,.passage{margin-top:12px}
-}
 '''
 
 

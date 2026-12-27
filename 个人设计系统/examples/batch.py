@@ -12,16 +12,19 @@ EXAMPLES={
 }
 
 CSS='''
-body{margin:0}main{max-width:1040px;margin:0 auto;padding:clamp(18px,4vw,64px)}
+body{margin:0}main{max-width:1120px;margin:0 auto;padding:clamp(28px,6vh,64px) clamp(20px,4vw,56px)}
 header,form,fieldset,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header span{margin-right:auto;color:var(--pds-muted)}h1{font-size:26px;line-height:1.4;margin:0}
-p{margin:0}legend{color:var(--pds-muted)}form{align-items:flex-end;margin:26px 0 18px}
+header{justify-content:space-between}h1{font-size:32px;line-height:1.4;margin:0 0 6px}
+p{margin:0}header p,legend{color:var(--pds-muted)}form{align-items:flex-end;margin:clamp(24px,4vh,40px) 0 8px}
 fieldset{border:none;padding:0;margin:0 auto 0 0;column-gap:16px}
+fieldset .pds-checkbox{min-height:var(--pds-button-height)}
 legend{margin-bottom:8px;padding:0}form .pds-label{width:163px}
-footer{padding:16px 0;scroll-margin-block:6px}footer>div:first-child{flex:1 1 240px}
-.pds-table :is(th,td){padding-block:4px;font-variant-numeric:tabular-nums}
-td:nth-child(2){font-family:var(--pds-mono)}tr[data-failed] td:last-child{color:var(--pds-danger)}
-.pds-table :is(td,th):first-child{width:44px;padding-inline:12px}
+footer{padding:22px 0;scroll-margin-block:6px}footer>div:first-child{flex:1 1 240px}
+.pds-table{font-variant-numeric:tabular-nums}
+td:nth-child(2){font-family:var(--pds-mono)}td:nth-child(3){font-weight:500}
+tr[data-complete] td:last-child{color:var(--pds-muted)}tr[data-failed] td:last-child{color:var(--pds-danger)}
+.pds-table :is(td,th):first-child{width:1%}
+.pds-table .pds-checkbox{display:flex}
 .pds-table .pds-checkbox span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
 #empty{text-align:center;padding:24px}#error:not(:empty){margin-bottom:14px}
 #result{outline-offset:4px;color:var(--pds-muted)}#result:not(:empty){margin-top:4px}
@@ -29,17 +32,6 @@ td:nth-child(2){font-family:var(--pds-mono)}tr[data-failed] td:last-child{color:
   fieldset{flex-basis:100%}legend{float:left;margin:0 6px 0 0}
   form .pds-label{display:flex;width:auto;align-items:center}form .pds-input{width:151px}
   .pds-table :is(th,td){padding-inline:7px}
-}
-@media(max-height:540px){
-  main{display:flex;flex-direction:column;max-height:100dvh;padding-block:6px}
-  header,form,footer,#error{flex:none}
-  form{margin:4px 0 8px;row-gap:4px}
-  #error:empty{display:none}
-  .pds-table-wrap{min-height:96px}
-  .pds-table :is(th,td){padding-block:0}
-  .pds-table .pds-checkbox{display:flex}
-  footer{padding:6px 0 0}
-  #result:not(:empty){margin-top:0}
 }
 '''
 
@@ -61,7 +53,7 @@ def content(key):
                     f'<td data-status>{done if i==0 else waiting}</td></tr>')
     reason='签章超时' if key=='approval' else '同步超时'
     return f'''<main data-done="{done}" data-failure="{reason}">
-<header><h1>{title}</h1><span>模拟数据 · {records[1][0]} 首次提交会失败</span><div data-pds-theme-picker></div></header>
+<header><div><h1>{title}</h1><p>模拟数据 · {records[1][0]} 首次提交会失败</p></div><div data-pds-theme-picker></div></header>
 <form novalidate><fieldset><legend>{category} · 可多选</legend>{groups}</fieldset>{dates}
 <button type="reset" class="pds-button">重置筛选</button></form>
 <p id="error" class="pds-field-error" role="alert"></p>

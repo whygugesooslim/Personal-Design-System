@@ -6,10 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { format, pathToFileURL } from 'node:url';
-import { serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
+import { views, serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
 import { exampleChecks } from './example-checks.mjs';
-import { reorderVisibility } from './gesture-checks.mjs';
 
 const install=process.argv.includes('--install');
 const work=path.resolve('tmp/work');
@@ -48,12 +47,12 @@ async function exercise(engine,origin) {
   }
   const browser=await engine.launch({env});
   try {
-    const page=await browser.newPage({viewport:{width:1512,height:982}});
+    const page=await browser.newPage({deviceScaleFactor:views.desktop.deviceScaleFactor});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(6000);
     const evaluate=(fn,arg)=>page.evaluate(fn,arg);
-    const viewport=width=>page.setViewportSize({width,height:982});
+    const viewport=({width,height}=views.desktop)=>page.setViewportSize({width,height});
     const until=async (check,label)=>{
       const end=Date.now()+8000;
       while (Date.now()<end) {
@@ -66,22 +65,18 @@ async function exercise(engine,origin) {
     console.log(engine.name(),browser.version());
     await ticketExportChecks({evaluate,viewport,visit:query=>page.goto(origin+'/tickets.html'+query)});
     console.log('  CSV OK');
-    await viewport(1512);
+    await viewport();
     await page.goto(origin+'/columns.html');
     const widths=await evaluate(measureColumns,{name:'layout',inspector:'/inspector.js'});
     console.log('  U39',widths.join(' '));
     await viewChecks(evaluate,'layout');
-    await reorderVisibility({evaluate,viewport:(width,height)=>page.setViewportSize({width,height}),
-      click:s=>page.locator(s).click(),key:k=>page.keyboard.press('Alt+'+k)});
-    console.log('  U46 focus in viewport and scroll container OK');
-    await viewport(1512);
     await page.goto(origin+'/index.html');
     await exerciseHost({evaluate,until,click:s=>page.locator(s).click(),key:k=>page.keyboard.press(k),
       insert:text=>page.keyboard.insertText(text)},false);
     assert.deepEqual(errors,[]);
     console.log('  React select, dialog, Esc and remount OK');
     await exampleChecks({work:tmp,errors,evaluate,until,visit:url=>page.goto(url),
-      viewport:(width,height)=>page.setViewportSize({width,height}),click:s=>page.locator(s).click(),
+      viewport,click:s=>page.locator(s).click(),
       mouse:async (type,{x,y})=>{
         await page.mouse.move(x,y);
         if (type==='mousePressed') await page.mouse.down();

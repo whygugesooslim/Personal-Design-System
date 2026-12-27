@@ -226,6 +226,9 @@ def sample_gallery(site, cases, version):
     header=ui.site_header(site,prefix='../',current='整页样板',
                           search=ui.studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
     samples=site['samples']
+    views=json.loads((ROOT.parent/'工具/viewports.json').read_text(encoding='utf-8'))
+    modes=[{'label':view['label'],'value':key} for key,view in views.items()]
+    sizes=json.dumps({key:[view['width'],view['height']] for key,view in views.items()})
     pages=[];entries=[];groups=[]
     for order,(project,page) in enumerate(samples.items()):
         code,title,symbol=page['id'],page['title'],page['icon']
@@ -247,7 +250,7 @@ def sample_gallery(site, cases, version):
               <p>{action}</p>{ui.studio_action("查看动效","index.html#"+case["id"],loc+"-more")}</div>''')
         groups.append(f'''<nav aria-label="{project}的动效" data-sample-uses="{code}" class="studio-group sample-uses"{' hidden' if order else ''}>
            <h2>页面中的动效<small>{len(actions)}</small></h2>{"".join(rows)}</nav>''')
-        mode=ui.segment([{'label':'半屏','value':'compact'},{'label':'桌面','value':'desktop'},{'label':'宽屏','value':'wide'},{'label':'超宽','value':'ultrawide'}],label=project+'预览尺寸',value='desktop')
+        mode=ui.segment(modes,label=project+'预览尺寸',value='desktop')
         pages.append(f'''<section class="studio-sample" id="{code}" data-studio-view{' hidden' if order else ''}>
          <header class="studio-bar"><div class="studio-heading"><h1>{project}</h1><span>{title}</span></div>
           <div class="studio-actions">{mode}<a class="pds-button pds-button--primary" href="{url}" target="_blank" rel="noopener">打开样板{ui.icon("external")}</a></div></header>
@@ -265,7 +268,7 @@ def sample_gallery(site, cases, version):
       <link rel="stylesheet" href="../个人设计系统/dist/foundation-preview.css?v={version}">
       <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
       <body class="pds pds-studio" data-pds-project="handbook">{header}
-       <div class="studio-shell">{rail}<main class="studio-main sample-main pds-scroll-region" tabindex="-1">{"".join(pages)}</main></div>
+       <div class="studio-shell">{rail}<main class="studio-main sample-main pds-scroll-region" data-sizes="{e(sizes)}" tabindex="-1">{"".join(pages)}</main></div>
        <script type="module" src="source/comparison.js?v={version}"></script>
       </body></html>'''
 

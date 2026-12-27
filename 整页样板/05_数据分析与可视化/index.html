@@ -947,7 +947,6 @@ body.pds {
   --clay:var(--pds-accent);
   --ease:var(--pds-ease);
   background:var(--paper);
-  min-width:620px; /* 1280px 桌面放大至 200% 后仍给常驻滚动条留出空间。 */
   line-height:1.5;
   font-variant-numeric:tabular-nums lining-nums;
 }
@@ -1146,10 +1145,6 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   #records .share i{display:none}
   #records .more{width:23px;padding:0 8px 0 0}
   #records th button{gap:2px}
-}
-@media(max-width:700px){
-  #records :is(th,td){padding-inline:4px}
-  #records .more{width:20px;padding-inline:0 4px}
 }
 @media(prefers-reduced-motion:reduce){.measure-pick::after,.ring path,.key-row{transition:none!important}}
 @media(forced-colors:active){.ring path{stroke:CanvasText}.dot{outline:1px solid CanvasText}#chart .line{stroke:CanvasText}#chart text{fill:CanvasText}}

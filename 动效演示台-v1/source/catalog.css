@@ -248,8 +248,8 @@ body.pds-catalog{
 .sample-main{padding-bottom:16px}
 .studio-sample{display:flex;flex-direction:column;min-height:606px;height:100%}
 .studio-sample .studio-bar{margin-bottom:18px}
-.studio-sample .studio-actions{gap:18px}
-.studio-sample .pds-content-segment{--pds-content-segment-pad:20px}
+.studio-sample .studio-actions{gap:18px;flex-wrap:wrap;max-width:100%}
+.studio-sample .pds-content-segment{--pds-content-segment-pad:16px}
 .sample-brief{margin-bottom:20px}
 @container studio (max-width:660px){
   .studio-sample .studio-heading>span{display:none}
@@ -257,12 +257,6 @@ body.pds-catalog{
   .studio-sample .studio-actions{gap:12px}
   .studio-sample .pds-content-segment{--pds-content-segment-pad:12px}
   .studio-sample .studio-bar{gap:10px;flex-wrap:wrap;min-height:fit-content}
-}
-@media (max-height:670px){
-  .studio-sample{min-height:395px}
-  .studio-sample .studio-bar,.studio-sample .sample-brief{margin-bottom:12px}
-  .studio-sample .sample-mat{padding:12px}
-  .studio-sample .sample-caption{padding-top:8px}
 }
 .sample-instruction:not([hidden]),.sample-instruction-title,.sample-caption{display:flex;align-items:center;gap:14px}
 .sample-instruction-title{gap:10px;flex:none;font-size:14px}

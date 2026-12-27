@@ -23,7 +23,19 @@ def write_trials(folder):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stdout',choices=PAGES)
+    parser.add_argument('--long',action='store_true',help='仅为滚动测试扩充播出单或审批列表')
     args=parser.parse_args()
+    # Only the disposable browser fixture gets extra data. Render through the normal application.
+    if args.long:
+        if args.stdout=='reorder':
+            from examples import reorder
+            titles='天气 城市路况 早间访谈 旧物故事 晨读 一周影讯 听众来电 街巷声音 公园晨练 新展推荐 周末市集 小店探访 生活问答 音乐手记 校园报道 天气更新'
+            reorder.SHOWS[-1:-1]=[(f'show{i}',title,90+i,60) for i,title in enumerate(titles.split())]
+        elif args.stdout=='approval':
+            from examples import batch
+            batch.EXAMPLES['approval'][-1].extend((f'HT-{100+i}',f'{i} 号厅设备检修','工程',10+i) for i in range(1,17))
+        else:
+            parser.error('--long 需要 --stdout reorder 或 --stdout approval')
     if args.stdout:
         print(render(args.stdout))
     else:

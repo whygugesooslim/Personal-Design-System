@@ -667,13 +667,6 @@ def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
                 relevant={k:v for k,v in props.items() if k in keys}
                 if relevant:
                     review.add(code,path,at,relevant,probe)
-            # A wide data table or a canvas can scroll locally. Only inspect an unconditional page minimum.
-            if not at_stack and props.keys() & {'min-width','min-inline-size'} and any(
-                    re.fullmatch(r'(?:html|body|:root|#app|#root|\.pds)(?:[.#][\w-]+|\[[^]]+\])*',part)
-                    for part in split_selectors(raw_selector)):
-                check('U24',('min-width','min-inline-size'),lambda d:problem(
-                    any(float(m[1])>620 for v in d.values() if (m:=re.fullmatch(r'(\d+(?:\.\d+)?)px',v))),
-                    '页面最小宽度超过默认上限 620px。复查 1280 桌面放大 200% 后的主操作与返回，宽表可在局部滚动'))
             if path.name=='catalog.css' and raw_selector.strip()=='#inspector':
                 check('U48',('position','width','grid-area','grid-column','grid-row',
                              '--pds-panel-width','--pds-panel-min','--pds-panel-max'),
@@ -689,7 +682,7 @@ def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
                     and 'data-density' not in selector and ('body.pds' in selector or '.pds-table' in selector)):
                 check('U47',('--row-h','--font','font-size','--pds-table-pad-y'),
                       lambda d:problem('--row-h' in d and bool({'--font','font-size'} & d.keys()),
-                                       '宽屏断点同时改变字号和行高，请检查编号及可见行数'))
+                                       '宽屏断点同时改变字号和行高，请检查编号和用户选定的密度'))
             if '[data-pds-photo-row]' in selector or '[data-pds-photo-grid]' in selector:
                 check('U25',('flex-wrap','flex-flow','display','gap','row-gap','column-gap','grid-template-columns'),
                       lambda d,row='[data-pds-photo-row]' in selector:problem(

@@ -162,7 +162,8 @@ Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built
 - For continuous corners, multiply the height by `14 / 48.5`. Subtract the inset from the outer radius for nested surfaces. A circular thumb sits on a capsule track.
 - Search stays white in both themes and supports Esc to clear. Rows distinguish hover, current and checked states. Avoid a second marker when the current row is already clear.
 - Buttons sink `1px` on press. Tabs share a sliding indicator. Segments settle with a small rebound. Standalone links can use an underline sweep. Dense rows with a hover fill skip the underline. Dropdown arrows rotate in place. Support keyboard input and reduced motion.
-- Drag either sidebar or a drawer by its inner edge. The left sidebar defaults to `20vw`, capped at `320px`. Keep the minimum page width at or below `620px`. Check the main action and return path at 200% zoom on a 1280px desktop. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
+- **Design for everyday desktop use first.** Check composition, spacing and density with real tasks. In split view, allow scrolling and verify controls and focus. On wide screens, check line length and panel proportions.
+- Drag either sidebar or drawer by its inner edge. The left sidebar defaults to `20vw`, capped at `320px`. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
 
 ---
 
@@ -280,7 +281,7 @@ Save as `index.html` at the project root. Set `data-pds-project` to your ID and 
 <!-- pds:source -->
 ### Local Interactive Workbench
 
-Launch the local preview from the repository root to browse the **Design Handbook, Motion Library, Project Reference, and Full-Page Examples** offline. Compare any two effects or try a live page in half-screen, desktop, widescreen or ultrawide view.
+Launch the offline preview from the repository root. Compare effects or try pages in the measured Mac browser viewport, split view or simulated external displays.
 
 - macOS: run [Launch Preview (`打开动效预览.command`)](打开动效预览.command) (stop with [Stop Preview](关闭设计服务.command))
 - Windows: run [Launch Preview (`打开动效预览.cmd`)](打开动效预览.cmd) (stop with [Stop Preview](关闭设计服务.cmd))

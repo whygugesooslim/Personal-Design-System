@@ -1,6 +1,26 @@
 // Browser-level contracts shared by the local Chromium and Playwright drivers.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createServer } from 'node:http';
+
+// CSS content areas at 100% browser zoom. DPR affects rasterization only.
+export const views = JSON.parse(fs.readFileSync(new URL('./viewports.json',import.meta.url),'utf8'));
+// A half-width window on a 1080p monitor still fits the gallery next to its inspector.
+export const hdSplit = {...views.hd,label:'1080p 分屏',width:views.hd.width/2};
+export const desktops = Object.values(views).filter(view=>view!==views.split);
+
+// Only reveal controls before an ordinary action. Check returned focus without scrolling it into place.
+export function visible(selector) {
+  const el=document.querySelector(selector),r=el?.getBoundingClientRect();
+  return !!r && r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth &&
+    el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+}
+
+export async function reach({evaluate,until},selector) {
+  if (await evaluate(visible,selector)) return;
+  await evaluate(s=>document.querySelector(s).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}),selector);
+  await until(()=>evaluate(visible,selector),'滚动后能操作 '+selector);
+}
 
 export function serveFiles(files) {
   return createServer((req, res) => {
@@ -19,7 +39,10 @@ export async function measureColumns({name,inspector}) {
   const issues=()=>api.checkGeometry(document,['U39']).issues;
   const box=document.querySelector('.pds-columns'), main=box.querySelector('main');
   const rows=[];
-  for (const width of [1512,1000,960,720,620,480,1024]) {
+  // Embed the same component in a full, two-thirds, half and one-third pane, then expand again.
+  const available=document.documentElement.clientWidth;
+  for (const fraction of [1,2/3,1/2,1/3,1]) {
+    const width=Math.round(available*fraction);
     box.style.width=width+'px';
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const handles=[...box.querySelectorAll('.pds-splitter')].filter(el=>el.offsetWidth);
@@ -98,13 +121,15 @@ async function ticketExportAfterDetail({action,filter=''}) {
 
 export async function ticketExportChecks({viewport,visit,evaluate}) {
   const ids = ['1036','1035'];
-  for (const [width,action] of [[950,'watch'],[950,''],[950,'advance'],[640,'watch'],[1119,'watch'],[1120,'watch'],[1512,'watch']]) {
-    await viewport(width);
-    await visit('?detail='+width+action);
-    assert.deepEqual(await evaluate(ticketExportAfterDetail,{action}),{selection:ids,ids,focus:'1034'},
-      '详情返回后的勾选与 CSV：' + width + ' ' + (action || '只读'));
+  for (const view of [views.split,views.desktop]) {
+    await viewport(view);
+    for (const action of ['watch','','advance']) {
+      await visit('?detail='+view.width+action);
+      assert.deepEqual(await evaluate(ticketExportAfterDetail,{action}),{selection:ids,ids,focus:'1034'},
+        '详情返回后的勾选与 CSV：' + view.label + ' ' + (action || '只读'));
+    }
   }
-  await viewport(715);
+  await viewport(views.split);
   assert.deepEqual(await evaluate(ticketExportAfterDetail,{action:'watch',filter:'GW-1035'}),
     {selection:['1035'],ids:['1035'],focus:'1034'},'缩窄后保留勾选，筛掉的工单不导出');
 }

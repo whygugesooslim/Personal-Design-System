@@ -1,8 +1,8 @@
 // Run against 工具/preview.py. Only Node and an installed Chromium browser are needed.
 import assert from 'node:assert/strict';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
-import { gestureChecks, reorderVisibility } from './gesture-checks.mjs';
-import { serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
+import { gestureChecks } from './gesture-checks.mjs';
+import { views, desktops, hdSplit, reach, serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -137,7 +137,7 @@ async function until(check, label) {
   throw Error('等待超时 ' + label);
 }
 
-async function viewport(width = 1512, height = 982, deviceScaleFactor = 1) {
+async function viewport({width,height,deviceScaleFactor}=views.desktop) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
   await evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 }
@@ -446,7 +446,7 @@ async function columnExamples(server,files) {
     const metrics=await evaluate(measureColumns,{name:id,inspector:'/alpha/design/preview/check-geometry.js'});
     await viewChecks(evaluate,id);
     await resizeSide('aside[data-pds-side=right]',true,true);
-    await viewport(640,400,2);
+    await viewport(views.split);
     await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');
     await resizeSide('aside[data-pds-sidebar=articles]',false,true);
     await click('main .pds-button');
@@ -739,7 +739,6 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
     await send('Page.navigate',{url:target.href});
     await until(()=>evaluate(href=>location.href===href && document.readyState==='complete',target.href),'手势项目');
     await gestureChecks({evaluate,until,click,key,mouse});
-    await reorderVisibility({evaluate,viewport,click,key});
     assert.deepEqual(errors,[],'手势项目');
     console.log('U04 / U11 / U46 OK');
     console.log('Independent copies and input ownership OK');
@@ -838,11 +837,11 @@ async function referenceChecks() {
   });
   assert.deepEqual(state, ['', 'all', ...Array(8).fill(true)], 'U45 局部挂载、重复调用或实例隔离');
 
-  for (const [width, hash, selector] of [
-    [960, 'reference-type', '#type-display-small .pds-reference-type-text'],
-    [720, 'reference-sizes', '#size-radius-control h3']
+  for (const [view, hash, selector] of [
+    [hdSplit, 'reference-type', '#type-display-small .pds-reference-type-text'],
+    [views.split, 'reference-sizes', '#size-radius-control h3']
   ]) {
-    await viewport(width, 820);
+    await viewport(view);
     await evaluate(id => { location.hash = id; }, hash);
     await until(() => evaluate(s => !!document.querySelector(s).offsetHeight, selector), hash);
     const result = await evaluate(s => {
@@ -912,7 +911,7 @@ async function sidebarChecks(name) {
   }
   if (name==='gallery') await evaluate(() => document.querySelector('#close-detail').click());
   if (!['01','02','05','06'].includes(name)) return;
-  await viewport(900,820);
+  await viewport(views.split);
   if (name==='01') await evaluate(() => document.querySelector('#focus').click());
   const drawers = await evaluate(() => [...document.querySelectorAll('[data-pds-overlay=drawer]')].map(n=>n.id));
   for (const id of drawers) {
@@ -1243,27 +1242,31 @@ async function ordersChecks() {
   assert.deepEqual(counts.selected, ['已选 1 项', '已选 2 项', '已选 1 项', ''], 'U38 连续勾选与取消');
   for (const density of ['roomy', 'compact']) {
     await evaluate(d => document.querySelector('#density [data-value=' + d + ']').click(), density);
-    let last;
-    for (const width of [1649, 1650, 2099, 2100]) {
-      await viewport(width, 920);
+    let chosen;
+    const heights=new Map();
+    for (const view of desktops) {
+      await viewport(view);
       const row = await evaluate(() => {
-        const rows = [...document.querySelectorAll('#states tbody tr')].filter(el => el.offsetHeight);
-        const edge = rows[0].closest('[role=tabpanel]').getBoundingClientRect().bottom;
+        const row = document.querySelector('#states [role=tabpanel]:not([hidden]) tbody tr');
         return {
           density: document.body.dataset.density,
-          size: getComputedStyle(rows[0].querySelector('td.subject')).fontSize,
-          height: rows[0].offsetHeight,
-          count: rows.filter(el => el.getBoundingClientRect().bottom <= edge + 0.5).length,
+          size: getComputedStyle(row.querySelector('.row-title .lk')).fontSize,
+          minimum: getComputedStyle(row).getPropertyValue('--row-h'),
+          stacked: !!row.querySelector('.subline').offsetHeight,
+          height: row.offsetHeight,
           issues: PersonalDesign.checkGeometry(document, ['U47']).issues
         };
       });
       assert.equal(row.density, density);
-      assert.deepEqual(row.issues, [], 'U47 编号断行 ' + width);
-      if (width === 1650 || width === 2100)
-        assert.deepEqual(row, last, 'U47 跨宽屏断点改变了用户选择的密度 ' + width);
-      last = row;
+      assert.deepEqual(row.issues, [], 'U47 编号断行 ' + view.label);
+      chosen ??= [row.size,row.minimum];
+      assert.deepEqual([row.size,row.minimum],chosen,'U47 宽屏改变了用户选定的密度 ' + view.label);
+      // A location under the title needs more room than a separate location column.
+      if (!heights.has(row.stacked)) heights.set(row.stacked,row.height);
+      assert.equal(row.height,heights.get(row.stacked),'U47 相同字段排布的实际行高 ' + view.label);
     }
   }
+  await viewport();
 }
 
 async function assignTickets() {
@@ -1361,10 +1364,43 @@ async function layerChecks() {
   }
 }
 
-// U36 只量演示台。按当前实际排的卡片分组，内嵌的长按、悬停目标无需移到操作行。
-// Two desktop zoom checks. At 200% a 1280×800 window has 640×400 CSS pixels,
-// with a little less room on systems that reserve space for the scrollbar.
-async function zoomChecks(name, width) {
+// Measure the real samples. Keep visual judgement out of the shared component inspector.
+async function desktopLayout(name) {
+  const panels={
+    '01':['#rail','#prose'], '02':['#left','#desk','#right'], gallery:['.lab-side','#gallery'],
+    '04':['.mat','.notes'], '05':['#trend','#mix'], '06':['#left','#desk','#right']
+  }[name];
+  if (!panels) return;
+  const report=[];
+  let readingWidth;
+  for (const view of desktops) {
+    await viewport(view);
+    const result=await evaluate(selectors=>{
+      const boxes=selectors.map(s=>document.querySelector(s).getBoundingClientRect());
+      const fits=boxes.every((r,i)=>r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1 &&
+        (!i || boxes[i-1].right<=r.left+1));
+      const issues=PersonalDesign.checkGeometry(document,['U39']).issues;
+      return {size:[innerWidth,innerHeight,devicePixelRatio],fits:fits && document.documentElement.scrollWidth<=innerWidth+1,
+        widths:boxes.map(r=>Math.round(r.width)),issues};
+    },panels);
+    const label=name+' '+view.label;
+    assert.deepEqual(result.size,[view.width,view.height,view.deviceScaleFactor],label);
+    assert(result.fits,label+' 分栏重叠或越界');
+    assert.deepEqual(result.issues,[],label+' 侧栏');
+    const [left,center,right]=result.widths;
+    if (name==='01' && view.width>=views.qhd.width) {
+      readingWidth ??= center;
+      assert.equal(center,readingWidth,label+' 正文达到行宽上限后仍随视口拉长');
+    }
+    if (right) assert(center>Math.max(left,right),label+' 辅助面板挤占主区');
+    report.push(view.label+' '+result.widths.join('/'));
+  }
+  console.log(name,'分栏宽度',report.join(' · '));
+  await viewport();
+}
+
+// Allow scrolling to an action and verify both routes in split view.
+async function routeChecks(name) {
   const routes = {
     '01': ['#focus', '#split', '#focus[aria-checked=true]'],
     '02': ['#create [data-overlay-trigger]', '#create [data-overlay-dismiss=cancel]', '#create[data-open=true]'],
@@ -1375,41 +1411,58 @@ async function zoomChecks(name, width) {
   };
   if (!routes[name]) return;
   const [open, back, shown] = routes[name];
-  const visible = (button, opened) => evaluate(({button, shown, opened}) => {
-    const e = document.querySelector(button), current = document.querySelector(shown);
-    if (!e || Boolean(current?.getClientRects().length) !== opened) return false;
-    const r = e.getBoundingClientRect();
-    return document.documentElement.scrollWidth <= innerWidth + 1 &&
-      r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth &&
-      e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
-  }, {button, shown, opened});
-  await viewport(width, 400, 2);
-  await until(() => visible(open, false), name + ' 缩放后入口');
-  if (name === '05' || name === '06') assert(await visible('#export', false), name + ' 导出入口');
+  const check = selector => reach({evaluate,until},selector);
+  const state = opened => until(()=>evaluate(({shown,opened})=>
+    Boolean(document.querySelector(shown)?.getClientRects().length)===opened &&
+    document.documentElement.scrollWidth<=innerWidth+1,{shown,opened}),name+' '+(opened?'打开':'返回'));
+  await viewport(views.split);
+  await state(false);
+  if (name === '05' || name === '06') await check('#export');
   if (name==='02') {
-    await evaluate(()=>document.querySelector('#states table [data-select-all]').click());
-    assert(await visible('#csv button',false) && await visible('#bulk-assign',false),'缩放后批量与导出');
-    assert(await evaluate(()=>{
-      const selection=document.querySelector('#selection'),foot=document.querySelector('#list-foot');
-      return selection.offsetHeight<30 && foot.scrollWidth<=foot.clientWidth+1 &&
-        document.querySelector('#csv button').getBoundingClientRect().top<selection.getBoundingClientRect().bottom;
-    }),'计数与操作同排');
+    const all='#states table [data-select-all]';
+    await check(all);
+    await click(all);
+    await check('#csv button');
+    await check('#bulk-assign');
     await click('#bulk-assign');
     await until(()=>evaluate(()=>document.querySelector('#editor').dataset.open==='true'),'窄屏批量分派');
     await key('Escape',27);
-    await until(()=>visible('#bulk-clear',false),'窄屏取消分派后返回');
+    await until(()=>evaluate(()=>document.querySelector('#editor').dataset.open==='false'),'窄屏取消分派后返回');
+    await check('#bulk-clear');
     await click('#bulk-clear');
   }
+  await check(open);
   await click(open);
-  await until(() => visible(back, true), name + ' 缩放后返回');
+  await state(true);
+  await check(back);
   await click(back);
-  await until(() => visible(open, false), name + ' 缩放后还原');
+  await state(false);
+  await check(open);
+}
+
+async function sampleSizes() {
+  const view='.studio-sample:not([hidden])';
+  const frame=()=>evaluate(s=>{
+    const win=document.querySelector(s+' iframe').contentWindow;
+    return [win.innerWidth,win.innerHeight];
+  },view);
+  assert.deepEqual(await frame(),[views.desktop.width,views.desktop.height],'样板默认展示内屏网页内容区');
+  for (const [mode,{width,height}] of Object.entries(views).reverse()) {
+    await click(view+' [data-value="'+mode+'"]');
+    assert.deepEqual(await frame(),[width,height],mode);
+  }
+  await viewport(views.split);
+  for (const selector of ['[data-value="split"]','[data-value="desktop"]']) {
+    await click(view+' '+selector);
+    assert(await evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'分屏预览切换溢出');
+  }
   await viewport();
 }
 
+// U36 只量演示台。按当前实际排的卡片分组，内嵌的长按、悬停目标无需移到操作行。
 async function previewRows() {
-  for (const width of [1512, 1920, 2560]) {
-    await viewport(width);
+  for (const view of desktops) {
+    await viewport(view);
     const gaps = await evaluate(() => {
       const rows = new Map(), errors = [];
       for (const card of document.querySelectorAll('#cards > .lab-card:not([hidden])')) {
@@ -1436,7 +1489,7 @@ async function previewRows() {
       }
       return errors;
     });
-    assert.deepEqual(gaps, [], 'U36 同排预览或操作错位 ' + width);
+    assert.deepEqual(gaps, [], 'U36 同排预览或操作错位 ' + view.label);
   }
   await viewport();
 }
@@ -1462,7 +1515,7 @@ async function dropdownPreview() {
 }
 
 async function galleryChecks() {
-  await viewport(2560, 1080);
+  await viewport(views.qhd);
   const preview = await evaluate(() => {
     const input = document.querySelector('#lab-search');
     input.value = '62';
@@ -1472,7 +1525,7 @@ async function galleryChecks() {
     return stage.width > 0 && stage.width <= 580 && examples.left > stage.right && examples.width > 0;
   });
   assert(preview, 'U25 只有一个小控件时，预览应收窄并与整页实例并排');
-  await viewport(960, 820);
+  await viewport(hdSplit);
   const trigger = '#effect-62 [data-detail]';
   const rail = await evaluate(() => document.querySelector('.lab-side').offsetWidth);
   await click(trigger);
@@ -1493,7 +1546,7 @@ async function galleryChecks() {
   }
   assert.equal(await evaluate(() => document.querySelector('.lab-side').offsetWidth), rail);
   await key('Escape', 27);
-  await viewport(720, 820);
+  await viewport(views.split);
   await click(trigger);
   assert(await evaluate(() => !document.querySelector('#gallery').offsetWidth &&
     document.activeElement.id === 'close-detail'), 'U48 狭窄窗口仍能聚焦隐藏内容');
@@ -1509,9 +1562,9 @@ async function galleryChecks() {
     document.querySelector(s).click();
     document.querySelector('#effect-62 [aria-checked=true]').focus();
   }, trigger);
-  await viewport(720, 820);
+  await viewport(views.split);
   assert.equal(await evaluate(() => document.activeElement.id), 'close-detail', 'U48 收窄时焦点丢失');
-  await viewport(960, 820);
+  await viewport(hdSplit);
   assert(await evaluate(() => {
     const card = document.querySelector('#effect-62').getBoundingClientRect();
     const box = document.querySelector('#gallery').getBoundingClientRect();
@@ -1707,7 +1760,9 @@ try {
     }), name + ' 本机几何检查器');
     if (!cases || cases.includes('U39')) await sidebarChecks(name);
     if (name==='handbook') await parameterChecks();
-    for (const theme of ['clay', 'neutral']) {
+    if (name==='comparison') await sampleSizes();
+    for (const theme of ['clay','neutral']) {
+      await viewport();
       const active = await evaluate(async value => {
         await document.fonts.ready;
         const picker = document.querySelector('[data-pds-theme-picker]'),
@@ -1736,9 +1791,10 @@ try {
       if (name==='02' || name==='05') await rowHover(name);
       if (name==='02') await orderWorkflow();
       if (name==='05') await analyticsWorkflow();
-      if (!cases || /\bU(?:24|47|48)\b/.test(process.env.PDS_CASES))
-        await zoomChecks(name, theme === 'clay' ? 640 : 620);
     }
+    await desktopLayout(name);
+    await routeChecks(name);
+    await viewport();
     if (name === '05' && (!cases || cases.includes('U27') || cases.includes('U28'))) await selectionProbes();
     if (!cases || cases.includes('U28')) await selectChecks(name);
     if (name === 'gallery') {

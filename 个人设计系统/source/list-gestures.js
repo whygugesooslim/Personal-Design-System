@@ -240,9 +240,12 @@
         target = value == null ? null : map.get(String(value));
       stop();
       values.forEach(v => root.append(map.get(v)));
-      // Measure the destination before FLIP temporarily paints each row at its old position.
+      // A scroll already reveals the destination. Animating that same distance moves every
+      // row and can cause the browser to anchor the focused item offscreen during undo.
+      const contentTop = () => root.getBoundingClientRect().top - root.scrollTop;
+      const top = contentTop();
       target?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-      flip(before);
+      if (contentTop() === top) flip(before);
       if (values.join('\0') !== previous.join('\0'))
         emit(root, 'reorder', { order: order(root), previous, reason, value });
       target?.focus({ preventScroll: true });

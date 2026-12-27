@@ -95,7 +95,7 @@ def source_files(kit):
         '打开动效预览.cmd','关闭设计服务.cmd','打开动效预览.command','关闭设计服务.command')}
     files.update(BROWSER_TOOLS)
     files.update(ROOT/'工具'/name for name in ('维护.md','preview.py','check_docs.py','打包迁移库.py','test_baseline.py',
-                                               'react-host.jsx','review_changes.py'))
+                                               'react-host.jsx','review_changes.py','viewports.json'))
     files.add(ROOT/'工具/requirements-dev.txt')
     files.add(ROOT/'.gitignore')
     files.add(ROOT/'.gitattributes')

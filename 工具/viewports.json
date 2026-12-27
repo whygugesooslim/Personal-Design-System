@@ -1,0 +1,8 @@
+{
+  "desktop":   {"label":"内屏",  "width":1512, "height":868,  "deviceScaleFactor":2},
+  "split":     {"label":"分屏",  "width":756,  "height":868,  "deviceScaleFactor":2},
+  "hd":        {"label":"1080p", "width":1920, "height":966,  "deviceScaleFactor":1},
+  "qhd":       {"label":"2K",    "width":2560, "height":1326, "deviceScaleFactor":1},
+  "uhd":       {"label":"4K",    "width":3840, "height":2046, "deviceScaleFactor":1},
+  "ultrawide": {"label":"超宽",  "width":3440, "height":1326, "deviceScaleFactor":1}
+}
