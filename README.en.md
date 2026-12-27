@@ -138,11 +138,9 @@ Arrange Hokusai prints and type, edit the layer order, then export a 1080 × 135
 
 ## Core Aesthetic & Engineering Principles
 
-Rather than vague mood boards, this baseline encodes concrete visual and behavioral contracts into both rules and source code:
+### Clay and Neutral
 
-### Two Restrained Themes: Clay (Default) & Neutral
-
-Every new project starts with the warm **Clay** palette and can switch to crisp **Neutral** via `--theme neutral` or the built-in theme picker while preserving identical contrast hierarchy, typography, and tactile press lighting:
+Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built-in picker. Use similar light backgrounds for panels and darker tones for text and small accents. Both themes share typography and press lighting.
 
 | Semantic Token | Clay `clay` (Default) | Neutral `neutral` | Role |
 | --- | --- | --- | --- |
@@ -250,7 +248,8 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 
 `design/project.json` pins the copy in `system/`. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
 
-- Browse with `describe --summary`. Check `describe --summary field table checkbox loading toast`. Review gaps and exclusions before choosing `init --materials`.
+- Review gaps and exclusions with `describe --summary field table checkbox loading toast` before choosing `init --materials`.
+- Run `example` in the library to list optional examples. `example reorder ../radio` creates an offline show planner. Other examples cover approvals, inventory and proofreading. `init` skips them.
 - Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
 - Add only `design/` to an existing app with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Use `--project ../app` with `build`, `render` and `check` in a compatible library.
 - Run `status --project ../my-project` before `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.

@@ -22,6 +22,7 @@
   "workflows": {
     "高频办公": {
       "samples": ["工务"],
+      "examples": {"effect-53": "approval"},
       "terms": ["工单列表", "台账", "审批页", "审批工作台", "批量审批", "批量处理", "批量批准", "批量操作", "批量分派", "batch approval", "bulk approval", "bulk actions", "work order list"],
       "goal": "先看一屏能核对几条记录、哪些字段。摘要能帮助判断时再突出，批量处理后方便就地重试失败项。"
     },
@@ -31,10 +32,12 @@
       "goal": "试着连读几段，按行长和换行时的视线移动调整正文宽度。收起目录或旁注后还能接着读。"
     },
     "编辑校对": {
+      "examples": {"effect-02": "proofread"},
       "terms": ["校对", "校订", "校勘", "勘误", "修订正文", "修改正文", "proofreading", "proofread", "copy editing"],
       "goal": "让问题、原文和修改入口彼此靠近。旁注收起时也能改，保存或取消后能回到原句。"
     },
     "排序编排": {
+      "examples": {"effect-55": "reorder"},
       "terms": ["编排", "播出单", "节目单排序", "调整顺序", "拖动排序", "拖拽排序", "重排列表", "调整优先级", "reorder list", "reorder items", "playlist editor", "running order"],
       "goal": "让相邻条目和关键数字便于对照，如节目顺序与时长。移动或撤销后能一眼找到原项。"
     },

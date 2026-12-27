@@ -138,11 +138,9 @@ flowchart LR
 
 ## 核心审美与设计秩序
 
-这套基准库不是松散的灵感拼贴，而是明确写入规则与源码的视觉工程约定：
+### 陶土与中性灰
 
-### 双套克制主题：陶土（默认）与中性灰
-
-新项目默认启用温润的**陶土**主题，也可通过 `--theme neutral` 或页头开关随时切换为冷静的**中性灰**。两套主题共享同一套明暗层次、排版节奏与按压光影：
+默认用**陶土**，可通过 `--theme neutral` 或页头切换至**中性灰**。两套主题都以相近的浅底分区，深色突出文字和局部操作，保持排版与按压光影。
 
 | 语义角色 | 陶土 `clay`（默认） | 中性灰 `neutral` | 用途说明 |
 | --- | --- | --- | --- |
@@ -250,7 +248,8 @@ if ($LASTEXITCODE -eq 0) {
 
 `design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
-- 用 `describe --summary` 浏览目录，按操作批查 `describe --summary field table checkbox loading toast`。先核对排除项和业务缺口，再用 `init --materials` 指定所需实现。
+- 用 `describe --summary field table checkbox loading toast` 批查，核对排除项和业务缺口后用 `init --materials` 取用。
+- 在库中用 `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对。范例不随 `init` 复制。
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
 - 已有工程用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
 - 在取用源运行 `status --project ../my-project`。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。

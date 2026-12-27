@@ -579,10 +579,13 @@ class Baseline(unittest.TestCase):
 
     def test_workflow_goals(self):
         # Task priorities may overlap, but never add a layout or an optional implementation.
+        from examples import PAGES
         cli=run_path(str(ROOT/CLI))
         release,system,catalog,portable=cli['inventory']()
         for row in catalog['workflows'].values():
             self.assertTrue(set(row.get('samples',()))<=catalog['profiles'].keys())
+            for action,key in row.get('examples',{}).items():
+                self.assertIn(action,PAGES[key][1].MATERIALS)
         def brief(text,registry):
             with patch.dict(cli['brief'].__globals__,inventory=lambda:(release,system,registry,portable)):
                 return cli['brief'](text)
@@ -600,9 +603,15 @@ class Baseline(unittest.TestCase):
                 self.assertEqual([m['id'] for m in data['materials']],[m['id'] for m in old['materials']])
                 if '对话框' in task:
                     self.assertIn('编辑',next(m for m in data['materials'] if m['id']=='effect-02')['when'])
+        for text,key in [('批量审批','approval'),('长文校对，在对话框修改人名','proofread'),
+                         ('播出单，拖动排序','reorder')]:
+            self.assertEqual(brief(text,catalog)['examples'],['example '+key])
+        for text in ('长文校对，不要弹窗','阅读器，不要校对','只看节目单，不要拖动排序','复制按钮'):
+            self.assertNotIn('examples',brief(text,catalog))
         app=self.root/'proof'
         command(ROOT,'init',str(app),'--id','proof','--purpose','长文校对')
         self.assertEqual(set(json.loads(command(app,'brief'))['workflows']),{'长文阅读','编辑校对'})
+        self.assertNotIn('examples',json.loads(command(app,'brief','批量审批')))
         self.assertEqual(set(json.loads((app/'design/project.json').read_text(encoding='utf-8'))['materials']),
                          {'button','field','selection','page-layouts'})
 

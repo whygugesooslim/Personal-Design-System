@@ -470,6 +470,8 @@ def fit_brief(data, overrides=()):
 
     if fits():
         return data
+    if data.pop('examples',None) and fits():
+        return data
     data['more']='需要更多细节时按单项操作查 brief，按案例编号查修法，例如 brief U33 查看开关尺寸。'
     project=data.get('project')
     if project is not None:
@@ -648,6 +650,12 @@ def brief(query, known_rules=None):
         if not controls:
             materials.append(material)
     result.update(parameters=params,materials=materials)
+    if goals and not LOCAL:
+        selected={m['id'] for m in materials}
+        examples=['example '+key for name in goals
+                  for action,key in catalog['workflows'][name].get('examples',{}).items() if action in selected]
+        if examples:
+            result['examples']=examples
     instant = count_intent(query)[0]
     if instant:
         hint = '数字滚动（41）只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
