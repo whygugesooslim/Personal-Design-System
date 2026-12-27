@@ -94,6 +94,33 @@ const PersonalDesign = (() => {
     }
     return element.id;
   }
+  // No promise means no handler accepted the action, or the handler already cancelled it.
+  function requestAction(root, options, action, signal, fields = {}) {
+    let response;
+    if (options.onAction) response = options.onAction(action, { root, ...fields, signal });
+    else {
+      let handled = false;
+      const detail = {
+        action, ...fields, signal,
+        respondWith(value) {
+          if (handled) throw new Error('同一动作只能响应一次');
+          handled = true;
+          response = value;
+        }
+      };
+      root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
+      if (!handled) return;
+    }
+    if (signal.aborted) {
+      // A synchronous exit can precede the abort listener. Still consume a late rejection.
+      Promise.resolve(response).catch(() => {});
+      return;
+    }
+    return Promise.race([
+      response,
+      new Promise(resolve => signal.addEventListener('abort', () => resolve(false), { once: true }))
+    ]);
+  }
   function scope() {
     let alive = true;
     const cleanups = [],
@@ -103,6 +130,7 @@ const PersonalDesign = (() => {
       get alive() {
         return alive;
       },
+      requestAction,
       on(target, type, listener, options) {
         target.addEventListener(type, listener, options);
         cleanups.push(() => target.removeEventListener(type, listener, options));

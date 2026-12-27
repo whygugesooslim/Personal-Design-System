@@ -29,9 +29,9 @@ import { PersonalDesign } from "./runtime.js";
     function cancel() {
       if (!pending) return false;
       const old = pending;
-      old.abort();
       clear();
       spec.cancel?.();
+      old.abort();
       return true;
     }
     async function run() {
@@ -39,34 +39,10 @@ import { PersonalDesign } from "./runtime.js";
       const controller = new AbortController();
       const active = () => ctx.alive && pending === controller && !controller.signal.aborted;
       pending = controller;
-      let handled = false,
-        response;
-      const detail = {
-        action: spec.action,
-        value: root.dataset.value,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(spec.action, {
-            root,
-            value: root.dataset.value,
-            signal: controller.signal
-          });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!active()) {
-          // A handler can cancel or destroy the task before we start listening for abort.
-          Promise.resolve(response).catch(() => {});
-          return false;
-        }
-        if (!handled) {
-          clear();
+        const response = ctx.requestAction(root, options, spec.action, controller.signal, { value: root.dataset.value });
+        if (!response) {
+          if (active()) clear();
           return false;
         }
         status.textContent = '';
@@ -77,12 +53,7 @@ import { PersonalDesign } from "./runtime.js";
           button.setAttribute('aria-busy', 'true');
         }
         spec.start?.();
-        const result = await Promise.race([
-          Promise.resolve(response),
-          new Promise(resolve =>
-            controller.signal.addEventListener('abort', () => resolve(false), { once: true })
-          )
-        ]);
+        const result = await response;
         if (!active()) return false;
         clear();
         if (result === false) {
@@ -103,8 +74,7 @@ import { PersonalDesign } from "./runtime.js";
     }
     if (button) ctx.on(button, 'click', run);
     ctx.cleanup(() => {
-      cancel();
-      clear();
+      if (!cancel()) clear();
     });
     return { run, cancel, getBusy: () => Boolean(pending) };
   }
@@ -371,7 +341,7 @@ import { PersonalDesign } from "./runtime.js";
       cancel() {
         if (!ctx.alive) return false;
         const busy = operation.cancel();
-        restore();
+        if (!busy) restore();
         return busy;
       }
     };
