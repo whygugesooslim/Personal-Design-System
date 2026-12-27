@@ -121,14 +121,14 @@ def stage_content(case):
     return f'<div class="{source.get("class")}" id="{prefix}-stage">{content}</div>'
 
 
-def experience_document(lessons, signals):
+def experience_document(lessons):
     """Generate the case guide from the same index consumed by brief and check."""
     rules = lessons['rules']
     lines = ['# 经验与纠错', '', '<!-- 由 source/lessons.json 生成 -->', '', lessons['priority'], '',
              '## 按影响复查', '', '| 范围 | 何时使用 | 查什么 |', '| --- | --- | --- |']
     for level in lessons['levels']:
         lines.append('| {name} | {trigger} | {checks} |'.format(**level))
-    lines += ['', '## 按问题定位', '', '用 `brief` 查询任务、通用规则（如 G03）、场景规则（如 C02）或纠错案例（如 U28）。`check` 静态检查当前项目，之后按改动复查。`PersonalDesign.checkGeometry()` 在浏览器测量可见控件。警告不阻断交付，交互和视觉效果按案例实测。', '',
+    lines += ['', '## 按问题定位', '', '用 `brief` 查任务、通用规则（如 G03）、场景规则（如 C02）或案例（如 U12）。返回的 `checks` 列出可用工具。`check` 查静态线索，`PersonalDesign.checkGeometry()` 测当前可见状态。复查时实际触发操作，画面取舍由任务决定。', '',
               '| 触发条件 | 规则 | 相关反馈 |', '| --- | --- | --- |']
     for r in rules:
         title = r['id']+' '+r['title']
@@ -142,10 +142,9 @@ def experience_document(lessons, signals):
         for u in lessons['feedbackRecords']:
             if u['rule'].split(', ')[0] != r['id']:
                 continue
-            method = ' · '.join(signals.get(u['id'], []))
             lines += ['', '#### {id} {problem}'.format(**u), '',
                       '**原因**　{cause}。'.format(**u), '', '**修法**　{fix}。'.format(**u),
-                      '', f"**复查**　{u['check']}。" + (f'（{method}）' if method else '')]
+                      '', f"**复查**　{u['check']}。"]
     lines += ['', '## 容易混淆的要求', '', '| 问题 | 取舍 | 理由 |', '| --- | --- | --- |']
     for item in lessons['conflicts']:
         lines.append('| {title} | {current} | {reason} |'.format(**item))
@@ -324,7 +323,7 @@ def release_files():
     signals = channels(ROOT)
     system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check','terms') if k in u},
                                     'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
-    files = {ROOT/'经验与纠错.md': experience_document(lessons, signals)}
+    files = {ROOT/'经验与纠错.md': experience_document(lessons)}
     out = inside(ROOT, ROOT/'dist')
     css = ['/* Generated from source/system.json. */', ':where(.pds[data-pds-project]){']
     for name, token in system['tokens'].items():
@@ -405,7 +404,7 @@ def handbook_cases(system):
         for key in item['targets']:
             anchor = ('reference-material-' if key.startswith('effect-') else 'foundation-')+key
             targets.append(f'<a href="../动效演示台-v1/design/reference.html#{anchor}"><code>{key}</code>{icon("external")}</a>')
-        via = '静态检查 · 浏览器复查' if 'checkGeometry' in system['feedback'][ident]['via'] else '静态检查'
+        via = '静态线索 · 页面测量' if 'checkGeometry' in system['feedback'][ident]['via'] else '静态线索'
         articles.append(f'''<article id="{ident}" data-find="{ident}　{title}" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>{ident}</code><span>{group}</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>{title}</span></h2>

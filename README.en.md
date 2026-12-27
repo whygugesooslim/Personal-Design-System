@@ -289,15 +289,15 @@ Launch the offline preview from the repository root. Compare effects or try page
 
 ---
 
-## Verification & Quality Gates
+## Verification
 
-Full copies use `pds.py check` for an initial review, then retest affected cases and retain warnings. Use `check --full` when impact is unclear. Runtime copies always run a full review.
+`pds.py check` checks local references and scope. Missing dependencies and remote static assets fail. Navigation and API requests are allowed by default. Use `check --profile offline` for offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Verify routes, dependencies and mounts listed in `deferred`.
 
-Checks cover local references and scope. Navigation and API requests are allowed. Bundlers resolve bare imports. Remote static assets fail. Use `check --profile offline` for offline delivery. `staticCoverage` counts project roots and static controls per entry. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Review the routes, dependencies and runtime mounts listed in `deferred`.
+- **Static checks**  `ran` lists cases evaluated in this run. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is unclear. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
+- **Browser measurements**  Run `PersonalDesign.checkGeometry()` in both themes initially. Follow `remaining` for changes, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switches. If the target is missing, trigger the state and retry once motion settles. See [inspector setup](个人设计系统/材料采用.md#复查).
+- **Interactions**  Use `manual` to identify actions that need observation. Reuse valid observations and test any outstanding actions. For example, retry a failed copy and verify both the clipboard contents and feedback.
 
-1. Design findings appear in `warnings` and interaction/motion checks in `motion`, with locations and fixes. They leave the exit code unchanged. Use `manual` for interactions that need observation.
-2. In runtime mode call `installGeometry(PersonalDesign)` during development. Full copies load the inspector on localhost. Use `?pds-check=1` on other development hosts. In automation, wait for `await PersonalDesign.checkReady` to return `true`. Run `PersonalDesign.checkGeometry()` in both themes initially. For edits, follow the command in `remaining` to check affected cases, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switch size. Retry any `pending` cases once motion settles.
-3. Full copies support `preview`. Deployments can omit `design/preview/` and `design/reference.html`. Production startup needs neither the inspector nor the original library.
+Full copies support `preview`. Deployments can omit `design/preview/` and `design/reference.html`. Production runs independently of the inspector and source library.
 
 ---
 
