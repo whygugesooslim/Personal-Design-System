@@ -678,6 +678,11 @@ class Baseline(unittest.TestCase):
                 ('候场队列，按出场时间降序，不要手动调序',{'table'},{'effect-55'}),
                 ('校外活动，批量批准，部分失败后重试，无需等待',{'effect-53'},{'effect-59'}),
                 ('只读工单系统，查看批量审批失败项',{'table'},{'effect-53','effect-59'}),
+                ('只读工单列表，勾选多行复制编号',{'effect-53','effect-60'},{'effect-59'}),
+                ('只读工单列表，勾选多行异步导出，无动效',{'table'},{'effect-09','effect-53','effect-59'}),
+                ('工单列表，只参考设计，批量选择和异步导出',{'table'},{'effect-09','effect-53','effect-59'}),
+                ('导出 CSV，导出 PNG，不要导出 PNG',{'effect-09'},{'effect-59'}),
+                ('异步保存，保存成功提示，不要 loading',{'effect-09'},{'effect-59'}),
                 ('阅读器，不要目录，保留阅读进度',{'effect-45'},{'effect-01','effect-18'}),
                 ('摄影集只展示静态图',{'page-layouts'},set())]:
                 with self.subTest(text=text):
@@ -699,6 +704,16 @@ class Baseline(unittest.TestCase):
                         self.assertIn('U52',data['retest'])
                     if '不要目录' in text:
                         self.assertNotIn('目录',str([data[k] for k in ('pages','workflows','materials','review')]))
+        for folder,task,flags,expected in [
+                ('save','异步保存，保存成功提示',('--exclude','导出 PNG'),{'effect-09','effect-59'}),
+                ('export','只读工单列表，勾选多行异步导出 CSV',('--action','59'),{'effect-09','effect-53','effect-59'})]:
+            app=self.root/folder
+            for cmd,key in [('brief','materials'),('search','results')]:
+                rows=json.loads(command(ROOT,cmd,task,*flags))[key]
+                self.assertTrue(expected <= {row['id'] for row in rows},task)
+            installed=json.loads(command(ROOT,'init',str(app),'--id',folder,'--purpose',task,*flags))
+            self.assertTrue(expected <= set(installed['materials']),task)
+            self.assertIn('loading-button',command(app,'render','loading','--props','{"label":"确认","value":"submit"}'))
         for action,excluded in [('select','dropdown'),('dropdown','select')]:
             args=('--action','select','--action','dropdown','--exclude',excluded)
             for cmd,key in [('brief','materials'),('search','results')]:
@@ -1625,12 +1640,13 @@ mount(document);''')
         self.assertTrue(any('a.html' in row and '未发现静态控件' in row for row in empty['deferred']))
 
     def test_batch_recovery(self):
-        self.assertIn('U52',json.loads(command(ROOT,'brief','批量审批，部分失败后重试'))['cases'])
+        task='工单列表，批量审批，部分失败后只重试失败项'
+        self.assertIn('U52',json.loads(command(ROOT,'brief',task))['retest'])
         for mode in ('full','runtime'):
             app=self.root/mode
-            args=('--mode','runtime') if mode=='runtime' else ()
-            command(ROOT,'init',str(app),'--purpose','批量审批','--id','queue',
-                    '--materials','field,table,53,59',*args)
+            args=('--mode','runtime','--materials','field,table,53,59') if mode=='runtime' else ()
+            installed=json.loads(command(ROOT,'init',str(app),'--purpose',task,'--id','queue',*args))
+            self.assertEqual('effect-59' in installed['materials'],mode=='runtime')
             html='''<!doctype html><link rel="stylesheet" href="design/index.css">
 <body class="pds" data-pds-project="queue"><main><form><input name="category"></form>
 <table data-pds-table><tr data-id="1"><td><input type="checkbox" data-row-select></td></tr></table>
@@ -1643,6 +1659,8 @@ mount(document);''')
                 self.assertEqual(len(ids),len(set(ids)))
                 self.assertNotEqual(result['status'],'ok')
                 return result,ids
+            if mode=='full':
+                html=html.replace('批准所选</button>','批量审批</button><button id="retry">重试失败项</button>')
             write(app,app/'submit.js',script)
             write(app,app/'index.html',html)
             first,ids=check()
@@ -1653,13 +1671,17 @@ mount(document);''')
             if mode=='full':
                 self.assertEqual(repeated['ran'],[])
                 self.assertIn('保留',repeated['remaining'])
-                write(app,app/'submit.js',script+'document.querySelector("form").inert=true;')
-                changed,_=check()
+                write(app,app/'submit.js',script+'document.querySelector("#retry").onclick=()=>document.querySelector("form").requestSubmit();')
+                changed,ids=check()
+                self.assertIn('U52',ids)
                 self.assertIn('U52',changed['ran'])
                 self.assertIn('U52',changed['remaining'])
             write(app,app/'index.html',html.replace('data-row-select',''))
             self.assertIn('U52',check()[1])
             write(app,app/'index.html',html.replace('type="checkbox" data-row-select','type="text"'))
+            self.assertNotIn('U52',check()[1])
+            submit=html[html.index('<button>'):html.index('</main>')]
+            write(app,app/'index.html',html.replace(submit,'<button>导出所选</button><p>批量提交后可重试失败项</p>'))
             self.assertNotIn('U52',check()[1])
             # Even when a table is installed, the button alone only needs its own action.
             write(app,app/'submit.js',script)

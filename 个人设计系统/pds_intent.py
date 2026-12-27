@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-from pds_motion import EXCLUSION, FLAGS, action_materials, count_exclusions, count_intent, positive
+from pds_motion import COUNT_CLAUSE, EXCLUSION, FLAGS, action_materials, actions, count_exclusions, count_intent, positive
 
 
 def renderer_names(item):
@@ -170,32 +170,33 @@ def operations(text):
     cues = action_materials(text)
     if MANUAL.search(text):
         cues['effect-55'] = '同一列表内用 Alt 加上下方向键移动当前项，换位后焦点跟随。'
-    if re.search(r'批量(?:批准|提交|审核|通过)|\b(?:bulk|batch) approval\b', text, FLAGS):
-        cues['effect-53'] = '按记录编号保留勾选，提交前核对所选范围。'
+    if re.search(r'批量(?:批准|提交|审核|通过)|(?<!下拉)(?:勾选|多选)(?=后|[、，,]|$)|\b(?:bulk|batch) approval\b', text, FLAGS):
+        cues['effect-53'] = '按记录编号保留勾选，操作前核对所选范围。'
     return cues
 
 
-def blocked_materials(items, omitted, counts, keep):
-    """Match both sides of the request, including shared dependencies such as field."""
+def blocked_materials(items, omitted, counts, keep, original):
+    """An excluded operation need not own all the materials it uses."""
     if not omitted:
         return set()
-    exclusions = set(omitted.split('，'))
-    blocked = set(operations(omitted)) - set(operations(keep))
-    # An explicit veto wins even if the original request included the operation.
-    blocked.update(record_materials(omitted) - record_materials(keep))
-    for term in exclusions:
-        if term in keep:
-            blocked.update(operations(term))
-            blocked.update(record_materials(term))
+    blocked = set(operations(omitted)) | record_materials(omitted)
+    if original != keep:
+        blocked.update(operations(original))
+    required = set(operations(keep)) | record_materials(keep)
+    exclusions = {term.strip() for term in COUNT_CLAUSE.split(omitted)}
     for item in items:
+        ident = item['id']
         scope = counts if item.get('number') == 41 else omitted
-        terms = (item['id'],item['name'],item.get('english',''),*item['intents'])
-        if item['id'] in exclusions:
-            blocked.add(item['id'])
-        elif 'number' not in item and any(contains(keep,t.lower()) for t in terms):
-            blocked.discard(item['id'])
+        names = (ident,item['name'].lower(),item.get('english','').lower(),*renderer_names(item))
+        terms = (*names,*item['intents'])
+        # A page keyword is not evidence that an excluded effect is still needed.
+        direct = (*names,*item.get('direct',())) if 'number' in item else terms
+        if any(name and name in exclusions and name in scope for name in names):
+            blocked.add(ident)
+        elif ident in required or any(contains(keep,t.lower()) for t in direct):
+            blocked.discard(ident)
         elif any(contains(scope,t.lower()) for t in terms):
-            blocked.add(item['id'])
+            blocked.add(ident)
     return blocked
 
 
@@ -206,9 +207,16 @@ def analyze(query, items, catalog, *, picks=None):
     negative = '，'.join(omitted).lower()
     instant, summary = count_intent(query)
     counts = count_exclusions(query.lower()) if summary else negative
-    blocked = blocked_materials(items, negative, counts, request)
+    # Remove a vetoed operation before combining dependencies of the remaining ones.
+    original = request
+    for clause in sorted(COUNT_CLAUSE.split(negative),key=len,reverse=True):
+        term = clause.strip()
+        if term and (operations(term) or record_materials(term)):
+            pattern = r'\s*'.join(map(re.escape,term.split()))
+            request = re.sub(r'\b'+pattern+r'\b' if term.isascii() else pattern,' ',request,flags=FLAGS)
     implied = operations(request)
     records = record_materials(request)
+    blocked = blocked_materials(items, negative, counts, request, original)
     excluded_uses = menu_uses(negative)
     uses = menu_uses(request) - excluded_uses
     menus = tuple(key for key in MENU_USES if key in uses)
@@ -222,10 +230,16 @@ def analyze(query, items, catalog, *, picks=None):
     static = bool(re.search(r'静态(?:图|照|展示|呈现)|(?:仅|只)(?:展示|显示)(?:图片|照片)|\bstatic (?:images?|photos?)\b',request,FLAGS))
     no_directory = bool(re.search(r'目录|\b(?:toc|table of contents)\b',negative,FLAGS) or '无目录' in request)
     if readonly:
-        blocked.update(('effect-53','effect-55','effect-59'))
-    if static or {'动效','动画','motion','animations'}.intersection(negative.split('，')):
+        # Viewing past approvals is not a batch action. Choosing rows for export is.
+        blocked.add('effect-55')
+        if not re.search(r'勾选|多选|复选|全选|批量选择|选择多|effect-53\b|\b(?:checkbox|(?:select|check) (?:\w+ )?rows)\b',request,FLAGS):
+            blocked.add('effect-53')
+        if 'export' not in actions(request) and not re.search(r'等待|加载|effect-59\b|\b(?:loading(?:_button)?|wait)\b',request,FLAGS):
+            blocked.add('effect-59')
+    if (static or re.search(r'无(?:动效|动画)|(?:只|仅)参考(?:设计|风格|样式|(?=[，。；,;]|$))',request)
+            or {'动效','动画','motion','animations'}.intersection(negative.split('，'))):
         blocked.update(item['id'] for item in items if 'number' in item)
-    if '等待' in negative or re.search(r'无等待|即时完成|立即完成|\bno wait\b',query,FLAGS):
+    if '等待' in negative.split('，') or re.search(r'无等待|即时完成|立即完成|\bno wait\b',query,FLAGS):
         blocked.add('effect-59')
     if instant and not summary:
         blocked.add('effect-41')
@@ -233,7 +247,7 @@ def analyze(query, items, catalog, *, picks=None):
         blocked.add('effect-55')
     implied = {key:value for key,value in implied.items() if key not in blocked}
     records -= blocked
-    recovery = ('effect-53' in implied
+    recovery = (not readonly and 'effect-53' in implied
                 and re.search(r'批量|勾选|多选|\b(?:bulk|batch|rows)\b',request,FLAGS)
                 and re.search(r'重试|重发|重提|失败|\bretry\b|\bpartial failure\b',request,FLAGS)
                 and not re.search(r'重试|重发|\bretry\b',negative,FLAGS))

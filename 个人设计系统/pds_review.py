@@ -12,7 +12,7 @@ import re
 import time
 
 from pds_local import inside, write
-from pds_motion import inspect_actions
+from pds_motion import actions, inspect_actions
 from project import PREVIEW_FILES, script_body
 
 CACHE = 'pds-review.json'
@@ -1102,18 +1102,31 @@ def page_inputs(site, page, base):
     return dict(script=stamp(scripts),style=stamp(styles))
 
 
-def batch_recovery(review, path, doc, materials):
-    """Queue a browser exercise when a selectable table or its submit logic changes."""
+def batch_recovery(review, path, doc):
+    """A selected-row command can fail per record with or without a loading button."""
     selection = any(n.has('data-row-select') or n.has('data-select-all') or
                     n.tag=='input' and n.a.get('type')=='checkbox' and n.ancestor('data-pds-table')
                     for n in doc.nodes)
-    waiting = 'effect-59' in materials or any(n.a.get('data-pds-feedback')=='loading-button' for n in doc.nodes)
     if selection:
         for code in ('U37','U38'):
             review.add(code,path,'勾选行',selection,lambda _: '',observe=True)
-    if waiting and selection:
-        inputs = [(n.tag, n.a) for n in doc.nodes if n.tag in ('form','input','select','button','textarea')]
-        review.add('U52',path,'批量提交',stamp(inputs),lambda _: '',observe=True)
+    elif not any(n.tag=='input' and n.a.get('type')=='checkbox' or n.a.get('role')=='checkbox'
+                 for n in doc.nodes):
+        return
+    for n in doc.nodes:
+        a=n.a
+        if not (n.tag=='button' or a.get('role') in ('button','menuitem') or
+                n.tag=='input' and a.get('type') in ('submit','button','image')):
+            continue
+        label=n.label().strip() or a.get('aria-label') or a.get('title') or a.get('value','')
+        command=' '.join([label,a.get('data-action',''),a.get('data-pds-action','')]).replace('-',' ').replace('_',' ')
+        if n.has('data-pds-copy') or 'download' in a or actions(command) & {'copy','export'}:
+            continue
+        if (re.search(r'批量|所选|已选|选中|勾选|失败|\b(?:bulk|batch|selected|failed)\b',command,re.I)
+                and re.search(r'提交|审批|批准|审核|通过|处理|分派|重试|重提|重发|\b(?:submit|approve|retry|apply)\b',command,re.I)):
+            inputs = [(e.tag,e.a) for e in doc.nodes if e.tag in ('form','input','select','button','textarea')]
+            review.add('U52',path,n.where(),stamp([command,inputs]),lambda _: '',observe=True)
+            break
 
 
 def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
@@ -1147,7 +1160,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
             review.pages[label]=page_inputs(site,path,base)
             if business and (site.docs[path].dynamic or site.profile=='host' and not coverage[label]['controls']):
                 review.add('U45',path,'动态挂载',config['id'],lambda _: '',observe=True)
-            batch_recovery(review,path,doc,config.get('materials',()))
+            batch_recovery(review,path,doc)
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
                                           selected=None if library else config.get('materials',[])))
     for path,at,brand,links,current in nav:

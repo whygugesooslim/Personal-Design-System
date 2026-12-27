@@ -446,7 +446,7 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
         if not controls:
             materials.append(material)
     result.update(parameters=params,materials=materials)
-    if goals and not LOCAL:
+    if goals and not LOCAL and not task.readonly:
         examples=['example '+key for name in goals
                   for action,key in catalog['workflows'][name].get('examples',{}).items() if action in required]
         if examples:
