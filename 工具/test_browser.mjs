@@ -1,7 +1,7 @@
 // Run against 工具/preview.py. Only Node and an installed Chromium browser are needed.
 import assert from 'node:assert/strict';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
-import { gestureChecks } from './gesture-checks.mjs';
+import { gestureChecks, reorderVisibility } from './gesture-checks.mjs';
 import { serveFiles, measureColumns, ticketExportChecks } from './browser-workflows.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -737,6 +737,7 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
     const mouse=(type,point)=>send('Input.dispatchMouseEvent',{type,...point,button:'left',
       buttons:type==='mouseReleased'?0:1,clickCount:1});
     await gestureChecks({evaluate,until,click,key,mouse});
+    await reorderVisibility({evaluate,viewport,click,key});
     assert.deepEqual(errors,[],'手势项目');
     console.log('U04 / U11 / U46 OK');
     console.log('Independent copies and input ownership OK');

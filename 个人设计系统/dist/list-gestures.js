@@ -240,6 +240,9 @@ import { PersonalDesign } from "./runtime.js";
         before = positions();
       stop();
       values.forEach(v => root.append(map.get(v)));
+      // Measure the destination before FLIP temporarily paints each row at its old position.
+      if (reason === 'keyboard')
+        map.get(value)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       flip(before);
       if (values.join('\0') !== previous.join('\0'))
         emit(root, 'reorder', { order: order(root), previous, reason, value });

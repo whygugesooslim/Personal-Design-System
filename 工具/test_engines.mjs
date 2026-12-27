@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { format, pathToFileURL } from 'node:url';
 import { serveFiles, measureColumns, ticketExportChecks } from './browser-workflows.mjs';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
+import { reorderVisibility } from './gesture-checks.mjs';
 
 const install=process.argv.includes('--install');
 const work=path.resolve('tmp/work');
@@ -25,12 +26,13 @@ function fixtures() {
   files.set('/tickets.html',{type:'text/html',data:fs.readFileSync('整页样板/02_维修工单/index.html')});
   const cli=(...args)=>execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',...args]);
   const root=path.join(tmp,'layout');
-  cli('init',root,'--id','layout','--purpose','三栏阅读','--mode','runtime','--materials','page-layouts,button');
+  cli('init',root,'--id','layout','--purpose','三栏阅读','--mode','runtime','--materials','page-layouts,button,55');
   const {example}=JSON.parse(cli('describe','page-layouts','--example'));
   for (const [name,type] of [['index.js','text/javascript'],['index.css','text/css'],['icons.svg','image/svg+xml']])
     files.set('/layout/design/'+name,{type,data:fs.readFileSync(path.join(root,'design',name))});
   files.set('/columns.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
-    '<link rel=stylesheet href="/layout/design/index.css"><body style="margin:0" class="pds" data-pds-project="layout">'+example});
+    '<link rel=stylesheet href="/layout/design/index.css"><body style="margin:0" class="pds" data-pds-project="layout">'+
+    example+JSON.parse(cli('describe','55','--example')).example});
 }
 
 async function exercise(engine,origin) {
@@ -67,6 +69,10 @@ async function exercise(engine,origin) {
     await page.goto(origin+'/columns.html');
     const widths=await evaluate(measureColumns,{name:'layout',inspector:'/inspector.js'});
     console.log('  U39',widths.join(' '));
+    await reorderVisibility({evaluate,viewport:(width,height)=>page.setViewportSize({width,height}),
+      click:s=>page.locator(s).click(),key:k=>page.keyboard.press('Alt+'+k)});
+    console.log('  U46 focus in viewport and scroll container OK');
+    await viewport(1512);
     await page.goto(origin+'/index.html');
     await exerciseHost({evaluate,until,click:s=>page.locator(s).click(),key:k=>page.keyboard.press(k),
       insert:text=>page.keyboard.insertText(text)},false);
