@@ -254,7 +254,7 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 - Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
 - Add only `design/` to an existing app with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Use `--project ../app` with `build`, `render` and `check` in a compatible library.
 - Run `status --project ../my-project` before `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
-- Preview `upgrade ../my-project`, then add `--apply`. Conflicts stop the update. Runtime lock v2 checks same-version dependencies. Restore a missing `design/pds.lock.json` from history. Full copies without a lock can use `--from trusted-old-library` to run its CLI.
+- Preview `upgrade ../my-project`, then add `--apply`. Conflicts stop the update. Runtime lock v2 checks same-version dependencies. Restore a missing `design/pds.lock.json` from history. For a full copy with a missing lock or retired paths, use `--from trusted-old-library` to run its CLI.
 - `brief` targets 6 KiB in UTF-8, omitting generic parameters first. Follow `business` and prioritize `retest`. Skip known rules with `--known-rules <rulesId>`. For motion contracts see `portable` in `describe ID --example`. On `stale: true`, follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
 
 ### Minimal HTML Starter

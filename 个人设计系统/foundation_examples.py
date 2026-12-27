@@ -249,8 +249,12 @@ def render(system, *, catalog=None, materials=()):
             cards=[]
             for c in catalog['cases']:
                 if c['chapter']!=chapter['id'] or c['id'] not in effect_samples:continue
+                sample=effect_samples[c['id']]
+                variants=variant_examples(c)
+                if variants:
+                    sample='<div class="pds-page-actions">'+sample+''.join(variants.values())+'</div>'
                 out='<p class="pds-copy-status" '+('data-reference-scroll-result' if c['id']=='effect-72' else 'data-reference-action-result')+' role="status"></p>' if c['id'] in ['effect-05','effect-06','effect-07','effect-08','effect-09','effect-10','effect-11','effect-21','effect-72'] else ''
-                cards.append('<article class="pds-material-reference" id="reference-material-'+c['id']+'" data-find="'+str(c['number']).zfill(2)+' '+escape(c['name'])+'" data-group="采用的动效"><header><span class="pds-eyebrow">'+str(c['number']).zfill(2)+'</span><h3>'+escape(c['name'])+'</h3><p>'+escape(c['request'])+'</p></header><div class="pds-reference-preview">'+re.sub(r'href="#foundation-([^"]+)"',lambda m:m[0] if m[1] in allowed else 'href="#foundation-page-layouts"',effect_samples[c['id']])+out+'</div></article>')
+                cards.append('<article class="pds-material-reference" id="reference-material-'+c['id']+'" data-find="'+str(c['number']).zfill(2)+' '+escape(c['name'])+'" data-group="采用的动效"><header><span class="pds-eyebrow">'+str(c['number']).zfill(2)+'</span><h3>'+escape(c['name'])+'</h3><p>'+escape(c['request'])+'</p></header><div class="pds-reference-preview">'+re.sub(r'href="#foundation-([^"]+)"',lambda m:m[0] if m[1] in allowed else 'href="#foundation-page-layouts"',sample)+out+'</div></article>')
             if cards:chapters.append(disclosure(chapter['title'], '<div class="pds-material-reference-list">'+''.join(cards)+'</div>',ident='reference-chapter-'+chapter['id'],hint=str(len(cards))+' 项',extra_class='pds-material-chapter',trusted_html=True))
         result+='<section data-studio-view hidden id="project-materials">'+reference_bar('采用的动效',str(len(effect_samples))+' 项')+''.join(chapters)+'</section>'
     return nav,result
@@ -343,6 +347,12 @@ def sequence_examples(*, demo=False, prefix='reference-'):
       'effect-47':_markup.underline_links([{'label':'查看完整案例','href':'#effect-47'},{'label':'阅读设计手册','href':'../个人设计系统/index.html#guide-motion'}] if demo else [{'label':'阅读项目采用说明','href':'#foundation-specimen'},{'label':'查看同源控件','href':'#foundation-button'}],height=230,inline=False,ident=prefix+'links'),
       'effect-73':_markup.typewriter('DESIGN IS A VERB' if demo else '从共同基准开始',width=158 if demo else None,steps=16 if demo else None,ident=prefix+'typewriter')
     }
+
+
+def variant_examples(case):
+    """Use the same public names and inputs as describe --example."""
+    return {name:getattr(_markup, spec['factory'].rsplit('.',1)[-1])(**spec['props'])
+            for name,spec in case['portable'].get('variants',{}).items()}
 
 
 def portable_examples(cases):

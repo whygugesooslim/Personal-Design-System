@@ -31,8 +31,8 @@ from build import handbook_page, stale_files
 import pds_markup
 from export import GUIDES, TOOLS
 from examples import PAGES, sources
-from project import (script_body, CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
-                     project_palette, reference_page, theme_values)
+from project import (CORE_FILES, PREVIEW_FILES, compile_materials, load_json, material_files,
+                     project_entries, reference_page)
 from pds_local import apply_files, boundary, inside, marked, write
 from pds_links import Site, external, SVG_NS
 from pds_review import audit, channels, stamp
@@ -451,15 +451,13 @@ def check_materials(site, shipped):
     lab=(LAB/'index.html').read_text(encoding='utf-8')
     raw=re.search(r'<script id="lab-data" type="application/json">(.*?)</script>',lab,re.S)
     require(raw, '动效库缺少检索数据')
-    embedded=json.loads(raw[1])
-    snippets=embedded.pop('adoptionFragments',None)
-    from pds_motion import search_policy
-    require(embedded.pop('searchPolicy',None)==search_policy(), '动效页检索规则过期，须重建动效库')
-    require(embedded==catalog and snippets==load_json(DIST/'portable-fragments.json'), '检索或取用资料已变化，须重建动效库')
+    from runpy import run_path
+    studio=run_path(str(LAB/'build.py'))
+    require(json.loads(raw[1])==studio['lab_data'](catalog,load_json(DIST/'portable-fragments.json')),
+            '检索或取用资料已变化，须重建动效库')
     routes=re.findall(r'data-copy-case="(effect-\d+)"[^<]*>[^<]*</button>\s*<a href="design/reference.html#reference-material-(effect-\d+)"',lab)
     require(routes==[(c['id'],c['id']) for c in cases],'动效与项目示例的链接有缺失、错号或重复')
-    from runpy import run_path
-    gallery=run_path(str(LAB/'build.py'))['sample_gallery']
+    gallery=studio['sample_gallery']
     require((LAB/'comparison.html').read_text(encoding='utf-8')==gallery(SITE_NAV,cases,version),'整页样板或动效入口过期，请重建')
     require(SYSTEM/'source/handbook-cover.jpg' in site.docs[SYSTEM/'index.html'].links, '手册封面未引用')
     require((SYSTEM/'source/handbook-cover.jpg').stat().st_size<=1024**2, '手册封面超过 1 MiB')
@@ -523,21 +521,12 @@ def embedded_sample(text, system, portable, *, upgrade=False):
                           f'<style id="personal-frontend-{system["version"]}">',1)
         text=text.replace('const project = Object.freeze('+raw+');',
                           'const project = Object.freeze('+json.dumps(config,ensure_ascii=False)+');',1)
-    materials = config['materials']
-    available = set(portable) | {f['id'] for f in system['foundations']}
-    require(not set(materials)-available, f'{name} 样板含未登记材料')
-    css, js = material_files(portable, materials)
-    density, tokens = config.get('density','comfortable'), config.get('tokens',{})
-    values = theme_values(system, config['theme'], density, tokens)
-    palette = project_palette(f'.pds[data-pds-project="{name}"]',system,values,density,tokens)
-    for kind, names in [('css',(*CORE_CSS,*css)),('js',('runtime.js',*js))]:
+    require('materials' in config and 'theme' in config, f'{name} 样板缺少材料或主题')
+    shared = compile_materials(DIST, system, portable, config)
+    # Existing pages use classic scripts and own their mounting code outside the stamped blocks.
+    script = '\n\n'.join([*shared['js'], 'window.PersonalDesign = PersonalDesign;'])
+    for kind, source in [('css', shared['css']), ('js', script)]:
         head,_,tail=sample_block(text,kind,name)
-        parts = [script_body(f,inside(DIST,DIST/f).read_text(encoding='utf-8')).strip() for f in names]
-        if kind=='css':
-            parts.append(palette)
-        else:
-            parts.append('window.PersonalDesign = PersonalDesign;')
-        source = '\n\n'.join(parts)
         require(not re.search('</(?:style|script)\\b',source,re.I),f'{name} 不能直接内嵌 {kind}')
         text = head+f'/* pds:{kind} {stamp(source)} */\n{source}\n/* /pds:{kind} */'+tail
     return text

@@ -55,7 +55,7 @@ try:
     from pds_links import Site
     from pds_review import audit
     from project import (LOCK, RUNTIME_FILES, baseline_root, compatibility, digest, project_mode, project_root, project_entries,
-                         material_files, effect_names, read_lock, inline_entries)
+                         material_files, effect_names, read_lock, inline_entries, entry_dependencies)
     from pds_motion import actions, availability
     from pds_intent import (MENU_USES, analyze, business_work, contains, control_matches, operation_text, purpose, recommend,
                             renderer_names, review_cases, scenarios, search_groups, search_score, task_advice,
@@ -551,7 +551,9 @@ def describe(requested, example=False, snapshot=None):
         render,spec=effect_factory(portable,requested)
         factory=spec['factory'].rsplit('.',1)[-1]
         props=spec.get('props',row['props'])
+        css,js=entry_dependencies({row['id']:portable},[row['id']])
         data['portable']={k:v for k,v in portable.items() if k!='variants'}
+        data['portable'].update(css=list(css),js=list(js))
         if 'states' in portable:entry.pop('states',None)
         if spec is not portable:
             data['portable'].update(factory=spec['factory'],contract=spec['contract'])
@@ -957,7 +959,7 @@ def main():
             p.add_argument('--materials',required=True,help='用逗号分隔的材料编号或名称')
         p=commands.add_parser('upgrade',help='按本取用源预演升级，默认不写入')
         p.add_argument('project')
-        p.add_argument('--from',dest='old_source',help='无清单时指定可信旧库根目录，将运行该库的 CLI 复建旧文件')
+        p.add_argument('--from',dest='old_source',help='缺清单或旧文件已改名时指定可信旧库根目录，将运行其 CLI 复建比对')
         p.add_argument('--apply',action='store_true',help='无冲突才写入')
         p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
         p.add_argument('--mode',choices=('full','runtime'),default='full',help='完整独立副本或只有 design/ 的轻量交付')

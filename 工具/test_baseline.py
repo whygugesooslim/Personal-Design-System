@@ -430,6 +430,16 @@ class Baseline(unittest.TestCase):
             self.assertEqual(files.count('toast.'+ext),1)
             self.assertEqual(files.count('actions.'+ext),1)
             self.assertEqual(files.count('overlay.'+ext),1)
+        lab=(ROOT/'动效演示台-v1/index.html').read_text(encoding='utf-8')
+        data=json.loads(re.search(r'<script id="lab-data" type="application/json">(.*?)</script>',lab,re.S)[1])
+        drawer,menu,select=json.loads(command(ROOT,'describe','01','dropdown','select','--example'))
+        self.assertIn('layouts.css',data['adoption']['effect-01']['files'])
+        for item in (drawer,menu,select):
+            self.assertEqual(data['adoption'][item['id']]['files'],item['portable']['css']+item['portable']['js'])
+        for item in (drawer,menu):
+            self.assertEqual(data['adoptionFragments'][item['id']],item['example'])
+        self.assertEqual(data['adoption']['effect-08']['variants']['select'],select['example'])
+        self.assertIn(select['example'],json.loads((SYSTEM/'dist/fragments.json').read_bytes())['effect-08'])
         def size(ids):
             config=dict(schemaVersion=1,id='bench',materials=ids,baseline=dict(mode='runtime',version=entry['release']['version']))
             built=project_entries(self.root/'design/project.json',candidate=config)
@@ -456,7 +466,7 @@ class Baseline(unittest.TestCase):
         shutil.copyfile(ROOT/'LICENSE',folder/'LICENSE')
         system = folder/'个人设计系统'
         app=self.root/'runtime'
-        command(folder,'init',str(app),'--mode','runtime','--id','records','--materials','button,field,select','--purpose','筛选')
+        command(folder,'init',str(app),'--mode','runtime','--id','records','--materials','button,field,01,select','--purpose','筛选')
         def state():
             return json.loads(command(folder,'status','--project',str(app)))
         def delivery():
@@ -500,6 +510,15 @@ class Baseline(unittest.TestCase):
             write(folder,path,path.read_text(encoding='utf-8')+'\n'+extra+'\n')
             command(folder,script=system/'build.py')
             still_compatible()
+        catalog=system/'materials/catalog.json'
+        data=json.loads(catalog.read_bytes())
+        next(row for row in data['cases'] if row['id']=='effect-01')['props']['content']='只显示今天的记录。'
+        menu=next(row for row in data['cases'] if row['id']=='effect-08')
+        menu['props']['items'][0]['label']='修改名称'
+        menu['portable']['variants']['select']['props']['options'][0]='等待分派'
+        write(folder,catalog,json.dumps(data,ensure_ascii=False))
+        command(folder,script=system/'build.py')
+        still_compatible()
         # A new table depends on the current table.js. An existing project without it does not.
         command(folder,'add',str(app),'--materials','table')
         self.assertIn(b'// table only',delivery()['index.js'])
@@ -533,6 +552,15 @@ class Baseline(unittest.TestCase):
         write(folder,factory,factory.read_text(encoding='utf-8').replace('class="pds-input"','class="pds-input" data-example',1))
         command(folder,script=system/'build.py')
         needs_upgrade('render/field')
+        # Losing the default option breaks form.reset(), even when the gallery uses no default.
+        text=factory.read_text(encoding='utf-8')
+        write(folder,factory,text.replace("chosen=' selected' if selected is not None", "chosen='' if selected is not None"))
+        command(folder,script=system/'build.py')
+        needs_upgrade('render/effect-08/form')
+        text=factory.read_text(encoding='utf-8')
+        write(folder,factory,text.replace("locked=' disabled' if isinstance(item,dict)", "locked='' if isinstance(item,dict)"))
+        command(folder,script=system/'build.py')
+        needs_upgrade('render/effect-08/form')
         css = system/'source/primitives.css'
         write(folder,css,css.read_text(encoding='utf-8')+'\n')
         self.assertIn('primitives.css',command(folder,'brief','按钮'))
@@ -1104,8 +1132,62 @@ class Baseline(unittest.TestCase):
         self.assertTrue(json.loads(command(ROOT,*args,'--from',str(kit),'--apply'))['applied'])
         self.assertEqual(snapshot(),old)
 
+    def test_retired_module_upgrade(self):
+        import export
+        from project import digest
+        kit=self.root/'旧取用源'
+        for path in inventory():
+            target=kit/path.relative_to(ROOT)
+            target.parent.mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(path,target)
+        dist=kit/'个人设计系统/dist'
+        retired='system/old-anchor.js'
+        (dist/'anchored.js').rename(dist/'old-anchor.js')
+        for name in ('portable.json','system.json'):
+            path=dist/name
+            write(kit,path,path.read_text(encoding='utf-8').replace('"anchored.js"','"old-anchor.js"'))
+        release=json.loads((dist/'release.json').read_bytes())
+        write(kit,dist/'release.json',json.dumps(dict(release,revision='1'*24)))
+        root=self.root/'项目'
+        command(kit,'init',str(root),'--id','task','--purpose','登记进度','--materials','select')
+        lock=root/'design/pds.lock.json'
+        initial=lock.read_bytes()
+        def snapshot():
+            return {path.relative_to(root):path.read_bytes() for path in root.rglob('*') if path.is_file()}
+        original=snapshot()
+        self.assertIn('--from',command(ROOT,'upgrade',str(root),'--apply',success=False))
+        self.assertIn('system/release.json',export.migrate(root,old_source=ROOT,apply=True)['conflicts'])
+        def upgrade(**kw):
+            return export.migrate(root,old_source=kit,**kw)
+        self.assertEqual(upgrade()['remove'],[retired])
+        self.assertEqual(original,snapshot())
+        with patch.object(export,'verify_entries',side_effect=ValueError('中断')),self.assertRaises(ValueError):
+            upgrade(apply=True)
+        self.assertEqual(original,snapshot())
+        # Neither editing the old file nor rewriting the lock grants permission to remove it.
+        for key in (retired,'system/customer.js'):
+            write(root,root/key,'手改')
+            data=json.loads(initial)
+            data['files'][key]=digest((root/key).read_bytes())
+            write(root,lock,json.dumps(data))
+            before=snapshot()
+            self.assertEqual(upgrade(apply=True)['conflicts'],[key])
+            self.assertEqual(before,snapshot())
+            lock.write_bytes(initial)
+            if key==retired:
+                self.assertEqual(upgrade(apply=True)['conflicts'],[key])
+                (root/key).write_bytes(original[Path(key)])
+        unlocked=shutil.copytree(root,self.root/'无清单')
+        (unlocked/'design/pds.lock.json').unlink()
+        for folder in (root,unlocked):
+            self.assertTrue(export.migrate(folder,old_source=kit,apply=True)['applied'])
+            self.assertFalse((folder/retired).exists())
+            self.assertTrue((folder/'system/anchored.js').is_file())
+            self.assertEqual((folder/'system/customer.js').read_text(encoding='utf-8'),'手改')
+
     def test_sample_upgrade(self):
         import check_docs
+        from project import project_entries
         from pds_review import stamp
         system=json.loads((SYSTEM/'dist/system.json').read_bytes())
         portable=json.loads((SYSTEM/'dist/portable.json').read_bytes())
@@ -1120,8 +1202,15 @@ class Baseline(unittest.TestCase):
                 text=check_docs.embedded_sample(text,system,portable,upgrade=True)
                 guide=guide.replace('取用 '+version,'取用 '+system['version'])
             originals[dest]=(text,guide)
-            # Stand in for an older, correctly stamped single-file delivery.
             raw,config=check_docs.sample_config(text)
+            # Compare with a real lightweight entry. Page-owned assets (e.g. #plate) stay in the HTML.
+            runtime={k:config[k] for k in ('id','materials','theme','density','tokens') if k in config}
+            runtime.update(schemaVersion=1, baseline=dict(mode='runtime',version=config['version']))
+            entry=project_entries(dest/'design/project.json',candidate=runtime)
+            self.assertTrue(check_docs.sample_block(text,'css',config['id'])[1] in entry['css'],folder.name)
+            script=check_docs.sample_block(text,'js',config['id'])[1].removesuffix('window.PersonalDesign = PersonalDesign;')
+            self.assertTrue(re.sub(r'\n+', '\n', script) in re.sub(r'\n+', '\n', entry['js']),folder.name)
+            # Stand in for an older, correctly stamped single-file delivery.
             config.update(version='0.0.1',release='0.0.1')
             text=text.replace(raw,json.dumps(config,ensure_ascii=False),1)
             text=text.replace('personal-frontend-'+system['version'],'personal-frontend-0.0.1',1)

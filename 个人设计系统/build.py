@@ -8,7 +8,7 @@ from pds_review import channels, stamp, Markup
 from project import RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, control_geometry, material_files, project_entries, effect_names
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
-from foundation_examples import (portable_examples, reference_media,
+from foundation_examples import (portable_examples, variant_examples, reference_media,
                                  gesture_examples, scroll_examples, material_examples, feedback_examples, sequence_examples)
 
 ROOT = Path(__file__).resolve().parent
@@ -64,6 +64,7 @@ def stage_content(case):
         if n in (5,8):
             trigger=(popover('从触发点长出来','<p>与按钮相邻，从同一个触发点连续展开。</p>',trigger='点我弹出',ident=ident,local=True,trusted_html=True)
                      if n==5 else dropdown('资料操作',actions,ident=ident,local=True))
+            trigger+=''.join(variant_examples(case).values())
             markup=('<div class="pds-anchor-preview"><div class="stage">'+background+'</div>'+
                     '<div class="pds-demo-controls">'+trigger+'</div></div>')
         elif n==6:markup='<div class="stage pds-anchor-preview pds-anchor-preview--tooltip">'+tooltip('悬停看提示','复制链接',ident=ident+'-1',local=True)+tooltip('延迟 280ms','再等一下就出来',ident=ident+'-2',local=True)+'</div>'

@@ -468,7 +468,7 @@ function markdown(entries = data.cases) {
         '- 状态　' + c.states.join(' / '),
         '- 结构工厂　' + c.portable.factory,
         '- 行为契约　' + c.portable.contract,
-        ...Object.entries(c.portable.variants || {}).map(([key, spec]) => '- ' + key + '　' + spec.contract),
+        ...Object.entries(c.portable.variants || {}).map(([key, spec]) => '- ' + key + '（' + spec.factory + '）　' + spec.contract),
         ...Object.entries(c.applications).map(([name, action]) => '- 《' + name + '》' + action)
       ].join('\n')
     )
@@ -476,23 +476,23 @@ function markdown(entries = data.cases) {
 }
 
 function adoptionText(c) {
-  const files = [
-    ...new Set(['tokens.css', 'primitives.css', 'choice.css', ...c.portable.css, ...c.portable.js])
-  ];
-  const fragment = data.adoptionFragments[c.id];
-  const links = /(?:href|src)="(?:#|images\/)/.test(fragment)
+  const { files, variants } = data.adoption[c.id];
+  const examples = Object.entries({ [c.names[0]]: data.adoptionFragments[c.id], ...variants });
+  const links = examples.some(([, html]) => /(?:href|src)="(?:#|images\/)/.test(html))
     ? ' 请替换示例中的本地图像或跳转目标。'
     : '';
-  const command = ' -B .agents/skills/personal-frontend/scripts/pds.py describe ' + c.id + ' --example';
+  const names = examples.length > 1 ? examples.map(([name]) => name) : [c.id];
+  const commands = python => names
+    .map(name => python + ' -B .agents/skills/personal-frontend/scripts/pds.py describe ' + name + ' --example')
+    .join('\n');
   return [
     markdown([c]),
-    '在基准库 ' + data.version + ' 根目录核对参数。按平台选一条执行。',
-    'macOS / Linux\n```sh\npython3' + command + '\n```',
-    'Windows\n```powershell\npy -3' + command + '\n```',
-    '将该项实现和依赖复制进目标项目，保留原有动效。项目自行运行，不引用源库或预览服务。',
+    '在基准库 ' + data.version + ' 根目录按平台核对参数。按需取用 ' + c.id + '，保留项目内的独立副本。',
+    'macOS / Linux\n```sh\n' + commands('python3') + '\n```',
+    'Windows\n```powershell\n' + commands('py -3') + '\n```',
     '依赖文件　' + files.join('、'),
-    '以下为初始结构。替换示例内容、名称、值并接入实际业务结果。' + links,
-    '```html\n' + fragment + '\n```',
+    '选择合适的结构，替换示例内容、名称和值，接入实际业务。' + links,
+    ...examples.map(([name, html]) => '`render ' + name + '`\n```html\n' + html + '\n```'),
     '从本项目的 design/index.js 导入 mount 和 destroy，调用 mount(root)，移除前调用 destroy(root)。'
   ].join('\n\n');
 }

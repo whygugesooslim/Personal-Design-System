@@ -132,10 +132,6 @@ def install(root,config):
 def source_record(root,config,old_raw):
     mode=project_mode(config)
     lock=read_lock(old_raw,mode)
-    if lock:
-        unknown=set(lock['files'])-allowed_files(mode)
-        if unknown:
-            raise ValueError('清单含未知文件，请先核对：'+', '.join(sorted(unknown)))
     if mode=='runtime':
         release={key:lock[key] for key in ('version','revision')}
     else:
@@ -182,6 +178,16 @@ def reproduce(root,config,source):
         copy=Path(temp)/'copy'
         adopted=list(dict.fromkeys([*config['materials'],*load_json(inside(root,root/'system/portable.json'))]))
         run('init',str(copy),'--id',config['id'],'--purpose','复核旧取用文件','--materials',','.join(adopted))
+        # Take ownership only from the trusted install, before adding any host inputs.
+        installed=read_lock(file_bytes(copy,LOCK),'full')
+        if installed:
+            managed=set(installed['files'])
+        else:
+            # Pre-lock kits also create host documents. Never manage those.
+            managed=set(ENTRIES)|{'design/index.css','design/index.js'}
+            for folder in ('system','design/preview'):
+                managed.update(p.relative_to(copy).as_posix()
+                               for p in inside(copy,copy/folder).glob('*') if p.is_file())
         (copy/CONFIG).write_bytes(json_bytes(config))
         # The old compiler checks existence only. Never send the business assets to the source.
         for asset in config.get('assets',{}).values():
@@ -196,16 +202,28 @@ def reproduce(root,config,source):
                 raise ValueError('导航数据与材料同名，请核对：'+name)
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(local_file(root,root/'design',name).read_bytes())
-        run('preview' if inside(root,root/REFERENCE).is_file() else 'build','--project',str(copy))
-        return {key:data for key in allowed_files('full') if (data:=file_bytes(copy,key)) is not None}
+        preview=inside(root,root/REFERENCE).is_file()
+        run('preview' if preview else 'build','--project',str(copy))
+        if preview:
+            managed.add(REFERENCE)
+        return {key:data for key in managed if (data:=file_bytes(copy,key)) is not None}
 
 
 def legacy_files(root,config,origin,old_source):
     from pds_review import stamp
     system=load_json(inside(root,root/'system/system.json'))
+    source=boundary(old_source) if old_source else None
+    files={}
+    if source and source.is_dir():
+        dist=inside(source,source/'个人设计系统/dist')
+        if (load_json(inside(source,dist/'release.json'))!=origin or
+                load_json(inside(source,dist/'system.json'))!=system):
+            return {},['system/release.json','system/system.json']
+        files=reproduce(root,config,source)
     verified=set()
     unknown=[]
-    for key in sorted(allowed_files('full')):
+    candidates=allowed_files('full')|files.keys()
+    for key in sorted(candidates):
         name=Path(key).name
         if (name in system.get('fingerprints',{}) and key.startswith(('system/','design/preview/'))
                 and (data:=file_bytes(root,key)) is not None):
@@ -213,16 +231,10 @@ def legacy_files(root,config,origin,old_source):
                 unknown.append(key)
             else:
                 verified.add(key)
-    if not old_source or not boundary(old_source).is_dir():
-        pending=[key for key in sorted(allowed_files('full')) if key not in verified and inside(root,root/key).exists()]
+    if not files:
+        pending=[key for key in sorted(candidates-verified) if inside(root,root/key).exists()]
         return {},pending or ['system/release.json']
-    source=boundary(old_source)
-    dist=inside(source,source/'个人设计系统/dist')
-    if (load_json(inside(source,dist/'release.json'))!=origin or
-            load_json(inside(source,dist/'system.json'))!=system):
-        return {},['system/release.json','system/system.json']
-    files=reproduce(root,config,source)
-    return {key:digest(data) for key,data in files.items()},sorted(set(unknown)|(verified-files.keys()))
+    return file_hashes(files),sorted(set(unknown)|(verified-files.keys()))
 
 
 def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
@@ -251,16 +263,24 @@ def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
     files=delivery(root,config,installed=installed)
     report=dict(project=str(root),mode=mode,source=origin,target=target,applied=False,changed=False,
                 added=added,removed=removed,**state)
+    unknown=[]
     if lock:
         expected=lock['files']
+        retired=expected.keys()-allowed_files(mode)
+        if retired:
+            if not old_source:
+                raise ValueError('清单含未知文件，请用 --from 指定可信旧库核对：'+', '.join(sorted(retired)))
+            previous,unknown=legacy_files(root,current,origin,old_source)
+            if not unknown:
+                unknown=sorted(key for key in retired if previous.get(key)!=expected[key])
     elif origin==target:
         original=delivery(root,current,installed=set(load_json(inside(root,root/'system/portable.json'))))
         expected=file_hashes(original)
     else:
         expected,unknown=legacy_files(root,current,origin,old_source)
-        if unknown:
-            return dict(report,create=[],replace=[],remove=[],conflicts=unknown,
-                        next='请用 --from 指定当初取用的可信旧库，复核旧版文件和本地改动。')
+    if unknown:
+        return dict(report,create=[],replace=[],remove=[],conflicts=unknown,
+                    next='请用 --from 指定当初取用的可信旧库，复核旧版文件和本地改动。')
     diff,updates=changes(root,before,expected,files)
     report.update(diff)
     if config!=current:

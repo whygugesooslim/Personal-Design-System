@@ -12,6 +12,8 @@ sys.path.insert(0, str(SYSTEM))
 sys.dont_write_bytecode = True
 from pds_local import write
 from pds_motion import search_policy
+from project import entry_dependencies
+from foundation_examples import variant_examples
 import pds_markup as ui
 
 # Local symbols for catalog actions. Shared glyphs still come from icons.svg.
@@ -181,14 +183,24 @@ def page_examples():
     return '<section id="page-examples" hidden><h2>在整页中查看</h2><div>'+''.join(links)+'</div></section>'
 
 
-def details(c, chapters, motion, version):
+def lab_data(catalog, fragments):
+    """The inspector and the copy action use the same files as project entries."""
+    adoption={}
+    for case in catalog['cases']:
+        key=case['id']
+        css,js=entry_dependencies({key:case['portable']},[key])
+        adoption[key]=dict(files=[*css,*js],variants=variant_examples(case))
+    return dict(catalog,searchPolicy=search_policy(),adoptionFragments=fragments,adoption=adoption)
+
+
+def details(c, chapters, motion, version, files):
     key=c['id']
     number=c['number']
     name=e(c['name'])
     portable=c['portable']
     note=NOTES.get(number,'专题效果仅在指定区域使用。' if c['adoption']=='topic' else '')
     tags=' · '.join(e(t) for t in c['keywords'])
-    files='、'.join(portable['css']+portable['js'])
+    factories='、'.join(spec['factory'] for spec in [portable,*portable.get('variants',{}).values()])
     # Token values refer to the library, not to the entire duration of a specific effect.
     tokens=[]
     for token in c['parameters']['motionTokens']:
@@ -198,8 +210,8 @@ def details(c, chapters, motion, version):
     implementation=f'<p>{e(c["implementation"])}</p><p>{tags}</p>'
     if tokens:
         implementation+='<dl class="lab-params">'+''.join(tokens)+'</dl>'
-    usage=f'''<p>{e(c["boundary"])}</p><dl class="lab-deps"><dt>结构工厂</dt><dd>{e(portable['factory'])}</dd>
-       <dt>配套文件</dt><dd>{e(files)}</dd></dl>
+    usage=f'''<p>{e(c["boundary"])}</p><dl class="lab-deps"><dt>结构工厂</dt><dd>{e(factories)}</dd>
+       <dt>配套文件</dt><dd>{e('、'.join(files))}</dd></dl>
        <p>用个人设计系统 {version} 取用 {key}，把实现复制进目标项目，再接入实际内容和操作结果。</p>
 '''
     return f'''<section class="lab-info" data-info="{key}" hidden>
@@ -278,7 +290,7 @@ def sample_gallery(site, cases, version):
 def main():
     def read(name):
         return json.loads((SYSTEM/name).read_text(encoding='utf-8'))
-    data=read('dist/catalog.json')
+    data=lab_data(read('dist/catalog.json'),read('dist/portable-fragments.json'))
     cases=data['cases']
     release=read('dist/release.json')
     fragments=read('dist/fragments.json')
@@ -296,8 +308,8 @@ def main():
             return 0,first.index(c['number'])
         return (1 if c['applications'] else 2),c['number']
     cards=''.join(card(c,fragments[c['id']]) for c in sorted(cases,key=placement))
-    info=''.join(details(c,chapters,motion,version) for c in cases)
-    payload=json.dumps(dict(data,searchPolicy=search_policy(),adoptionFragments=read('dist/portable-fragments.json')),
+    info=''.join(details(c,chapters,motion,version,data['adoption'][c['id']]['files']) for c in cases)
+    payload=json.dumps(data,
                        separators=(',',':'),ensure_ascii=False).replace('</','<\\/')
     page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">

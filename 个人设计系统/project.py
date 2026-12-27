@@ -58,7 +58,8 @@ def lock_bytes(config_path, config, release, files, *, previous=None, upgrade=Fa
                 files=dict(sorted(files.items())))
     if mode=='runtime' and (not previous or previous['format']==2 or upgrade):
         materials=list(config['materials'])
-        inputs=runtime_inputs(config_path,materials,release['version'])
+        inputs=runtime_inputs(config_path,materials,release['version'],
+                              prior=previous['inputs'] if previous and not upgrade else None)
         record.update(format=2,materials=materials,inputs=inputs)
         if previous and record=={**previous,'revision':record['revision']}:
             record['revision']=previous['revision']
@@ -126,6 +127,12 @@ def material_files(portable, materials=None):
                     previous=[name]
         return list(graph.static_order())
     return ordered('css',CORE_CSS),ordered('js',{'runtime.js'})
+
+
+def entry_dependencies(portable, materials):
+    """The ordered CSS and scripts needed by a working project, including shared files."""
+    css, js = material_files(portable, materials)
+    return (*CORE_CSS, *css), ('runtime.js', *js)
 
 
 def project_config(config_path):
@@ -215,6 +222,44 @@ def project_palette(scope, system, values, density, overrides):
     return custom + theme_css(scope,system,values,density,overrides)
 
 
+def compile_materials(base, system, portable, config, *, relative=None):
+    """Build the shared style and script bodies. Each host adds its own entry points."""
+    name = config.get('id', '')
+    if not re.fullmatch(r'[a-z][a-z0-9-]*', name):
+        raise ValueError('项目id使用小写字母、数字和连字符。')
+    density = config.get('density', 'comfortable')
+    if density not in system['project']['densities']:
+        raise ValueError('未知密度：' + str(density))
+    overrides = config.get('tokens', {})
+    if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
+        raise ValueError('存在未登记的公开参数。')
+    theme = config.get('theme', system['project']['theme'])
+    values = theme_values(system, theme, density, overrides)
+    materials = config.get('materials', [])
+    available = {f['id'] for f in system['foundations']} | set(portable)
+    if not isinstance(materials, list):
+        raise ValueError('materials须为材料ID列表。')
+    for ident in materials:
+        if not isinstance(ident, str) or ident not in available:
+            raise ValueError('本项目固定包未包含材料：'+str(ident))
+    styles, scripts = entry_dependencies(portable, materials)
+    for file in (*styles, *scripts, 'icons.svg'):
+        if not inside(base, base/file).is_file():
+            raise ValueError('缺少项目基准文件：'+str(base/file))
+    if relative is None:
+        css = [(base/file).read_text(encoding='utf-8') for file in styles]
+        js = [script_body(file,(base/file).read_text(encoding='utf-8')).rstrip() for file in scripts]
+    else:
+        def url(file):
+            return json.dumps(relative + '/' + file, ensure_ascii=False)
+        css = ['@import url(' + url(file) + ');' for file in styles]
+        js = ['import { PersonalDesign } from '+url(scripts[0])+';']
+        js.extend('import '+url(file)+';' for file in scripts[1:])
+    scope = f'.pds[data-pds-project="{name}"]'
+    css.append(project_palette(scope,system,values,density,overrides))
+    return dict(css='\n'.join(css), js=js, values=values, theme=theme, materials=materials)
+
+
 def asset_helper(base='import.meta.url'):
     return ('export function assetURL(role){const asset=project.assets[role];'
             'if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,'+base+').href;}\n')
@@ -239,9 +284,6 @@ def _compile_entries(config_path, *, candidate=None):
     allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
     if set(config) - allowed or config.get('schemaVersion') != 1:
         raise ValueError('项目配置字段或schemaVersion无效。')
-    name = config.get('id', '')
-    if not re.fullmatch(r'[a-z][a-z0-9-]*', name):
-        raise ValueError('项目id使用小写字母、数字和连字符。')
     baseline = config.get('baseline', {})
     runtime = project_mode(config)=='runtime'
     location = baseline_root(root,folder,config)
@@ -252,27 +294,10 @@ def _compile_entries(config_path, *, candidate=None):
     system = load_json(base/'system.json')
     if release['version'] != baseline['version']:
         raise ValueError('固定基线版本不符；请明确选择要采用的版本。')
-    density = config.get('density', 'comfortable')
-    if density not in system['project']['densities']:
-        raise ValueError('未知密度：' + str(density))
-    overrides = config.get('tokens', {})
-    if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
-        raise ValueError('存在未登记的公开参数。')
-    theme = config.get('theme', system['project']['theme'])
-    values = theme_values(system, theme, density, overrides)
-    materials = config.get('materials', [])
-    available = {f['id'] for f in system['foundations']}
     portable = load_json(base/'portable.json')
-    available |= set(portable)
-    if not isinstance(materials, list):
-        raise ValueError('materials须为材料ID列表。')
-    for ident in materials:
-        if not isinstance(ident, str) or ident not in available:
-            raise ValueError('本项目固定包未包含材料：'+str(ident))
-    extra_css, extra_js = material_files(portable, materials)
-    for name_in_package in (*CORE_CSS, 'runtime.js', 'icons.svg', *extra_css, *extra_js):
-        if not inside(base, base/name_in_package).is_file():
-            raise ValueError('缺少项目基准文件：'+str(base/name_in_package))
+    relative = None if runtime else Path(os.path.relpath(location, folder)).as_posix()
+    shared = compile_materials(base,system,portable,config,relative=relative)
+    name, theme, materials = config['id'], shared['theme'], shared['materials']
     assets = config.get('assets', {})
     if not isinstance(assets, dict):
         raise ValueError('assets须按角色登记。')
@@ -282,15 +307,7 @@ def _compile_entries(config_path, *, candidate=None):
         file = local_file(root, folder, entry['path'])
         if not file.is_file():
             raise ValueError('素材不存在：' + role)
-    relative = '' if runtime else Path(os.path.relpath(location, folder)).as_posix()
-    def url(file):
-        return json.dumps(relative + '/' + file, ensure_ascii=False)
-    scope = f'.pds[data-pds-project="{name}"]'
-    css = ['/* Generated project baseline. Edit project.json, not this file. */']
-    for file in (*CORE_CSS,*extra_css):
-        # All packaged CSS assets are siblings (icons.svg) or embedded data URLs.
-        css.append((base/file).read_text(encoding='utf-8') if runtime else '@import url(' + url(file) + ');')
-    css.append(project_palette(scope,system,values,density,overrides))
+    css = '/* Generated project baseline. Edit project.json, not this file. */\n'+shared['css']+'\n'
     navigation=config.get('navigation')
     navigation_bytes=b''
     if navigation:
@@ -300,16 +317,12 @@ def _compile_entries(config_path, *, candidate=None):
         for link in [site['home'], *(item['href'] for item in site['items'])]:
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
-    js = '/* Generated project entry. */\n'
+    js = '/* Generated project entry. */\n'+'\n'.join(shared['js'])+'\n'
     dev = preview_dir(location, folder)
     checker = None
     if runtime:
-        for file in ('runtime.js',*extra_js):
-            js += script_body(file,(base/file).read_text(encoding='utf-8')).rstrip()+'\n'
         js += RUNTIME_EXPORT
     else:
-        js += 'import { PersonalDesign } from '+url('runtime.js')+';\n'
-        js += ''.join('import '+url(file)+';\n' for file in extra_js)
         js += 'export { PersonalDesign };\n'
         # Single-page clients may still use the first installed global alias.
         js += 'if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;\n'
@@ -347,14 +360,14 @@ export function destroy(root=document){
   PersonalDesign.destroy(root,owns);
 }
 """
-    return {'config': config, 'base': base, 'release': release, 'system': system, 'values': values,
-            'portable': portable, 'css': '\n'.join(css)+'\n', 'js': js,
+    return {'config': config, 'base': base, 'release': release, 'system': system, 'values': shared['values'],
+            'portable': portable, 'css': css, 'js': js,
             'navigation': navigation, 'navigation_bytes': navigation_bytes, 'inspector': checker,
             'preview_dir':dev, 'preview_source':base if candidate is not None else dev}
 
 
-def markup_contracts(entry):
-    """Probe real factories using the shipped deterministic examples, including variants."""
+def markup_contracts(entry, prior=None):
+    """Keep 01 and 08 stable across copy edits. Extend the v2 form probe on explicit upgrade."""
     def sample(spec,props):
         name=spec['factory'].rsplit('.',1)[-1]
         fn=getattr(pds_markup,name)
@@ -378,11 +391,29 @@ def markup_contracts(entry):
         spec=entry['portable'][key]
         if key in selected or not any(material_files(entry['portable'],[key])):
             variants=spec.get('variants',{})
-            yield key,[effect_names(spec),sample(spec,row['props']),
-                       *[sample(v,v['props']) for v in variants.values()]]
+            # Reproduce 1.0.0 calls even when the corresponding gallery examples are reworded.
+            if key=='effect-01':
+                props=dict(label='筛选资料',content='按分类和日期筛选资料。',ident='sample-01')
+                yield key,[effect_names(spec),sample(spec,props),*[sample(v,v['props']) for v in variants.values()]]
+            elif key=='effect-08' and 'select' in variants:
+                menu=dict(label='资料操作',ident='sample-08',items=[
+                    dict(value='rename',label='重命名'),dict(value='share',label='分享资料')])
+                field=dict(label='进度',name='status',options=['未发放','进行中','已收回'])
+                yield key,[effect_names(spec),sample(spec,menu),sample(variants['select'],field),
+                           *[sample(v,v['props']) for k,v in variants.items() if k!='select']]
+                if prior and 'render/effect-08' in prior and 'render/effect-08/form' not in prior:
+                    continue
+                choices=[dict(label='甲',value='a'),dict(label='乙',value='b',disabled=True),
+                         dict(label='丙',value='c')]
+                form=dict(label='进度',name='status',ident='state',selected='c',options=choices)
+                yield key+'/form',[sample(spec,dict(menu,items=choices)),sample(variants['select'],form),
+                                   sample(variants['select'],dict(form,disabled=True))]
+            else:
+                yield key,[effect_names(spec),sample(spec,row['props']),
+                           *[sample(v,v['props']) for v in variants.values()]]
 
 
-def runtime_inputs(config_path, materials, version):
+def runtime_inputs(config_path, materials, version, *, prior=None):
     """Compare the old selection in a fixed project, independent of host edits and paths."""
     entry=_compile_entries(config_path,candidate=dict(schemaVersion=1,id='runtime',materials=materials,
                             baseline=dict(mode='runtime',version=version)))
@@ -396,7 +427,7 @@ def runtime_inputs(config_path, materials, version):
     inputs['entry']=digest(json_bytes([css,js,entry['css'],entry['js']]))
     inputs['theme']=digest(json_bytes([system['project'],system['themes'],
         {k:[t['kind'],t['value'],t.get('heightRatio')] for k,t in system['tokens'].items()}]))
-    for key,samples in markup_contracts(entry):
+    for key,samples in markup_contracts(entry,prior):
         inputs['render/'+key]=digest(json_bytes(samples))
     return inputs
 
@@ -408,7 +439,7 @@ def compatibility(config_path, lock, origin, target):
         affected=['version']
     elif lock and lock['format']==2:
         expected=lock['inputs']
-        actual=runtime_inputs(config_path,lock['materials'],target['version'])
+        actual=runtime_inputs(config_path,lock['materials'],target['version'],prior=expected)
         changed={k for k in expected.keys()|actual.keys() if expected.get(k)!=actual.get(k)}
         # File changes also change the compiled entry. Keep the more specific evidence.
         if len(changed)>1:

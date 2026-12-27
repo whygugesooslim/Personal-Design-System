@@ -1535,6 +1535,15 @@ async function dropdownPreview() {
     return !icon.getAnimations().length && getComputedStyle(icon).transform === 'none' &&
       document.activeElement === icon.parentElement;
   }), 'U28 关闭时箭头复位并归还焦点');
+  const field = '#effect-08 select';
+  await click(field);
+  await until(() => evaluate(s => document.querySelector(s).getAttribute('aria-expanded') === 'true', field), '08 单选展开');
+  await key('End', 35);
+  await key('Enter', 13);
+  assert(await evaluate(s => {
+    const el = document.querySelector(s);
+    return el.selectedIndex === el.options.length - 1 && document.activeElement === el;
+  }, field), '08 单选保留原生值与焦点');
   await evaluate(() => document.getElementById('gallery').scrollTo({ top:0, behavior:'instant' }));
 }
 

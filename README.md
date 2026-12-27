@@ -254,7 +254,7 @@ if ($LASTEXITCODE -eq 0) {
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
 - 已有工程用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
 - 在取用源运行 `status --project ../my-project`。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。
-- `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。缺少 `design/pds.lock.json` 时，轻量项目从历史恢复，跨构建的完整副本用 `--from 可信旧库目录` 调用该库 CLI 复建。
+- `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。轻量项目缺少 `design/pds.lock.json` 时从历史恢复。完整副本跨构建缺清单或涉及旧文件改名时，用 `--from 可信旧库目录` 调用该库 CLI 复建。
 - `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略通用参数，保留自定义规则。按 `business` 补业务逻辑，优先复测 `retest`。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 
 ### 最小页面接入示例
