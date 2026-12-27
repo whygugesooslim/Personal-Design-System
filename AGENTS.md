@@ -6,14 +6,14 @@
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 ```
 
-已有项目先读 `DESIGN.md` 和 `design/project.json`。列出操作、排除项和业务逻辑。用 `describe --summary` 浏览，按操作批查，如 `describe --summary field table toast`。
+已有项目先读 `DESIGN.md` 和 `design/project.json`。列出操作、排除项和业务逻辑。`describe --summary` 可追加材料名批查。
 
 <!-- pds:rules -->
 ## 每次都遵守
 
 - 用户明确要求优先，其次沿用项目约定。默认做中文桌面和宽屏，明确要求才适配手机。页面最小宽度不超过 620px。在 1280px 桌面放大到 200%，确认主操作和返回入口仍可用。
-- 界面文字默认 14px，阅读正文另定。标题单行，长标题溢出显示省略号，悬停或聚焦时滚动，离开复位。列表保留编号或位置以区分同名项。用空列表、少量数据和满页数据检查拥挤，保留阅读与构图留白。
-- 默认陶土，可切换中性灰。界面避免绿色和偏绿灰，警示色只用于错误或危险。主图要精细贴题，照片保留自然色彩。状态和动效可按用途选色。
+- 界面文字默认 14px，阅读正文另定。标题单行，溢出显示省略号，悬停或聚焦时滚动，离开复位。列表用编号或位置区分同名项。检查空列表、少量和满页数据，保留阅读与构图留白。
+- 默认陶土，可切换中性灰。页面、侧栏和大面板优先用相近的浅色，靠留白、细线或轻微色差分区。深色留给文字、关键数字和小面积强调。界面避免绿色和偏绿灰，警示色只用于错误或危险。主图要精细贴题，照片保留自然色彩。状态和动效可按用途选色。
 - 左右侧栏用 `data-pds-sidebar`，右栏加 `data-pds-side="right"`。侧栏和抽屉可分别拖边调宽，无手柄或文字提示。左栏默认占视口 20%，由 `rail-cap` 封顶。开合右栏保留左宽与阅读位置。
 - 优先用 `render` 生成控件。按钮、输入框、下拉框和分段控件默认同高 42px，随项目 `button-height` 调整。文字按钮按内容定宽。矩形用连续圆角，内半径等于外半径减内缩距离。圆形滑块配胶囊轨道，开关的点击区独立于轨道。
 - 搜索框用纯白底。分段控件要能区分背景、轨道和选中底板。选中底色清晰的目录不加竖条。有悬停底色的密集列表不叠加下划线。保留键盘焦点和勾选标记。
@@ -24,9 +24,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 
 ## 在项目里使用
 
-按 `inspect` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用轻量版内嵌入口，见《材料采用》。
+按 `inspect` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用轻量版内嵌入口。
 
-用 `describe select --example` 查单选下拉，改好 `props` 后用 `render select --props`。遇到 `indexed`，按 `next` 从同版库补齐实现。`brief U33` 可查开关尺寸纠错案例。
+单选下拉用 `describe select --example` 查参数，改后用 `render select --props`。`indexed` 按 `next` 从同版库补齐实现。`brief U33` 查开关尺寸案例。
 
 <!-- pds:library -->
 核对后显式取用，如 `init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`。
@@ -34,4 +34,4 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 [取用](README.md#快速开始) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)
 
 <!-- pds:source -->
-[维护](工具/维护.md) 时同步案例、自检和正反例。运行 `python3 -B 工具/check_docs.py`，重建加 `--rebuild`。文档达上限九成先去重，确保新 Agent 无需查词表。
+[维护](工具/维护.md) 同步案例、自检和正反例。运行 `python3 -B 工具/check_docs.py`，重建加 `--rebuild`。文档到九成先去重，确保新 Agent 无需查词表。
