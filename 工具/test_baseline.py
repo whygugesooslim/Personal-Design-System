@@ -572,6 +572,35 @@ class Baseline(unittest.TestCase):
                 result=json.loads(command(ROOT,'search',query))['results']
                 self.assertEqual([r['id'] for r in result[:len(expected)]],[f'effect-{n:02}' for n in expected])
 
+    def test_workflow_goals(self):
+        # Task priorities may overlap, but never add a layout or an optional implementation.
+        cli=run_path(str(ROOT/CLI))
+        release,system,catalog,portable=cli['inventory']()
+        for row in catalog['workflows'].values():
+            self.assertTrue(set(row.get('samples',()))<=catalog['profiles'].keys())
+        def brief(text,registry):
+            with patch.dict(cli['brief'].__globals__,inventory=lambda:(release,system,registry,portable)):
+                return cli['brief'](text)
+        for task,goals in [
+                ('审批工作台，批量审批，失败后重试',{'高频办公'}),
+                ('长文校对，在对话框修改人名',{'长文阅读','编辑校对'}),
+                ('Proofread a long article',{'长文阅读','编辑校对'}),
+                ('播出单，支持拖动排序和撤销',{'排序编排'}),
+                ('摄影集',{'展示创作'}),('阅读器，不要校对',{'长文阅读'}),
+                ('不要批量审批，只看记录',set()),('长文本输入框',set()),('复制按钮',set())]:
+            with self.subTest(task=task):
+                data=brief(task,catalog)
+                self.assertEqual(set(data.get('workflows',{})),goals)
+                old=brief(task,dict(catalog,workflows={}))
+                self.assertEqual([m['id'] for m in data['materials']],[m['id'] for m in old['materials']])
+                if '对话框' in task:
+                    self.assertIn('编辑',next(m for m in data['materials'] if m['id']=='effect-02')['when'])
+        app=self.root/'proof'
+        command(ROOT,'init',str(app),'--id','proof','--purpose','长文校对')
+        self.assertEqual(set(json.loads(command(app,'brief'))['workflows']),{'长文阅读','编辑校对'})
+        self.assertEqual(set(json.loads((app/'design/project.json').read_text(encoding='utf-8'))['materials']),
+                         {'button','field','selection','page-layouts'})
+
     def test_source_project(self):
         # Exercise the public source path without a checkout, prebuilt dist, or migration ZIPs.
         src=self.root/'源码 副本'

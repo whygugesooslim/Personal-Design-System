@@ -339,10 +339,10 @@ def release_files():
         if 'effect' in foundation:
             effect=next(c for c in cases if c['id']==foundation['effect'])
             effect['intents']=list(dict.fromkeys(effect['intents']+foundation['intents']))
-    samples = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))['samples']
+    site = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))
     profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority'],
                       'foundation':row['foundation'],'layout':row['layout'],'checks':row['checks']}
-                for name,row in samples.items()}
+                for name,row in site['samples'].items()}
     portable = {c['id']:c['portable'] for c in cases}
     css_files, js_files = material_files(portable)
     for name in sorted(set(CORE_FILES + PREVIEW_FILES) | set(css_files) | set(js_files)):
@@ -359,7 +359,8 @@ def release_files():
             text = RUNTIME_IMPORT+text
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
-    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases, 'profiles':profiles}),
+    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases,
+                                    'profiles':profiles, 'workflows':site['workflows']}),
                        ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     files[out/'release.json'] = release_record(files,system['version'])

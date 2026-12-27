@@ -41,7 +41,7 @@
       "reduced-motion",
       "destroy-remount"
     ],
-    "contract": "overlay 确认前展示对象与后果，pds:action 等待业务响应，失败时保留面板与退出入口。",
+    "contract": "overlay 编辑时保留原值，确认前展示对象与后果。pds:action 等待业务响应，失败保留面板，关闭后焦点回到入口。",
     "alias": "modal"
   },
   "effect-03": {

@@ -237,6 +237,13 @@ def scenarios(query,catalog):
                 picks.setdefault(number,name)
     return picks
 
+
+def workflow_goals(request, catalog, samples):
+    """A task can span several pages. Its goals never feed material selection or init."""
+    return {name:row['goal'] for name,row in catalog.get('workflows',{}).items()
+            if not samples.isdisjoint(row.get('samples',()))
+            or any(contains(request,term) for term in (name,*row['terms']))}
+
 def excluded(query, items):
     """A default suggestion for a page must never reintroduce an excluded action."""
     omitted=' '.join(EXCLUSION.findall(query.lower())).strip()
@@ -539,7 +546,11 @@ def brief(query, known_rules=None):
     result['theme'] = config.get('theme',system['project']['theme']) if LOCAL else system['project']['theme']
     if LOCAL and not query.strip():
         query = re.sub(r'^#.*\n?', '', content).strip()
-    picks = scenarios(positive(query).lower(),catalog)
+    request = positive(query).lower()
+    picks = scenarios(request,catalog)
+    goals = workflow_goals(request,catalog,set(picks.values()))
+    if goals:
+        result['workflows'] = goals
     implied = action_materials(query)
     profiles = catalog.get('profiles',{})
     if picks:
@@ -558,7 +569,6 @@ def brief(query, known_rules=None):
     items = task_materials(query, lookup_items(system,catalog),picks,profiles,required=required)
     # Only lower-ranked suggestions count toward the cutoff for a large explicit request.
     limit_materials = max(8,len(required))
-    request=positive(query).lower()
     records = record_materials(request)
     notes=business_work(request)
     if notes:
@@ -685,7 +695,7 @@ def brief(query, known_rules=None):
         result['next']='更新列表时读出实际条数，连续操作后核对显示值。'
     elif LOCAL and not materials:
         result['next']='本项目未匹配到材料。先换具体操作词，确实缺少时另行取用，不能回链或自造替代。'
-    elif not materials and result['review']:
+    elif not materials and (goals or result['review']):
         result['next']='以上是相关判断与复查要点。需要具体实现时，按操作名称或编号再查。'
     elif not materials:
         result['next']='本次没有匹配到材料。请换成具体操作词或编号，缺少的实现须明确说明。'

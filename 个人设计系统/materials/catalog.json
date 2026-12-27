@@ -159,7 +159,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "删除、覆盖等需要确认后再继续的动作。确认接真实处理程序，未连接时保持打开。",
+      "boundary": "在原页短暂编辑，或在删除、覆盖前确认。确认接真实处理程序，未连接时保持打开。",
       "stageHTML": "<div class=\"stage d-modal\" id=\"d-modal\">\n          <div class=\"page\" style=\"position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;gap:9px\">\n            <i class=\"ln w70\"></i><i class=\"ln w90\"></i><i class=\"ln w50\"></i></div>\n          <div class=\"scrim\" data-close></div>\n          <div class=\"card\" data-pds-danger-confirm><b>确认删除？</b><i class=\"ln w90\"></i><i class=\"ln w60\"></i>\n            <div style=\"display:flex;gap:8px;margin-top:6px\">\n              <button class=\"btn ghost\" style=\"flex:1;padding:6px\" data-close>取消</button>\n              <button class=\"btn btn--danger\" style=\"flex:1;padding:6px\" data-close>删除</button>\n            </div>\n          </div>\n          <button class=\"btn trig js-modal\">打开对话框</button>\n        </div>",
       "parameters": {
         "motionTokens": [
@@ -186,7 +186,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "overlay 确认前展示对象与后果，pds:action 等待业务响应，失败时保留面板与退出入口。",
+        "contract": "overlay 编辑时保留原值，确认前展示对象与后果。pds:action 等待业务响应，失败保留面板，关闭后焦点回到入口。",
         "alias": "modal"
       },
       "scenes": [
@@ -194,6 +194,7 @@
         "选择与编辑"
       ],
       "intents": [
+        "确认操作或编辑内容",
         "确认删除",
         "二次确认",
         "操作确认",
