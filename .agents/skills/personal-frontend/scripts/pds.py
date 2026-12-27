@@ -55,7 +55,7 @@ try:
     from pds_links import Site
     from pds_review import audit
     from project import (LOCK, RUNTIME_FILES, baseline_root, compatibility, digest, project_mode, project_root, project_entries,
-                         material_files, effect_names, read_lock)
+                         material_files, effect_names, read_lock, inline_entries)
     from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
@@ -1007,6 +1007,22 @@ def html_pages(root, base):
         yield from (folder/name for name in sorted(files) if name.lower().endswith(('.html','.htm')))
 
 
+def inline_page(path, name):
+    root, config_path, config, _, _ = resolve_project(path, require_source=True)
+    if project_mode(config) != 'runtime':
+        raise Failure('invalid-mode', '单页内嵌请用轻量项目。')
+    page = local_file(root,root,name)
+    if page.suffix.lower() not in {'.html','.htm'} or page.is_dir():
+        raise Failure('invalid-entry', '请指定项目内 HTML 相对路径。')
+    entry = project_entries(config_path)
+    parts = inline_entries(entry,config_path.parent,page)
+    if re.search(r'</(?:script|style)\b',parts['script']+parts['style'],re.I):
+        raise Failure('invalid-entry', '内嵌内容含结束标签，请核对项目配置。')
+    return (f'<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">\n'
+            f'<style>{parts["style"]}</style>\n<body class="pds" data-pds-project="{config["id"]}">\n'
+            f'<script type="module">{parts["script"]}mount(document);\n</script></body></html>')
+
+
 def check_project(path, full=False, *, profile='project', entries=(), web_root=None):
     root, config_path, config, base, release = resolve_project(path,require_source=True)
     entry = module(SOURCE/'project.py').project_entries(config_path)
@@ -1033,7 +1049,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
             if data is None or record['files'].get(key)!=digest(data):
                 raise Failure('stale-project','轻量交付文件缺失或已修改：'+key)
     site = Site(project_root(config_path), profile=profile, web_root=public,
-                inline_entries={'style':entry['css'],'script':entry['js']} if runtime else None,
+                inline_entries=(lambda page:inline_entries(entry,config_path.parent,page)) if runtime else None,
                 protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
     candidates = ([local_file(root, root, n) for n in entries] if host else html_pages(root, base))
     pages,unresolved = [], set()
@@ -1046,11 +1062,11 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         scripted = js in site.scripts(page) or 'script' in doc.embedded
         if not styled or not scripted or config['id'] not in doc.scopes:
             if not host:
-                hint = '轻量单页可将两个入口原样置于 style 和模块脚本开头。' if runtime else ''
+                hint = '轻量单页用 inline --project 项目目录 --entry '+label+' 生成内嵌入口。' if runtime else ''
                 raise Failure('missing-project-entry', label+' 未共同使用项目CSS/JS或项目作用域。'+hint)
             unresolved.add(label)
-        if runtime and profile=='offline' and 'script' not in doc.embedded:
-            site.deferred.add(f'{label} 引用了外部模块。需要双击打开时，把 design/index.js 原样放在模块脚本开头，接上业务代码并实测。')
+        if profile=='offline':
+            site.check_offline_page(page)
         pages.append(label)
     site.inspect(config_path.parent/'index.css')
     site.inspect(config_path.parent/'index.js')
@@ -1160,6 +1176,9 @@ def main():
         p=commands.add_parser('example',help='查看组合范例，指定新目录时生成独立页面')
         p.add_argument('name',nargs='?')
         p.add_argument('destination',nargs='?')
+        p=commands.add_parser('inline',help='输出轻量单页 HTML，按页面位置解析登记的素材，不改文件')
+        p.add_argument('--project',required=True)
+        p.add_argument('--entry',default='index.html',help='页面相对项目根的位置，默认 index.html')
         p=commands.add_parser('connect');p.add_argument('project')
         for name in ('add','remove'):
             p=commands.add_parser(name);p.add_argument('project')
@@ -1207,6 +1226,7 @@ def main():
         elif args.command=='example':
             from examples import example
             result=example(args.name,args.destination)
+        elif args.command=='inline':print(inline_page(args.project,args.entry));return
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
         elif args.command in ('upgrade','add','remove'):result=update_project(args)

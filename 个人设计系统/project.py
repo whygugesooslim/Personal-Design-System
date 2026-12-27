@@ -215,6 +215,21 @@ def project_palette(scope, system, values, density, overrides):
     return custom + theme_css(scope,system,values,density,overrides)
 
 
+def asset_helper(base='import.meta.url'):
+    return ('export function assetURL(role){const asset=project.assets[role];'
+            'if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,'+base+').href;}\n')
+
+
+def inline_entries(entry, design, page):
+    """Keep the linked module's asset base when import.meta.url becomes the HTML URL."""
+    js = entry['js']
+    if entry['config'].get('assets') and page.parent != design:
+        module = Path(os.path.relpath(design/'index.js',page.parent)).as_posix()
+        helper = asset_helper('new URL('+json.dumps(module)+',import.meta.url)')
+        js = js.replace('\n'+asset_helper(), '\n'+helper)
+    return {'style':entry['css'], 'script':js, 'original':entry['js']}
+
+
 def _compile_entries(config_path, *, candidate=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
@@ -317,7 +332,7 @@ def _compile_entries(config_path, *, candidate=None):
     js += 'export const project = Object.freeze(' + json.dumps(
         {'id': name, 'version': release['version'], 'release': release['version'],
          'theme': theme, 'themes': list(system['themes']), 'materials': materials, 'assets': assets}, ensure_ascii=False) + ');\n'
-    js += 'export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}\n'
+    js += asset_helper()
     js += 'const picker = ' + json.dumps(theme_picker(system, theme), ensure_ascii=False) + ';\n'
     js += """const owns = el => el.closest('.pds[data-pds-project]')?.dataset.pdsProject === project.id;
 export function mount(root=document){

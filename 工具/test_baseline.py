@@ -762,6 +762,56 @@ class Baseline(unittest.TestCase):
         self.assertTrue(summary['review'])
         self.assertFalse(any(note.startswith('brief ') for note in summary['review'].values()))
 
+    def test_inline_delivery(self):
+        root=self.root/'登记'
+        command(ROOT,'init',str(root),'--mode','runtime','--id','records','--purpose','工单','--materials','08')
+        def page(name):
+            return command(ROOT,'inline','--project',str(root),'--entry',name)
+        def review():
+            return json.loads(command(ROOT,'check','--project',str(root),'--profile','offline'))['deferred']
+        entry=root/'design/index.js'
+        self.assertIn(entry.read_text(encoding='utf-8'),page('旧页.html'))
+        command(ROOT,'inline','--project',str(root),'--entry','../越界.html',success=False)
+        config=root/'design/project.json'
+        data=json.loads(config.read_bytes())
+        data['assets']={'name':{'path':'../标题.txt'}}
+        write(root,root/'标题.txt','维修工单')
+        write(root,config,json.dumps(data,ensure_ascii=False))
+        command(ROOT,'build','--project',str(root))
+        linked=entry.read_text(encoding='utf-8')
+        (root/'资料').mkdir()
+        for name,path in [('index.html','design/index.js'),('资料/详情.html','../design/index.js')]:
+            html=page(name).replace('<script type="module">','<button class="pds-button">打开</button><script type="module">')
+            self.assertFalse((root/name).exists())
+            self.assertIn('new URL("'+path+'",import.meta.url)',html)
+            write(root,root/name,html.replace('mount(document);','assetURL("name");mount(document);'))
+        self.assertEqual(review(),[])
+        top=root/'index.html'
+        original=top.read_text(encoding='utf-8')
+        raw=original.replace('new URL("design/index.js",import.meta.url)','import.meta.url')
+        self.assertIn(linked,raw)
+        write(root,top,raw)
+        self.assertIn('assetURL',str(review()))
+        write(root,root/'业务.js','export const ready = true;')
+        for code in ('import "./业务.js";','import(window.chunk);','fetch(window.asset);',
+                     '</script><script type="module" src="业务.js">'):
+            write(root,top,original.replace('mount(document);','mount(document);'+code))
+            self.assertIn('双击',str(review()))
+        write(root,top,original.replace('mount(document);','new XMLHttpRequest();'))
+        self.assertIn('业务请求',str(review()))
+        (root/'脚本').mkdir()
+        write(root,root/'脚本/取数.js','fetch("./标题.txt")')
+        write(root,top,original.replace('mount(document);','import "./脚本/取数.js";'))
+        self.assertIn('业务请求',str(review()))
+        write(root,root/'脚本/取数.js','fetch("./缺件.txt")')
+        self.assertIn('缺件.txt',command(ROOT,'check','--project',str(root),'--profile','offline',success=False))
+        write(root,root/'缺件.txt','只有页面能读到')
+        write(root,top,original.replace('mount(document);','new Worker("./脚本/取数.js");'))
+        self.assertIn('缺件.txt',command(ROOT,'check','--project',str(root),'--profile','offline',success=False))
+        write(root,top,original.split('<script')[0]+'<script src="design/index.js"></script>')
+        self.assertIn('type="module"',str(review()))
+        self.assertEqual(entry.read_text(encoding='utf-8'),linked)
+
     def test_runtime_delivery(self):
         root=self.root/'已有工程'
         root.mkdir()

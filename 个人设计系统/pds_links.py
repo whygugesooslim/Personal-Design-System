@@ -61,7 +61,9 @@ class Document(HTMLParser):
         self.embedded = set()
         self.inert_depth = 0
         self.expected_entry = None
-        self.dynamic = False
+        self.dynamic = self.external_module = self.request = False
+        self.page_requests = []
+        self.classic_scripts = set()
 
     def css(self, text, selector=''):
         text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
@@ -90,6 +92,8 @@ class Document(HTMLParser):
                 if kind=='asset' and m[1].endswith('URL') and not re.match(r'\s*,\s*import\.meta\.url',text[m.end():]):
                     continue  # Constructing a URL is not itself a load.
                 self.urls.append((kind,url))
+        if any(not literal(m) for m in re.finditer(r'\b(?:fetch|new\s+(?:(?:Shared)?Worker|XMLHttpRequest))\s*\(',text)):
+            self.request=True
         if any(not literal(m) for m in re.finditer(r"""\bimport\s*\((?!\s*["'\x60])""", text)):
             self.dynamic=True
 
@@ -146,6 +150,11 @@ class Document(HTMLParser):
             active = not self.inert_depth and (
                 tag == 'script' and kind == 'module' and 'src' not in a or
                 tag == 'style' and kind in ('','text/css') and a.get('media','').strip().lower() in ('','all'))
+            if tag=='script' and a.get('src') and not self.inert_depth:
+                if kind=='module':
+                    self.external_module=True
+                else:
+                    self.classic_scripts.add(a['src'])
             self.expected_entry = self.inline_entries.get(tag) if active else None
 
     def handle_endtag(self, tag):
@@ -159,9 +168,14 @@ class Document(HTMLParser):
         # Continue parsing all application code, including same-selector overrides.
         if self.expected_entry:
             body = data.lstrip()
-            if body.startswith(self.expected_entry) or body.rstrip() == self.expected_entry.rstrip():
+            expected = self.expected_entry
+            original = self.inline_entries.get('original') if self.inline=='script' else None
+            if original and original!=expected and (body.startswith(original) or body.rstrip()==original.rstrip()):
+                self.embedded.add('unbased')
+                expected = original
+            if body.startswith(expected) or body.rstrip() == expected.rstrip():
                 self.embedded.add(self.inline)
-                data = body[len(self.expected_entry):]
+                data = body[len(expected):]
         if self.inline == 'script':
             self.js(data)
         if self.inline == 'style':
@@ -199,6 +213,7 @@ class Site:
         self.protected, self.public_links = protected, public_links or {}
         self.inline_entries = inline_entries
         self.deferred = set()
+        self.pending_requests = set()
         self.docs, self.anchors = {}, []
         self.count = 0
 
@@ -212,8 +227,9 @@ class Site:
         if self.allowed is not None and path not in self.allowed or not path.is_file():
             raise ValueError(f'缺少本地目标：{path.relative_to(self.root)}')
         ext = path.suffix.lower()
+        entries = self.inline_entries if ext in {'.html','.htm'} else None
         doc = self.docs[path] = Document(template=ext in {'.svelte','.vue'},
-                                         inline_entries=self.inline_entries if ext in {'.html','.htm'} else None)
+                                         inline_entries=entries(path) if callable(entries) else entries)
         if ext not in {'.md','.html','.htm','.svg','.css'} and ext not in SOURCE:
             return doc
         text = self.overrides.get(path)
@@ -245,7 +261,12 @@ class Site:
             if doc.dynamic and not self.strict(path):
                 self.deferred.add('确认动态模块或资源地址：'+path.relative_to(self.root).as_posix())
             for kind, url in doc.urls:
-                self.link(path, url, kind)
+                if kind=='request' and ext in SOURCE and self.profile=='offline' and self.protected:
+                    # Window.fetch resolves relative to the document, not the module importing it.
+                    doc.page_requests.append(url)
+                    self.pending_requests.add(path)
+                else:
+                    self.link(path, url, kind)
         except ValueError as exc:
             raise ValueError(f'{path.relative_to(self.root)} → {exc}') from exc
         return doc
@@ -301,6 +322,10 @@ class Site:
             doc.dependencies.add(path)
         if kind == 'image':
             doc.images[url] = path
+        if kind=='module':
+            doc.external_module=True
+        if kind=='script' and self.profile=='offline' and url in doc.classic_scripts and path in self.protected:
+            self.deferred.add(f'{owner.relative_to(self.root)} 直接加载项目入口需用 type="module"，请在浏览器确认挂载。')
         if kind in {'script','module'}:
             doc.imports.add(path)
         if kind == 'style':
@@ -327,7 +352,28 @@ class Site:
     def scripts(self, page):
         return self.reachable([page], 'imports')
 
+    def check_offline_page(self, page):
+        # Resolve shared scripts once per page. file:// policies still need a browser.
+        label=page.relative_to(self.root).as_posix()
+        if 'unbased' in self.docs[page].embedded:
+            self.deferred.add(f'{label} 原样内嵌后 assetURL 基址变为页面。用 inline --project 项目目录 --entry {label} 重新生成并实测素材。')
+        paths=[p for p in self.scripts(page) if not any(p.is_relative_to(d) for d in self.protected)]
+        for path in paths:
+            self.pending_requests.discard(path)
+            for url in self.docs[path].page_requests:
+                self.link(page,url,'request')
+        scripts=[self.docs[p] for p in paths]
+        if any(doc.external_module for doc in scripts):
+            self.deferred.add(f'{label} 引用了外部模块。用本地服务确认挂载，双击交付需内嵌入口及业务模块并实测。')
+        if any(doc.dynamic or doc.request for doc in scripts):
+            self.deferred.add(f'{label} 含动态加载或业务请求。双击打开后在浏览器确认实际资源和操作结果。')
+
     def finish(self):
+        # Scripts outside the page import graph (e.g. Workers) keep their own base.
+        while self.pending_requests:
+            path = self.pending_requests.pop()
+            for url in self.docs[path].page_requests:
+                self.link(path,url,'request')
         for owner, target, fragment in self.anchors:
             if fragment not in self.docs[target].ids:
                 raise ValueError(f'{owner.relative_to(self.root)} → {target.relative_to(self.root)}#{fragment} 无此锚点')

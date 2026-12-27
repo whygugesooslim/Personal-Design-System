@@ -259,7 +259,7 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 
 ### Minimal HTML Starter
 
-Save as `index.html` at the project root. Set `data-pds-project` to your ID and visit `localhost:8000`. Call `mount(view)` after insertion and `destroy(view)` before removal. To open a runtime page directly from disk, replace the `import` line with the full contents of `design/index.js`.
+Save as `index.html` at the project root. Set `data-pds-project` to your ID and visit `localhost:8000`. Call `mount(view)` after insertion and `destroy(view)` before removal. For a runtime page that opens from disk, `inline --project ../app --entry pages/index.html` prints HTML with asset paths relative to the chosen page.
 
 ```html
 <!doctype html>
