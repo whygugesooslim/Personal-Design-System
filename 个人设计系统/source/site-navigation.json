@@ -19,40 +19,12 @@
       "href": "动效演示台-v1/comparison.html"
     }
   ],
-  "workflows": {
-    "高频办公": {
-      "samples": ["工务"],
-      "examples": {"effect-53": "approval"},
-      "terms": ["工单列表", "台账", "审批页", "审批工作台", "批量审批", "批量处理", "批量批准", "批量操作", "批量分派", "batch approval", "bulk approval", "bulk actions", "work order list"],
-      "goal": "在桌面上试着扫读和核对相邻记录，让关键字段容易辨认。摘要能帮助判断时再突出，批量处理后方便就地重试失败项。"
-    },
-    "长文阅读": {
-      "samples": ["间页"],
-      "terms": ["长文校对", "长文博客", "长篇文章", "正文阅读", "文章阅读", "阅读页", "long article", "long-form reading", "reading view"],
-      "goal": "试着连读几段，按行长和换行时的视线移动调整正文宽度。收起目录或旁注后还能接着读。"
-    },
-    "编辑校对": {
-      "examples": {"effect-02": "proofread"},
-      "terms": ["校对", "校订", "校勘", "勘误", "修订正文", "修改正文", "proofreading", "proofread", "copy editing"],
-      "goal": "让问题、原文和修改入口彼此靠近。旁注收起时也能改，保存或取消后能回到原句。"
-    },
-    "排序编排": {
-      "examples": {"effect-55": "reorder"},
-      "terms": ["编排", "播出单", "节目单排序", "调整顺序", "拖动排序", "拖拽排序", "重排列表", "调整优先级", "reorder list", "reorder items", "playlist editor", "running order"],
-      "goal": "让相邻条目和关键数字便于对照，如节目顺序与时长。移动或撤销后能一眼找到原项。"
-    },
-    "展示创作": {
-      "samples": ["光册", "叠印"],
-      "terms": ["作品展示", "作品画廊", "展览页", "创作画布", "摄影作品", "portfolio", "showcase", "poster design"],
-      "goal": "从作品的比例、色彩或文字节奏出发构图。创作时让工具靠近操作对象，浏览时为作品让出空间。"
-    }
-  },
   "samples": {
-    "间页": {"id": "reading", "queries": ["阅读器", "文章阅读页", "阅读应用", "长文阅读", "article reader", "reading app"], "title": "阅读与整理", "icon": "book", "folder": "01_阅读与整理", "cover": "查阅.jpg", "foundation": "selection", "layout": "目录保留阅读位置。正文限制行长，配图和工具栏可用余宽，切换查阅与专注时保留当前文章。", "checks": ["U30", "U39"], "priority": [62, 18, 45, 47, 5, 10, 9, 1]},
-    "工务": {"id": "orders", "queries": ["工单系统", "工单管理后台", "maintenance tickets", "工单管理页", "工单管理界面", "work order management"], "title": "维修工单", "icon": "orders", "folder": "02_维修工单", "foundation": "table", "layout": "频繁对照时可并排查看列表与详情，偶尔查看可按需展开。窄桌面先将位置并到题名下，保留编号。宽屏优先恢复字段。", "checks": ["U47", "U37"], "priority": [63, 18, 53, 54, 1, 7, 59, 9]},
-    "动效库": {"id": "catalog", "queries": ["动效素材库", "素材库", "图片素材管理", "资源库", "asset library", "asset browser"], "title": "素材检索", "icon": "grid", "foundation": "field", "layout": "搜索和筛选常驻上方，扣除资料栏后再排预览。单个小控件收窄，整页实例可在右侧并排。", "checks": ["U48", "U25"], "priority": [18, 5, 52, 53, 60]},
-    "光册": {"id": "photos", "queries": ["作品集", "摄影集", "相册浏览", "相册应用", "图像浏览", "photo portfolio", "image gallery", "photo gallery"], "title": "摄影作品与图像浏览", "icon": "window", "folder": "04_摄影作品与图像浏览", "localImages": true, "foundation": "selection", "layout": "单张保留完整画幅，缩略图可裁切。网格按原比例分行，切换视图时保留当前作品。", "checks": ["U25", "U41"], "priority": [10, 38, 68, 62, 5, 9, 47, 59]},
-    "刻度": {"id": "analytics", "queries": ["经营分析", "数据分析", "统计报表", "分析看板", "数据看板", "经营看板", "仪表盘", "图表看板", "analytics dashboard", "data visualization"], "title": "数据分析与可视化", "icon": "measure", "folder": "05_数据分析与可视化", "foundation": "table", "layout": "先定比较范围，再排趋势、构成和明细。图表与导出共用筛选和汇总口径，缺失日期留空。", "checks": ["U38", "U44"], "priority": [41, 62, 1, 18, 47, 5, 9]},
-    "叠印": {"id": "editor", "queries": ["创作工具", "海报编辑器", "画布编辑", "poster editor", "creative editor"], "title": "编辑器与创作工具", "icon": "layers", "folder": "06_编辑器与创作工具", "localImages": true, "foundation": "context-actions", "layout": "图层、画布和当前对象属性并排。图层顺序反映遮挡关系，画布缩放与作品尺寸分开。", "checks": ["U46", "U44"], "priority": [55, 18, 52, 4, 62, 1, 2, 9, 47, 59]}
+    "间页": {"id": "reading", "title": "阅读与整理", "icon": "book", "folder": "01_阅读与整理", "cover": "查阅.jpg"},
+    "工务": {"id": "orders", "title": "维修工单", "icon": "orders", "folder": "02_维修工单"},
+    "动效库": {"id": "catalog", "title": "素材检索", "icon": "grid"},
+    "光册": {"id": "photos", "title": "摄影作品与图像浏览", "icon": "window", "folder": "04_摄影作品与图像浏览", "localImages": true},
+    "刻度": {"id": "analytics", "title": "数据分析与可视化", "icon": "measure", "folder": "05_数据分析与可视化"},
+    "叠印": {"id": "editor", "title": "编辑器与创作工具", "icon": "layers", "folder": "06_编辑器与创作工具", "localImages": true}
   }
 }

@@ -226,13 +226,14 @@ def sample_gallery(site, cases, version):
     header=ui.site_header(site,prefix='../',current='整页样板',
                           search=ui.studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
     samples=site['samples']
+    profiles=json.loads((SYSTEM/'dist/catalog.json').read_text(encoding='utf-8'))['profiles']
     views=json.loads((ROOT.parent/'工具/viewports.json').read_text(encoding='utf-8'))
     modes=[{'label':view['label'],'value':key} for key,view in views.items()]
     sizes=json.dumps({key:[view['width'],view['height']] for key,view in views.items()})
     pages=[];entries=[];groups=[]
     for order,(project,page) in enumerate(samples.items()):
         code,title,symbol=page['id'],page['title'],page['icon']
-        url,priority=sample_url(page),page['priority']
+        url,priority=sample_url(page),profiles[project]['priority']
         actions=[item for item in cases if project in item['applications']]
         if not actions:
             raise ValueError(f'{project} 未登记实际用到的动效')

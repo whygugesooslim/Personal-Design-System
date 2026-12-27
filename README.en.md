@@ -249,13 +249,13 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 
 `design/project.json` pins the copy in `system/`. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
 
-- Review gaps and exclusions with `describe --summary field table checkbox loading toast` before choosing `init --materials`.
+- Repeat `--action select` or `--exclude export` with `brief`, `search` and `init`. Review with `describe --summary field table toast`. An explicit `init --materials` list takes priority.
 - Run `example` in the library to list optional examples. `example reorder ../radio` creates an offline show planner. Other examples cover approvals, inventory and proofreading. `init` skips them.
 - Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
 - Add only `design/` to an existing app with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Use `--project ../app` with `build`, `render` and `check` in a compatible library.
 - Run `status --project ../my-project` before `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
 - Preview `upgrade ../my-project`, then add `--apply`. Conflicts stop the update. Runtime lock v2 checks same-version dependencies. Restore a missing `design/pds.lock.json` from history. Full copies without a lock can use `--from trusted-old-library` to run its CLI.
-- `brief` targets 6 KiB in UTF-8. It keeps custom rules and drops examples first. Skip known rules with `--known-rules <rulesId>`. See `portable` in `describe ID --example` for the integration contract. If `stale: true` appears, the query used newer source. Follow `rebuild` before copying. Errors go to stderr as JSON. Exit 1 means failure, 2 means invalid arguments.
+- `brief` targets 6 KiB in UTF-8, omitting generic parameters first. Follow `business` and prioritize `retest`. Skip known rules with `--known-rules <rulesId>`. For motion contracts see `portable` in `describe ID --example`. On `stale: true`, follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
 
 ### Minimal HTML Starter
 

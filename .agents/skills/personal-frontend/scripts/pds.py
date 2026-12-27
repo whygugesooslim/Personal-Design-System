@@ -56,7 +56,10 @@ try:
     from pds_review import audit
     from project import (LOCK, RUNTIME_FILES, baseline_root, compatibility, digest, project_mode, project_root, project_entries,
                          material_files, effect_names, read_lock, inline_entries)
-    from pds_motion import EXCLUSION, actions, action_materials, availability, positive, count_intent, count_exclusions
+    from pds_motion import actions, availability
+    from pds_intent import (MENU_USES, analyze, business_work, contains, control_matches, operation_text, purpose, recommend,
+                            renderer_names, review_cases, scenarios, search_groups, search_score, task_advice,
+                            task_materials, task_text, workflow_goals)
 except (ImportError, OSError) as error:
     abort('missing-baseline', '项目自有材料不完整：'+str(error))
 
@@ -119,12 +122,6 @@ def selected(text):
 
 SCOPE = {'default-candidate':'常用','conditional':'按场景','topic':'专题专用'}
 
-def renderer_names(item):
-    if 'number' not in item:
-        return []
-    return item.get('names',[])
-
-
 def aliases(system, cases):
     """Numeric IDs, public names and factory names all resolve against this copy."""
     table = {item['name']:item['id'] for item in system['foundations'] if not item.get('effect')}
@@ -163,30 +160,6 @@ def effect_factory(spec, requested):
     return effect_names(spec)[0],spec
 
 
-def control_matches(item, query):
-    """Prefer the specific operation, e.g. 多行输入框 over 输入框. Keep distinct requests."""
-    if item['id']=='page-layouts':
-        query=re.sub(r'(?:滚动|文章|阅读|环形)进度条|(?:reading|scroll|article) progress bar',' ',query)
-    ranked=[]
-    for control in item.get('controls',[]):
-        hits=[term for term in control['terms'] if contains(query,term)]
-        if hits:
-            ranked.append((max(hits,key=len),control))
-    matches=[]
-    covered=[]
-    for word,control in sorted(ranked,key=lambda hit:-len(hit[0])):
-        if not any(word in other for other in covered):
-            matches.append(control)
-            covered.append(word)
-    return matches
-
-def requested_names(query):
-    return {s.replace('-','_') for s in re.findall(r'(?<![a-z0-9_-])[a-z][a-z0-9_-]*(?![a-z0-9_-])',query.lower())}
-
-
-def select_intent(query):
-    return bool(re.search(r'\bselect[_-]control\b|下拉(?:框|栏|选择|单选|筛选|选项)|(?:单选|状态|进度|筛选)下拉|\b(?:(?:status|filter) dropdown|select (?:box|menu))\b|^\s*select\s*$',query,re.I))
-
 def material_status(item):
     if LOCAL and 'number' not in item:
         css,js=material_files({},[item['id']])
@@ -209,114 +182,31 @@ def find(requested, snapshot=None):
     return entry, status, portable.get(ident), release
 
 
-def normalized(text):
-    """Fold common English plurals without treating 'tab' as part of 'table'."""
-    def singular(m):
-        word = m[0]
-        if word.endswith(('ches','shes','xes','sses')): return word[:-2]
-        if word.endswith('ies'): return word[:-3]+'y'
-        return word[:-1] if word.endswith('s') and not word.endswith(('ss','us','is')) else word
-    return re.sub(r'[a-z]{3,}', singular, text.lower())
-
-def contains(text, phrase):
-    if not phrase: return False
-    if phrase=='单选': return bool(re.search('(?<!下拉)单选(?!下拉)',text))
-    if not phrase.isascii(): return phrase in text
-    return bool(re.search(r'(?<![a-z0-9])'+re.escape(normalized(phrase))+r'(?![a-z0-9])', normalized(text)))
-
-def search_groups(query):
-    return [[part] if re.fullmatch(r'effect \d{1,2}',part) else part.split()
-            for part in re.split(r'\s+(?:and|or|with)\s+|\s*[,，、&+]\s*',query) if part]
-
-def scenarios(query,catalog):
-    """Page-sized requests inherit real examples and ordering, never mandatory dependencies."""
-    picks = {}
-    for name,profile in catalog.get('profiles',{}).items():
-        if query==name or any(term!=name and contains(query,term.lower()) for term in profile['terms']):
-            for number in profile['priority']:
-                picks.setdefault(number,name)
-    return picks
-
-
-def workflow_goals(request, catalog, samples):
-    """A task can span several pages. Its goals never feed material selection or init."""
-    return {name:row['goal'] for name,row in catalog.get('workflows',{}).items()
-            if not samples.isdisjoint(row.get('samples',()))
-            or any(contains(request,term) for term in (name,*row['terms']))}
-
-def excluded(query, items):
-    """A default suggestion for a page must never reintroduce an excluded action."""
-    omitted=' '.join(EXCLUSION.findall(query.lower())).strip()
-    if not omitted:
-        return set()
-    keep=positive(query).lower()
-    blocked=set(action_materials(omitted))-set(action_materials(keep))
-    blocked.update(record_materials(omitted)-record_materials(keep))
-    counts = count_exclusions(query.lower()) if count_intent(query)[1] else omitted
-    for item in items:
-        scope = counts if item.get('number')==41 else omitted
-        terms=(item['id'],item['name'],item.get('english',''),*item['intents'])
-        if 'number' not in item and any(contains(keep,t.lower()) for t in terms):
-            blocked.discard(item['id'])
-        elif any(contains(scope,t.lower()) for t in terms):
-            blocked.add(item['id'])
-    return blocked
-
-def purpose(item, picks, implied):
-    if item['id'] in implied:
-        return implied[item['id']]
-    example = picks.get(item['number'])
-    use = item.get('applications',{}).get(example)
-    return f'{example} · {use}' if use else item['intents'][0]
-
-def search_score(item, word, genres=()):
-    """Rank the catalog's task phrases before descriptive text. Same levels in the browser."""
-    code = re.fullmatch(r'(?:effect[-_ ]?|#)?(\d{1,2})', word)
-    if code:
-        return 120 if item.get('number') == int(code[1]) else 0
-    titles = [item['id'],item['name'].lower(),item.get('english','').lower(),
-              *renderer_names(item), *(s.replace('_','-') for s in renderer_names(item))]
-    intents = item.get('intents',[])
-    scopes = item.get('scenes',[]) + list(item.get('applications',{}))
-    if word in titles: return 110
-    if word in intents[:1]: return 100
-    if word in intents or word in scopes: return 95
-    if word.isascii() and any(normalized(word)==normalized(t) for t in intents): return 94
-    if any(contains(t,word) for t in titles): return 85
-    if any(contains(t,word) for t in intents): return 80
-    if contains(item.get('request',item.get('boundary',''))+' '+' '.join(item.get('keywords',[])), word): return 60
-    # A specific action within a page request outranks the page's generic suggestions.
-    if len(word) >= 4:
-        return max((min(94,75+len(t)) if genres and t not in genres else 10+len(t)
-                    for t in titles[1:2]+intents if len(t)>=2 and contains(word,t)),default=0)
-    return 0
-
-
 def search(query, limit):
     release, system, catalog, portable = inventory()
-    blocked=excluded(query,catalog['cases'])
-    if query.strip() and not positive(query):
+    items = lookup_items(system,catalog)
+    task = analyze(query, items, catalog)
+    if query.strip() and not task.request.strip(' ，,、。;；'):
         return {**release, 'totalMatches':0, 'results':[]}
-    query = positive(query).lower()
-    groups = search_groups(query)
-    implied = action_materials(query)
-    picks = scenarios(query,catalog)
+    query = task.request
+    picks = task.picks
+    groups = search_groups(operation_text(task,catalog['profiles']) if task.pages and not picks else query)
     genres = {t.lower() for p in catalog['profiles'].values() for t in p['terms']} if picks else set()
     results = []
-    for item in lookup_items(system,catalog):
-        if item['id'] in blocked: continue
+    for item in items:
+        if item['id'] in task.blocked: continue
         controls=control_matches(item,query)
         scores = [[search_score(item, word, genres) for word in words] for words in groups]
         rank = max((sum(group) for group in scores if all(group)),default=0)
-        if item['id'] in implied:
+        if item['id'] in task.implied or item['id'] in task.records:
             rank = max(rank,99)
         if controls:
             rank=max(rank,105 if query in controls[0]['terms'] else 85)
+        if item['id'] in task.defaults:
+            rank = max(rank,70-task.defaults.index(item['id']))
         if item.get('number') in picks:
             rank = max(rank,75-list(picks).index(item['number']))
-        if item.get('number')==41 and count_intent(query)==(True,False):
-            continue
-        if groups and not rank: continue
+        if query and not rank: continue
         ident = item['id']
         result = {'id':ident, 'name':item['name'], 'status':material_status(item),
                   'purpose':item.get('request', item.get('boundary') or item['intents'][0])}
@@ -325,137 +215,21 @@ def search(query, limit):
             if 'use' in controls[0]:result['purpose']=controls[0]['use']
         elif renderer_names(item):result['render']=renderer_names(item)[0]
         elif 'sampleProps' in item:result['render']=ident
-        if ident=='effect-08':result['render']='select' if select_intent(query) else 'dropdown'
+        if ident=='effect-08' and task.menus:
+            result['render']=task.menus[0]
+            result['purpose']=task.implied[ident]
+            if len(task.menus)>1:
+                result['renderers']=task.menus
         if 'number' in item:
             result['scope'] = SCOPE[item['adoption']]
         if item.get('intents'):
-            result['scenario'] = purpose(item,picks,implied) if 'number' in item else item['intents'][0]
+            result['scenario'] = purpose(item,task) if 'number' in item else item['intents'][0]
             if controls:result['scenario']=controls[0]['terms'][0]
             if item.get('scenes'): result['scenes'] = item['scenes']
             if item.get('applications'): result['examples'] = list(item['applications'])
         results.append((rank,result))
     results.sort(key=lambda pair: (-pair[0], pair[1]['id']))
     return {**release, 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
-
-
-def record_materials(text):
-    """Identify filtering and data order separately from manual drag reordering."""
-    result=set()
-    if re.search(r'(?<!下拉)筛选(?!下拉)|过滤|只看|\bfilter(?:s|ing)?\b|\bfor a selected \w+',text,re.I|re.ASCII):
-        result.add('field')
-    if re.search(r'(?<!拖动)(?<!拖拽)(?<!列表)排序(?!菜单|下拉)|[升降]序|从[高低大小]到[高低大小]|'
-                 r'(?:排在|放)(?:最)?[前后上下]面|\bsort(?:ing)?\b|\b(?:newest|oldest|highest|lowest) first\b',text,re.I|re.ASCII):
-        result.add('table')
-    return result
-
-
-def business_work(text):
-    """Business logic the closest controls cannot provide on their own."""
-    notes={}
-    if re.search(r'看板.{0,12}拖[动拽]|拖[动拽].{0,12}看板|\bkanban\b|跨列(?:移动|拖)',text):
-        notes['看板']='55 只在同一列重排。跨列移动、权限与保存由业务实现。'
-    if re.search(r'树形表格|树表|\btree[ -]?(?:grid|table)\b',text):
-        notes['树形表格']='普通表格只处理平铺行。层级、展开和树形键盘导航由业务实现。'
-    if '消息气泡' in text:
-        notes['消息气泡']='短暂结果用 09，点击查看用 05。右上角定位与持久通知列表由业务实现。'
-    return notes
-
-
-def task_materials(query, items, picks=None, profiles=None, *, required=None):
-    """Match several operations in a sentence using the same registry as search."""
-    q = positive(query).lower()
-    blocked = excluded(query,items)
-    picks = picks or {}
-    implied = action_materials(q)
-    records = record_materials(q)
-    # A page name alone is not an explicit request for an effect. Specific actions
-    # still outrank page defaults, which are advice only and never affect init.
-    defaults = []
-    intent = q
-    if profiles and picks:
-        defaults.append('page-layouts')
-        for name in dict.fromkeys(picks.values()):
-            profile = profiles[name]
-            defaults.append(profile['foundation'])
-            for term in sorted(profile['terms'],key=len,reverse=True):
-                if contains(intent,term.lower()):
-                    intent = intent.replace(term.lower(),' ')
-    # A compound control may contain the name of a different, simpler one.
-    # Keep the full request for composition advice and explicit IDs.
-    motion=re.sub(r'多选下拉(?:框)?|下拉多选|multi[ -]?select(?: dropdown)?',' ',intent)
-    if motion!=intent:
-        motion=re.sub(r'管理(?:系统|后台)|admin panel|management console',' ',motion)
-    if 'effect-07' in implied:
-        motion=re.sub(r'搜索命令(?:的弹窗)?|命令搜索(?:弹窗)?',' ',motion)
-        intent=re.sub(r'搜索命令|命令搜索',' ',intent)
-    explicit = requested_names(q)
-    numbers = {int(n) for n in re.findall(r'(?:effect[-_ ]?|#)(\d{1,2})(?!\d)', q)}
-    if re.fullmatch(r'\d{1,2}', q):
-        numbers.add(int(q))
-    # Generic nouns (“侧边栏”, “搜索框”) identify foundations, not a request
-    # for an additional drawer or autocomplete motion.
-    basics = {word for item in items if 'number' not in item for word in item.get('intents',[])}
-    exact = any(intent in c['terms'] for item in items for c in item.get('controls',[]))
-    exact_motion = any('number' in item and intent in item.get('intents',[]) for item in items)
-    ranked = []
-    for item in items:
-        ident = item['id']
-        number = item.get('number')
-        phrases = [item['name'], item.get('english',''), *item.get('intents',[])]
-        target=motion if number else intent
-        matches = [t.lower() for t in phrases if len(t)>=2 and contains(target,t.lower())]
-        if (exact or (exact_motion and item.get('controls'))) and intent not in matches:
-            matches = []
-        if 'number' in item:
-            matches = [t for t in matches if t not in basics or t == item['name'].lower() or ident=='effect-52' and t in ('switch','toggle switch')]
-        names=renderer_names(item)
-        named=(ident.replace('-','_') in explicit or number in numbers
-               or any('_' in key and key in explicit for key in names))
-        operation=ident in implied or ident in records
-        if q.replace('-','_') in names:
-            score = 220
-        elif named:
-            score = 200
-        elif number==41 and count_intent(q)==(True,False):
-            continue
-        elif operation:
-            score = 150
-        elif ident in defaults and not matches:
-            score = 99-defaults.index(ident)
-        elif number in picks and not matches:
-            score = 95-list(picks).index(number)
-        elif matches:
-            # A long action is more specific than a word like “链接” or “切换”.
-            score = 100 + max(len(t) for t in matches)
-            if item['name'].lower() in matches: score += 2
-            if 'number' not in item: score += 2
-            if item.get('adoption')=='topic' and number not in picks and item['name'].lower() not in matches:
-                score -= 20
-        else:
-            continue
-        # init adopts the same operations as brief, without page suggestions or
-        # loose keyword matches. Explicit identifiers and renderer names win.
-        if required is not None and ident not in blocked and (
-                named or operation or not explicit.isdisjoint(names)
-                or matches and (not number or item['name'].lower() in matches
-                                or any(term in matches for term in item.get('direct',())))):
-            required.add(ident)
-        ranked.append((score, item))
-    if not ranked and q and not numbers and not count_intent(q)[0]:
-        for item in items:
-            score = search_score(item, q)
-            if score>=80:
-                ranked.append((score, item))
-    ordered = []
-    for score,item in sorted(ranked, key=lambda pair: -pair[0]):
-        if item['id'] in blocked:
-            continue
-        # Page defaults only fill the first five slots. They never crowd out explicit controls.
-        if profiles and picks and len(ordered)>=5 and score<100 and (
-                item['id'] in defaults or item.get('number') in picks):
-            continue
-        ordered.append(item)
-    return ordered
 
 
 def fit_brief(data, overrides=()):
@@ -470,9 +244,13 @@ def fit_brief(data, overrides=()):
 
     if fits():
         return data
-    if data.pop('examples',None) and fits():
+    # A generic parameter table is cheaper to look up than a lost action or example.
+    params = data.pop('parameters', {})
+    if overrides:
+        data['parameters'] = {k:params[k] for k in overrides}
+    if fits():
         return data
-    data['more']='需要更多细节时按单项操作查 brief，按案例编号查修法，例如 brief U33 查看开关尺寸。'
+    data['more']='用 describe 查单项参数，按案例编号查 brief。'
     project=data.get('project')
     if project is not None:
         # The full inventory can be recovered via inspect. Keep project decisions first.
@@ -488,13 +266,6 @@ def fit_brief(data, overrides=()):
             row.pop('use',None)
     if fits():
         return data
-    # Omit the full parameter table before omitting a material's name, use or verification.
-    # Keep the effective project choices when they override the defaults in AGENTS.md.
-    params = data.pop('parameters', {})
-    if overrides:
-        data['parameters'] = {k:params[k] for k in overrides}
-    if fits():
-        return data
     if project is not None:
         if not project.get('tokens') or len(json.dumps(project['tokens'],ensure_ascii=False).encode())>384:
             project.pop('tokens', None)
@@ -505,14 +276,16 @@ def fit_brief(data, overrides=()):
     for row in data['materials']:
         row.pop('entry',None)
         row.pop('themes',None)
-    for page in data.get('pages',{}).values():
-        page.pop('sample',None)
+    if fits():
+        return data
+    data.pop('more',None)
     if fits():
         return data
     # Remove whole lower-ranked suggestions. The remaining checks must be executable.
-    for field in ('pages','cases','review'):
+    for field in ('review','cases'):
         entries=data.get(field,{})
-        while len(entries)>1:
+        minimum = max(1,len(data.get('retest',{}))) if field=='cases' else 1
+        while len(entries)>minimum:
             entries.popitem()
             if fits():
                 return data
@@ -521,7 +294,7 @@ def fit_brief(data, overrides=()):
     return data
 
 
-def brief(query, known_rules=None):
+def brief(query, known_rules=None, *, actions=(), exclusions=()):
     release, system, catalog, portable = inventory()
     guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
     core = marked(guide,'rules')[1].strip()
@@ -548,53 +321,55 @@ def brief(query, known_rules=None):
     result['theme'] = config.get('theme',system['project']['theme']) if LOCAL else system['project']['theme']
     if LOCAL and not query.strip():
         query = re.sub(r'^#.*\n?', '', content).strip()
-    request = positive(query).lower()
-    picks = scenarios(request,catalog)
-    goals = workflow_goals(request,catalog,set(picks.values()))
+    query = task_text(query,actions,exclusions)
+    if actions:
+        result['actions']=list(actions)
+    inventory_items = lookup_items(system,catalog)
+    task = analyze(query, inventory_items, catalog)
+    request = task.request
+    if task.omitted:
+        result['excluded'] = task.omitted
+    goals = workflow_goals(task,catalog)
     if goals:
         result['workflows'] = goals
-    implied = action_materials(query)
     profiles = catalog.get('profiles',{})
-    if picks:
-        names = list(dict.fromkeys(picks.values()))
+    if task.pages:
+        names = task.pages
         result['scenarios'] = names
         pages = result['pages'] = {name:{'layout':profiles[name]['layout']} for name in names}
         # Source previews are deliberately absent from offline kits and project copies.
         if not LOCAL and (SOURCE/'source/site-navigation.json').is_file():
             samples = read(inside(SOURCE,SOURCE/'source/site-navigation.json'))['samples']
             for name,page in pages.items():
+                if name not in samples:
+                    continue
                 folder = samples[name].get('folder')
                 path = ('整页样板/'+folder if folder else '动效演示台-v1')+'/index.html'
                 if inside(LIBRARY,LIBRARY/path).is_file():
                     page['sample'] = path
-    required = set()
-    items = task_materials(query, lookup_items(system,catalog),picks,profiles,required=required)
-    # Only lower-ranked suggestions count toward the cutoff for a large explicit request.
-    limit_materials = max(8,len(required))
-    records = record_materials(request)
-    notes=business_work(request)
+    items, required = recommend(task,inventory_items,profiles)
+    # Do not spend any of the direct requests' slots on optional matches.
+    shown = [item for i,item in enumerate(items) if i<8 or item['id'] in required]
+    records = task.records
+    feedback = system.get('feedback',{})
+    notes, retest = task_advice(task, required, feedback)
+    if retest:
+        result['retest']=retest
     if notes:
         result['business']=notes
-    layout_index = next((i for i,item in enumerate(items[:limit_materials]) if item['id']=='page-layouts'),None)
-    # A layout plus other operations needs the same concise brief as a named page.
-    # Keep the full sidebar example for focused layout queries and describe --example.
-    page_task = layout_index is not None and (bool(picks) or len(items) > 1)
+    page_task = bool(task.pages) or len(items)>1 and any(i['id']=='page-layouts' for i in shown)
     materials = []
     params = {k:values[k] for k,token in system['tokens'].items() if token.get('common')}
-    for item in items[:limit_materials]:
+    for item in shown:
         ident = item['id']
         material = {'id':ident, 'name':item['name']}
         if LOCAL:
             material['selected'] = ident in config['materials']
         if 'number' in item:
-            material.update(use=item.get('boundary',item['intents'][0]),when=purpose(item,picks,implied),
+            material.update(use=item.get('boundary',item['intents'][0]),when=purpose(item,task),
                             scope=SCOPE[item['adoption']],status=material_status(item))
             if ident in portable:
                 material.update(entry=portable[ident]['factory'],render=renderer_names(item)[0])
-                if ident=='effect-08':
-                    if select_intent(positive(query)):
-                        material.update(entry='pds_markup.select_control',render='select')
-                    material['example']='单选 render select --props \'{"label":"进度","options":["未发放","已收回"]}\'，动作菜单 render dropdown'
             elif ident=='effect-47' and LOCAL and 'button' in config['materials']:
                 material['alternative']='文字入口已有基础实现，可用 render button 的 quiet 样式。'
         else:
@@ -614,14 +389,35 @@ def brief(query, known_rules=None):
             params.update({k:values[k] for k in ('hover','soft','checked','search-line')})
         if ident=='page-layouts':
             params.update({k:values[k] for k in ('rail','rail-cap','rail-min','rail-max','work-min','gutter','measure')})
-            if not page_task:
+            if task.pages:
+                material['use']='按实际内容决定分栏，长页自然滚动。'
+            elif task.no_directory or task.static:
+                material['use']='按内容安排版面，保留阅读位置。'
+            elif not page_task:
                 material['example'] = item['example']
         if ident=='button':
             params['button-press-offset'] = values['button-press-offset']
             params.update({k:str(system['motion'][k])+'ms' for k in ('press','feedback')})
-        controls=control_matches(item,positive(query).lower())
+        controls=control_matches(item,request)
+        if ident=='effect-08' and task.menus:
+            for key in task.menus:
+                row = dict(material)
+                row['use']='菜单靠近边缘时调整展开方向，箭头随开合转向，收起复位。'
+                row['when']=MENU_USES[key]
+                if ident in portable:
+                    _,variant=effect_factory(portable[ident],key)
+                    props=json.dumps(variant.get('props',item['props']),ensure_ascii=False,separators=(',',':'))
+                    row.update(entry=variant['factory'],render=key,example="render "+key+" --props '"+props+"'")
+                materials.append(row)
+            continue
+        if ident=='effect-08' and ident in portable:
+            material['example']='单选用 render select，操作菜单用 render dropdown。'
+        if ident=='table' and task.readonly:
+            material['use']='按编号或位置区分同名项，保留当前行和键盘焦点。'
+            material.pop('check',None)
         if ident=='table' and ident in records:
-            material['use']='表格可启用 data-pds-table，管理排序方向、焦点与可见行勾选。业务提供数据、排序比较、批量处理和导出动作。'
+            material['use']='表格启用 data-pds-table 管理排序方向和焦点。业务按所选字段比较数据并更新行序。'
+            material['check']='切换升降序，核对实际行序、表头方向与键盘焦点。'
         if ident=='field' and ident in records and not controls:
             controls=[dict(item['controls'][0],use='按文字筛选用搜索框，按枚举值筛选用单选下拉或复选框组。')]
         if not controls and 'sampleProps' in item:
@@ -651,18 +447,17 @@ def brief(query, known_rules=None):
             materials.append(material)
     result.update(parameters=params,materials=materials)
     if goals and not LOCAL:
-        selected={m['id'] for m in materials}
         examples=['example '+key for name in goals
-                  for action,key in catalog['workflows'][name].get('examples',{}).items() if action in selected]
+                  for action,key in catalog['workflows'][name].get('examples',{}).items() if action in required]
         if examples:
             result['examples']=examples
-    instant = count_intent(query)[0]
+    instant = task.instant
     if instant:
         hint = '数字滚动（41）只用于汇总统计。' if any(m['id']=='effect-41' for m in materials) else ''
         result['instant']=hint+'搜索、筛选和勾选计数与结果同步更新。'
     if re.search(r'\bdark[ -](?:mode|theme)\b|(?:深色|暗色|暗黑)(?:模式|主题)',request):
         result['unavailableTheme']='No built-in dark theme. 当前预设只有陶土和中性灰，均为浅色。'
-    requested = set(re.findall(r'effect-\d{2}\b',positive(query).lower(),re.ASCII))
+    requested = set(re.findall(r'effect-\d{2}\b',request,re.ASCII))
     unknown = requested - {item['id'] for item in catalog['cases']}
     indexed = [m['id'] for m in materials if m.get('status')=='indexed']
     missing = (requested - set(portable)) | set(indexed)
@@ -672,19 +467,26 @@ def brief(query, known_rules=None):
             result['warningMaterial'] = '目录查不到这些编号，请核对名称或编号。' + '、'.join(sorted(unknown))
         elif LOCAL:
             result['warningMaterial'] = '当前副本只有目录信息，尚未复制实现。'
-    context = query+' '+' '.join(m['name'] for m in materials if m['id'] in portable)
+    context = request+' '+' '.join(m['name'] for m in materials if m['id'] in portable)
     relevant = []
     for r in system['rules']:
+        if r['id']=='C04' and 'table' in records and 'effect-55' not in required:
+            continue
         score = sum(len(t) for t in r['terms'] if contains(context,t))
-        if r['id'].lower() in query.lower() or page_task and r['id']=='G02': score+=100
+        if r['id'].lower() in request or page_task and r['id']=='G02': score+=100
         if score: relevant.append((score,r))
     relevant.sort(key=lambda pair:-pair[0])
     limit = 2 if page_task else 3
     # The global rules and material rows already carry the policy for compound tasks.
-    result['review'] = {r['id']:r['check'] if (len(materials)>=3 or page_task and r['id']=='G02') and r['id'].lower() not in query.lower()
+    result['review'] = {r['id']:r['check'] if (len(materials)>=3 or page_task and r['id']=='G02') and r['id'].lower() not in request
                         else r['rule']+' '+r['check'] for _,r in relevant[:limit]}
     case_id = re.fullmatch(r'U\d+', query.strip(), re.I)
-    feedback = system.get('feedback',{})
+    if 'G02' in result['review'] and (task.pages or task.readonly or task.no_directory):
+        result['review']['G02']='先在 1512×868 用实际内容检查构图。分屏到 756×868，检查操作可达、返回后焦点可见。'
+    if task.static:
+        result['review'] = {'G04':feedback['U41']['check']}
+    elif task.recovery:
+        result['review'].pop('C06',None)
     if case_id:
         key = case_id[0].upper()
         reference = system.get('_reference') or inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
@@ -721,39 +523,12 @@ def brief(query, known_rules=None):
         result['next']+=f'例如用 describe {example} --example 查用法。'
     if any(m.get('status')=='composition' for m in materials):
         result['next']='标记为 composition 的需求没有单独的生成命令，按 use 所述组合已有控件。'+result['next']
-    if len(items)>limit_materials or len(relevant)>limit:
+    if len(items)>len(shown) or len(relevant)>limit:
         result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
-    checks = ['U38'] if instant else []
-    def action_case(ident):
-        # Prefer the most specific case, then the most recent one at the same specificity.
-        keys = [k for k in reversed(feedback) if ident in feedback[k]['targets']]
-        if keys:
-            checks.append(min(keys,key=lambda k:len(feedback[k]['targets'])))
-    request = positive(query)
-    specific = [key for key, info in feedback.items()
-                if any(contains(request, term) for term in info.get('terms',[]))]
-    if page_task and picks:
-        # Only actions ahead of the layout were requested explicitly. A default
-        # field or selection control does not imply a dynamic mounting issue.
-        checks.append('U24')
-        for action in items[:layout_index]:
-            if 'number' in action:
-                action_case(action['id'])
-        checks.extend(specific)
-        checks.extend(key for name in names for key in profiles[name]['checks'])
-    elif not case_id and query.strip():
-        selected_ids={m['id'] for m in materials}
-        # Give each explicit action one relevant case before general layout matches.
-        for material in materials:
-            if material['id'] in implied:
-                action_case(material['id'])
-        checks.extend(specific)
-        matched=[key for key,info in feedback.items()
-                 if (not info.get('terms') and selected_ids.intersection(info['targets'])) or query.upper() in info['rule'].split(', ')]
-        checks.extend(matched[-3:])
-    if checks:
-        result['cases'] = {key:feedback[key]['problem'] for key in list(dict.fromkeys(checks))[:3]
-                           if key in feedback}
+    if not case_id and request:
+        cases = review_cases(task,feedback,profiles,[m['id'] for m in materials],required,retest)
+        if cases:
+            result['cases'] = cases
     overrides = [k for k in ('ui-body','button-height','rail','rail-cap')
                  if LOCAL and k in params and values[k] != system['tokens'][k]['value']]
     return fit_brief(result, overrides)
@@ -956,15 +731,12 @@ def init_project(args):
     if target.exists() and (not runtime or not target.is_dir() or inside(target,target/'design').exists()):
         raise Failure('target-exists','已有同名路径，未覆盖：'+str(target/'design' if runtime else target))
     release, system, catalog, portable = inventory(writing=True)
-    picks = scenarios(positive(args.purpose).lower(),catalog)
-    items=lookup_items(system,catalog)
-    wanted=set()
-    candidates = task_materials(args.purpose,items,picks,catalog.get('profiles'),required=wanted)
-    implied = action_materials(args.purpose)
+    items = lookup_items(system,catalog)
+    task = analyze(args.purpose,items,catalog)
+    candidates, wanted = recommend(task,items,catalog.get('profiles'))
     # An explicit list is authoritative. Without one, only include unambiguous actions.
     if args.materials is None:
-        omitted=excluded(args.purpose,items)
-        ids=[key for key in ('button','field','selection') if key not in omitted]
+        ids=[key for key in ('button','field','selection') if key not in task.blocked]
         ids.extend(i['id'] for i in candidates if i['id'] in wanted and i['id'] not in ids)
     else:
         ids = material_ids(args.materials,system,catalog)
@@ -993,7 +765,7 @@ def init_project(args):
                 write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
     result = inspect_project(target)
     result['motion'] = [
-        {'id':c['id'],'name':c['name'],'when':purpose(c,picks,implied),'scope':SCOPE[c['adoption']],
+        {'id':c['id'],'name':c['name'],'when':purpose(c,task),'scope':SCOPE[c['adoption']],
          'status':'portable' if c['id'] in ids else 'available' if c.get('builtin') else 'indexed'}
         for c in candidates if 'number' in c][:6]
     return result
@@ -1200,9 +972,18 @@ def main():
         if name=='render':
             p.add_argument('material')
             p.add_argument('--props',required=True,help='内联 JSON 对象或文件路径。内容槽默认转义，项目自有 HTML 模板才传 trusted_html=true。')
+    for name in ('brief','search','init'):
+        if name in commands.choices:
+            sub=commands.choices[name]
+            sub.add_argument('--action',action='append',default=[],help='已确认的操作或材料编号，可重复')
+            sub.add_argument('--exclude',action='append',default=[],help='明确排除的操作或材料编号，可重复')
     for sub in commands.choices.values():
         sub.add_argument('--compact',action='store_true',default=argparse.SUPPRESS,help='紧凑 JSON')
     args=parser.parse_args()
+    if args.command=='search':
+        args.query=task_text(args.query,args.action,args.exclude)
+    elif args.command=='init':
+        args.purpose=task_text(args.purpose,args.action,args.exclude)
     try:
         if args.command=='status' and args.project:
             result=project_status(args.project)
@@ -1212,7 +993,7 @@ def main():
                     'effects':len(catalog['cases']),'portableEffects':len(portable),
                     'foundations':len(system['foundations']),'entry':str(Path(__file__).resolve())}
             result['next']='brief "本次任务"'
-        elif args.command=='brief':result=brief(args.query,args.known_rules)
+        elif args.command=='brief':result=brief(args.query,args.known_rules,actions=args.action,exclusions=args.exclude)
         elif args.command=='search':result=search(args.query,args.limit)
         elif args.command=='describe':
             if not args.summary and not args.material:

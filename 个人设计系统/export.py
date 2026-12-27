@@ -15,7 +15,7 @@ from project import (CONFIG, LOCK, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, com
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
-TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py', 'pds_motion.py')
+TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py', 'pds_motion.py', 'pds_intent.py')
 
 
 def ensure_current():

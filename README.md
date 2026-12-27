@@ -249,13 +249,13 @@ if ($LASTEXITCODE -eq 0) {
 
 `design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
 
-- 用 `describe --summary field table checkbox loading toast` 批查，核对排除项和业务缺口后用 `init --materials` 取用。
+- `brief`、`search`、`init` 可重复传 `--action select` 和 `--exclude 导出`。用 `describe --summary field table toast` 批查。若传 `init --materials`，以清单为准。
 - 在库中用 `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对。范例不随 `init` 复制。
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
 - 已有工程用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
 - 在取用源运行 `status --project ../my-project`。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。
 - `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。缺少 `design/pds.lock.json` 时，轻量项目从历史恢复，跨构建的完整副本用 `--from 可信旧库目录` 调用该库 CLI 复建。
-- `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略示例和次要推荐。自定义规则很长时仍保留原文。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了尚未重建的最新源码，按 `rebuild` 提示操作后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+- `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略通用参数，保留自定义规则。按 `business` 补业务逻辑，优先复测 `retest`。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 
 ### 最小页面接入示例
 

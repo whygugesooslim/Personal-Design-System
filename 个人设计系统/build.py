@@ -267,8 +267,8 @@ def scope_css(css):
 def release_record(files, version):
     """Identify the exact sources and generated text, independent of paths and line endings."""
     sources = {ROOT/name for name in ('build.py','project.py','pds_markup.py','foundation_examples.py',
-               'pds_review.py','pds_motion.py','export.py','pds_local.py','pds_links.py',
-               'materials/catalog.json','source/site-navigation.json',
+               'pds_review.py','pds_motion.py','pds_intent.py','export.py','pds_local.py','pds_links.py',
+               'materials/catalog.json',
                'source/lessons.json','source/system.json','source/stage-preview.css')}
     sources.update(ROOT/'source'/p.name for p in files if p.suffix in ('.js','.css','.svg') and p.name!='tokens.css')
     content = {p.relative_to(ROOT).as_posix():text for p,text in files.items()}
@@ -338,10 +338,6 @@ def release_files():
         if 'effect' in foundation:
             effect=next(c for c in cases if c['id']==foundation['effect'])
             effect['intents']=list(dict.fromkeys(effect['intents']+foundation['intents']))
-    site = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))
-    profiles = {name:{'terms':[name,row['title'],*row.get('queries',[])],'priority':row['priority'],
-                      'foundation':row['foundation'],'layout':row['layout'],'checks':row['checks']}
-                for name,row in site['samples'].items()}
     portable = {c['id']:c['portable'] for c in cases}
     css_files, js_files = material_files(portable)
     for name in sorted(set(CORE_FILES + PREVIEW_FILES) | set(css_files) | set(js_files)):
@@ -359,7 +355,7 @@ def release_files():
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases,
-                                    'profiles':profiles, 'workflows':site['workflows']}),
+                                    'profiles':catalog['profiles'], 'workflows':catalog['workflows']}),
                        ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     files[out/'release.json'] = release_record(files,system['version'])

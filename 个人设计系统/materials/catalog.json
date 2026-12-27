@@ -1,4 +1,40 @@
 {
+  "profiles": {
+    "间页": {"terms": ["间页", "阅读与整理", "阅读器", "文章阅读页", "阅读应用", "长文阅读", "article reader", "reading app"], "priority": [62, 18, 45, 47, 5, 10, 9, 1], "foundation": "selection", "layout": "连读几段，换行时若难找下一行，就收窄正文。横向配图可用余宽，无图时直接排文字。", "checks": ["U30", "U39"]},
+    "工务": {"terms": ["工务", "维修工单", "工单系统", "工单管理后台", "maintenance tickets", "工单管理页", "工单管理界面", "work order management"], "priority": [63, 18, 53, 54, 1, 7, 59, 9], "foundation": "table", "layout": "逐行对照的字段各自成列。频繁核对详情时与列表并排，偶尔查看时再展开。空间不足时把位置和编号并入题名下，宽度恢复后再分列。", "checks": ["U47", "U37"]},
+    "动效库": {"terms": ["动效库", "素材检索", "动效素材库", "素材库", "图片素材管理", "资源库", "asset library", "asset browser"], "priority": [18, 5, 52, 53, 60], "foundation": "field", "layout": "搜索和筛选常驻上方，扣除资料栏后再排预览。单个小控件收窄，整页实例可在右侧并排。", "checks": ["U48", "U25"]},
+    "光册": {"terms": ["光册", "摄影作品与图像浏览", "作品集", "摄影集", "相册浏览", "相册应用", "图像浏览", "photo portfolio", "image gallery", "photo gallery"], "priority": [10, 38, 68, 62, 5, 9, 47, 59], "foundation": "selection", "layout": "单张保留完整画幅。网格可按原比例分行，缩略图可裁切，主体要清晰。", "checks": ["U25", "U41"]},
+    "刻度": {"terms": ["刻度", "数据分析与可视化", "经营分析", "数据分析", "统计报表", "分析看板", "数据看板", "经营看板", "仪表盘", "图表看板", "analytics dashboard", "data visualization"], "priority": [41, 62, 1, 18, 47, 5, 9], "foundation": "table", "layout": "先定比较范围，再排趋势、构成和明细。图表与导出共用筛选和汇总口径，缺失日期留空。", "checks": ["U38", "U44"]},
+    "叠印": {"terms": ["叠印", "编辑器与创作工具", "创作工具", "海报编辑器", "画布编辑", "poster editor", "creative editor"], "priority": [55, 18, 52, 4, 62, 1, 2, 9, 47, 59], "foundation": "context-actions", "layout": "图层、画布和当前对象属性并排。图层顺序反映遮挡关系，画布缩放与作品尺寸分开。", "checks": ["U46", "U44"]}
+  },
+  "workflows": {
+    "高频办公": {
+      "samples": ["工务"],
+      "examples": {"effect-53": "approval"},
+      "terms": ["工单列表", "台账", "审批页", "审批工作台", "批量审批", "批量处理", "批量批准", "批量操作", "批量分派", "batch approval", "bulk approval", "bulk actions", "work order list"],
+      "goal": "用相邻记录试着扫读，保留区分同名项的编号或位置。摘要能帮助判断时再突出。"
+    },
+    "长文阅读": {
+      "samples": ["间页"],
+      "terms": ["长文校对", "长文博客", "长篇文章", "正文阅读", "文章阅读", "阅读页", "long article", "long-form reading", "reading view"],
+      "goal": "换篇或切换版式后回到原段落，检查能否接着读。"
+    },
+    "编辑校对": {
+      "examples": {"effect-02": "proofread"},
+      "terms": ["校对", "校订", "校勘", "勘误", "修订正文", "修改正文", "proofreading", "proofread", "copy editing"],
+      "goal": "让问题、原文和修改入口彼此靠近。旁注收起时也能改，保存或取消后能回到原句。"
+    },
+    "排序编排": {
+      "examples": {"effect-55": "reorder"},
+      "terms": ["编排", "播出单", "节目单排序", "调整顺序", "拖动排序", "拖拽排序", "重排列表", "调整优先级", "reorder list", "reorder items", "playlist editor", "running order"],
+      "goal": "对照相邻条目和关键数字，例如播出单中各节目的起播时间和时长。"
+    },
+    "展示创作": {
+      "samples": ["光册", "叠印"],
+      "terms": ["作品展示", "作品画廊", "展览页", "创作画布", "摄影作品", "portfolio", "showcase", "poster design"],
+      "goal": "从作品的比例、色彩或文字节奏出发构图。创作时让工具靠近操作对象，浏览时为作品让出空间。"
+    }
+  },
   "chapters": [
     {
       "id": "c1",

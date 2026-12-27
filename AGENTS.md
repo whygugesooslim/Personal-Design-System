@@ -1,12 +1,12 @@
 # 个人前端审美基准
 
-在根目录运行，Windows 用 `py -3`。下文省略 `pds.py` 前缀。
+在根目录运行，Windows 用 `py -3`。下文省略前缀。
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --action select --exclude 导出
 ```
 
-已有项目先读 `DESIGN.md` 和 `design/project.json`。列明操作、排除项和业务逻辑。`describe --summary` 可追加材料名批查。
+已有项目先读 `DESIGN.md` 和 `design/project.json`。用 `describe --summary` 批查，按 `business` 补业务逻辑，优先复测 `retest`。
 
 <!-- pds:rules -->
 ## 每次都遵守
@@ -29,9 +29,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 单选下拉查 `describe select --example`，改后用 `render select --props`。`indexed` 按 `next` 从同版库补齐实现。`brief U33` 查开关尺寸案例。
 
 <!-- pds:library -->
-核对后取用，如 `init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`。
+`init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`
 
 [取用](README.md#快速开始) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)
 
 <!-- pds:source -->
-[维护](工具/维护.md) 同步案例、自检和正反例。运行 `python3 -B 工具/check_docs.py`，重建加 `--rebuild`。文档达限额九成先去重，编号注明用途。
+[维护](工具/维护.md) 同步案例、自检和正反例。`python3 -B 工具/check_docs.py` 加 `--rebuild` 重建。文档达九成先去重，编号注明用途。

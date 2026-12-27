@@ -615,6 +615,68 @@ class Baseline(unittest.TestCase):
         self.assertEqual(set(json.loads((app/'design/project.json').read_text(encoding='utf-8'))['materials']),
                          {'button','field','selection','page-layouts'})
 
+    def test_task_handoff(self):
+        kit=isolated_kit(self.root,'Mac',self.root/'offline.zip')
+        task='工单系统，批量审批，等待提交，只重试失败项，按状态下拉筛选'
+        flags=('--action','行操作菜单','--exclude','导出')
+        app=self.root/'审批'
+        installed=json.loads(command(kit,'init',str(app),'--id','queue','--purpose',task,*flags))
+        self.assertEqual(set(installed['materials']),{'page-layouts','button','field','selection',
+                                                      'effect-08','effect-53','effect-59'})
+        self.assertEqual(installed['materials'].count('effect-08'),1)
+        self.assertEqual((app/'design/index.js').read_text(encoding='utf-8').count('anchored.js'),1)
+        self.assertIn('system/pds_intent.py',json.loads((app/'design/pds.lock.json').read_bytes())['files'])
+        for root in (ROOT,kit,app):
+            # The moved copy can repeat the decision from DESIGN.md, without source navigation.
+            raw=command(root,'brief',*((task,*flags) if root!=app else ()))
+            self.assertLess(len(raw.replace('\n','\r\n').encode()),6144)
+            data=json.loads(raw)
+            self.assertEqual(next(iter(data['cases'])),'U52')
+            self.assertIn('两条',data['retest']['U52'])
+            self.assertIn('仍选中的失败编号',data['retest']['U52'])
+            self.assertEqual(data['excluded'],['导出'])
+            self.assertEqual(data.get('examples'),None if root==app else ['example approval'])
+            self.assertEqual([r['render'] for r in data['materials'] if r['id']=='effect-08'],['select','dropdown'])
+        explicit=json.loads(command(kit,'init',str(self.root/'other'),'--id','other','--purpose',task,
+                                    '--mode','runtime','--materials','button'))
+        self.assertEqual(explicit['materials'],['button','page-layouts'])
+
+    def test_task_boundaries(self):
+        cli=run_path(str(ROOT/CLI))
+        snapshot=cli['inventory']()
+        with patch.dict(cli['brief'].__globals__,inventory=lambda:snapshot):
+            for text,include,exclude in [
+                ('候场队列，用键盘调整出场顺序，可撤销并复制名单',{'effect-55','effect-60'},{'table'}),
+                ('候场队列，按出场时间降序，不要手动调序',{'table'},{'effect-55'}),
+                ('校外活动，批量批准，部分失败后重试，无需等待',{'effect-53'},{'effect-59'}),
+                ('只读工单系统，查看批量审批失败项',{'table'},{'effect-53','effect-59'}),
+                ('阅读器，不要目录，保留阅读进度',{'effect-45'},{'effect-01','effect-18'}),
+                ('摄影集只展示静态图',{'page-layouts'},set())]:
+                with self.subTest(text=text):
+                    data=cli['brief'](text)
+                    hits=cli['search'](text,20)['results']
+                    for rows in (data['materials'],hits):
+                        ids={row['id'] for row in rows}
+                        self.assertTrue(include<=ids and ids.isdisjoint(exclude),ids)
+                        if '静态' in text:
+                            self.assertFalse(any(key.startswith('effect-') for key in ids))
+                    if 'effect-55' in include:
+                        self.assertEqual(data['examples'],['example reorder'])
+                        self.assertIn('撤销',data['business'])
+                        self.assertIn('U46',data['retest'])
+                    if '只读' in text or 'effect-55' in exclude:
+                        self.assertNotIn('examples',data)
+                        self.assertNotIn('U52',data.get('cases',{}))
+                    if '无需等待' in text:
+                        self.assertIn('U52',data['retest'])
+                    if '不要目录' in text:
+                        self.assertNotIn('目录',str([data[k] for k in ('pages','workflows','materials','review')]))
+        for action,excluded in [('select','dropdown'),('dropdown','select')]:
+            args=('--action','select','--action','dropdown','--exclude',excluded)
+            for cmd,key in [('brief','materials'),('search','results')]:
+                rows=json.loads(command(ROOT,cmd,*args))[key]
+                self.assertEqual([row['render'] for row in rows if row['id']=='effect-08'],[action])
+
     def test_source_project(self):
         # Exercise the public source path without a checkout, prebuilt dist, or migration ZIPs.
         src=self.root/'源码 副本'
@@ -1859,7 +1921,7 @@ mount(document);''')
             with self.assertRaises(ValueError):
                 markup.stagger_reveal([{key:value}])
         main=run_path(str(ROOT/CLI))['main']
-        def broken(*args):
+        def broken(*args,**kwargs):
             raise TypeError('internal detail')
         with patch.dict(main.__globals__,brief=broken),patch.object(sys,'argv',['pds','brief','导出']), \
                 patch.object(sys,'stderr',new_callable=io.StringIO) as error,self.assertRaises(SystemExit):
