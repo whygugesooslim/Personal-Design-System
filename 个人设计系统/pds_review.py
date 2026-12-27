@@ -293,6 +293,14 @@ def attributes(review, path, doc, navigation, business, images):
             review.add(code,path,at,value,test,observe=business and watch)
         if business:
             layout_inputs(sample,n)
+            if n.has('pds-button') and not n.has('pds-button--quiet') and 'disabled' not in a and a.get('aria-disabled')!='true':
+                sample('U40',sorted(n.classes),lambda _: '',True)
+            if n.has('data-pds-theme-picker'):
+                sample('U35','theme',lambda _: '',True)
+            if tag=='td' and n.has('number') and n.ancestor('pds-table'):
+                sample('U47',stamp(n.label()),lambda _: '',True)
+            if tag=='select' or tag=='input' and a.get('type','text') in ('text','search'):
+                sample('U11',tag,lambda _: '',True)
         if tag=='button' or n.has('pds-button') or a.get('role')=='button':
             label=n.label().strip()
             if label and (len(label)>1 or any(c.tag=='svg' for c in n.children)):
@@ -342,8 +350,10 @@ def attributes(review, path, doc, navigation, business, images):
         if n.has('data-pds-scroll-header'):
             sample('U05',bool(re.search(r'向下滚动|下滑查看|\bscroll(?: down)?\b',n.label(),re.I)),
                    lambda v:problem(v,'滚动头部有常识性滚动提示'))
-        if n.has('data-pds-overlay') and (n.ancestor('pds-disclosure') or n.ancestor('data-pds-accordion')):
-            sample('U29',a['data-pds-overlay'],lambda _: '',True)
+        if n.has('data-pds-overlay') or n.has('data-pds-anchor') or n.has('data-pds-fab'):
+            sample('U29',a.get('data-pds-overlay') or a.get('data-pds-anchor') or 'fab',lambda _: '',True)
+            if a.get('data-pds-overlay')=='drawer':
+                sample('U39','drawer',lambda _: '',True)
         if n.has('data-pds-lightbox'):
             sample('U19',bool(n.find('pds-overlay-viewport')),lambda v:problem(not v,'灯箱缺少承载区'),True)
             if sum(child.has('data-lightbox-index') for child in n.children)>1:
@@ -411,7 +421,7 @@ def attributes(review, path, doc, navigation, business, images):
             sample('U31',n.contains('lk') or n.contains('data-pds-sweep') or bool(n.ancestor('d-link')),
                    lambda v:problem(not v,'篇章链接未发现下划线扫过（47）的结构'))
         if n.has('data-pds-selection') and a['data-pds-selection']=='segment':
-            sample('U35',bool(n.find('data-indicator')),lambda v:problem(not v,'分段未使用滑动底板'))
+            sample('U35',bool(n.find('data-indicator')),lambda v:problem(not v,'分段未使用滑动底板'),True)
         if n.has('data-step-next') or n.has('data-step-previous'):
             sample('U36',bool(n.ancestor('pds-feedback') or n.ancestor('d-step')),lambda v:problem(v,'步骤按钮挤进了步骤展示面'))
         if n.has('pds-anchor-preview') and n.contains('data-anchor-trigger') and not (
@@ -855,7 +865,7 @@ def gradient(css):
         return '渐变终点与原纹理的整周期不一致'
 
 
-def shared(review,base,system,*,library=False):
+def shared(review,base,system,*,library=False,observe=True):
     """Catch loss of interaction safeguards. A source match never proves a gesture."""
     # One file may implement several controls. Track the relevant rules separately.
     def guard(code,path,at,text,markers,message):
@@ -911,13 +921,13 @@ def shared(review,base,system,*,library=False):
         if path.is_file():
             digest=stamp(path.read_text(encoding='utf-8'))
             for code in cases:
-                review.add(code,path,'交互行为',digest,lambda _: '',observe=True)
+                review.add(code,path,'交互行为',digest,lambda _: '',observe=observe)
     # Check the public wrapper as well as the controls it mounts. Leave host adapters alone.
     for directory in ([base.parent,review.root/'动效演示台-v1'] if base.name=='dist' else [review.root]):
         path=inside(review.root,directory/'design/index.js')
         if path.is_file():
             entry=path.read_text(encoding='utf-8')
-            review.add('U45',path,'动态挂载',stamp(entry),lambda _: '',observe=True)
+            review.add('U45',path,'动态挂载',stamp(entry),lambda _: '',observe=observe)
     guards = {
         'cursor.js':('U08',('setPointerCapture','releasePointerCapture','lostpointercapture','pointercancel'),'指针捕获或释放路径变化，需实机观察'),
         'refresh.js':('U14',('pending||','translateY(','await response','pointercancel'),'刷新等待或取消路径变化，检查正文偏移'),
@@ -1098,6 +1108,9 @@ def batch_recovery(review, path, doc, materials):
                     n.tag=='input' and n.a.get('type')=='checkbox' and n.ancestor('data-pds-table')
                     for n in doc.nodes)
     waiting = 'effect-59' in materials or any(n.a.get('data-pds-feedback')=='loading-button' for n in doc.nodes)
+    if selection:
+        for code in ('U37','U38'):
+            review.add(code,path,'勾选行',selection,lambda _: '',observe=True)
     if waiting and selection:
         inputs = [(n.tag, n.a) for n in doc.nodes if n.tag in ('form','input','select','button','textarea')]
         review.add('U52',path,'批量提交',stamp(inputs),lambda _: '',observe=True)
@@ -1125,12 +1138,15 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         doc=Markup()
         doc.feed(site.overrides.get(path) if path in site.overrides else path.read_text(encoding='utf-8'))
         doc.close()
+        label=path.relative_to(site.root).as_posix()
         if not library:
-            coverage[path.relative_to(site.root).as_posix()]=static_coverage(doc,config['id'])
+            coverage[label]=static_coverage(doc,config['id'])
         business = not library and path!=site.root/'design/reference.html'
         attributes(review,path,doc,nav,business,site.docs[path].images)
         if business or path in sample_pages:
-            review.pages[path.relative_to(site.root).as_posix()]=page_inputs(site,path,base)
+            review.pages[label]=page_inputs(site,path,base)
+            if business and (site.docs[path].dynamic or site.profile=='host' and not coverage[label]['controls']):
+                review.add('U45',path,'动态挂载',config['id'],lambda _: '',observe=True)
             batch_recovery(review,path,doc,config.get('materials',()))
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
                                           selected=None if library else config.get('materials',[])))
@@ -1155,19 +1171,25 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         if not library or path in pages or path.name=='catalog.css':
             css(review,path,doc.css_blocks,baseline=baseline,project=config.get('id') if site.profile=='host' else None)
     settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
-    if embedded:
-        entry=inside(site.root,site.root/'design/index.js')
-        cases=['U29','U35','U39','U45']
-        for material,checks in [('table',('U37','U38','U47')), ('effect-09',('U44',)),
-                                ('effect-11',('U04',)), ('effect-55',('U46',)), ('effect-56',('U11',))]:
-            if material in config['materials']:
-                cases.extend(checks)
-        implementation=stamp(entry.read_text(encoding='utf-8'))
-        for code in cases:
-            review.add(code,entry,'宿主交互',implementation,lambda _: '',observe=True)
-    else:
-        shared(review,base,system,library=library)
+    # Projects exercise controls found on business pages. The bundled implementation
+    # and the reference gallery alone do not establish use of any of those controls.
+    if not embedded:
+        shared(review,base,system,library=library,observe=library)
     result=review.run(full,cache=None if embedded else 'pds-library-review.json' if library else CACHE)
+    if result['manual']:
+        current=[item['id'] for item in result['manual'] if item['id'] in result['ran']]
+        older=len(result['manual'])-len(current)
+        if embedded:
+            guide='轻量副本不写缓存，按实际改动复测，补做 manual 中未验证的操作。'
+        elif result['mode']=='full':
+            guide='首次按 manual 实测适用操作，已有且仍有效的结果可沿用。'
+        else:
+            guide='本次按 manual 复查 '+'、'.join(current)+'。' if current else '本轮无新增实测项。'
+            if older:
+                guide+=(f'其余 {older} 项' if current else f'manual 保留的 {older} 项')+'只补测尚未验证的操作。'
+            if library and result['pageReview']:
+                guide+='范围不明时检查 pageReview 所列页面。'
+        result={'remaining':guide,**result}
     result['motion']=motion
     if not library:
         result['staticCoverage']=coverage

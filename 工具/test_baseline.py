@@ -1451,12 +1451,21 @@ mount(document);''')
             self.assertIn('manual',repeated['remaining'])
             if mode=='full':
                 self.assertEqual(repeated['ran'],[])
+                self.assertIn('保留',repeated['remaining'])
                 write(app,app/'submit.js',script+'document.querySelector("form").inert=true;')
-                self.assertIn('U52',check()[0]['ran'])
+                changed,_=check()
+                self.assertIn('U52',changed['ran'])
+                self.assertIn('U52',changed['remaining'])
             write(app,app/'index.html',html.replace('data-row-select',''))
             self.assertIn('U52',check()[1])
             write(app,app/'index.html',html.replace('type="checkbox" data-row-select','type="text"'))
             self.assertNotIn('U52',check()[1])
+            # Even when a table is installed, the button alone only needs its own action.
+            write(app,app/'submit.js',script)
+            write(app,app/'index.html',html.split('<main>')[0]+'''<main><button class="pds-button">确认</button></main>
+<script type="module" src="submit.js"></script>''')
+            for _ in range(2):
+                self.assertEqual(check()[1],['U40'])
 
     def test_layout_advice(self):
         side=json.loads(command(ROOT,'brief','右侧栏'))

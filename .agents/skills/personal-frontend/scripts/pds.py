@@ -1068,7 +1068,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     browser=[key for key in review['ran']
              if 'checkGeometry' in entry['system'].get('feedback',{}).get(key,{}).get('via',[])]
     if review['mode']=='full':
-        remaining='首次在双主题实测适用项，停稳后运行 PersonalDesign.checkGeometry()。'
+        remaining='首次在双主题下等布局停稳，运行 PersonalDesign.checkGeometry()。'
     elif browser:
         remaining='停稳后运行 PersonalDesign.checkGeometry(document, '+json.dumps(browser)+')。'
     elif review['pageReview']:
@@ -1076,7 +1076,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     elif review['ran']:
         remaining='复查受影响的操作。'
     else:
-        remaining='静态输入未变。已有实测结果可沿用，首次实测仍需覆盖双主题。'
+        remaining='静态输入未变。'
     if browser and review['pageReview']:
         remaining+='脚本或样式影响范围不明时，在 pageReview 所列页面检查全部适用项。'
     if browser or review['mode']=='full' or review['pageReview']:
@@ -1093,8 +1093,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         remaining+='用真实数据核对布局和状态，几何结果的 warnings 仅供判断，保留有意设计。'
     if review['warnings']:
         remaining+=f"警告不阻断交付。可用 brief {review['warnings'][0]['id']} 查看首条警告的修法和复查步骤。"
-    if review['manual']:
-        remaining+='对照 manual，补测受影响或尚未验证的操作。'
+    remaining+=review.get('remaining','')
     recommended=any(page['suggestions'] for page in review['motion'])
     if recommended:
         remaining+='按 motion 定位可补的反馈，已有等效交互可略过。'

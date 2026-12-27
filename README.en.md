@@ -295,7 +295,7 @@ Launch the offline preview from the repository root. Compare effects or try page
 
 - **Static checks**  `ran` lists cases evaluated in this run. `pageReview` lists pages with changed scripts or styles. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is still unclear after reviewing those pages. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
 - **Browser measurements**  Run `PersonalDesign.checkGeometry()` in both themes initially. Follow `remaining` for changes, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switches. If the target is missing, trigger the state and retry once motion settles. See [inspector setup](个人设计系统/材料采用.md#复查).
-- **Interactions**  Use `manual` to identify actions that need observation. Reuse valid observations and test any outstanding actions. For example, retry a failed copy and verify both the clipboard contents and feedback.
+- **Interactions**  Follow `remaining` for the current changes. `manual` retains applicable actions. For unchanged cases, test only those without a valid observation. For example, retry a failed copy and verify the clipboard contents and feedback.
 
 Full copies support `preview`. Deployments can omit `design/preview/` and `design/reference.html`. Production runs independently of the inspector and source library.
 
