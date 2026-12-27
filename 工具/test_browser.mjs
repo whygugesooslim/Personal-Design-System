@@ -403,6 +403,26 @@ async function foundationControls() {
       !!input.labels[0], getComputedStyle(host.querySelector('textarea')).resize, slider.valueAsNumber];
   });
   assert.deepEqual(fields, [42,42,42,true,'vertical',40]);
+  const sizes = await evaluate(() => {
+    const button = document.createElement('button');
+    button.className = 'pds-button';
+    button.textContent = '复制';
+    document.querySelector('.ref-fields').append(button);
+    try {
+      const measure = () => {
+        const report = PersonalDesign.checkGeometry(button, ['U32','U12']);
+        return [report.matched, report.issues.map(item => item.id)];
+      };
+      const normal = measure();
+      button.style.blockSize = '80px';
+      const changed = measure();
+      button.style.display = 'none';
+      return [normal, changed, measure()];
+    } finally {
+      button.remove();
+    }
+  });
+  assert.deepEqual(sizes, [[['U32'],[]],[['U32'],['U32']],[[],[]]], 'U32 实际外高与未命中目标');
   await key('ArrowRight',39);
   assert.equal(await evaluate(() => document.querySelector('.ref-fields [type=range]').valueAsNumber),41);
   await show('ref-select');
@@ -1787,6 +1807,8 @@ try {
         console.error(report);
         throw e;
       });
+      if (!report.checked) console.log(name, theme, '当前状态未命中测量目标');
+      else if (cases) console.log(name, theme, '当前状态命中的案例', report.matched.join(' '));
       for (const w of report.warnings || []) console.warn(name, theme, w.id, w.control, w.reason);
       assert(
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
@@ -1807,6 +1829,14 @@ try {
       await interactions();
     }
     if (name === 'reference') {
+      if (!cases || cases.includes('U12')) {
+        await evaluate(() => { location.hash = 'reference-material-effect-60'; });
+        await until(() => evaluate(() => {
+          const root = document.getElementById('reference-copy-feedback');
+          const report = PersonalDesign.checkGeometry(root, ['U12']);
+          return report.matched.includes('U12') && !report.pending.length && !report.issues.length;
+        }), 'U12 打开复制示例，测量默认文字位置');
+      }
       if (!cases || cases.includes('U32') || cases.includes('U34')) await foundationControls();
       await referenceChecks();
       await tableContract();
@@ -1824,7 +1854,7 @@ try {
     }
     if (name === '06') await layerChecks();
     assert.deepEqual(errors, [], name);
-    console.log(name, 'clay / neutral OK');
+    console.log(name, '双主题页面操作检查通过');
   }
   if (selected.includes('reference')) {
     await independentEntries();

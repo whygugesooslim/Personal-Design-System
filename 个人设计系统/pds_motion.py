@@ -225,6 +225,8 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
         text = n.label().strip()
         label = text or a.get('aria-label') or a.get('title') or a.get('value','')
         signals = actions(label)
+        if n.has('data-pds-copy'):
+            signals.add('copy')
         if 'download' in a:
             signals.add('export')
         for key in ('data-action','data-pds-action','name'):
@@ -246,6 +248,8 @@ def inspect_actions(review, path, doc, catalog, *, gallery=False, selected=None)
         if signals & {'copy','export'}:
             copy = 'copy' in signals and 'export' not in signals
             wrap = n.ancestor('data-pds-feedback')
+            if copy and not (wrap and wrap.a['data-pds-feedback']=='copy-button'):
+                check(n,'U12','clipboard','')
             own = copy and (n.has('data-pds-copy') or wrap and wrap.a['data-pds-feedback']=='copy-button')
             state = 'own' if own else result(n)
             if state=='shared':

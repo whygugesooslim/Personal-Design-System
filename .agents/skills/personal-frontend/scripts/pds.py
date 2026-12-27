@@ -1057,23 +1057,30 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     site.finish()
     business=[p for p in pages if p!='design/reference.html']
     review=audit(site,[root/page for page in pages],base,entry['system'],config,full=full)
-    if host:
-        for label,counts in review['staticCoverage'].items():
-            if label in unresolved or not counts['controls']:
-                detail=('未发现项目根' if not counts['roots'] else '项目根内未发现静态控件'
-                        if not counts['controls'] else '打包后的 CSS 或 JS 无法逐项对应')
-                site.deferred.add(f"{label} {detail}。在浏览器确认 {config['id']} 已挂载、样式生效且路由操作可用。")
+    if not business:
+        site.deferred.add('未发现业务页面。请核对交付入口，参考页只能展示材料。')
+    for label in business:
+        counts=review['staticCoverage'][label]
+        if label in unresolved or not counts['controls']:
+            detail=('未发现项目根' if not counts['roots'] else '项目根内未发现静态控件'
+                    if not counts['controls'] else '打包后的 CSS 或 JS 无法逐项对应')
+            site.deferred.add(f"{label} {detail}。在浏览器确认 {config['id']} 已挂载、样式生效且页面可用。")
     browser=[key for key in review['ran']
              if 'checkGeometry' in entry['system'].get('feedback',{}).get(key,{}).get('via',[])]
     if review['mode']=='full':
-        remaining='在两主题下实测适用项，停稳后运行 PersonalDesign.checkGeometry()。'
+        remaining='首次在双主题实测适用项，停稳后运行 PersonalDesign.checkGeometry()。'
     elif browser:
-        remaining='只复测受影响处。停稳后运行 PersonalDesign.checkGeometry(document, '+json.dumps(browser)+')。'
+        remaining='停稳后运行 PersonalDesign.checkGeometry(document, '+json.dumps(browser)+')。'
+    elif review['pageReview']:
+        remaining='在 pageReview 所列页面实测受影响的操作，停稳后运行 PersonalDesign.checkGeometry()。'
     elif review['ran']:
-        remaining='只核对本轮受影响处，无需全页几何检查。'
+        remaining='复查受影响的操作。'
     else:
-        remaining='案例输入无变化，无需重复回归。'
-    if browser or review['mode']=='full':
+        remaining='静态输入未变。已有实测结果可沿用，首次实测仍需覆盖双主题。'
+    if browser and review['pageReview']:
+        remaining+='脚本或样式影响范围不明时，在 pageReview 所列页面检查全部适用项。'
+    if browser or review['mode']=='full' or review['pageReview']:
+        remaining+='未命中目标时先核对页面和触发状态。'
         if runtime:
             remaining+='在开发服务中显式导入同一取用源的 check-geometry.js，将入口导出的 PersonalDesign 传给 installGeometry。'
         elif inside(root,config_path.parent/'preview/check-geometry.js').is_file():
@@ -1087,17 +1094,16 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     if review['warnings']:
         remaining+=f"警告不阻断交付。可用 brief {review['warnings'][0]['id']} 查看首条警告的修法和复查步骤。"
     if review['manual']:
-        remaining+='按 manual 列出的操作实测交互和画面。'
-    recommended='U17' in review['ran'] and any(page['suggestions'] for page in review['motion'])
+        remaining+='对照 manual，补测受影响或尚未验证的操作。'
+    recommended=any(page['suggestions'] for page in review['motion'])
     if recommended:
         remaining+='按 motion 定位可补的反馈，已有等效交互可略过。'
     if site.deferred:
-        if host and review['mode']=='unchanged':
-            remaining='静态案例输入未变。'
-        remaining+=' 另核对 deferred 中的构建和运行时依赖。'
-    return {'ok':True,'level':'static-only','version':release['version'],
+        remaining+='按 deferred 核对入口与运行时依赖。'
+    needs_review=review['manual'] or recommended or site.deferred or browser or review['pageReview']
+    return {'ok':True,'version':release['version'],
             'profile':profile,'deferred':sorted(site.deferred),
-            'status':'warning' if review['warnings'] else 'review' if review['manual'] or recommended or site.deferred else 'ok',
+            'status':'warning' if review['warnings'] else 'review' if needs_review else 'ok',
             **review,
             'pages':pages,'businessPages':business,
             'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
@@ -1172,7 +1178,7 @@ def main():
             p.add_argument('--profile',choices=('project','host','offline'),default='project')
             p.add_argument('--entry',action='append',default=[],help='宿主 HTML 入口，相对项目根，可重复')
             p.add_argument('--web-root',help='宿主构建产物根目录，相对项目根')
-            p.add_argument('--full',action='store_true',help='首次自动全查。仅在影响范围不明时明确重测全部适用项')
+            p.add_argument('--full',action='store_true',help='影响范围不明时重跑全部适用的静态检查')
         if name=='render':
             p.add_argument('material')
             p.add_argument('--props',required=True,help='内联 JSON 对象或文件路径。内容槽默认转义，项目自有 HTML 模板才传 trusted_html=true。')
@@ -1229,8 +1235,12 @@ def main():
     except (OSError,ValueError) as error:
         abort('invalid-input-or-dependency',str(error))
     except (KeyError,TypeError,AttributeError) as error:
-        import traceback
-        frame=traceback.extract_tb(error.__traceback__)[-1]
-        abort('internal-error',f'{type(error).__name__} · {Path(frame.filename).name}:{frame.lineno} ({frame.name})')
+        # Only the location is public. Looking up source lines can emit loader warnings
+        # on stderr for run_path callers, corrupting the single JSON diagnostic.
+        tb=error.__traceback__
+        while tb.tb_next is not None:
+            tb=tb.tb_next
+        code=tb.tb_frame.f_code
+        abort('internal-error',f'{type(error).__name__} · {Path(code.co_filename).name}:{tb.tb_lineno} ({code.co_name})')
 
 if __name__=='__main__':main()

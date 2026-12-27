@@ -43,6 +43,7 @@ export function installGeometry(PersonalDesign) {
     const issues = [],
       warnings = [],
       pending = [],
+      matched = new Set(),
       profiles = CSS.supports('corner-shape:superellipse(1.375)');
     const near = (a, b) => Math.abs(a - b) < 0.08;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -122,6 +123,8 @@ export function installGeometry(PersonalDesign) {
       const base = getComputedStyle(scope),
         token = key => base.getPropertyValue('--pds-' + key).trim();
       const height = token('button-height');
+      if (wanted(kind)) matched.add(kind);
+      if (wanted('U32') && !track && !el.matches('input[type=search]')) matched.add('U32');
       checked++;
       if (el.matches('input[type=search]')) {
         fail('搜索须复用完整的白底搜索框');
@@ -300,6 +303,7 @@ export function installGeometry(PersonalDesign) {
           continue;
         }
         const reason = test(el, rect(el), getComputedStyle(el));
+        matched.add(id);
         checked++;
         if (reason) results.push({ id, control: name, reason });
       }
@@ -885,7 +889,8 @@ export function installGeometry(PersonalDesign) {
       };
       if (stripe(el) && !stripe(peer)) return '当前项相比相邻项同时增加底色和竖条。若表达同一状态，可去掉竖条，保留焦点和独立业务标记。';
     });
-    return { checked, continuousCorners: profiles, pending, issues, warnings };
+    // A selector match identifies a measurement target, never a completed interaction.
+    return { checked, matched: [...matched], continuousCorners: profiles, pending, issues, warnings };
   }
   /* check-geometry:end */
   // Opt in with selectors from the actual page. Report observations, never a density target.

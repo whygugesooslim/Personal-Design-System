@@ -5,6 +5,7 @@ from urllib.parse import unquote, urlsplit
 from pathlib import PurePosixPath
 from bisect import bisect_right
 import base64
+import hashlib
 import re
 
 from pds_local import inside, local_url
@@ -51,7 +52,9 @@ class Document(HTMLParser):
         self.template = template
         self.images = {}
         self.urls, self.ids, self.refs = [], [], []
-        self.css_blocks = []
+        self.css_blocks, self.style_links = [], []
+        self.script_hashes = []
+        self.dependencies = set()
         self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
         self.inline = None
         self.inline_entries = inline_entries or {}
@@ -67,6 +70,7 @@ class Document(HTMLParser):
             self.urls.append(('css', match[1] or match[3] or match[4]))
 
     def js(self, text):
+        self.script_hashes.append(hashlib.sha256(text.encode()).hexdigest())
         text = JS_PART.sub(lambda m: ' ' if m[1] else '0' if m['regex'] else m[0], text)
         # Ignore code examples inside string literals. Only follow literal module and asset paths.
         spans = [(m.start(), m.end()) for m in JS_PART.finditer(text)]
@@ -91,6 +95,16 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = {key: val or '' for key, val in attrs}
+        # A dependency set loses load order. Keep tag order relative to inline
+        # blocks too, including script flags, stylesheet media and event handlers.
+        if not self.inert_depth:
+            if tag=='script' and a.get('type')!='application/json':
+                self.script_hashes.append(hashlib.sha256(str(attrs).encode()).hexdigest())
+            if tag=='style' or tag=='link' and a.get('rel')=='stylesheet':
+                self.style_links.append((len(self.css_blocks),attrs))
+            for key,value in a.items():
+                if key.startswith('on'):
+                    self.script_hashes.append(hashlib.sha256((key+'='+value).encode()).hexdigest())
         if self.template:
             for key in ('href','src','xlink:href','poster','data-src','action','formaction','srcset','data'):
                 value = a.get(key,'').strip()
@@ -281,6 +295,10 @@ class Site:
             path = inside(self.root, path/'index.html')
         doc = self.docs[owner]
         doc.links.add(path)
+        # Follow local implementation dependencies, including CSS imports, but
+        # never cross a navigation link into an unrelated page.
+        if kind in {'script','module','style','css','asset'}:
+            doc.dependencies.add(path)
         if kind == 'image':
             doc.images[url] = path
         if kind in {'script','module'}:

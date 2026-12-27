@@ -293,7 +293,7 @@ Launch the offline preview from the repository root. Compare effects or try page
 
 `pds.py check` checks local references and scope. Missing dependencies and remote static assets fail. Navigation and API requests are allowed by default. Use `check --profile offline` for offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Verify routes, dependencies and mounts listed in `deferred`.
 
-- **Static checks**  `ran` lists cases evaluated in this run. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is unclear. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
+- **Static checks**  `ran` lists cases evaluated in this run. `pageReview` lists pages with changed scripts or styles. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is still unclear after reviewing those pages. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
 - **Browser measurements**  Run `PersonalDesign.checkGeometry()` in both themes initially. Follow `remaining` for changes, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switches. If the target is missing, trigger the state and retry once motion settles. See [inspector setup](个人设计系统/材料采用.md#复查).
 - **Interactions**  Use `manual` to identify actions that need observation. Reuse valid observations and test any outstanding actions. For example, retry a failed copy and verify both the clipboard contents and feedback.
 

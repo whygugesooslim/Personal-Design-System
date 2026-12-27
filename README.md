@@ -293,7 +293,7 @@ if ($LASTEXITCODE -eq 0) {
 
 `pds.py check` 核对本地资源、引用和作用域。缺失依赖和外部静态资源会报错，默认允许业务导航和 API。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多入口可重复传 `--entry`。按 `deferred` 核对路由、依赖和挂载。
 
-- **静态检查**　`ran` 列出本轮检查的案例。完整副本复用未变的结果，保留警告。影响范围不明时用 `--full`。轻量项目每次全查。`warnings` 和 `motion` 提供线索，不阻断交付。
+- **静态检查**　`ran` 列出本轮检查的案例，`pageReview` 列出脚本或样式变动的页面。完整副本复用未变的结果，保留警告。影响范围不明时先复查相关页面，仍无法定位再用 `--full`。轻量项目每次全查。`warnings` 和 `motion` 只提醒。
 - **页面测量**　首次在双主题下运行 `PersonalDesign.checkGeometry()`，以后按 `remaining` 检查受影响处，如 `PersonalDesign.checkGeometry(document, ["U33"])`。未命中目标时先触发对应状态，布局停稳后复查。加载方式见[材料采用](个人设计系统/材料采用.md#复查)。
 - **操作实测**　`manual` 提醒需实际触发的操作。沿用仍有效的实测结果，补做未验证项。例如复制失败后重试，要核对剪贴板内容和提示。
 

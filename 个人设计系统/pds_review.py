@@ -83,7 +83,8 @@ class Review:
     def __init__(self, root, index):
         self.root, self.index = root, index
         self.samples = defaultdict(list)
-        self.manual = {}
+        self.manual = defaultdict(dict)
+        self.pages = {}
         self.controls = defaultdict(set)
         self.labelled_buttons = defaultdict(set)
         self.geometry = []
@@ -92,28 +93,42 @@ class Review:
         file = path.relative_to(self.root).as_posix()
         self.samples[code].append((file,at,value,probe))
         if observe:
-            self.manual.setdefault(code,(file,at))
+            self.manual[code].setdefault(file,at)
 
     def run(self, full=False, cache=CACHE):
         # Store only signatures and diagnostics. Never keep page text, URLs or form values.
         path = self.root/'tmp/check'/cache if cache else None
-        previous, note = {}, None
+        previous, prior_pages, note = {}, {}, None
         try:
             if path is not None:
                 inside(self.root,path)
             if (path is not None and not full and path.is_file() and path.stat().st_size <= MAX_CACHE
                     and time.time()-path.stat().st_mtime <= 7*86400):
                 saved = json.loads(path.read_text(encoding='utf-8'))
-                if isinstance(saved,dict) and saved.get('format') == 1 and isinstance(saved.get('cases'),dict):
+                if (isinstance(saved,dict) and saved.get('format') == 1 and isinstance(saved.get('cases'),dict)
+                        and isinstance(saved.get('pages'),dict)):
                     previous = saved['cases']
+                    prior_pages = saved['pages']
         except (OSError, ValueError):
             note = '无法复用上次结果，已重新检查。'
+        # Case probes only see selected properties. A changed cascade or callback
+        # can still affect a page even when every static probe is reusable.
+        changes = {}
+        if previous:
+            for file,inputs in self.pages.items():
+                prior = prior_pages.get(stamp(file))
+                changed = [k for k,v in inputs.items() if not isinstance(prior,dict) or prior.get(k)!=v]
+                if changed:
+                    changes[file] = changed
         state, ran, alerts, manual, memo = {}, [], [], [], {}
         for code in sorted(self.index.keys() | self.samples.keys()):
             info = self.index.get(code,{})
             items = self.samples.get(code,[])
             rules=[(f,at,v,logic(p,memo),p.__defaults__) for f,at,v,p in items] if path else []
-            key=stamp([info,rules]) if path and all(row[3] for row in rules) else None
+            targets=self.manual.get(code,{})
+            pages=[f for f in targets if f in self.pages]
+            scripts=[(f,self.pages[f]['script']) for f in pages]
+            key=stamp([info,rules,scripts]) if path and all(row[3] for row in rules) else None
             last = previous.get(code)
             if (key and isinstance(last,dict) and last.get('stamp')==key and
                 isinstance(last.get('findings'),list) and all(isinstance(m,dict) and
@@ -130,14 +145,20 @@ class Review:
                         item = dict(file=file,at=at,reason=reason)
                         if item not in findings:
                             findings.append(item)
-                if code in self.manual and not findings and info:
-                    file,at = self.manual[code]
-                    manual.append(dict(id=code,file=file,at=at,check=info['check']))
+            # Rebuild the action list from current targets, including on cache hits.
+            # A static warning or a second invocation cannot establish a user action.
+            if targets and info:
+                file=next((f for f in pages if f in changes and code in ran),next(iter(targets)))
+                action=dict(id=code,file=file,at=targets[file],check=info['check'])
+                if len(pages)>1:
+                    action['pages']=pages
+                manual.append(action)
             state[code] = dict(stamp=key,used=bool(items),findings=findings)
             for m in findings:
                 alerts.append(dict(id=code,rule=info.get('rule',''),**m,
                                    fix=info.get('fix','补齐同编号的案例与复查方法')))
-        data = json.dumps(dict(format=1,cases=state),ensure_ascii=False,separators=(',',':'))
+        data = json.dumps(dict(format=1,cases=state,pages={stamp(f):v for f,v in self.pages.items()}),
+                          ensure_ascii=False,separators=(',',':'))
         try:
             if path is None:
                 pass  # Embedded projects do not own a host's tmp/ directory.
@@ -148,12 +169,12 @@ class Review:
                 if time.time()-path.stat().st_mtime > 86400 and path.stat().st_nlink == 1:
                     inside(self.root,path).touch()
             else:
-                note = '警告过多，本轮结果未缓存。'
+                note = '自检摘要过大，本轮结果未缓存。'
         except (OSError,ValueError):
             note = '无法写入本项目的自检缓存，本轮结果仍有效。'
-        result = dict(mode='full' if full or not previous else 'affected' if ran else 'unchanged',
+        result = dict(level='static-only',mode='full' if full or not previous else 'affected' if ran or changes else 'unchanged',
                       ran=ran, reused=sum(x['used'] for k,x in state.items() if k not in ran),
-                      warnings=alerts, manual=manual)
+                      warnings=alerts, manual=manual, pageReview=changes)
         if note:
             result['notice']=note
         return result
@@ -332,7 +353,7 @@ def attributes(review, path, doc, navigation, business, images):
             sample('U01' if a['data-pds-overlay']=='sheet' else 'U20',bool(n.find('pds-overlay-viewport')),
                    lambda v:problem(not v,'贴边面板缺少统一裁切的容器'))
         if a.get('data-pds-feedback')=='copy-button':
-            sample('U12',stamp(n.label()),lambda _: '',True)
+            sample('U12',stamp([n.label(),a.get('data-copy-text')]),lambda _: '',True)
         if n.has('ref-component'):
             sample('U25',bool(n.find('pds-reference-preview')),lambda v:problem(not v,'材料行缺少实际预览，请复查空位'))
         if n.has('pds-switch') and n.parent:
@@ -487,7 +508,7 @@ def paint(review,path,at,values):
 
 
 CONTROL = re.compile(r'\.pds-(?:content-segment|segment|switch(?:-track)?|button|field|search|input|select|tabs)(?![\w-])|\[data-(?:indicator|pds-theme-picker|pds-selection|pds-search|search-clear|pds-option)\b')
-GEOMETRY = re.compile(r'(?:min-|max-)?height|border(?:-[\w-]+)?-radius|corner-shape|padding(?:-[\w-]+)?|translate|top|bottom|left|inset|background(?:-color)?')
+GEOMETRY = re.compile(r'(?:min-|max-)?(?:height|block-size)|border(?:-[\w-]+)?-radius|corner-shape|padding(?:-[\w-]+)?|translate|top|bottom|left|inset|background(?:-color)?')
 TRACK = re.compile(r'(?:min-|max-)?width|inline-size|block-size|scale|transform')
 TOKEN_CASE = { '--pds-'+k:code for code,keys in {
     'U28':'field-pad-x',
@@ -663,10 +684,10 @@ def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
             for ident in re.findall(r'#([\w-]+)(?=(?:[.:\w-]+)?\s*(?:,|$))',re.sub(r'::[\w-]+',' *',selector)):
                 if ident in review.controls:
                     selector+=' '+''.join(sorted(review.controls[ident]))
-            def check(code,keys,probe):
+            def check(code,keys,probe,*,observe=False):
                 relevant={k:v for k,v in props.items() if k in keys}
                 if relevant:
-                    review.add(code,path,at,relevant,probe)
+                    review.add(code,path,at,relevant,probe,observe=observe)
             if path.name=='catalog.css' and raw_selector.strip()=='#inspector':
                 check('U48',('position','width','grid-area','grid-column','grid-row',
                              '--pds-panel-width','--pds-panel-min','--pds-panel-max'),
@@ -766,8 +787,8 @@ def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
                     v.lower() not in ('#fff','#ffffff','white','var(--pds-field-surface)') for v in d.values()),
                     '输入外框存在局部底色，搜索在两个主题下均应为白底'))
             if re.search(r'\.pds-(?:button|field|input|select|tabs|segment|content-segment)\b',selector):
-                check('U32',('height','border-radius','corner-shape','max-height','min-height'),
-                      lambda d:problem(any('px' in v or v in ('round','squircle') for v in d.values()),'局部固定了控件外高或圆角，核对是否随项目高度缩放'))
+                check('U32',('height','min-height','max-height','block-size','min-block-size','max-block-size','border-radius','corner-shape'),
+                      lambda d:problem(any('px' in v or v in ('round','squircle') for v in d.values()),'局部固定了控件外高或圆角，核对是否随项目高度缩放'),observe=True)
             if re.search(r'\.pds-button(?![\w-])|\.pds-button--primary\b',selector) and '--quiet' not in selector:
                 check('U40',('box-shadow','border','border-width'),lambda d:problem(
                     any(re.match(r'[1-9][\d.]*px',v) and 'transparent' not in v for k,v in d.items() if k.startswith('border')) or
@@ -1054,16 +1075,32 @@ def static_coverage(doc, project):
     return dict(roots=roots,controls=controls)
 
 
-def batch_recovery(review, site, path, doc, materials):
+def page_inputs(site, page, base):
+    """Fingerprint the page's own code and local imports, independently of prose.
+    Shared library files and generated entries already have separate case probes.
+    """
+    scripts, styles = [], []
+    for path in sorted(site.reachable([page],'dependencies')):
+        if base in path.parents or path in (site.root/'design/index.js',site.root/'design/index.css'):
+            continue
+        doc=site.docs[path]
+        file=path.relative_to(site.root).as_posix()
+        if doc.script_hashes:
+            scripts.append((file,doc.script_hashes))
+        if doc.css_blocks or doc.style_links:
+            styles.append((file,doc.style_links,doc.css_blocks))
+    return dict(script=stamp(scripts),style=stamp(styles))
+
+
+def batch_recovery(review, path, doc, materials):
     """Queue a browser exercise when a selectable table or its submit logic changes."""
     selection = any(n.has('data-row-select') or n.has('data-select-all') or
                     n.tag=='input' and n.a.get('type')=='checkbox' and n.ancestor('data-pds-table')
                     for n in doc.nodes)
     waiting = 'effect-59' in materials or any(n.a.get('data-pds-feedback')=='loading-button' for n in doc.nodes)
     if waiting and selection:
-        # site.scripts includes the page itself, inline code and its local module graph.
-        inputs = [hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(site.scripts(path))]
-        review.add('U52',path,'批量提交',inputs,lambda _: '',observe=True)
+        inputs = [(n.tag, n.a) for n in doc.nodes if n.tag in ('form','input','select','button','textarea')]
+        review.add('U52',path,'批量提交',stamp(inputs),lambda _: '',observe=True)
 
 
 def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
@@ -1093,7 +1130,8 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         business = not library and path!=site.root/'design/reference.html'
         attributes(review,path,doc,nav,business,site.docs[path].images)
         if business or path in sample_pages:
-            batch_recovery(review,site,path,doc,config.get('materials',()))
+            review.pages[path.relative_to(site.root).as_posix()]=page_inputs(site,path,base)
+            batch_recovery(review,path,doc,config.get('materials',()))
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
                                           selected=None if library else config.get('materials',[])))
     for path,at,brand,links,current in nav:

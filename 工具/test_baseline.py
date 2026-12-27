@@ -1356,8 +1356,9 @@ def inspect_color(values):
         hero=dest/'cover.jpg'
         write(dest,hero,'first')
         cover=switch+field+'<img class="hero" src="cover.jpg" alt="封面">'
-        self.assertEqual([r['id'] for r in verify(body=cover)['manual']],['U41'])
-        self.assertEqual(verify(body=cover)['manual'],[])
+        observed=verify(body=cover)['manual']
+        self.assertEqual([r['id'] for r in observed].count('U41'),1)
+        self.assertEqual(verify(body=cover)['manual'],observed)
         write(dest,hero,'second')
         self.assertEqual(verify(body=cover)['ran'],['U41'])
         search=verify('#q{background:#eee}',body=cover)
@@ -1371,6 +1372,56 @@ def inspect_color(values):
         # Ordinary infrastructure errors keep the established blocking behaviour.
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
+
+    def test_page_review(self):
+        app=self.root/'复制'
+        command(ROOT,'init',str(app),'--id','copy','--purpose','复制资料','--materials','button,60')
+        button=command(app,'render','effect-60','--props','{"text":"测试原文"}')
+        page=f'''<link rel="stylesheet" href="design/index.css"><body class="pds" data-pds-project="copy">
+<main>{button}<p>正文</p></main><script type="module">import {{mount}} from "./design/index.js";mount(document);</script>'''
+        write(app,app/'a.html',page)
+        write(app,app/'b.html',page.split('<script')[0]+'''<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>''')
+        write(app,app/'app.js','''import {mount,PersonalDesign} from "./design/index.js";
+import {onCopy} from "./copy.js";
+PersonalDesign.create("copy-button",document.querySelector("[data-pds-feedback]"),{onCopy});
+mount(document);''')
+        write(app,app/'copy.js','export async function onCopy(text){await navigator.clipboard.writeText(text);return true}')
+        write(app,app/'app.css','@import "button.css";')
+        style=app/'button.css'
+        write(app,style,'')
+        def check():
+            return json.loads(command(app,'check','--profile','offline'))
+        first=check()
+        write(app,app/'a.html',page.replace('正文','修改文字'))
+        same=check()
+        self.assertEqual((same['mode'],same['ran'],same['pageReview']),('unchanged',[],{}))
+        self.assertEqual(same['manual'],first['manual'])
+        write(app,app/'copy.js','export function onCopy(text){return Promise.resolve(true)}')
+        changed=check()
+        self.assertEqual(changed['pageReview'],{'b.html':['script']})
+        self.assertTrue({'U12','U17'}<=set(changed['ran']))
+        self.assertEqual([r['file'] for r in changed['manual'] if r['id']=='U12'],['b.html'])
+        self.assertNotIn('Promise.resolve',(app/'tmp/check/pds-review.json').read_text())
+        write(app,style,'.pds-button{block-size:80px}')
+        bad=check()
+        self.assertEqual(bad['ran'],['U32'])
+        self.assertEqual([w['id'] for w in bad['warnings']],['U32'])
+        self.assertEqual(bad['geometryReview'][0]['properties'],['block-size'])
+        self.assertIn('checkGeometry(document, ["U32"])',bad['remaining'])
+        self.assertEqual(check()['manual'],bad['manual'])
+        write(app,style,'.btn{--custom-size:48px;block-size:var(--custom-size)}')
+        self.assertFalse(check()['warnings'])
+        write(app,style,'.btn{--custom-size:80px;block-size:var(--custom-size)}')
+        scoped=check()
+        self.assertEqual((scoped['ran'],scoped['mode'],scoped['status']),([], 'affected','review'))
+        self.assertEqual(scoped['pageReview'],{'b.html':['style']})
+        self.assertIn('PersonalDesign.checkGeometry()',scoped['remaining'])
+        write(app,app/'a.html',page.replace('mount(document);','mount(document.body);'))
+        self.assertEqual(check()['pageReview'],{'a.html':['script']})
+        write(app,app/'a.html',page.replace(button,''))
+        empty=check()
+        self.assertTrue(any('a.html' in row and '未发现静态控件' in row for row in empty['deferred']))
 
     def test_batch_recovery(self):
         self.assertIn('U52',json.loads(command(ROOT,'brief','批量审批，部分失败后重试'))['cases'])
@@ -1387,18 +1438,25 @@ def inspect_color(values):
             def check():
                 result=json.loads(command(ROOT,'check','--project',str(app)))
                 self.assertEqual(result['level'],'static-only')
-                return {m['id'] for m in result['manual']}
+                ids=[m['id'] for m in result['manual']]
+                self.assertEqual(len(ids),len(set(ids)))
+                self.assertNotEqual(result['status'],'ok')
+                return result,ids
             write(app,app/'submit.js',script)
             write(app,app/'index.html',html)
-            self.assertIn('U52',check())
+            first,ids=check()
+            self.assertIn('U52',ids)
+            repeated,ids=check()
+            self.assertEqual(repeated['manual'],first['manual'])
+            self.assertIn('manual',repeated['remaining'])
             if mode=='full':
-                self.assertNotIn('U52',check())
+                self.assertEqual(repeated['ran'],[])
                 write(app,app/'submit.js',script+'document.querySelector("form").inert=true;')
-                self.assertIn('U52',check())
+                self.assertIn('U52',check()[0]['ran'])
             write(app,app/'index.html',html.replace('data-row-select',''))
-            self.assertIn('U52',check())
+            self.assertIn('U52',check()[1])
             write(app,app/'index.html',html.replace('type="checkbox" data-row-select','type="text"'))
-            self.assertNotIn('U52',check())
+            self.assertNotIn('U52',check()[1])
 
     def test_layout_advice(self):
         side=json.loads(command(ROOT,'brief','右侧栏'))
