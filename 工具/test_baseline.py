@@ -1355,6 +1355,9 @@ def inspect_color(values):
         self.assertEqual([w['id'] for w in search['warnings']],['U34'])
         overrides='.pds-switch-track{background:#ddd}.pds-search{border-color:#ddd}.pds-content-segment>.thumb{box-shadow:inset 0 0 0 1px #ddd}'
         self.assertEqual({w['id'] for w in verify(overrides)['warnings']},{'U33','U34','U35'})
+        picker='.desk [data-pds-theme-picker] > .pds-content-segment > button{width:auto;font-size:13px}'
+        self.assertEqual([w['id'] for w in verify(picker)['warnings']],['U35'])
+        self.assertFalse(verify('[data-pds-theme-picker]{width:auto}.pds-content-segment>button{width:auto}')['warnings'])
         self.assertFalse(verify('@media (forced-colors:active){'+overrides+'}')['warnings'])
         # Ordinary infrastructure errors keep the established blocking behaviour.
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')

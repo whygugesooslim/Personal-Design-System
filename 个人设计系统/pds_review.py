@@ -752,6 +752,11 @@ def css(review,path,blocks,*,motion_only=False,baseline=None,project=None):
             if re.search(r'\.pds-switch-track\s*$',selector) and ':checked' not in selector:
                 check('U33',('background','background-color'),lambda d:problem(any('var(--pds-switch-off)' not in v for v in d.values()),
                       '关闭轨道直接复用 switch-off，避免在页面另配底色'))
+            if 'data-pds-theme-picker' in raw_selector and any(
+                    re.search(r'\[data-pds-theme-picker\b[^]]*\].*[\s>]button$',part) for part in split_selectors(raw_selector)):
+                check('U35',('width','inline-size'),lambda d:problem(
+                    any(v in ('auto','fit-content','max-content','min-content') for v in d.values()),
+                    '主题色点按文字撑宽可能拉扁圆形滑块。试用空的 data-pds-theme-picker，切换后核对两端落位'))
             if re.search(r'\.pds-(?:content-)?segment\b|\[data-(?:indicator|pds-selection)\b',selector):
                 check('U35',('background','background-color','translate','inset','padding','border-radius','corner-shape'),
                       lambda d:problem(d.get('background') in ('transparent','none','var(--pds-stage)') or

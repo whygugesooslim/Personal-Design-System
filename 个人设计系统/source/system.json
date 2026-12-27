@@ -643,7 +643,7 @@
     {
       "id": "semantic-tokens",
       "name": "语义参数与主题",
-      "implementation": "design/project.json 的 theme 选择初始配色，项目内放置 [data-pds-theme-picker] 并 mount 即可切换。",
+      "implementation": "design/project.json 的 theme 选择初始配色。放置空的 <div data-pds-theme-picker></div>，mount 自动生成双色点切换器，悬停可见主题名。",
       "boundary": "主题只调界面。大面积预览用 stage，轨道用 control-track，底板用白色。soft 只强调当前项。图片保留自然色，业务状态与专题动效独立用色。项目 tokens 的明确覆盖优先。",
       "intents": [
         "配色",
