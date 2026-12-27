@@ -1056,6 +1056,16 @@ def static_coverage(doc, project):
     return dict(roots=roots,controls=controls)
 
 
+def batch_recovery(review, site, path, doc, materials):
+    """Queue a browser exercise when a selectable table or its submit logic changes."""
+    selection = any(n.has('data-row-select') or n.has('data-select-all') for n in doc.nodes)
+    waiting = 'effect-59' in materials or any(n.a.get('data-pds-feedback')=='loading-button' for n in doc.nodes)
+    if waiting and selection:
+        # site.scripts includes the page itself, inline code and its local module graph.
+        inputs = [hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(site.scripts(path))]
+        review.add('U52',path,'批量提交',inputs,lambda _: '',observe=True)
+
+
 def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
     """Structural safety is enforced by the caller. These findings are advisory."""
     review=Review(site.root,system.get('feedback',{}))
@@ -1083,6 +1093,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         business = not library and path!=site.root/'design/reference.html'
         attributes(review,path,doc,nav,business,site.docs[path].images)
         if business or path in sample_pages:
+            batch_recovery(review,site,path,doc,config.get('materials',()))
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
                                           selected=None if library else config.get('materials',[])))
     for path,at,brand,links,current in nav:

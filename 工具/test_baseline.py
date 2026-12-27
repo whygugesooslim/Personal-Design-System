@@ -1330,6 +1330,32 @@ def inspect_color(values):
         write(dest,page,page.read_text(encoding='utf-8')+'<a href="gone.html">失效</a>')
         self.assertIn('缺少本地目标',command(dest,'check',success=False))
 
+    def test_batch_recovery(self):
+        self.assertIn('U52',json.loads(command(ROOT,'brief','批量审批，部分失败后重试'))['cases'])
+        for mode in ('full','runtime'):
+            app=self.root/mode
+            args=('--mode','runtime') if mode=='runtime' else ()
+            command(ROOT,'init',str(app),'--purpose','批量审批','--id','queue',
+                    '--materials','field,table,53,59',*args)
+            html='''<!doctype html><link rel="stylesheet" href="design/index.css">
+<body class="pds" data-pds-project="queue"><main><form><input name="category"></form>
+<table data-pds-table><tr data-id="1"><td><input type="checkbox" data-row-select></td></tr></table>
+<button>批准所选</button></main><script type="module" src="submit.js"></script>'''
+            script='import {mount} from "./design/index.js";mount(document);'
+            def check():
+                result=json.loads(command(ROOT,'check','--project',str(app)))
+                self.assertEqual(result['level'],'static-only')
+                return {m['id'] for m in result['manual']}
+            write(app,app/'submit.js',script)
+            write(app,app/'index.html',html)
+            self.assertIn('U52',check())
+            if mode=='full':
+                self.assertNotIn('U52',check())
+                write(app,app/'submit.js',script+'document.querySelector("form").inert=true;')
+                self.assertIn('U52',check())
+            write(app,app/'index.html',html.replace('data-row-select',''))
+            self.assertNotIn('U52',check())
+
     def test_layout_advice(self):
         side=json.loads(command(ROOT,'brief','右侧栏'))
         self.assertIn('U39',side['cases'])
