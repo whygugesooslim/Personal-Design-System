@@ -16,8 +16,7 @@ SYSTEM = ROOT/'个人设计系统'
 LAB = ROOT/'动效演示台-v1'
 DIST = SYSTEM/'dist'
 DELIVERY = ROOT/'output/delivery'
-TRIAL_GROUPS = (('按钮.html','按钮对照.png','动效库.png'),('圆角.html','圆角对照.png'),
-                ('合同审批.html',),('设备台账.html',))
+TRIAL_GROUPS = (('按钮.html','按钮对照.png','动效库.png'),('圆角.html','圆角对照.png'))
 SITE_NAV = json.loads((SYSTEM/'source/site-navigation.json').read_text(encoding='utf-8'))
 ORDER_SAMPLE = ROOT/'整页样板/02_维修工单'
 LIVE_SAMPLE = ROOT/'整页样板/03_动效素材库'
@@ -48,7 +47,7 @@ SCRATCH_MIB, ARCHIVE_MIB = 16, 112
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
 BROWSER_TOOLS = {ROOT/'工具'/name for name in ('test_browser.mjs','test_engines.mjs','browser-workflows.mjs',
-                                             'host-fixture.mjs','gesture-checks.mjs')}
+                                             'host-fixture.mjs','gesture-checks.mjs','example-checks.mjs')}
 PUBLIC_DEMO = 'https:'+'//whygugesooslim.github.io/Personal-Design-System/'
 REPOSITORY = 'https:'+'//github.com/whygugesooslim/Personal-Design-System'
 SOURCE_ZIP = REPOSITORY+'/archive/refs/heads/main.zip'
@@ -87,7 +86,8 @@ def inventory():
 def local_trials():
     """Only check groups present in this checkout. None are release inputs."""
     folder=ROOT/'output/试样'
-    return {folder/name for group in TRIAL_GROUPS if any((folder/f).exists() for f in group) for name in group}
+    groups=TRIAL_GROUPS+tuple((title+'.html',) for title,_ in PAGES.values())
+    return {folder/name for group in groups if any((folder/f).exists() for f in group) for name in group}
 
 
 def source_files(kit):

@@ -1,0 +1,179 @@
+// Exercise the generated examples as offline pages using the same inputs in each engine.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export async function exampleChecks(driver) {
+  const {work,errors,evaluate,viewport,visit,click,until}=driver;
+  const tmp=fs.mkdtempSync(path.join(work,'examples-'));
+  try {
+    for (const [name,exercise] of [['approval',batch],['ledger',batch],['proofread',proofread]]) {
+      const page=path.join(tmp,name+'.html');
+      fs.writeFileSync(page,execFileSync('python3',['-B','工具/batch_trial.py','--stdout',name]));
+      for (const [theme,width] of [['clay',620],['neutral',1280]]) {
+        const href=pathToFileURL(page).href+'?theme='+theme;
+        await viewport(width,920);
+        await visit(href);
+        await until(()=>evaluate(url=>location.href===url && !!document.querySelector('[data-theme-ready]'),href),name);
+        await click('[data-pds-theme-picker] button[data-value="'+theme+'"]');
+        assert(await evaluate(value=>document.body.dataset.pdsTheme===value &&
+          document.documentElement.scrollWidth<=innerWidth+1,theme),name);
+        await exercise(driver,name,width);
+        assert.deepEqual(errors,[],name);
+      }
+      console.log('  Offline example',name,'OK');
+    }
+  } finally {
+    fs.rmSync(tmp,{recursive:true,force:true});
+  }
+}
+
+async function batch({evaluate,viewport,click,key,until},name,width) {
+  const date=name==='approval'?'2026-12-05':'2026-12-06';
+  assert(await evaluate(()=>document.querySelector('table').clientWidth<=innerWidth));
+  const setRange=(from,to)=>evaluate(([start,end])=>{
+    document.querySelector('#start').value=start;
+    document.querySelector('#end').value=end;
+    document.querySelector('#end').dispatchEvent(new Event('input',{bubbles:true}));
+  },[from,to]);
+  const checked=()=>evaluate(()=>[...document.querySelectorAll('tbody input')].map(el=>el.checked));
+  const attempts=()=>evaluate(()=>[...document.querySelectorAll('tbody tr')].map(el=>Number(el.dataset.attempts)));
+  const filters=()=>evaluate(()=>[...new FormData(document.querySelector('form'))]);
+  await setRange('2026-12-31','2026-12-31');
+  assert(await evaluate(()=>!document.querySelector('#empty').hidden && document.querySelector('#apply button').disabled));
+  await setRange('2026-12-01','2026-12-31');
+  await click('thead input');
+  assert.deepEqual(await checked(),[false,true,true,true,true]);
+  await setRange(date,'2026-12-01');
+  assert(await evaluate(()=>document.querySelector('#end[aria-invalid=true][aria-describedby=error]') &&
+    !!document.querySelector('#error').textContent && document.querySelector('#apply button').disabled));
+  await setRange('',date);
+  assert(await evaluate(()=>document.querySelector('#start').getAttribute('aria-invalid')==='true'));
+  await setRange(date,date);
+  assert.deepEqual(await checked(),[false,true,true,false,false]);
+  await click('fieldset label:nth-of-type(2) input');
+  assert.deepEqual(await checked(),[false,false,true,false,false]);
+  await click('fieldset label:nth-of-type(2) input');
+  assert.deepEqual(await checked(),[false,false,true,false,false]);
+  await click('thead input');
+  assert(await evaluate(async()=>{
+    const controller=new AbortController();
+    let pending;
+    const detail={signal:controller.signal,respondWith:value=>{pending=value;}};
+    document.querySelector('#apply').dispatchEvent(new CustomEvent('pds:action',{detail}));
+    const form=document.querySelector('form'),table=document.querySelector('table');
+    if (!form.inert || !table.inert || !pending) return false;
+    controller.abort();
+    return await pending===false && !form.inert && !table.inert &&
+      !document.querySelector('#apply button').disabled && document.querySelector('#result').textContent.includes('已取消');
+  }),'取消等待后恢复筛选和提交');
+  assert.deepEqual(await attempts(),[0,0,0,0,0]);
+  assert.deepEqual(await checked(),[false,true,true,false,false]);
+  const before=await filters();
+  if (width===620) {
+    await viewport(640,400);
+    await evaluate(()=>document.querySelector('footer').scrollIntoView({block:'nearest'}));
+  }
+  await click('#apply button');
+  assert(await evaluate(()=>{
+    const button=document.querySelector('#apply button');
+    button.click();
+    return button.disabled && document.querySelector('table').inert;
+  }));
+  await until(()=>evaluate(()=>!!document.querySelector('tr[data-failed]') && !document.querySelector('table').inert),'保留失败项');
+  assert.deepEqual(await attempts(),[0,1,1,0,0]);
+  assert.deepEqual(await filters(),before);
+  assert(await evaluate(()=>{
+    const main=document.querySelector('main'),failure=main.querySelector('tr[data-failed]');
+    return failure.querySelector('[data-status]').textContent===main.dataset.failure &&
+      main.querySelector('#result').textContent.includes(failure.dataset.id+' '+main.dataset.failure) &&
+      !main.querySelector('#apply button').textContent.includes(main.dataset.done);
+  }));
+  assert.deepEqual(await checked(),[false,true,false,false,false]);
+  assert(await evaluate(()=>{
+    const el=document.querySelector('#retry button'),r=el.getBoundingClientRect();
+    return document.activeElement===el && r.top>=0 && r.bottom<=innerHeight &&
+      el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }),'失败后焦点应在可见且可点击的重试按钮上');
+  if (width===620) await key('Enter',13);
+  else {
+    await setRange('2026-12-01','2026-12-31');
+    await click('tbody tr:nth-child(4) input');
+    await click('#retry button');
+  }
+  await until(()=>evaluate(()=>!document.querySelector('tr[data-failed]') && document.querySelector('#retry').hidden),'只重试失败项');
+  assert.deepEqual(await attempts(),[0,2,1,0,0]);
+  assert.deepEqual(await checked(),[false,false,false,width===1280,false]);
+  if (width===620) {
+    assert.deepEqual(await filters(),before);
+    await viewport(width,920);
+  }
+  await click('button[type=reset]');
+  await until(()=>evaluate(()=>document.querySelectorAll('tbody tr:not([hidden])').length===5 &&
+    !document.querySelector('thead input').disabled),'重置后恢复全部记录');
+  await click('thead input');
+  assert.deepEqual(await checked(),[false,false,false,true,true]);
+}
+
+function visible(selector) {
+  const el=document.querySelector(selector),r=el.getBoundingClientRect();
+  return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth &&
+    el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+}
+
+async function proofread({viewport,evaluate,click,insert,key,until},name,width) {
+  if (width===620) await viewport(640,400);
+  const trigger='[data-overlay-trigger]',save='[data-overlay-action]';
+  const state=()=>evaluate(()=>{
+    const view=document.querySelector('.pds-progress-viewport'),action=document.querySelector('[data-overlay-trigger]');
+    return {scroll:view.scrollTop,percent:document.querySelector('#percent').textContent,
+      name:action.textContent,top:action.getBoundingClientRect().top,outer:scrollY};
+  });
+  const open=async expected=>{
+    await click(trigger);
+    await until(()=>evaluate(()=>document.activeElement.id==='person' &&
+      !document.querySelector('[role=dialog]').getAnimations().length),'校对输入框获得焦点');
+    assert.equal(await evaluate(()=>document.querySelector('#person').value),expected);
+  };
+  const restored=async()=>{
+    await until(()=>evaluate(()=>document.querySelector('[data-overlay-layer]').hidden &&
+      document.activeElement.hasAttribute('data-overlay-trigger')),'校对后焦点回到原句');
+    assert(await evaluate(visible,trigger));
+  };
+  assert.equal((await state()).percent,'0%');
+  await click('nav a[href="#proof"]');
+  await until(()=>evaluate(()=>document.querySelector('nav a[aria-current]')?.hash==='#proof'),'正文跳转与目录同步');
+  assert(await evaluate(visible,trigger),'目录跳转后校对入口可见可点');
+  const before=await state();
+  assert(before.scroll>0 && parseInt(before.percent)>0 && before.outer===0);
+  await open('叶青');
+  await insert('未保存的修改');
+  assert(await evaluate(()=>{
+    const input=document.querySelector('#person');
+    return input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,cancelable:true,bubbles:true})) &&
+      !document.querySelector('[role=dialog]').hasAttribute('aria-busy');
+  }),'输入法的选字回车应留给输入框');
+  await key('Escape',27);
+  await restored();
+  assert.deepEqual(await state(),before);
+  await open('叶青');
+  await insert('   ');
+  await click(save);
+  await until(()=>evaluate(()=>!document.querySelector('[data-overlay-status]').hidden &&
+    document.activeElement.id==='person'),'空白姓名留在对话框');
+  await insert('叶晴');
+  await key('Enter',13);
+  await restored();
+  assert.deepEqual(await state(),{...before,name:'叶晴'});
+  await click('[data-pds-theme-picker] button[data-value="'+(width===620?'neutral':'clay')+'"]');
+  assert.deepEqual(await state(),{...before,name:'叶晴'});
+  await open('叶晴');
+  await insert('沈苇');
+  await click(save);
+  await restored();
+  assert.deepEqual(await state(),{...before,name:'沈苇'});
+  await click('nav a[href="#sort"]');
+  await until(()=>evaluate(()=>document.querySelector('nav [aria-current]')?.hash==='#sort'),'返回第一节');
+}

@@ -7,7 +7,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { exampleChecks } from './example-checks.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const lab = '动效演示台-v1';
@@ -745,111 +745,6 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
   } finally {
     server.closeAllConnections();
     server.close();
-    fs.rmSync(tmp,{recursive:true,force:true});
-  }
-}
-
-async function batchTrials() {
-  const tmp=fs.mkdtempSync(path.join(work,'batch-'));
-  try {
-    for (const [kind,date] of [['approval','2026-12-05'],['ledger','2026-12-06']]) {
-      const page=path.join(tmp,kind+'.html');
-      fs.writeFileSync(page,execFileSync('python3',['-B','工具/batch_trial.py','--stdout',kind]));
-      for (const [theme,width] of [['clay',620],['neutral',1280]]) {
-        const href=pathToFileURL(page).href+'?theme='+theme;
-        await viewport(width,920);
-        await send('Page.navigate',{url:href});
-        await until(()=>evaluate(url=>location.href===url && !!document.querySelector('#summary')?.textContent,href),'离线试样');
-        await click('[data-value="'+theme+'"]');
-        assert(await evaluate(value=>document.body.dataset.pdsTheme===value &&
-          document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('table').clientWidth<=innerWidth,theme));
-        const setRange=(from,to)=>evaluate((start,end)=>{
-          document.querySelector('#start').value=start;
-          document.querySelector('#end').value=end;
-          document.querySelector('#end').dispatchEvent(new Event('input',{bubbles:true}));
-        },from,to);
-        const checked=()=>evaluate(()=>[...document.querySelectorAll('tbody input')].map(el=>el.checked));
-        const attempts=()=>evaluate(()=>[...document.querySelectorAll('tbody tr')].map(el=>Number(el.dataset.attempts)));
-        const filters=()=>evaluate(()=>[...new FormData(document.querySelector('form'))]);
-        await setRange('2026-12-31','2026-12-31');
-        assert(await evaluate(()=>!document.querySelector('#empty').hidden && document.querySelector('#apply button').disabled));
-        await setRange('2026-12-01','2026-12-31');
-        await click('thead input');
-        assert.deepEqual(await checked(),[false,true,true,true,true]);
-        await setRange(date,'2026-12-01');
-        assert(await evaluate(()=>document.querySelector('#end[aria-invalid=true][aria-describedby=error]') &&
-          !!document.querySelector('#error').textContent && document.querySelector('#apply button').disabled));
-        await setRange('',date);
-        assert(await evaluate(()=>document.querySelector('#start').getAttribute('aria-invalid')==='true'));
-        await setRange(date,date);
-        assert.deepEqual(await checked(),[false,true,true,false,false]);
-        await click('fieldset label:nth-of-type(2) input');
-        assert.deepEqual(await checked(),[false,false,true,false,false]);
-        await click('fieldset label:nth-of-type(2) input');
-        assert.deepEqual(await checked(),[false,false,true,false,false]);
-        await click('thead input');
-        assert(await evaluate(async()=>{
-          const controller=new AbortController();
-          let pending;
-          const detail={signal:controller.signal,respondWith:value=>{pending=value;}};
-          document.querySelector('#apply').dispatchEvent(new CustomEvent('pds:action',{detail}));
-          const form=document.querySelector('form'),table=document.querySelector('table');
-          if (!form.inert || !table.inert || !pending) return false;
-          controller.abort();
-          return await pending===false && !form.inert && !table.inert &&
-            !document.querySelector('#apply button').disabled && document.querySelector('#result').textContent.includes('已取消');
-        }),'取消等待后恢复筛选和提交');
-        assert.deepEqual(await attempts(),[0,0,0,0,0]);
-        assert.deepEqual(await checked(),[false,true,true,false,false]);
-        const before=await filters();
-        if (width===620) {
-          await viewport(640,400);
-          await evaluate(()=>document.querySelector('footer').scrollIntoView({block:'nearest'}));
-        }
-        await click('#apply button');
-        assert(await evaluate(()=>{
-          const button=document.querySelector('#apply button');
-          button.click();
-          return button.disabled && document.querySelector('table').inert;
-        }));
-        await until(()=>evaluate(()=>!!document.querySelector('tr[data-failed]') && !document.querySelector('table').inert),'保留失败项');
-        assert.deepEqual(await attempts(),[0,1,1,0,0]);
-        assert.deepEqual(await filters(),before);
-        assert(await evaluate(()=>{
-          const main=document.querySelector('main'),failure=main.querySelector('tr[data-failed]');
-          return failure.querySelector('[data-status]').textContent===main.dataset.failure &&
-            main.querySelector('#result').textContent.includes(failure.dataset.id+' '+main.dataset.failure) &&
-            !main.querySelector('#apply button').textContent.includes(main.dataset.done);
-        }));
-        assert.deepEqual(await checked(),[false,true,false,false,false]);
-        assert(await evaluate(()=>{
-          const el=document.querySelector('#retry button'),r=el.getBoundingClientRect();
-          return document.activeElement===el && r.top>=0 && r.bottom<=innerHeight &&
-            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-        }),'失败后焦点应在可见且可点击的重试按钮上');
-        if (width===620) await key('Enter',13);
-        else {
-          await setRange('2026-12-01','2026-12-31');
-          await click('tbody tr:nth-child(4) input');
-          await click('#retry button');
-        }
-        await until(()=>evaluate(()=>!document.querySelector('tr[data-failed]') && document.querySelector('#retry').hidden),'只重试失败项');
-        assert.deepEqual(await attempts(),[0,2,1,0,0]);
-        assert.deepEqual(await checked(),[false,false,false,width===1280,false]);
-        if (width===620) {
-          assert.deepEqual(await filters(),before);
-          await viewport(width,920);
-        }
-        await click('button[type=reset]');
-        await until(()=>evaluate(()=>document.querySelectorAll('tbody tr:not([hidden])').length===5 &&
-          !document.querySelector('thead input').disabled),'重置后恢复全部记录');
-        await click('thead input');
-        assert.deepEqual(await checked(),[false,false,false,true,true]);
-        assert.deepEqual(errors,[]);
-      }
-      console.log('Offline batch',kind,'OK');
-    }
-  } finally {
     fs.rmSync(tmp,{recursive:true,force:true});
   }
 }
@@ -1872,7 +1767,8 @@ try {
   }
   if (selected.includes('reference')) {
     await independentEntries();
-    await batchTrials();
+    await exampleChecks({work,errors,viewport,click,evaluate,until,key,
+      visit:url=>send('Page.navigate',{url}),insert:text=>send('Input.insertText',{text})});
   }
   if (react) await reactHost();
 } finally {

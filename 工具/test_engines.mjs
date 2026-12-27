@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { format, pathToFileURL } from 'node:url';
 import { serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
+import { exampleChecks } from './example-checks.mjs';
 import { reorderVisibility } from './gesture-checks.mjs';
 
 const install=process.argv.includes('--install');
@@ -79,6 +80,9 @@ async function exercise(engine,origin) {
       insert:text=>page.keyboard.insertText(text)},false);
     assert.deepEqual(errors,[]);
     console.log('  React select, dialog, Esc and remount OK');
+    await exampleChecks({work:tmp,errors,evaluate,until,visit:url=>page.goto(url),
+      viewport:(width,height)=>page.setViewportSize({width,height}),click:s=>page.locator(s).click(),
+      key:(k,code,alt)=>page.keyboard.press((alt?'Alt+':'')+k),insert:text=>page.keyboard.insertText(text)});
   } finally {
     await browser.close();
   }
