@@ -30,7 +30,17 @@ td:nth-child(2){font-family:var(--pds-mono)}tr[data-failed] td:last-child{color:
   form .pds-label{display:flex;width:auto;align-items:center}form .pds-input{width:151px}
   .pds-table :is(th,td){padding-inline:7px}
 }
-@media(max-height:540px){main{padding-block:12px}form{margin:8px 0 12px;row-gap:6px}}
+@media(max-height:540px){
+  main{display:flex;flex-direction:column;max-height:100dvh;padding-block:6px}
+  header,form,footer,#error{flex:none}
+  form{margin:4px 0 8px;row-gap:4px}
+  #error:empty{display:none}
+  .pds-table-wrap{min-height:96px}
+  .pds-table :is(th,td){padding-block:0}
+  .pds-table .pds-checkbox{display:flex}
+  footer{padding:6px 0 0}
+  #result:not(:empty){margin-top:0}
+}
 '''
 
 MATERIALS = ['page-layouts','button','field','table','effect-53','effect-59']

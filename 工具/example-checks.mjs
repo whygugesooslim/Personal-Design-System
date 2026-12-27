@@ -44,8 +44,13 @@ async function batch({evaluate,viewport,click,key,until},name,width) {
   await setRange('2026-12-31','2026-12-31');
   assert(await evaluate(()=>!document.querySelector('#empty').hidden && document.querySelector('#apply button').disabled));
   await setRange('2026-12-01','2026-12-31');
+  if (width===620) await viewport(640,400);
+  assert(await evaluate(visible,'thead input') && await evaluate(visible,'tbody tr:last-child input'),
+    '全部记录展开时，全选和末行勾选框都在视野内');
   await click('thead input');
   assert.deepEqual(await checked(),[false,true,true,true,true]);
+  assert(await evaluate(visible,'#apply button') && await evaluate(()=>scrollY===0),
+    '勾选后无需滚动即可提交');
   await setRange(date,'2026-12-01');
   assert(await evaluate(()=>document.querySelector('#end[aria-invalid=true][aria-describedby=error]') &&
     !!document.querySelector('#error').textContent && document.querySelector('#apply button').disabled));
@@ -72,10 +77,7 @@ async function batch({evaluate,viewport,click,key,until},name,width) {
   assert.deepEqual(await attempts(),[0,0,0,0,0]);
   assert.deepEqual(await checked(),[false,true,true,false,false]);
   const before=await filters();
-  if (width===620) {
-    await viewport(640,400);
-    await evaluate(()=>document.querySelector('footer').scrollIntoView({block:'nearest'}));
-  }
+  assert(await evaluate(visible,'#apply button'));
   await click('#apply button');
   assert(await evaluate(()=>{
     const button=document.querySelector('#apply button');
