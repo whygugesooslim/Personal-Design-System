@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
 import { gestureChecks, reorderVisibility } from './gesture-checks.mjs';
-import { serveFiles, measureColumns, ticketExportChecks } from './browser-workflows.mjs';
+import { serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -441,6 +441,7 @@ async function columnExamples(server,files) {
     await send('Page.navigate',{url:href});
     await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'嵌入布局');
     const metrics=await evaluate(measureColumns,{name:id,inspector:'/alpha/design/preview/check-geometry.js'});
+    await viewChecks(evaluate,id);
     await resizeSide('aside[data-pds-side=right]',true,true);
     await viewport(640,400,2);
     await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');

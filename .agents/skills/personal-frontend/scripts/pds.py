@@ -1072,7 +1072,9 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
             remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。自动化先确认 await PersonalDesign.checkReady 返回 true。'
         else:
             remaining+='本副本未含开发检查器，请在含 design/preview 的开发副本中复查。'
-    if set(browser).intersection({'U49','U50','U51'}):
+    if business and set(browser).intersection({'U24','U46','U50'}):
+        remaining+='可用 PersonalDesign.measureView() 对照宽窗和短窗的内容、焦点与操作遮挡，见《材料采用》。'
+    if set(browser).intersection({'U46','U49','U50','U51'}):
         remaining+='用真实数据核对布局和状态，几何结果的 warnings 仅供判断，保留有意设计。'
     if review['warnings']:
         remaining+=f"警告不阻断交付。可用 brief {review['warnings'][0]['id']} 查看首条警告的修法和复查步骤。"

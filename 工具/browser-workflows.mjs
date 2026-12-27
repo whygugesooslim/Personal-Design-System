@@ -32,6 +32,41 @@ export async function measureColumns({name,inspector}) {
   return rows;
 }
 
+export async function viewChecks(evaluate,name) {
+  const result=await evaluate(async name=>{
+    const {PersonalDesign:api}=await import('/'+name+'/design/index.js');
+    const host=document.createElement('section');
+    host.style.cssText='position:fixed;inset:10px auto auto 20px;width:320px;z-index:9999;background:white';
+    host.innerHTML='<div data-pds-reorder style="height:120px;overflow:hidden">'+
+      '<button class="pds-reorder-item" style="display:block;height:50px;width:100%;transition:none">移位</button>'.repeat(4)+
+      '<button hidden>隐藏</button></div>'+
+      '<p style="margin:0;line-height:32px">原文<b>人名</b>与注释<br>第二行</p>'+
+      '<button disabled>暂不可用</button>'+
+      '<div style="position:absolute;top:50px;left:0;width:100%;height:50px;background:white">操作栏</div>';
+    document.body.append(host);
+    try {
+      const rows=host.querySelectorAll('.pds-reorder-item');
+      rows[1].focus({preventScroll:true});
+      const before=api.measureView({items:'[data-pds-reorder] button',actions:'button',text:'p'},host);
+      const warn=()=>api.checkGeometry(host,['U46']).warnings.length;
+      const covered=warn();
+      host.lastElementChild.remove();
+      const after=api.measureView({},host);
+      const clear=warn();
+      rows[1].style.position='fixed';
+      rows[1].style.top='110vh';
+      return {before,covered,after,clear,outside:api.measureView({},host).focus.state};
+    } finally { host.remove(); }
+  },name);
+  const {before,after}=result;
+  assert.deepEqual(before.items,{total:5,full:1,partial:1,blocked:2,hidden:1,outside:0});
+  assert.deepEqual(before.text,{blocks:1,lines:2,characters:10},'行内标记不能多计正文行数');
+  assert.equal(before.actions.at(-1).enabled,false);
+  assert.deepEqual([before.focus.state,before.focus.centerHit,after.focus.state,result.outside],
+    ['blocked',false,'full','outside']);
+  assert.deepEqual([result.covered,result.clear],[1,0],'U46 覆盖焦点行时提示，移开后消失');
+}
+
 async function ticketExportAfterDetail({action,filter=''}) {
   const q = selector => document.querySelector(selector);
   const ticket = id => q('#states [role=tabpanel]:not([hidden]) tr[data-id="' + id + '"]');

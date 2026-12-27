@@ -7,6 +7,21 @@ export function installGeometry(PersonalDesign) {
   ];
   // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
   /* check-geometry:start */
+  // Sample the centre and the four edge midpoints. A bounding box alone ignores
+  // sticky bars, overlapping siblings and clipping by a scrollable ancestor.
+  function exposure(el, r = el.getBoundingClientRect()) {
+    if (!r.width || !r.height || el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false)
+      return { state: 'hidden', centerHit: false };
+    if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight)
+      return { state: 'outside', centerHit: false };
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const dx = Math.min(1, r.width / 2), dy = Math.min(1, r.height / 2);
+    const hit = (x, y) => el.contains(document.elementFromPoint(x, y));
+    const centerHit = hit(x, y);
+    const points = [centerHit, hit(x, r.top + dy), hit(x, r.bottom - dy), hit(r.left + dx, y), hit(r.right - dx, y)];
+    return { state: points.every(Boolean) ? 'full' : points.some(Boolean) ? 'partial' : 'blocked', centerHit };
+  }
+
   function checkGeometry(root = document, cases = null) {
     const filter = cases == null ? null : new Set(typeof cases === 'string' ? [cases] : cases);
     const wanted = id => !filter || filter.has(id);
@@ -695,6 +710,13 @@ export function installGeometry(PersonalDesign) {
       if (!bar.getAnimations().some(a => a.playState === 'running' || a.playState === 'finished'))
         return '倒计时线未随提示剩余时间变化';
     });
+    observe('U46', '[data-pds-reorder]', list => {
+      const row = document.activeElement;
+      if (row?.parentElement !== list || !row.matches('.pds-reorder-item')) return;
+      if (!settled(row)) pending.push(labelOf(row));
+      else if (exposure(row).state !== 'full')
+        return '焦点行可能被裁切或遮挡。连续按 Alt 加上下键，在换位后核对当前项。';
+    }, warnings);
     observe('U47', '.pds-table td.number', (el, r) => {
       if (el.childElementCount || !/^\S+$/.test(el.textContent.trim())) return;
       const range = document.createRange();
@@ -882,7 +904,62 @@ export function installGeometry(PersonalDesign) {
     return { checked, continuousCorners: profiles, pending, issues, warnings };
   }
   /* check-geometry:end */
+  // Opt in with selectors from the actual page. Report observations, never a density target.
+  function measureView({ items, actions, text } = {}, root = document) {
+    const inspect = el => ({
+      ...exposure(el), enabled: !el.closest(':disabled,[inert],[aria-disabled=true]')
+    });
+    const active = document.activeElement;
+    const result = {
+      width: innerWidth, height: innerHeight,
+      focus: active && active !== document.body && root.contains(active) ? inspect(active) : null
+    };
+    if (items) {
+      const rows = matches(root, items);
+      const counts = { total: rows.length, full: 0, partial: 0, outside: 0, blocked: 0, hidden: 0 };
+      for (const row of rows) counts[exposure(row).state]++;
+      result.items = counts;
+    }
+    if (actions) result.actions = matches(root, actions).map(inspect);
+    if (text) {
+      // A narrow measure can fit the same number of lines but far fewer characters.
+      // Read horizontal paragraphs in visual order, keeping inline edits and joined glyphs intact.
+      const range = document.createRange(), graphemes = new Intl.Segmenter();
+      const blocks = matches(root, text);
+      result.text = { blocks: blocks.length, lines: 0, characters: 0 };
+      for (const block of blocks) {
+        const bounds = block.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= innerHeight) continue;
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        let bottom = -Infinity, complete = false;
+        for (let node; (node = walker.nextNode()); ) {
+          if (!node.data.trim() || node.parentElement.closest('script,style')) continue;
+          range.selectNodeContents(node);
+          const box = range.getBoundingClientRect();
+          if (box.bottom <= 0 || box.top >= innerHeight) continue;
+          for (const { index, segment } of graphemes.segment(node.data)) {
+            if (!segment.trim()) continue;
+            range.setStart(node, index);
+            range.setEnd(node, index + segment.length);
+            const r = range.getBoundingClientRect();
+            if (r.top >= innerHeight) break;
+            if (!r.width || !r.height) continue;
+            const full = exposure(node.parentElement, r).state === 'full';
+            if (full) result.text.characters++;
+            if (r.top + r.height / 2 >= bottom) {
+              if (complete) result.text.lines++;
+              complete = full;
+            } else complete = complete && full;
+            bottom = Math.max(bottom, r.bottom);
+          }
+        }
+        if (complete) result.text.lines++;
+      }
+    }
+    return result;
+  }
   PersonalDesign.checkGeometry = checkGeometry;
+  PersonalDesign.measureView = measureView;
   // Standalone sample previews receive this script inline, without the module entry.
   PersonalDesign.checkReady ??= Promise.resolve(true);
   return true;

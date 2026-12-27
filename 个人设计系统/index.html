@@ -228,7 +228,7 @@
           <p class="guide-case-meta"><code>U46</code><span>C04 手势、释放与落位确认 · G04 可读性优先，区分遮挡与正常层叠</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>快捷键移动了别的行，或排序后焦点移出视野</span></h2>
           <dl><div><dt>原因</dt><dd>拖动准备阻止点击聚焦。只恢复焦点时，移动后的行可能在滚动区外</dd></div><div><dt>改法</dt><dd>点击聚焦当前行。键盘换位后在动画前按新位置就近滚动。行内按钮独立，取消拖动保留选择和焦点</dd></div><div><dt>复查</dt><dd>键盘选首行，点击第四行，短窗口和滚动列表内连续按 Alt 加上下箭头，核对顺序、当前对象、属性和焦点行是否可见。再测行内锁定和列表内外 Esc 取消拖动</dd></div></dl>
-          <footer><span>涉及材料</span><a href="../动效演示台-v1/design/reference.html#reference-material-effect-55"><code>effect-55</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><small>静态检查</small></footer>
+          <footer><span>涉及材料</span><a href="../动效演示台-v1/design/reference.html#reference-material-effect-55"><code>effect-55</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><small>静态检查 · 浏览器复查</small></footer>
         </article><article id="U45" data-find="U45　动态插入的控件无法单独挂载或卸载" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U45</code><span>G01 先复用共同语言</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>动态插入的控件无法单独挂载或卸载</span></h2>
@@ -337,7 +337,7 @@
         </article><article id="U24" data-find="U24　非动效页面缺少完整布局与用途" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U24</code><span>G02 内容决定版式与尺寸</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>非动效页面缺少完整布局与用途</span></h2>
-          <dl><div><dt>原因</dt><dd>只按动效选材，遗漏整页层级和空间分配</dd></div><div><dt>改法</dt><dd>整页任务先给布局、基础组件和可用样板，再列相关动效。点名操作优先，副本不回指原库</dd></div><div><dt>复查</dt><dd>分别用整页需求和单项操作运行 brief，检查推荐内容。在宽屏、无数据和直接打开子页面时核对布局。页面最小宽度不超过 620px，在 1280px 桌面放大到 200% 后主操作和返回入口仍应可用</dd></div></dl>
+          <dl><div><dt>原因</dt><dd>只按动效选材，遗漏整页层级和空间分配</dd></div><div><dt>改法</dt><dd>整页任务先给布局、基础组件和可用样板，再列相关动效。点名操作优先，副本不回指原库</dd></div><div><dt>复查</dt><dd>比较整页与单项 brief。用相同数据对照宽屏和 620px 窗口能读到的记录、关键字段或正文。再试空页和直达子页。1280px 桌面放大到 200% 后，实际点击主操作和返回入口，检查有无浮层遮挡</dd></div></dl>
           <footer><span>涉及材料</span><a href="../动效演示台-v1/design/reference.html#foundation-page-layouts"><code>page-layouts</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 18 18 6M7 6h11v11" /></svg></a><small>静态检查 · 浏览器复查</small></footer>
         </article><article id="U23" data-find="U23　中文扰动混入数字与横向抖动" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>U23</code><span>G02 内容决定版式与尺寸 · G05 运动克制且服务任务 · C03 重播、收尾与减少动效</span></p>

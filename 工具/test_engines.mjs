@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { format, pathToFileURL } from 'node:url';
-import { serveFiles, measureColumns, ticketExportChecks } from './browser-workflows.mjs';
+import { serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
 import { reorderVisibility } from './gesture-checks.mjs';
 
@@ -69,6 +69,7 @@ async function exercise(engine,origin) {
     await page.goto(origin+'/columns.html');
     const widths=await evaluate(measureColumns,{name:'layout',inspector:'/inspector.js'});
     console.log('  U39',widths.join(' '));
+    await viewChecks(evaluate,'layout');
     await reorderVisibility({evaluate,viewport:(width,height)=>page.setViewportSize({width,height}),
       click:s=>page.locator(s).click(),key:k=>page.keyboard.press('Alt+'+k)});
     console.log('  U46 focus in viewport and scroll container OK');
