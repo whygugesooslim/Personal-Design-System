@@ -20,17 +20,22 @@ function targets(retrying) {
 
 function summary() {
   const visible = [...rows.values()].filter(row => !row.hidden);
+  main.querySelector('#empty').hidden = !!visible.length;
   main.querySelector('#summary').textContent = valid
     ? visible.length + ' 条记录 · 已选 ' + control.getState().count + ' 条'
     : '保留上次有效结果';
   retry.hidden = !visible.some(row => row.hasAttribute('data-failed'));
+  const primary = targets(true).length ? retry : apply;
   for (const action of [apply, retry]) {
-    action.querySelector('button').disabled = busy || !valid || !targets(action === retry).length;
+    const button = action.querySelector('button');
+    button.disabled = busy || !valid || !targets(action === retry).length;
+    button.classList.toggle('pds-button--primary', action === primary);
   }
 }
 
 function filter() {
   if (busy) return;
+  result.textContent = '';
   const field = !start.value ? start : !end.value || start.value > end.value ? end : null;
   valid = !field;
   for (const date of [start,end]) {
@@ -53,6 +58,7 @@ function filter() {
 async function submit(action, signal) {
   const ids = targets(action === retry);
   if (!valid || busy || !ids.length) return false;
+  const untouched = control.getState().selected.filter(id => !ids.includes(id));
   busy = form.inert = table.inert = true;
   summary();
   result.textContent = '正在处理 ' + ids.length + ' 条记录…';
@@ -79,13 +85,13 @@ async function submit(action, signal) {
     row.toggleAttribute('data-complete', !fail);
     row.toggleAttribute('data-failed', fail);
     row.querySelector('input').disabled = !fail;
-    row.cells[5].textContent = fail ? '提交失败' : main.dataset.done;
+    row.querySelector('[data-status]').textContent = fail ? main.dataset.failure : main.dataset.done;
     if (fail) failed.push(id);
   }
-  control.refresh({selected:failed});
+  control.refresh({selected:[...untouched,...failed]});
   result.textContent = '成功 ' + (ids.length - failed.length) + ' 条。' +
-    (failed.length ? failed.join('、') + ' 提交失败。模拟服务暂时不可用，请重试。' : '');
-  return true;
+    (failed.length ? failed.join('、') + ' ' + main.dataset.failure + '，请重试。' : '');
+  return {failed};
 }
 
 form.addEventListener('input', filter);
@@ -96,10 +102,13 @@ for (const action of [apply,retry]) {
   action.addEventListener('pds:action', event => {
     event.detail.respondWith(submit(action, event.detail.signal));
   });
-  action.addEventListener('pds:result', () => {
+  action.addEventListener('pds:result', event => {
+    if (event.detail.result.failed.length) PersonalDesign.get(action, 'loading-button').cancel();
     summary();
+    if (document.activeElement !== document.body && !action.contains(document.activeElement)) return;
     const button = retry.querySelector('button');
     (retry.hidden || button.disabled ? result : button).focus({preventScroll:true});
+    main.querySelector('footer').scrollIntoView({block:'nearest'});
   });
 }
 filter();

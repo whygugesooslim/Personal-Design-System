@@ -31,6 +31,7 @@ sys.path.insert(0, str(SYSTEM))
 from build import handbook_page, stale_files
 import pds_markup
 from export import GUIDES, TOOLS
+from examples import PAGES, sources
 from project import (script_body, CORE_CSS, CORE_FILES, PREVIEW_FILES, load_json, material_files, project_entries,
                      project_palette, reference_page, theme_values)
 from pds_local import apply_files, boundary, inside, marked, write
@@ -72,6 +73,9 @@ def inventory():
     css, js = material_files(portable)
     files = {ROOT/name for name in ('LICENSE',*READMES,'AGENTS.md')}
     files.update(SYSTEM/name for name in (*GUIDES, *TOOLS, 'export.py'))
+    files.add(SYSTEM/'examples/__init__.py')
+    for _,module in PAGES.values():
+        files.update(sources(module))
     files.update(SYSTEM/'templates'/name for name in ('project.json','DESIGN.md'))
     files.update(DIST/name for name in (*CORE_FILES,*PREVIEW_FILES,'catalog.json',*css,*js))
     for host in HOSTS:
@@ -98,7 +102,7 @@ def source_files(kit):
     files.add(ROOT/'.github/workflows/pages.yml')
     gallery = {ROOT/'整页样板/展示'/name for name in ('orders.gif','motion.gif')}
     files.update(gallery)
-    files.update(ROOT/'工具'/name for name in ('batch_trial.py','batch-trial.js'))
+    files.add(ROOT/'工具/batch_trial.py')
     for folder,names in SAMPLES.items():
         files.update(folder/name for name in names)
     for folder in (SYSTEM, LAB):

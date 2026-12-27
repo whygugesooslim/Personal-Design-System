@@ -35,7 +35,7 @@ def command(root, *args, script=CLI, success=True):
     return result.stdout if success else result.stderr
 
 
-def isolated_copy(folder, platform, archive):
+def isolated_kit(folder, platform, archive):
     kit = folder/'取用源'
     kit.mkdir()
     files = inventory()
@@ -60,6 +60,11 @@ def isolated_copy(folder, platform, archive):
             raise AssertionError(f'离线包 {name} 缺少正确的平台命令')
     if command(kit,'brief','普通按钮')!=command(ROOT,'brief','普通按钮'):
         raise AssertionError('离线包与源库的入口结果不一致')
+    return kit
+
+
+def isolated_copy(folder, platform, archive):
+    kit = isolated_kit(folder,platform,archive)
     dest=folder/'资料 项目'
     command(kit,'init',str(dest),'--id','docs','--purpose','整理资料',
             '--materials','button,field,effect-01,effect-47')
@@ -1052,12 +1057,37 @@ class Baseline(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'extra.zip'):
                 check_tree(set())
 
+    def test_compositions(self):
+        for platform,archive in targets().items():
+            with self.subTest(platform=platform):
+                folder=self.root/platform
+                folder.mkdir()
+                kit=isolated_kit(folder,platform,archive)
+                names=json.loads(command(kit,'example'))['examples']
+                self.assertEqual(set(names),{'approval','ledger'})
+                command(kit,'example','missing',success=False)
+                for key,title in names.items():
+                    dest=folder/title
+                    data=json.loads(command(kit,'example',key,str(dest)))
+                    self.assertTrue(all((kit/p).is_file() for p in data['sources']))
+                    page=dest/'index.html'
+                    self.assertEqual(Path(data['entry']),page)
+                    original=page.read_bytes()
+                    command(kit,'example',key,str(dest),success=False)
+                    self.assertEqual(page.read_bytes(),original)
+                    result=json.loads(command(kit,'check','--project',str(dest),'--profile','offline'))
+                    self.assertTrue(result['ok'])
+                    self.assertFalse(result['warnings'])
+                    if key in ('approval','ledger'):
+                        self.assertIn('U52',[m['id'] for m in result['manual']])
+
     def test_independent_projects(self):
         for platform,archive in targets().items():
             with self.subTest(platform=platform):
                 folder=self.root/platform
                 folder.mkdir()
                 dest=isolated_copy(folder,platform,archive)
+                self.assertFalse((dest/'system/examples').exists())
                 self.assertEqual(json.loads(command(dest,'status'))['mode'],'project-copy')
                 self.assertIn('--pds-sidebar-width',(dest/'system/layouts.css').read_text(encoding='utf-8'))
                 self.assertIn('--pds-rail:20vw;', (dest/'system/tokens.css').read_text(encoding='utf-8'))
@@ -1354,6 +1384,8 @@ def inspect_color(values):
                 write(app,app/'submit.js',script+'document.querySelector("form").inert=true;')
                 self.assertIn('U52',check())
             write(app,app/'index.html',html.replace('data-row-select',''))
+            self.assertIn('U52',check())
+            write(app,app/'index.html',html.replace('type="checkbox" data-row-select','type="text"'))
             self.assertNotIn('U52',check())
 
     def test_layout_advice(self):

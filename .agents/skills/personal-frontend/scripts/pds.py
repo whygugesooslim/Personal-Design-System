@@ -1144,6 +1144,9 @@ def main():
     detail.add_argument('--example',action='store_true')
     detail.add_argument('--summary',action='store_true',help='不指定材料时列常用与按场景目录，指定时逐项核对入口和缺口')
     if not LOCAL:
+        p=commands.add_parser('example',help='查看组合范例，指定新目录时生成独立页面')
+        p.add_argument('name',nargs='?')
+        p.add_argument('destination',nargs='?')
         p=commands.add_parser('connect');p.add_argument('project')
         for name in ('add','remove'):
             p=commands.add_parser(name);p.add_argument('project')
@@ -1188,6 +1191,9 @@ def main():
             else:
                 rows=[describe(name,args.example,snapshot) for name in args.material]
                 result=rows[0] if len(rows)==1 else rows
+        elif args.command=='example':
+            from examples import example
+            result=example(args.name,args.destination)
         elif args.command=='connect':result=connect(args.project)
         elif args.command=='init':result=init_project(args)
         elif args.command in ('upgrade','add','remove'):result=update_project(args)

@@ -770,6 +770,10 @@ async function batchTrials() {
         },from,to);
         const checked=()=>evaluate(()=>[...document.querySelectorAll('tbody input')].map(el=>el.checked));
         const attempts=()=>evaluate(()=>[...document.querySelectorAll('tbody tr')].map(el=>Number(el.dataset.attempts)));
+        const filters=()=>evaluate(()=>[...new FormData(document.querySelector('form'))]);
+        await setRange('2026-12-31','2026-12-31');
+        assert(await evaluate(()=>!document.querySelector('#empty').hidden && document.querySelector('#apply button').disabled));
+        await setRange('2026-12-01','2026-12-31');
         await click('thead input');
         assert.deepEqual(await checked(),[false,true,true,true,true]);
         await setRange(date,'2026-12-01');
@@ -797,6 +801,11 @@ async function batchTrials() {
         }),'取消等待后恢复筛选和提交');
         assert.deepEqual(await attempts(),[0,0,0,0,0]);
         assert.deepEqual(await checked(),[false,true,true,false,false]);
+        const before=await filters();
+        if (width===620) {
+          await viewport(640,400);
+          await evaluate(()=>document.querySelector('footer').scrollIntoView({block:'nearest'}));
+        }
         await click('#apply button');
         assert(await evaluate(()=>{
           const button=document.querySelector('#apply button');
@@ -805,13 +814,32 @@ async function batchTrials() {
         }));
         await until(()=>evaluate(()=>!!document.querySelector('tr[data-failed]') && !document.querySelector('table').inert),'保留失败项');
         assert.deepEqual(await attempts(),[0,1,1,0,0]);
-        assert(await evaluate(()=>document.querySelector('#result').textContent.includes('服务暂时不可用')));
+        assert.deepEqual(await filters(),before);
+        assert(await evaluate(()=>{
+          const main=document.querySelector('main'),failure=main.querySelector('tr[data-failed]');
+          return failure.querySelector('[data-status]').textContent===main.dataset.failure &&
+            main.querySelector('#result').textContent.includes(failure.dataset.id+' '+main.dataset.failure) &&
+            !main.querySelector('#apply button').textContent.includes(main.dataset.done);
+        }));
         assert.deepEqual(await checked(),[false,true,false,false,false]);
-        assert(await evaluate(()=>document.activeElement===document.querySelector('#retry button')));
-        await key('Enter',13);
+        assert(await evaluate(()=>{
+          const el=document.querySelector('#retry button'),r=el.getBoundingClientRect();
+          return document.activeElement===el && r.top>=0 && r.bottom<=innerHeight &&
+            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }),'失败后焦点应在可见且可点击的重试按钮上');
+        if (width===620) await key('Enter',13);
+        else {
+          await setRange('2026-12-01','2026-12-31');
+          await click('tbody tr:nth-child(4) input');
+          await click('#retry button');
+        }
         await until(()=>evaluate(()=>!document.querySelector('tr[data-failed]') && document.querySelector('#retry').hidden),'只重试失败项');
         assert.deepEqual(await attempts(),[0,2,1,0,0]);
-        assert.deepEqual(await checked(),Array(5).fill(false));
+        assert.deepEqual(await checked(),[false,false,false,width===1280,false]);
+        if (width===620) {
+          assert.deepEqual(await filters(),before);
+          await viewport(width,920);
+        }
         await click('button[type=reset]');
         await until(()=>evaluate(()=>document.querySelectorAll('tbody tr:not([hidden])').length===5 &&
           !document.querySelector('thead input').disabled),'重置后恢复全部记录');

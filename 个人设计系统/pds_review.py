@@ -1058,7 +1058,9 @@ def static_coverage(doc, project):
 
 def batch_recovery(review, site, path, doc, materials):
     """Queue a browser exercise when a selectable table or its submit logic changes."""
-    selection = any(n.has('data-row-select') or n.has('data-select-all') for n in doc.nodes)
+    selection = any(n.has('data-row-select') or n.has('data-select-all') or
+                    n.tag=='input' and n.a.get('type')=='checkbox' and n.ancestor('data-pds-table')
+                    for n in doc.nodes)
     waiting = 'effect-59' in materials or any(n.a.get('data-pds-feedback')=='loading-button' for n in doc.nodes)
     if waiting and selection:
         # site.scripts includes the page itself, inline code and its local module graph.
