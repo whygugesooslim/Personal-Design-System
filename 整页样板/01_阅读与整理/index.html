@@ -1338,7 +1338,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 11a0837eeb989ca197dc8dd8 */
+/* pds:js 57b4ea46a4d8b28366a4a7b8 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
   const release = '1.0.0';
@@ -1512,7 +1512,7 @@ const PersonalDesign = (() => {
     const record = { element, id, handle: null };
     const destroy = () => {
       ctx.destroy();
-      map.delete(id);
+      if (map.get(id) === record) map.delete(id);
       live.delete(record);
     };
     try {

@@ -171,7 +171,7 @@ const PersonalDesign = (() => {
     const record = { element, id, handle: null };
     const destroy = () => {
       ctx.destroy();
-      map.delete(id);
+      if (map.get(id) === record) map.delete(id);
       live.delete(record);
     };
     try {

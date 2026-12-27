@@ -1598,6 +1598,64 @@ async function galleryChecks() {
   await viewport();
 }
 
+async function loadingButtonChecks() {
+  const failures = await evaluate(async () => {
+    const api = PersonalDesign, kind = 'loading-button';
+    const root = document.querySelector('[data-pds-feedback="loading-button"]').cloneNode(true);
+    root.removeAttribute('id');
+    const button = root.querySelector('[data-feedback-run]');
+    const errors = [], requests = [], results = [];
+    const check = (ok, label) => { if (!ok) errors.push(label); };
+    const state = (handle, busy) => handle.getBusy() === busy && button.disabled === busy &&
+      button.classList.contains('loading') === busy &&
+      [root, button].every(el => el.getAttribute('aria-busy') === (busy ? 'true' : null));
+    const submit = ({signal}) => new Promise((resolve, reject) => requests.push({signal, resolve, reject}));
+    const nextTurn = () => new Promise(done => setTimeout(done, 0));
+    root.addEventListener('pds:action', e => e.detail.respondWith(submit(e.detail)));
+    root.addEventListener('pds:result', e => results.push(e.detail.result));
+    document.body.append(root);
+    try {
+      const old = api.create(kind, root, {
+        onAction(action, context) {
+          const response = submit(context);
+          old.destroy();
+          return response;
+        }
+      });
+      const stopped = await Promise.race([old.run(), nextTurn()]);
+      check(stopped === false && requests[0].signal.aborted && !api.get(root, kind), '同步销毁仍等待请求');
+      check(state(old, false), '同步销毁后残留 disabled、loading 或 aria-busy');
+
+      api.mount(root);
+      const current = api.get(root, kind);
+      old.destroy();
+      check(current && current !== old && api.get(root, kind) === current, '旧句柄误删新实例');
+      api.mount(root);
+      check(api.get(root, kind) === current, '重复挂载未复用新实例');
+      if (errors.length) return errors;
+
+      const pending = current.run();
+      check(state(current, true) && await current.run() === false && requests.length === 2, '等待中重复提交');
+      check(current.cancel() && requests[1].signal.aborted && await pending === false && state(current, false),
+        '取消请求未复原');
+      const retry = current.run();
+      requests[0].reject(new Error('已销毁的请求'));
+      requests[1].resolve('已取消的请求');
+      await nextTurn();
+      check(state(current, true) && !results.length && root.querySelector('[data-feedback-status]').hidden,
+        '迟到响应干扰新请求');
+      requests[2].resolve('重试成功');
+      check(await retry === true && state(current, false) && results.length === 1 && results[0] === '重试成功',
+        '重挂后应只提交一次有效结果');
+      return errors;
+    } finally {
+      api.destroy(root);
+      root.remove();
+    }
+  });
+  assert.deepEqual(failures, [], '加载按钮销毁、重挂和取消');
+}
+
 // Exercise the public entry directly, without the page's automatic mount.
 async function interactions() {
   const field = await evaluate(() => {
@@ -1684,6 +1742,7 @@ async function interactions() {
     assert.deepEqual(actual, ids, query);
   }
   await galleryChecks();
+  await loadingButtonChecks();
   const result = await evaluate(async () => {
     const status = document.querySelector('#effect-55 [data-demo-status]'),
       card = status.closest('[data-case]'),

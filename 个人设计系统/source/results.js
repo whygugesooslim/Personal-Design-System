@@ -36,6 +36,7 @@
     async function run() {
       if (!ctx.alive || pending || button?.matches(':disabled')) return false;
       const controller = new AbortController();
+      const active = () => ctx.alive && pending === controller && !controller.signal.aborted;
       pending = controller;
       let handled = false,
         response;
@@ -58,6 +59,11 @@
             signal: controller.signal
           });
         } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
+        if (!active()) {
+          // A handler can cancel or destroy the task before we start listening for abort.
+          Promise.resolve(response).catch(() => {});
+          return false;
+        }
         if (!handled) {
           clear();
           return false;
@@ -76,7 +82,7 @@
             controller.signal.addEventListener('abort', () => resolve(false), { once: true })
           )
         ]);
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        if (!active()) return false;
         clear();
         if (result === false) {
           spec.cancel?.();
@@ -86,7 +92,7 @@
         emit(root, 'result', { action: spec.action, result });
         return true;
       } catch (error) {
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        if (!active()) return false;
         clear();
         spec.cancel?.();
         status.textContent = error?.message || root.dataset.errorLabel || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
