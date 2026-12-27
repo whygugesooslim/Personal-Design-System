@@ -270,9 +270,10 @@
       span.style.whiteSpace = 'nowrap';
       const range = document.createRange();
       range.selectNodeContents(span);
-      const natural = range.getBoundingClientRect().width;
+      // The animated border-box must fit the text and the cursor even with a smaller width hint.
+      const natural = range.getBoundingClientRect().width + (button.offsetWidth - button.clientWidth);
       span.style.whiteSpace = previous;
-      const width = Number(root.dataset.textWidth) || Math.ceil(natural),
+      const width = Math.max(Number(root.dataset.textWidth) || 0, Math.ceil(natural)),
         steps = Number(root.dataset.steps) || Math.max(1, glyphs(text).length);
       surface.style.setProperty('--pds-type-width', width + 'px');
       surface.style.setProperty('--pds-type-steps', steps);

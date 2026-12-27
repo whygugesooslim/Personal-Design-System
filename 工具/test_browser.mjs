@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
 import { gestureChecks } from './gesture-checks.mjs';
+import { installMaterialChecks, feedbackChecks } from './material-checks.mjs';
+import { controlChecks } from './control-checks.mjs';
+import { surfaceChecks } from './surface-checks.mjs';
+import { scrollChecks } from './scroll-checks.mjs';
 import { views, desktops, hdSplit, reach, serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -65,6 +69,7 @@ const chrome = spawn(
   { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
 );
 const errors = [];
+const verified = new Set();
 let sessionId,
   seq = 0,
   tail = '',
@@ -528,6 +533,7 @@ async function toastChecks(server,files) {
     return errors;
   });
   assert.deepEqual(result,[],'09 独立轻提示');
+  verified.add(9);
   console.log('Toast only OK');
 }
 
@@ -754,6 +760,7 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
       }
       assert.deepEqual(errors,[]);
     }
+    verified.add(67); // Badge count and accessible labels in independent projects.
     await columnExamples(server,files);
     await toastChecks(server,files);
     const target=new URL('/gestures/index.html',url);
@@ -764,6 +771,7 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
     await until(()=>evaluate(href=>location.href===href && document.readyState==='complete',target.href),'手势项目');
     await gestureChecks({evaluate,until,click,key,mouse});
     assert.deepEqual(errors,[],'手势项目');
+    for (const id of [11,55,56]) verified.add(id);
     console.log('U04 / U11 / U46 OK');
     console.log('Independent copies and input ownership OK');
   } finally {
@@ -1607,7 +1615,7 @@ async function galleryChecks() {
   await viewport();
 }
 
-async function loadingButtonChecks() {
+async function actionChecks() {
   const failures = await evaluate(async () => {
     const api = PersonalDesign, kind = 'loading-button';
     const root = document.querySelector('[data-pds-feedback="loading-button"]').cloneNode(true);
@@ -1620,7 +1628,17 @@ async function loadingButtonChecks() {
       [root, button].every(el => el.getAttribute('aria-busy') === (busy ? 'true' : null));
     const submit = ({signal}) => new Promise((resolve, reject) => requests.push({signal, resolve, reject}));
     const nextTurn = () => new Promise(done => setTimeout(done, 0));
-    root.addEventListener('pds:action', e => e.detail.respondWith(submit(e.detail)));
+    function respond(e) {
+      const {detail} = e;
+      detail.respondWith(submit(detail));
+      let duplicate = false;
+      try { detail.respondWith(true); } catch { duplicate = true; }
+      check(duplicate, detail.action + ' 重复响应未被拒绝');
+    }
+    root.addEventListener('pds:action', e => {
+      check(e.detail.action === 'submit' && e.detail.value === root.dataset.value, '提交动作或业务值改变');
+      respond(e);
+    });
     root.addEventListener('pds:result', e => results.push(e.detail.result));
     document.body.append(root);
     try {
@@ -1656,13 +1674,71 @@ async function loadingButtonChecks() {
       requests[2].resolve('重试成功');
       check(await retry === true && state(current, false) && results.length === 1 && results[0] === '重试成功',
         '重挂后应只提交一次有效结果');
-      return errors;
+      // An abort listener may synchronously replace this control and submit again.
+      const replaced = current.run();
+      requests.at(-1).signal.addEventListener('abort', () => {
+        current.destroy();
+        api.mount(root);
+        api.get(root, kind).run();
+      }, {once:true});
+      current.cancel();
+      check(await replaced === false && state(api.get(root, kind), true), '旧请求取消时清掉了新按钮的忙态');
     } finally {
       api.destroy(root);
       root.remove();
     }
+
+    const dialog = document.querySelector('#effect-02 [data-pds-overlay]').cloneNode(true);
+    const trigger = dialog.querySelector('[data-overlay-trigger]'), panel = dialog.querySelector('[role=dialog]');
+    const confirm = dialog.querySelector('[data-overlay-action]'), action = confirm.dataset.overlayAction;
+    const clean = () => !panel.hasAttribute('aria-busy') && !confirm.hasAttribute('aria-disabled') &&
+      !confirm.hasAttribute('aria-busy') && document.activeElement === trigger;
+    document.body.append(dialog);
+    try {
+      let signal;
+      const old = api.create('overlay', dialog, {onAction(name, context) {
+        check(name === action && context.root === dialog, '确认动作或根节点改变');
+        signal = context.signal;
+        old.destroy();
+        return Promise.reject(new Error('同步退出后失败'));
+      }});
+      trigger.click();
+      check(await old.run(action) === false && signal.aborted && !api.get(dialog, 'overlay') && clean(),
+        '同步销毁对话框未清理或归还焦点');
+
+      api.mount(dialog);
+      const current = api.get(dialog, 'overlay');
+      dialog.addEventListener('pds:action', respond);
+      trigger.click();
+      confirm.focus();
+      const pending = current.run(action);
+      const request = requests.at(-1);
+      check(current.getBusy() && confirm.ariaDisabled === 'true' && document.activeElement === confirm &&
+        await current.run(action) === false, '对话框等待时失焦或重复提交');
+      current.close();
+      check(request.signal.aborted && clean() && !current.getBusy(), '对话框取消后仍在等待或未归还焦点');
+      trigger.click();
+      check(await Promise.race([pending, nextTurn()]) === false, '关闭后仍在等待旧请求');
+      request.resolve(true);
+      await nextTurn();
+      check(current.getOpen() && panel.contains(document.activeElement), '旧响应关闭了重开的对话框');
+      const retry = current.run(action);
+      requests.at(-1).resolve(true);
+      check(await retry === true && !current.getOpen() && clean(), '确认后未关闭对话框或未归还焦点');
+      trigger.click();
+      dialog.addEventListener('pds:action', e => {
+        e.detail.signal.addEventListener('abort', () => current.open(), {once:true});
+        current.close();
+      }, {once:true});
+      check(await current.run(action) === false && current.getOpen() && trigger.ariaExpanded === 'true' &&
+        !panel.inert && panel.contains(document.activeElement), '取消时重开对话框后界面与焦点未恢复');
+      return errors;
+    } finally {
+      api.destroy(dialog);
+      dialog.remove();
+    }
   });
-  assert.deepEqual(failures, [], '加载按钮销毁、重挂和取消');
+  assert.deepEqual(failures, [], '02 对话框与 59 加载按钮的动作、销毁和取消');
 }
 
 // Exercise the public entry directly, without the page's automatic mount.
@@ -1751,7 +1827,10 @@ async function interactions() {
     assert.deepEqual(actual, ids, query);
   }
   await galleryChecks();
-  await loadingButtonChecks();
+  verified.add(62);
+  await actionChecks();
+  verified.add(2);
+  verified.add(59);
   const result = await evaluate(async () => {
     const status = document.querySelector('#effect-55 [data-demo-status]'),
       card = status.closest('[data-case]'),
@@ -1787,9 +1866,9 @@ async function interactions() {
     return [stable, ...fitted];
   });
   assert.deepEqual(result, [true, true, true], '排序状态或长文案反馈影响布局');
+  verified.add(60);
 
   // A closed lightbox cannot expose a clipped layer or a missing navigation control.
-  if (cases && !cases.some(id => ['U19', 'U29'].includes(id))) return;
   const photo = await evaluate(async () => {
     const host = document.createElement('div');
     host.style.cssText = 'transform:translateZ(0);width:320px;height:100px;overflow:hidden';
@@ -1818,6 +1897,20 @@ async function interactions() {
     }
   });
   assert.deepEqual(photo, [true, '1', '0'], '变换容器中的灯箱被裁切或翻页失效');
+  verified.add(10);
+}
+
+async function materialChecks() {
+  await send('Input.dispatchMouseEvent', {type:'mouseMoved', x:2, y:2});
+  await key('Tab', 9);
+  await evaluate(installMaterialChecks);
+  for (const group of [controlChecks, surfaceChecks, scrollChecks, feedbackChecks]) await evaluate(group);
+  const passed = await evaluate(() => {
+    const {passed} = window.materialChecks;
+    delete window.materialChecks;
+    return passed;
+  });
+  for (const id of passed) verified.add(id);
 }
 
 try {
@@ -1895,6 +1988,7 @@ try {
       if (!cases || cases.includes('U36')) await previewRows();
       if (!cases || cases.includes('U28')) await dropdownPreview();
       await interactions();
+      await materialChecks();
     }
     if (name === 'reference') {
       if (!cases || cases.includes('U12')) {
@@ -1930,6 +2024,14 @@ try {
       visit:url=>send('Page.navigate',{url}),insert:text=>send('Input.insertText',{text})});
   }
   if (react) await reactHost();
+  if (selected.includes('gallery') || selected.includes('reference')) {
+    const catalog = JSON.parse(fs.readFileSync(base + '/materials/catalog.json', 'utf8')).cases;
+    const missed = catalog.filter(c => !verified.has(c.number)).map(c => c.id);
+    console.log('材料行为验证通过 ' + (catalog.length - missed.length) + '/' + catalog.length,
+      missed.length ? '未运行 ' + missed.join(' ') : '');
+    if (selected.includes('gallery') && selected.includes('reference'))
+      assert.deepEqual(missed, [], '有材料未执行行为验证');
+  }
 } finally {
   const running = () => chrome.pid && chrome.exitCode === null && chrome.signalCode === null;
   if (running()) {

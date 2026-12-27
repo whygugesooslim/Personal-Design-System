@@ -82,8 +82,7 @@
     let opened = false,
       timer = null,
       previous = null,
-      pending = null,
-      request = 0;
+      pending = null;
     const busyButtons = new Map();
     const focusable = () =>
       [...panel.querySelectorAll('button,a[href],input,select,textarea,[tabindex]')].filter(
@@ -116,8 +115,7 @@
       target?.focus({ preventScroll: true });
     }
     function clearWork() {
-      request++;
-      pending?.abort();
+      const controller = pending;
       pending = null;
       busyButtons.forEach((state, button) => {
         for (const [name, value] of Object.entries(state)) {
@@ -127,6 +125,7 @@
       });
       busyButtons.clear();
       panel.removeAttribute('aria-busy');
+      return controller;
     }
     function finish() {
       ctx.cancelTimer(timer);
@@ -144,6 +143,7 @@
       ctx.cancelTimer(timer);
       timer = null;
       opened = open;
+      const cancelled = open ? null : clearWork();
       if (open) {
         // A pointer click can activate a button without moving focus to it.
         previous = reason === 'trigger' || document.activeElement === document.body
@@ -168,7 +168,6 @@
         reconcile();
         focusPanel();
       } else {
-        clearWork();
         root.dataset.open = 'false';
         layer.dataset.state = 'closing';
         trigger.setAttribute('aria-expanded', 'false');
@@ -186,34 +185,21 @@
       }
       if (ctx.alive)
         root.dispatchEvent(new CustomEvent('pds:overlay', { bubbles: true, detail: { open, reason } }));
+      // An abort listener can reopen the panel. Finish closing and returning focus first.
+      cancelled?.abort();
       return true;
     }
     async function run(action) {
       if (!ctx.alive || !opened || pending) return false;
-      let response,
-        handled = false;
-      const controller = new AbortController(),
-        id = ++request;
-      const detail = {
-        action,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
+      const controller = new AbortController();
+      const active = () => ctx.alive && pending === controller && !controller.signal.aborted;
+      pending = controller;
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(action, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) return false;
-        if (!ctx.alive || !opened || id !== request) {
-          controller.abort();
+        const response = ctx.requestAction(root, options, action, controller.signal);
+        if (!response) {
+          if (active()) pending = null;
           return false;
         }
-        pending = controller;
         panel.setAttribute('aria-busy', 'true');
         status.hidden = true;
         status.textContent = '';
@@ -226,15 +212,15 @@
           b.setAttribute('aria-busy', 'true');
         });
         const result = await response;
-        if (!ctx.alive || id !== request || controller.signal.aborted) return false;
-        clearWork();
-        if (result !== false) state(false, 'action');
+        if (!active()) return false;
+        if (result === false) clearWork()?.abort();
+        else state(false, 'action');
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || id !== request || controller.signal.aborted) return false;
-        clearWork();
+        if (!active()) return false;
         status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
+        clearWork()?.abort();
         return false;
       }
     }
@@ -321,7 +307,7 @@
     );
     ctx.cleanup(() => {
       if (opened) state(false, 'destroy', true);
-      clearWork();
+      else clearWork()?.abort();
       finish();
       remove(entry);
       layer.dataset.state = 'closed';

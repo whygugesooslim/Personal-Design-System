@@ -47,7 +47,8 @@ SCRATCH_MIB, ARCHIVE_MIB = 16, 113
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
 BROWSER_TOOLS = {ROOT/'工具'/name for name in ('test_browser.mjs','test_engines.mjs','browser-workflows.mjs',
-                                             'host-fixture.mjs','gesture-checks.mjs','example-checks.mjs')}
+                                             'host-fixture.mjs','gesture-checks.mjs','example-checks.mjs',
+                                             'material-checks.mjs','control-checks.mjs','surface-checks.mjs','scroll-checks.mjs')}
 PUBLIC_DEMO = 'https:'+'//whygugesooslim.github.io/Personal-Design-System/'
 REPOSITORY = 'https:'+'//github.com/whygugesooslim/Personal-Design-System'
 SOURCE_ZIP = REPOSITORY+'/archive/refs/heads/main.zip'
