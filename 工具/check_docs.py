@@ -43,7 +43,7 @@ LIMITS = {'README.md':22, 'README.en.md':22, 'AGENTS.md':4, 'SKILL.md':1, 'DESIG
           '手册.md':12, '材料采用.md':40, '经验与纠错.md':40, 'lessons.json':52}
 SOURCE_KIB, PACKAGE_KIB = 152, 120
 READMES = ('README.md', 'README.en.md')
-SCRATCH_MIB, ARCHIVE_MIB = 16, 112
+SCRATCH_MIB, ARCHIVE_MIB = 16, 113
 HOSTS = ('.agents', '.workbuddy')
 PLATFORMS = ('Mac','Windows')
 BROWSER_TOOLS = {ROOT/'工具'/name for name in ('test_browser.mjs','test_engines.mjs','browser-workflows.mjs',

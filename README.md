@@ -1,4 +1,4 @@
-# 个人前端审美基准库 · 0.18.0
+# 个人前端审美基准库 · 1.0.0
 
 <!-- pds:source -->
 **[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [快速开始](#快速开始) · [下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
