@@ -51,7 +51,7 @@ if SOURCE.is_symlink() or not SOURCE.is_dir():
     abort('missing-baseline','找不到项目自有材料目录。请检查项目副本。')
 sys.path.insert(0, str(SOURCE))
 try:
-    from pds_local import boundary, creating, file_bytes, inside, local_file, marked, write
+    from pds_local import apply_files, boundary, file_bytes, inside, local_file, marked
     from pds_links import Site
     from pds_review import audit
     from project import (LOCK, RUNTIME_FILES, baseline_root, compatibility, digest, project_mode, project_root, project_entries,
@@ -676,21 +676,23 @@ def inspect_project(path):
 def install_entries(root):
     # Two independent host entry points, one project-local CLI. No path to this library.
     from export import entry_files
-    paths={Path(name):data.decode() for name,data in entry_files().items()}
-    missing = []
-    for name, text in paths.items():
-        path = inside(root, root/name)
-        if not path.exists():
-            missing.append((path, text))
-        elif not path.is_file() or path.read_text(encoding='utf-8') != text:
+    before,updates={},{}
+    for name,data in entry_files().items():
+        path=inside(root,root/name)
+        if path.is_dir():
             raise Failure('entry-exists', '已有不同的入口，未覆盖：'+str(path))
-    for path, text in missing:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write(root, path, text)
-    return bool(missing)
+        existing=before[name]=file_bytes(root,name)
+        if existing is None:
+            updates[name]=data
+        elif existing.replace(b'\r\n',b'\n')!=data:
+            raise Failure('entry-exists', '已有不同的入口，未覆盖：'+str(path))
+    apply_files(root,before,updates)
+    return bool(updates)
 
 
 def connect(path):
+    from export import ensure_current
+    ensure_current()
     root, _, _, base, release = resolve_project(path)
     if base != root/'system' or release != read(DIST/'release.json'):
         raise Failure('incompatible', '只补齐本版本项目内缺少的本地入口。')
@@ -776,18 +778,26 @@ def init_project(args):
     if args.theme is not None:
         config['theme']=args.theme
     config['baseline']={'version':release['version'],**({'mode':'runtime'} if runtime else {'path':'../system'})}
+    notes={}
+    if not runtime:
+        template = (SOURCE/'templates/DESIGN.md').read_text(encoding='utf-8')
+        notes['DESIGN.md']=template.format(id=args.id, purpose=args.purpose, version=release['version']).encode()
+        guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
+        common = marked(guide,'library',tail=True)[0]
+        marked(common,'rules')
+        notes['AGENTS.md']=(common.rstrip()+'\n').encode()
     if runtime and target.exists():
         install(target,config)
     else:
-        with creating(target) as staging:
-            install(staging,config)
-            if not runtime:
-                template = (SOURCE/'templates/DESIGN.md').read_text(encoding='utf-8')
-                write(staging, staging/'DESIGN.md', template.format(id=args.id, purpose=args.purpose, version=release['version']))
-                guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
-                common = marked(guide,'library',tail=True)[0]
-                marked(common,'rules')
-                write(staging, staging/'AGENTS.md', common.rstrip()+'\n')
+        target.mkdir(parents=True,exist_ok=False)
+        try:
+            install(target,config,notes=notes)
+        except BaseException:
+            try:
+                target.rmdir()
+            except OSError:
+                pass  # Keep anything created separately by the host.
+            raise
     result = inspect_project(target)
     result['motion'] = [
         {'id':c['id'],'name':c['name'],'when':purpose(c,task),'scope':SCOPE[c['adoption']],

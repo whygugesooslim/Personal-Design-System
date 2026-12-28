@@ -122,10 +122,12 @@ def verify_entries(root):
             raise ValueError('生成入口与实际安装结果不一致：'+path.name)
 
 
-def install(root,config):
+def install(root,config,*,notes=None):
     updates=delivery(root,config)
     updates[LOCK]=lock_bytes(root/CONFIG,config,load_json(ROOT/'dist/release.json'),file_hashes(updates))
     updates[CONFIG]=json_bytes(config)
+    # Host documents participate in the initial write only, never in the lock.
+    updates.update(notes or {})
     apply_files(root,dict.fromkeys(updates),updates,writer=write_bytes,verify=lambda:verify_entries(root))
 
 

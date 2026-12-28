@@ -1065,6 +1065,47 @@ class Baseline(unittest.TestCase):
         self.assertIn('design/index.js',command(ROOT,'upgrade',str(root),'--apply',success=False))
         self.assertEqual(edited,snapshot())
 
+    def test_project_install_and_connect(self):
+        import os
+        from export import ENTRIES
+        cli=run_path(str(ROOT/CLI))
+        root=self.root/'记录'
+        args=['init',str(root),'--id','notes','--purpose','记录','--materials','button']
+        replace=os.replace
+        def fail_after(key):
+            def interrupt(src,dest):
+                replace(src,dest)
+                if dest==root/key:
+                    raise OSError('模拟写入中断')
+            return patch('os.replace',side_effect=interrupt)
+        from io import StringIO
+        with patch.object(sys,'argv',[str(CLI),*args]),patch('sys.stderr',new_callable=StringIO) as error:
+            with fail_after('AGENTS.md'),self.assertRaises(SystemExit):
+                cli['main']()
+            self.assertIn('模拟写入中断',error.getvalue())
+        self.assertFalse(root.exists())
+        command(ROOT,*args)
+        def snapshot():
+            return {p.relative_to(root):p.read_bytes() if p.is_file() else None for p in root.rglob('*')}
+        custom=root/'.agents/notes.txt'
+        write(root,custom,'保留')
+        original=snapshot()
+        for key in ENTRIES[1:]:
+            (root/key).unlink()
+        shutil.rmtree(root/'.workbuddy')
+        missing=snapshot()
+        with fail_after(ENTRIES[-1]),self.assertRaisesRegex(OSError,'模拟写入中断'):
+            cli['connect'](root)
+        self.assertEqual(snapshot(),missing)
+        self.assertTrue(cli['connect'](root)['changed'])
+        self.assertFalse(cli['connect'](root)['changed'])
+        self.assertEqual(snapshot(),original)
+        (root/ENTRIES[0]).unlink()
+        write(root,root/ENTRIES[-1],'本地入口')
+        before=snapshot()
+        self.assertIn('entry-exists',command(ROOT,'connect',str(root),success=False))
+        self.assertEqual(snapshot(),before)
+
     def test_managed_upgrade(self):
         import export
         from project import digest
