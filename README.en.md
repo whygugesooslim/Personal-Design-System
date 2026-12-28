@@ -29,7 +29,7 @@ Give AI agents a consistent starting point for typography, control sizes and int
 
 ## Why This Baseline Exists
 
-The library captures design choices that would otherwise need explaining to each new agent. Past mistakes become numbered checks. The layout follows the work. The reader limits line length, the work order table aligns fields, and the gallery adapts its columns to the space available. Each project carries its own files and runs without the original library or a CDN.
+The library records design decisions and turns past mistakes into numbered checks. Layout follows the task. The reader limits line length, the work order table aligns fields, and the gallery adapts its columns to the available width.
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ Six interactive examples show how the same controls and typography adapt to diff
 
 ### 01 · Jianye — Reading & Curation
 
-A quiet editorial workspace for long-form reading and essay curation. The permanent left sidebar defaults to `20vw` and resizes cleanly by dragging its edge; body text adapts to remaining space, or collapses the index into a drawer in Focus Mode. Photographs always preserve their natural colors across theme switches.
+Drag the edge of the `20vw` sidebar to resize it. Focus mode moves the index into a drawer and gives the text more room. Photos keep their colors in both themes.
 
 <table>
   <tr>
@@ -76,7 +76,7 @@ Facility teams can compare queues, locate equipment and update tickets on one sc
 
 #### Status Filtering with Instant Counts
 
-Switching queues glides the tab indicator smoothly while updating counts in the same frame as the table — avoiding misleading transient numbers during rapid filtering:
+When you switch queues, the tab indicator slides and counts update in the same frame as the table.
 
 ![Switching work order queues](整页样板/展示/orders.gif)
 
@@ -84,7 +84,7 @@ See [Widescreen capture](整页样板/02_维修工单/宽屏.jpg) · [Design not
 
 ### 03 · Motion Library — Task Search & Comparison
 
-An interactive catalog of all **73 motion and interaction patterns**. Search by real user intent (such as *"next article"* or *"switch order status"*), compare candidates live side by side, jump straight to full-page usage examples, and copy adoption markup in one click.
+Search **73 motion and interaction patterns** by task, compare them side by side, see them in full pages and copy the markup.
 
 <table>
   <tr>
@@ -103,7 +103,7 @@ An interactive catalog of all **73 motion and interaction patterns**. Search by 
 
 #### Core Control Motion in Clay Theme
 
-Tabs (`#18`) switch peer views, rolling counters (`#41`) are reserved for summary totals, and segmented controls (`#62`) glide with a subtle single-bounce settle:
+Tabs (18) switch views. Counters (41) animate summary totals. The selected segment (62) settles with a slight bounce.
 
 ![Tabs, rolling counter, and segmented control demo](整页样板/展示/motion.gif)
 
@@ -154,7 +154,7 @@ Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built
 | Search border `search-line` | `#9d887a` | `#8d8d8d` | White fill, 1px resting border |
 | Control track `control-track` | `#eadfd7` | `#e2e2e2` | Borderless white thumb. Only forced colors underline the selected option. |
 
-- **Color discipline**: Photographs retain natural lighting and original color; operational statuses, maps, and topic animations may use independent color; danger red is reserved for explicit risk confirmation, revealed destructive actions, and real errors; **no default green or green-tinted gray** (including success, selection, and focus states) unless explicitly requested.
+Keep photos true to their original colors. Status indicators, maps and special effects may use their own palettes. Reserve warning colors for risks, destructive actions and errors. Avoid green and greenish gray unless requested, even for success, selection and focus.
 
 ### Unified Geometry, Continuous Corners & Layering
 
@@ -181,13 +181,13 @@ Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built
 
 | Category | Count | Representative Patterns |
 | --- | --- | --- |
-| Overlays & Containers | 11 | Drawer (01), Modal Dialog (02), Bottom Sheet (03), Accordion (04), Popover (05), Command Palette (07), Dropdown (08), Toast (09) |
-| Layout & Arrangement | 10 | Adaptive grids, shared-element transitions, list choreography, sticky headers, and reading structures |
-| Surface & Lighting | 14 | Contact shadows, surface hierarchy, glass treatments, ambient light, and tactile finishes |
-| Motion & Physics | 16 | Staggered entrance (38), Rolling counter (41), Scroll progress (45), Link underline sweep (47), and spring curves |
-| State & Feedback | 10 | Drawn checkmark (53), Progress ring (54), Copy feedback (60), Stepper (63), and live status transitions |
-| Controls & Inputs | 6 | Tabs (18), Switch (52), Segmented control (62), and form interaction details |
-| Interface Details | 6 | Lightbox (10), quiet scrollbars, media gestures, and micro-interaction polish |
+| Overlays & Containers | 11 | Drawer (01), modal dialog (02), dropdown menu (08), lightbox (10) |
+| Layout & Arrangement | 10 | Masonry (15), scroll snap carousel (17), tabs (18), shrinking sticky header (19) |
+| Surface & Lighting | 14 | Ambient shadow (24), frosted glass (25), film grain (26), shine sweep (33) |
+| Motion & Physics | 16 | Staggered reveal (38), count up (41), scroll progress (45), link underline (47) |
+| State & Feedback | 10 | Toggle switch (52), drawn checkmark (53), progress ring (54), copy feedback (60) |
+| Controls & Inputs | 6 | Segmented control (62), progress steps (63), autocomplete (64), floating label (65) |
+| Interface Details | 6 | Image hover zoom (68), before/after slider (69), pull to refresh (70), sticky action bar (72) |
 
 </details>
 
@@ -196,22 +196,20 @@ Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built
 ## Quick Start
 
 <!-- pds:source -->
-Extract the ZIP or clone the repository. Open a terminal beside `AGENTS.md`. Components are prebuilt. To rebuild, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
+Components are prebuilt. To rebuild from source, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
 <!-- /pds:source -->
 
-Keep `.agents` and `.workbuddy` when extracting. Setup uses only Python 3.10+ and its standard library. The generated frontend runs without Python or the original repository.
+Keep `.agents` and `.workbuddy` when extracting. Setup needs only Python 3.10+ and its standard library. Pages run without Python or the library.
 
 ### Start with an AI agent
 
 Point your agent to [AGENTS.md](AGENTS.md), [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
 
-> Read AGENTS.md and run `pds.py brief "task"`. To use components in a new project, start with `init`. In an existing copy, use `inspect`. Verify independent operation with `check` and `PersonalDesign.checkGeometry()`.
->
-> Using only the design? Run `check --project ../delivery --profile offline --entry index.html` from the library to check the actual offline files read-only. Repeat `--entry` for other pages relative to the delivery folder.
+> Read AGENTS.md and run `pds.py brief "task"`. Use `init` for new projects and `inspect` for existing copies. Implement `business` requirements, prioritize `retest` cases and run `check` before delivery.
 
 ### Set up a project in the terminal
 
-Run from the library root. If `../my-project` exists, replace both occurrences with the same new path. These commands create the project, enter it, generate a reference page and check local files.
+Start at the library root beside `AGENTS.md`. The example creates and enters a full copy at `../my-project`. If it exists, change both paths to the same new location.
 
 <!-- pds:Mac -->
 #### macOS Terminal
@@ -226,7 +224,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check
 ```
 
-To view your project reference, run `python3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
+Run `python3 -m http.server 8000 --bind 127.0.0.1` in the project. Open `localhost:8000/design/reference.html`. Press Ctrl+C to stop.
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
@@ -244,22 +242,35 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1` in the new project and open `localhost:8000/design/reference.html`. Stop the server with Ctrl+C.
+Run `py -3 -m http.server 8000 --bind 127.0.0.1` in the project. Open `localhost:8000/design/reference.html`. Press Ctrl+C to stop.
 <!-- /pds:Windows -->
 
-`design/project.json` pins the copy in `system/`. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls. Run `build` in the project after editing its configuration.
+**You are now in the full project.** `preview` generates CSS and JS entry files and a reference page. You create the app pages. The first `check` reports an empty `businessPages` list. After adding the HTML below, rerun `check` and look for `index.html` in that list. Examples below omit the Python command and `pds.py` path.
 
-- Repeat `--action select` or `--exclude export` with `brief`, `search` and `init`. Review with `describe --summary field table toast`. An explicit `init --materials` list takes priority.
-- Run `example` in the library to list optional examples. `example reorder ../radio` creates an offline show planner. Other examples cover approvals, inventory and proofreading. `init` skips them.
-- Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
-- For first use in an existing app, create just `design/` with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. In a compatible library, pass `--project ../app` to `build`, `render` and `check`.
-- Run `status --project ../my-project` and follow `next` for missing or edited files before `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
-- Preview `upgrade ../my-project`, then add `--apply`. Conflicts stop the update. Runtime lock v2 checks same-version dependencies. Restore a missing `design/pds.lock.json` from history. For a full copy with a missing lock or retired paths, use `--from trusted-old-library` to run its CLI.
-- `brief` targets 6 KiB in UTF-8, omitting generic parameters first. Follow `business` and prioritize `retest`. Skip known rules with `--known-rules <rulesId>`. For motion contracts see `portable` in `describe ID --example`. On `stale: true`, follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
+#### In the full project
+
+- Use `inspect` for scope and entry points. `design/project.json` pins the version in `system/`. Run `build` after configuration changes. Use `preview` to generate the reference page.
+- Try `describe search --example` and `render search --props '{}'`. Use `input` for plain fields. Other controls include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Compare a single select and an action menu with `describe select dropdown --example`.
+
+#### Back at the library root
+
+Open another terminal at the library root. Use its script and resolve the following paths from there.
+
+- Run `status --project ../my-project`. Review local edits or name collisions in `changedFiles`, then follow `next` to restore `missingFiles`. For compatible projects use `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
+- Run `upgrade ../my-project` from the target library for a dry run. Review additions, replacements and removals, then append `--apply`. Any `conflicts` block the entire update. For a full copy missing its lock across builds or containing retired paths, add `--from trusted-old-library` to run the old CLI for comparison.
+- To add only `design/` to an existing app, run `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Run `inspect`, `build`, `render` and `check` with `--project ../app` from a compatible library. Runtime lock v2 compares dependencies used within the same version. Restore a missing `design/pds.lock.json` from project history.
+- `inline --project ../app --entry pages/index.html` prints a standalone runtime page. `--entry` specifies where you plan to save it. The command writes no files.
+- `example` lists optional demos. `example reorder ../radio` creates an offline show planner. Other demos cover approvals, inventory and proofreading. `init` skips them.
+
+#### Choosing materials
+
+`init` defaults to Clay. Use `--theme neutral` for gray or `--density compact` for 36px controls. Repeat `--action select` or `--exclude export` with `brief`, `search` and `init`. An explicit `--materials` list takes priority. Try `describe --summary field table toast` or see `portable` in `describe ID --example` for motion contracts.
+
+`brief` targets 6 KiB and prioritizes custom rules. Skip known rules with `--known-rules <rulesId>`. On `stale: true`, queries use the latest source. Follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
 
 ### Minimal HTML Starter
 
-Save as `index.html` at the project root. Set `data-pds-project` to your ID and visit `localhost:8000`. Call `mount(view)` after insertion and `destroy(view)` before removal. For a runtime page that opens from disk, `inline --project ../app --entry pages/index.html` prints HTML with asset paths relative to the chosen page.
+Save as `index.html` in the full project root. Set `data-pds-project` to your ID and visit `localhost:8000` with the server running. Call `mount(view)` after insertion and `destroy(view)` before removal.
 
 ```html
 <!doctype html>
@@ -291,13 +302,15 @@ Launch the offline preview from the repository root. Compare effects or try page
 
 ## Verification
 
-`pds.py check` checks local references and scope. Missing dependencies and remote static assets fail. Navigation and API requests are allowed by default. Use `check --profile offline` for offline delivery. For framework projects, build first, then run `check --profile host --entry dist/index.html --web-root dist`. Repeat `--entry` for additional pages. Verify routes, dependencies and mounts listed in `deferred`.
+`check` verifies local references and scope. Missing dependencies and remote static assets fail. Navigation and API requests are allowed by default. For frameworks, build first and run `check --profile host --entry dist/index.html --web-root dist`. Verify routes, dependencies and mounts in `deferred`.
+
+Use `check --profile offline` for offline projects. For standalone files without project configuration, run `check --project ../delivery --profile offline --entry index.html` from the library root. This read-only check covers the specified pages and local dependencies. Repeat `--entry` for paths relative to the delivery folder. Open each file offline to test loading and interactions.
 
 - **Static checks**  `ran` lists cases evaluated in this run. `pageReview` lists pages with changed scripts or styles. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is still unclear after reviewing those pages. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
 - **Browser measurements**  Run `PersonalDesign.checkGeometry()` in both themes initially. Follow `remaining` for changes, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switches. If the target is missing, trigger the state and retry once motion settles. See [inspector setup](个人设计系统/材料采用.md#复查).
 - **Interactions**  Follow `remaining` for the current changes. `manual` retains applicable actions. For unchanged cases, test only those without a valid observation. For example, retry a failed copy and verify the clipboard contents and feedback.
 
-Full copies support `preview`. Deployments can omit `design/preview/` and `design/reference.html`. Production runs independently of the inspector and source library.
+Deployments can omit `design/preview/` and `design/reference.html`. Production runs independently of the inspector and library.
 
 ---
 

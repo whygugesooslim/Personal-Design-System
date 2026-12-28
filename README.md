@@ -29,7 +29,7 @@
 
 ## 为什么建立这个基准库
 
-换一次模型，没必要再解释一遍按钮的阴影、搜索框的边界和侧栏的比例。这里把作者反复确认的决定做成可检索的材料，把实际出过的错做成带编号的检查。阅读页优先控制行长，工单页对齐字段，动效库按剩余宽度排列卡片。页面结构由任务决定。
+把反复确认的设计决定做成可检索的材料，把实际出过的错做成带编号的检查。页面结构由任务决定。阅读页控制行长，工单页对齐字段，动效库按剩余宽度排列卡片。
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
 
 ### 01 · 间页 — 中文阅读与整理
 
-面向连续阅读与随笔整理的静谧界面。左侧目录默认占视口 `20vw`、可直接拖边调宽；正文随余量自动排布，同时支持切换到专注模式将目录收入抽屉，照片在陶土与中性灰主题切换时始终保留自然原色。
+左侧目录默认占 `20vw`，可拖边调宽。专注模式将目录收入抽屉，正文随可用宽度重排。切换主题时，照片保留原色。
 
 <table>
   <tr>
@@ -76,7 +76,7 @@ flowchart LR
 
 #### 按状态筛选与即时计数
 
-切换队列时，标签指示条平滑滑动，列表与计数同帧更新，避免高频筛选时短暂闪现错误数字：
+切换队列时，标签指示条平移，列表与计数同帧更新。
 
 ![切换工单状态演示](整页样板/展示/orders.gif)
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ### 03 · 动效库 — 按操作检索与并排比较
 
-收录全部 **73 项动效与交互素材**的交互式演示台。支持按实际业务操作检索（例如搜索“下一篇”或“切换工单状态”），并排试用多个候选动效，直接对照整页样板中的真实落点，并一键复制取用结构。
+按“下一篇”或“切换工单状态”等操作检索 **73 项动效与交互素材**，并排试用，查看整页样板中的用法，复制所需结构。
 
 <table>
   <tr>
@@ -103,7 +103,7 @@ flowchart LR
 
 #### 陶土主题下的核心控件动效
 
-18 号标签页切换同层内容，41 号数字滚动专用于汇总统计，62 号分段控件底板平滑越过目标少许后轻微回弹落稳：
+18 号标签页切换同层内容，41 号数字滚动专用于汇总统计，62 号分段控件的底板轻微回弹。
 
 ![标签页、数字滚动与分段控件演示](整页样板/展示/motion.gif)
 
@@ -154,7 +154,7 @@ flowchart LR
 | 搜索边线 `search-line` | `#9d887a` | `#8d8d8d` | 白底，静息边线 1px |
 | 分段轨道 `control-track` | `#eadfd7` | `#e2e2e2` | 白底板无描边，系统强制配色时用下划线标明选中项 |
 
-- **色彩克制原则**：照片保留自然光线与原色；业务状态、园区定位与专题动效可独立用色；风险确认、显露的危险动作与实际错误才用警示色；**未经明确要求，不默认使用绿色或偏绿灰**（包括成功、选中与焦点状态）。
+照片保留原色，状态、地图和专题动效可独立用色。警示色只用于风险确认、危险操作和错误。除非明确要求，界面避免绿色和偏绿灰，包括成功、选中和焦点状态。
 
 ### 统一几何、连续圆角与清晰分层
 
@@ -181,13 +181,13 @@ flowchart LR
 
 | 分类 | 数量 | 覆盖场景举例 |
 | --- | --- | --- |
-| 浮层与收纳 | 11 | 抽屉（01）、模态框（02）、底部浮层（03）、手风琴（04）、气泡卡片（05）、命令面板（07）、下拉菜单（08）、轻提示（09） |
-| 布局与排列 | 10 | 卡片网格、共享元素过渡、动态重排、黏性布局与阅读结构 |
-| 材质与光影 | 14 | 接触阴影、表面层次、玻璃材质、光效与专题质感 |
-| 动效与物理 | 16 | 交错入场（38）、数字滚动（41）、滚动进度（45）、下划线扫过（47）与物理缓动 |
-| 状态与反馈 | 10 | 勾选描边（53）、环形进度（54）、复制反馈（60）、步骤条（63）与结果反馈 |
-| 控件与输入 | 6 | 标签页（18）、开关（52）、分段控件（62）与输入交互 |
-| 界面细节 | 6 | 灯箱（10）、静默滚动条、图片查看与微交互细节 |
+| 浮层与收纳 | 11 | 抽屉（01）、模态框（02）、下拉菜单（08）、灯箱（10） |
+| 布局与排列 | 10 | 瀑布流（15）、吸附轮播（17）、标签页（18）、吸顶收缩（19） |
+| 材质与光影 | 14 | 多级阴影（24）、毛玻璃（25）、噪点肌理（26）、光泽扫过（33） |
+| 动效与物理 | 16 | 交错入场（38）、数字滚动（41）、滚动进度（45）、下划线扫过（47） |
+| 状态与反馈 | 10 | 开关（52）、勾选描边（53）、环形进度（54）、复制反馈（60） |
+| 控件与输入 | 6 | 分段控件（62）、步骤条（63）、自动补全（64）、浮动标签（65） |
+| 界面细节 | 6 | 图片悬停放大（68）、前后对比（69）、下拉刷新（70）、吸底操作条（72） |
 
 </details>
 
@@ -196,22 +196,20 @@ flowchart LR
 ## 快速开始
 
 <!-- pds:source -->
-解压源码 ZIP 或克隆仓库后，在含 `AGENTS.md` 的根目录打开终端。组件已编译。自行重建时，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
+源码已编译。如需重建，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
 <!-- /pds:source -->
 
-解压时保留隐藏目录 `.agents` 和 `.workbuddy`。搭建只用 Python 3.10 及以上版本的标准库。生成后的页面运行时无需 Python 和原库。
+解压时保留 `.agents` 和 `.workbuddy`。搭建只需 Python 3.10+ 标准库，页面可脱离 Python 和原库运行。
 
 ### 交给 AI Agent
 
 在 Claude Code、Cursor 等工具中指定 [AGENTS.md](AGENTS.md) 为入口。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
 
-> 先读 AGENTS.md，运行 `pds.py brief "任务"`。新项目采用实现时先用 `init`，已有副本用 `inspect` 查入口。在项目内用 `check` 和 `PersonalDesign.checkGeometry()` 自检，确认能脱离原库运行。
->
-> 只参考设计的普通离线页，直接在库中用 `check --project ../成品 --profile offline --entry index.html` 只读检查实际交付目录。入口相对该目录，可重复传 `--entry`。
+> 先读 AGENTS.md，运行 `pds.py brief "任务"`。新项目用 `init`，已有副本用 `inspect` 查入口。按 `business` 补业务逻辑，优先复测 `retest`，交付前运行 `check`。
 
 ### 在终端搭建
 
-从库根目录执行对应平台的命令。`init` 会在库目录旁新建 `my-project`。如目录已存在，请把命令中的两处 `../my-project` 换成相同的新路径。后续命令会切换到项目内，生成参考页并检查本地文件。
+在库根目录（含 `AGENTS.md`）运行。示例会新建并进入完整项目 `../my-project`。路径已占用时，两处都换成同一新路径。
 
 <!-- pds:Mac -->
 #### Mac 终端
@@ -226,7 +224,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check
 ```
 
-查看参考页时，在新项目里运行 `python3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
+在项目里运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止。
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
@@ -244,22 +242,35 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-查看参考页时，在新项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止服务。
+在项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止。
 <!-- /pds:Windows -->
 
-`design/project.json` 记录项目配置与固定版本，`system/` 存放所选实现。下文命令沿用上方的脚本路径。默认陶土，`--theme neutral` 切换到中性灰，`--density compact` 选用 36px 控件。手改配置后在项目内运行 `build`。
+**此时终端在完整项目根目录。** `preview` 生成 CSS、JS 入口和参考页，业务页需要自己创建。首次 `check` 的 `businessPages` 为空，尚未检查业务页。按下方示例建页后再运行 `check`，确认列表中有 `index.html`。下文省略 Python 命令和 `pds.py` 路径。
 
-- `brief`、`search`、`init` 可重复传 `--action select` 和 `--exclude 导出`。用 `describe --summary field table toast` 批查。若传 `init --materials`，以清单为准。
-- 在库中用 `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对。范例不随 `init` 复制。
-- 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
-- 已有工程首次接入时用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
-- 在取用源运行 `status --project ../my-project`，按 `next` 核对改动或缺失项。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。
-- `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。轻量项目缺少 `design/pds.lock.json` 时从历史恢复。完整副本跨构建缺清单或涉及旧文件改名时，用 `--from 可信旧库目录` 调用该库 CLI 复建。
-- `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略通用参数，保留自定义规则。按 `business` 补业务逻辑，优先复测 `retest`。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+#### 在完整项目里
+
+- 用 `inspect` 查入口和作用域。`design/project.json` 记录配置与版本，`system/` 存放实现。改配置后用 `build` 重建。如需生成参考页，用 `preview`。
+- 用 `describe search --example` 查参数，`render search --props '{}'` 生成白底搜索框。`describe select dropdown --example` 可对照单选下拉和操作菜单。普通输入用 `input`，另有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb` 和 `pagination`。
+
+#### 切回库根目录
+
+另开终端进入原库，使用库里的脚本。下列相对路径都从库根目录算起。
+
+- `status --project ../my-project` 列出缺失文件（`missingFiles`）和本地改动（`changedFiles`）。先核对本地改动和同名文件，再按 `next` 补齐缺失项。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`，保留共用依赖。
+- 用目标版本的库运行 `upgrade ../my-project`，预演不写文件。核对新增、替换和删除清单后加 `--apply` 写入。`conflicts` 非空时整批停止。完整副本跨构建升级时若缺少清单，或旧文件已改名，加 `--from 可信旧库目录` 调用旧库脚本复建比对。
+- 已有工程可用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。轻量项目从兼容库运行 `inspect`、`build`、`render`、`check`，加 `--project ../app`。格式 2 清单按同版所用依赖判断兼容性。缺少 `design/pds.lock.json` 时从项目历史恢复。
+- `inline --project ../app --entry pages/index.html` 输出轻量单页 HTML。`--entry` 指定计划保存的位置，命令本身不写文件。
+- `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对，均不随 `init` 复制。
+
+#### 选材与查询
+
+`init` 默认陶土，`--theme neutral` 切换中性灰，`--density compact` 选用 36px 控件。`brief`、`search`、`init` 可重复传 `--action select` 和 `--exclude 导出`。指定 `--materials` 时以清单为准。用 `describe --summary field table toast` 批查，`describe ID --example` 的 `portable` 提供动效契约。
+
+`brief` 目标 6 KiB，优先保留自定义规则。读过规则可传 `--known-rules <rulesId>`。`stale: true` 表示查询采用最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
 
 ### 最小页面接入示例
 
-保存为项目根目录的 `index.html`，将 `data-pds-project` 改为项目 ID，在 `localhost:8000` 预览。动态插入视图后调用 `mount(view)`，移除前对同一容器调用 `destroy(view)`。双击页用 `inline --project ../app --entry pages/index.html` 输出轻量 HTML，按实际保存位置填写页面路径。
+将以下内容保存为完整项目根目录的 `index.html`，按项目 ID 设置 `data-pds-project`。启动上面的服务后打开 `localhost:8000`。动态插入视图后调用 `mount(view)`，移除前调用 `destroy(view)`。
 
 ```html
 <!doctype html>
@@ -291,13 +302,15 @@ if ($LASTEXITCODE -eq 0) {
 
 ## 交付前自检
 
-`pds.py check` 核对本地资源、引用和作用域。缺失依赖和外部静态资源会报错，默认允许业务导航和 API。纯离线交付用 `check --profile offline`。框架项目先构建，再用 `check --profile host --entry dist/index.html --web-root dist`，多入口可重复传 `--entry`。按 `deferred` 核对路由、依赖和挂载。
+`check` 核对本地引用和作用域。缺失依赖和外部静态资源会报错，默认允许业务导航和 API。框架项目构建后用 `check --profile host --entry dist/index.html --web-root dist`，按 `deferred` 核对路由、依赖和挂载。
+
+纯离线项目用 `check --profile offline`。没有项目配置的离线成品，在库根运行 `check --project ../成品 --profile offline --entry index.html`，只读检查指定页面及本地依赖。入口相对交付目录，可重复传 `--entry`。逐页双击实测加载与交互。
 
 - **静态检查**　`ran` 列出本轮检查的案例，`pageReview` 列出脚本或样式变动的页面。完整副本复用未变的结果，保留警告。影响范围不明时先复查相关页面，仍无法定位再用 `--full`。轻量项目每次全查。`warnings` 和 `motion` 只提醒。
 - **页面测量**　首次在双主题下运行 `PersonalDesign.checkGeometry()`，以后按 `remaining` 检查受影响处，如 `PersonalDesign.checkGeometry(document, ["U33"])`。未命中目标时先触发对应状态，布局停稳后复查。加载方式见[材料采用](个人设计系统/材料采用.md#复查)。
 - **操作实测**　先看 `remaining` 指出的本次重点。`manual` 保留适用操作，未变项只补测缺少实测结果的部分。例如复制失败后重试，要核对剪贴板内容和提示。
 
-完整副本用 `preview` 构建项目参考页。发布可排除 `design/preview/` 和 `design/reference.html`。生产入口无需加载检查器或访问原库。
+发布时可排除 `design/preview/` 和 `design/reference.html`。生产入口无需加载检查器或访问原库。
 
 ---
 
