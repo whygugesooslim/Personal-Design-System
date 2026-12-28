@@ -24,9 +24,10 @@ sys.path.insert(0, str(SYSTEM))
 from project import (TOOLS, compile_materials, ensure_current, license_text, load_json,
                      project_entries, reference_page)
 from pds_local import apply_files, inside, marked, write
-from pds_links import Site
+from pds_compile import PROJECT_DATA, entry_sources, inline_blocks
+from pds_links import Site, refresh_inline
 from pds_review import audit, stamp
-from preview import SAMPLES, public_file, public_paths
+from preview import HOME_PAGES, SAMPLES, public_file, public_paths
 
 SAMPLE_DIRS = tuple(ROOT/'整页样板'/p['folder'] for p in SAMPLES.values() if 'folder' in p)
 
@@ -139,16 +140,40 @@ def embedded_sample(text, system, portable):
     return text
 
 
+def homepage(text, system, portable):
+    """Refresh the two homepages with the same inline compiler used by project exports."""
+    version = system['version']
+    specs = PROJECT_DATA.findall(text)
+    require(len(specs)==1, '首页缺少唯一的项目配置')
+    config = json.loads(specs[0])
+    config['baseline'] = {'version':version}
+    shared = compile_materials(DIST,system,portable,config)
+    css,js = entry_sources(shared,config,system,license_text())
+    parts = dict(id=config['id'],style=css,script=js)
+    text = refresh_inline(text,parts,inline_blocks(parts))
+    # Update the download buttons and both prompts, leaving historical references alone.
+    number = r'[0-9]+\.[0-9]+\.[0-9]+'
+    text,count = re.subn(rf'/releases/download/v{number}/Personal-Design-System-{number}\.zip',
+                         f'/releases/download/v{version}/Personal-Design-System-{version}.zip',text)
+    require(count>0,'首页缺少工具包下载链接')
+    text,count = re.subn(rf'(下载工具包|Download toolkit) {number}(?=</span>)',
+                         lambda m: m[1]+' '+version,text)
+    require(count==1,'首页缺少工具包版本')
+    return text
+
+
 def refresh_samples(*, apply=False):
-    """Validate all five pages before changing any. Never rewrite a hand-edited block."""
+    """Validate all pages before changing any. Never rewrite a hand-edited block."""
     system,portable=load_json(DIST/'system.json'),load_json(DIST/'portable.json')
     before,updates={},{}
-    for folder in SAMPLE_DIRS:
-        for name in ('index.html','DESIGN.md'):
+    for folder in (ROOT,*SAMPLE_DIRS):
+        for name in (HOME_PAGES if folder==ROOT else ('index.html','DESIGN.md')):
             path=inside(ROOT,folder/name)
             raw=path.read_bytes()
             text=raw.decode('utf-8').replace('\r\n','\n')
-            if name=='index.html':
+            if folder==ROOT:
+                updated=homepage(text,system,portable)
+            elif name=='index.html':
                 updated=embedded_sample(text,system,portable)
             else:
                 updated=re.sub(r'取用 \d+\.\d+\.\d+', '取用 '+system['version'], text, count=1)
@@ -159,7 +184,7 @@ def refresh_samples(*, apply=False):
     if apply:
         apply_files(ROOT,before,updates)
     else:
-        require(not updates, '样板过期，请用 --rebuild 更新 '+'、'.join(updates))
+        require(not updates, '页面过期，请用 --rebuild 更新 '+'、'.join(updates))
     return list(updates)
 
 

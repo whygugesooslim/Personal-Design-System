@@ -7,7 +7,7 @@
 <title>工务 · 北岸科创园</title>
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
-<style id="personal-frontend-2.1.3">
+<style id="personal-frontend-2.2.0">
 /* pds:css 0fb8b579c637b1683d07327d */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="gongwu"]){
@@ -1648,7 +1648,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    "worker": "",
    "due": "2026-12-22T10:00",
    "problem": "西侧第二台闸机间歇性无法识别员工卡，当前使用相邻通道通行。",
-   "update": "现场已引导人员走东侧通道。",
+   "update": "已引导大家改走东侧通道。",
    "watch": true
   },
   {
@@ -1662,7 +1662,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    "worker": "许舟",
    "due": "2026-12-22T12:00",
    "problem": "夜间巡查时发现启动噪声变大，泵体周围无积水。",
-   "update": "已更换减震垫，待现场复核运行声音。",
+   "update": "已更换减震垫，待现场试机确认噪声是否正常。",
    "watch": false
   },
   {
@@ -1704,7 +1704,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    "worker": "",
    "due": "2026-12-22T13:30",
    "problem": "靠右水槽的下方有积水，清理后仍有水滴。",
-   "update": "已放置接水容器。",
+   "update": "已在水槽下方放好容器接水。",
    "watch": false
   },
   {
@@ -1844,7 +1844,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
    "worker": "",
    "due": "2026-12-23T15:30",
    "problem": "两只话筒放入充电座后指示灯不亮。",
-   "update": "已移交前台备用话筒。",
+   "update": "备用话筒已交给前台。",
    "watch": false
   },
   {
@@ -2076,7 +2076,7 @@ body[data-density=compact] #states .subline{font-size:12px;line-height:1.4;margi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js be9b5485f01e9105b68db411 */
+/* pds:js 0fcabdd1cb13da92aaff28ed */
 /*!
 MIT License
 
@@ -2103,7 +2103,7 @@ SOFTWARE.
 
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '2.1.3';
+  const release = '2.2.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -5794,7 +5794,7 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "gongwu", "version": "2.1.3", "release": "2.1.3", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "page-layouts", "button", "field", "selection", "context-actions", "table", "overlay-panel", "checkbox", "disclosure", "switch", "effect-01", "effect-02", "effect-04", "effect-05", "effect-07", "effect-08", "effect-09", "effect-18", "effect-38", "effect-41", "effect-47", "effect-52", "effect-53", "effect-54", "effect-59", "effect-60", "effect-62", "effect-63"], "assets": {}, "tokens": {"page": "2560px", "control-font": "13px", "button-pad-y": "6px", "button-pad-x": "12px", "field-pad-y": "7px", "choice-height": "28px", "choice-size": "20px", "choice-gap": "8px", "tabs-pad-y": "6px", "tabs-pad-x": "12px", "segment-pad-x": "12px", "table-pad-y": "10px", "table-pad-x": "9px", "content-segment-pad": "15px", "overlay-drawer-width": "416px", "overlay-dialog-width": "540px"}});
+const project = Object.freeze({"id": "gongwu", "version": "2.2.0", "release": "2.2.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "page-layouts", "button", "field", "selection", "context-actions", "table", "overlay-panel", "checkbox", "disclosure", "switch", "effect-01", "effect-02", "effect-04", "effect-05", "effect-07", "effect-08", "effect-09", "effect-18", "effect-38", "effect-41", "effect-47", "effect-52", "effect-53", "effect-54", "effect-59", "effect-60", "effect-62", "effect-63"], "assets": {}, "tokens": {"page": "2560px", "control-font": "13px", "button-pad-y": "6px", "button-pad-x": "12px", "field-pad-y": "7px", "choice-height": "28px", "choice-size": "20px", "choice-gap": "8px", "tabs-pad-y": "6px", "tabs-pad-x": "12px", "segment-pad-x": "12px", "table-pad-y": "10px", "table-pad-x": "9px", "content-segment-pad": "15px", "overlay-drawer-width": "416px", "overlay-dialog-width": "540px"}});
 function roots(root){return [...(root.matches?.('.pds[data-pds-project="gongwu"]')?[root]:[]),...root.querySelectorAll('.pds[data-pds-project="gongwu"]')];}
 function mount(root=document){roots(root).forEach(el=>window.PersonalDesign.mount(el));return root;}
 function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}

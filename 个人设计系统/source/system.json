@@ -1,5 +1,5 @@
 {
-  "version": "2.1.3",
+  "version": "2.2.0",
   "tokens": {
     "canvas": {
       "common": true,
@@ -692,7 +692,6 @@
       "name": "按钮与稳定反馈",
       "implementation": ".pds-button，主操作叠加 .pds-button--primary，辅助操作用 .pds-button--quiet",
       "boundary": "纯图标可用方形点击区，带文字时按内容扩宽。主次按钮无可见描边，静止时轻微外凸。按住收回投影，上暗下亮，图文下沉。松开或移出复原，选中与展开不保持凹陷。禁用、忙碌不响应。辅助动作可用平面。",
-      "sample": "选用该基础材料后，用 preview 查看项目样例",
       "roles": {
         "secondary": "默认，浅色表面和轻投影",
         "primary": "当前任务的主要动作，深色表面，按下时反转明暗",
@@ -1119,7 +1118,6 @@
       "name": "按情境呈现动作",
       "implementation": "PersonalDesign.setVisible；pds-field-heading / pds-field-actions；原生hidden与inert",
       "boundary": "只对有显隐需要的对象声明出现条件、所属位置和退出焦点。条件不成立时不提供空菜单；主要动作保持稳定。输入相关显隐即时，不逐字播放入场。",
-      "sample": "选用该基础材料后，用 preview 查看项目样例",
       "states": [
         "not-applicable",
         "available",

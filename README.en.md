@@ -1,212 +1,184 @@
-# Personal Design System · 2.1.3
+# Common Tone 同调 · 2.2.0
+
+Common Tone is an open-source design system for building desktop web apps in Chinese. It pairs working examples with a toolkit your coding agent can search by task. The code you choose lives in your project, so the finished app runs without the toolkit.
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.1.3 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.1.3/Personal-Design-System-2.1.3.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html), watch the line in quotation marks when the scrolling stops. As the sidebar closes, the text reflows but that sentence stays at the top of the page.
 
-<!-- /pds:source -->
-[简体中文](README.md) · **English** · [MIT License](LICENSE)
+[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip) · [Quick start](#quick-start) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
 
-Give AI agents a consistent starting point for typography, control sizes and interaction. Use the design guidance on its own or copy selected components into an independent project.
-
-<!-- pds:source -->
-<table>
-  <tr>
-    <td width="50%">
-      <img src="整页样板/01_阅读与整理/查阅.jpg" alt="Jianye — Editorial reading and curation reference" />
-      <br />
-      <sub><strong>Jianye · Reading &amp; Curation</strong> — Resizable sidebar, controlled line measure, natural photography</sub>
-    </td>
-    <td width="50%">
-      <img src="整页样板/02_维修工单/桌面.jpg" alt="Gongwu — Work orders workbench reference" />
-      <br />
-      <sub><strong>Gongwu · Operations Workbench</strong> — Adaptive columns, bulk assignment and CSV export</sub>
-    </td>
-  </tr>
-</table>
+[![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
 
----
+## Quick start
 
-## Why This Baseline Exists
+When one item in a long inventory fails to sync, finding it again can take longer than retrying it. In this demo, only the items that need another attempt stay checked.
 
-The library records design decisions and turns past mistakes into numbered checks. Layout follows the task. The reader limits line length, the work order table aligns fields, and the gallery adapts its columns to the available width.
+You’ll need **Python 3.10 or later** to generate the demo. It opens in Chinese, so the instructions include the button labels you’ll see on screen. The recording shows the same interaction in English.
 
-```mermaid
-flowchart LR
-  A["Choose materials"] --> B["pds.py init"]
-  C["Optional lookup · pds.py brief"] -.-> A
-  B --> D["Build the page with local files"]
-  D --> E["pds.py check + browser review"]
+**With a coding agent**
+
+Paste this prompt into an agent that can work with local files. If you already have the toolkit, include the path to the extracted folder.
+
+```text
+Use Common Tone to generate the equipment inventory demo for offline use.
+If you need the toolkit, download the release ZIP from the link below
+and extract it with the .agents and .workbuddy folders intact.
+https://github.com/whygugesooslim/Personal-Design-System/releases/latest
+
+Read AGENTS.md in the toolkit root. Run pds.py example ledger with a new
+output folder and open the resulting index.html in a browser.
+
+Select ZC-205 and ZC-207. Click 确认盘点 (Confirm count), wait for the
+microphone to time out, then click 重试失败项 (Retry failed items).
+Verify that only ZC-205 was submitted twice. Give me the full path to index.html.
 ```
 
+**From the terminal**
+
 <!-- pds:source -->
----
-
-## Reference Archetypes & Live Motion
-
-Six interactive examples show how the same controls and typography adapt to different kinds of work. The five standalone HTML files open offline. The motion library runs in the local preview.
-
-### 01 · Jianye — Reading & Curation
-
-Drag the edge of the `20vw` sidebar to resize it. Focus mode moves the index into a drawer and gives the text more room. Photos keep their colors in both themes.
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="整页样板/01_阅读与整理/查阅.jpg" alt="Jianye reading split view" />
-      <br />
-      <sub><strong>Reading Mode</strong> — Resizable sidebar, pure-white search field, hover-scrolling long titles</sub>
-    </td>
-    <td width="50%">
-      <img src="整页样板/01_阅读与整理/专注.jpg" alt="Jianye focus mode" />
-      <br />
-      <sub><strong>Focus Mode</strong> — Index tucked into a drawer with split title and reading column</sub>
-    </td>
-  </tr>
-</table>
-
-See [Widescreen capture](整页样板/01_阅读与整理/宽屏.jpg) · [Design notes (ZH)](整页样板/01_阅读与整理/DESIGN.md)
-
-### 02 · Gongwu — Work Orders Workbench
-
-Facility teams can compare queues, locate equipment and update tickets on one screen. Wider screens reveal extra columns. The page uses **18 motion patterns** and distinguishes hovered, active and checked rows. Sort by priority or due date, then export all filtered results or just the checked tickets.
-
-![Gongwu desktop workbench](整页样板/02_维修工单/桌面.jpg)
-
-#### Status Filtering with Instant Counts
-
-When you switch queues, the tab indicator slides and counts update in the same frame as the table.
-
-![Switching work order queues](整页样板/展示/orders.gif)
-
-See [Widescreen capture](整页样板/02_维修工单/宽屏.jpg) · [Design notes (ZH)](整页样板/02_维修工单/DESIGN.md) · [Download recording (WebM)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
-
-### 03 · Motion Library — Task Search & Comparison
-
-Search **73 motion and interaction patterns** by task, compare them side by side, see them in full pages and copy the markup.
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="整页样板/03_动效素材库/桌面.jpg" alt="Motion library full catalog" />
-      <br />
-      <sub><strong>Interactive Catalog</strong> — Browse by category or task and test every pattern directly on stage</sub>
-    </td>
-    <td width="50%">
-      <img src="整页样板/03_动效素材库/场景检索.jpg" alt="Task search with full-page references" />
-      <br />
-      <sub><strong>Intent Search</strong> — Find pattern #47 Link Underline and inspect its real full-page instances</sub>
-    </td>
-  </tr>
-</table>
-
-#### Core Control Motion in Clay Theme
-
-Tabs (18) switch views. Counters (41) animate summary totals. The selected segment (62) settles with a slight bounce.
-
-![Tabs, rolling counter, and segmented control demo](整页样板/展示/motion.gif)
-
-See [Widescreen capture](整页样板/03_动效素材库/宽屏.jpg) · [Design notes (ZH)](整页样板/03_动效素材库/DESIGN.md) · [Download recording (WebM)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
-
-### 04 · Guangce · Photography
-
-Browse ten photographs at their original proportions, zoom into a single frame, or open local images.
-
-![Guangce · Photography](整页样板/04_摄影作品与图像浏览/桌面.jpg)
-
-[Source HTML](整页样板/04_摄影作品与图像浏览/index.html) · [Widescreen grid](整页样板/04_摄影作品与图像浏览/宽屏.jpg) · [Design notes (ZH)](整页样板/04_摄影作品与图像浏览/DESIGN.md)
-
-### 05 · Kedu · Bookshop analytics
-
-Explore sales across five stores, compare daily or weekly trends and check the underlying demo data in a CSV.
-
-![Kedu · Bookshop analytics](整页样板/05_数据分析与可视化/桌面.jpg)
-
-[Source HTML](整页样板/05_数据分析与可视化/index.html) · [Widescreen](整页样板/05_数据分析与可视化/宽屏.jpg) · [Design notes (ZH)](整页样板/05_数据分析与可视化/DESIGN.md)
-
-### 06 · Dieyin · Poster editor
-
-Arrange Hokusai prints and type, edit the layer order, then export a 1080 × 1350 PNG without guides.
-
-![Dieyin · Poster editor](整页样板/06_编辑器与创作工具/桌面.jpg)
-
-[Source HTML](整页样板/06_编辑器与创作工具/index.html) · [Widescreen](整页样板/06_编辑器与创作工具/宽屏.jpg) · [Design notes (ZH)](整页样板/06_编辑器与创作工具/DESIGN.md)
+The [release toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) is ready to use. If you cloned the repository or downloaded the [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
 <!-- /pds:source -->
 
----
+Keep the hidden `.agents` and `.workbuddy` folders when you unzip the toolkit. Run the commands in this guide from `Personal-Design-System/`. On Windows, substitute `py -3` for `python3`.
 
-## Core Aesthetic & Engineering Principles
+The command creates `demo` one level up. If that folder already exists, even if it’s empty, choose a different path such as `../demo-2`.
 
-### Clay and Neutral
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo
+```
 
-Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built-in picker. Use similar light backgrounds for panels and darker tones for text and small accents. Both themes share typography and press lighting.
+Open `index.html` in the new folder. Of the five items in the list, select the **wireless microphone** (`ZC-205`) and the **projector** (`ZC-207`), then click **确认盘点** (Confirm count).
 
-| Semantic Token | Clay `clay` (Default) | Neutral `neutral` | Role |
-| --- | --- | --- | --- |
-| Sidebar surface `canvas` | `#f8f4ef` | `#f7f7f7` | Persistent left rail and secondary chrome |
-| Content surface `paper` | `#fffdf9` | `#fefefe` | Primary reading and working surface |
-| Primary ink `ink` | `#362a25` | `#292929` | Headings, body copy, and key values |
-| Secondary text `muted` | `#735f55` | `#636363` | Captions, timestamps, and metadata |
-| Accent & focus `accent` | `#94492e` | `#484848` | Links, active indicators, and keyboard focus |
-| Active highlight `soft` | `#f1dfd3` | `#ececec` | Selected item and active navigation pill |
-| Off switch `switch-off` | `#cabdb3` | `#c2c2c2` | 36×20px pill track and a round thumb |
-| Search border `search-line` | `#9d887a` | `#8d8d8d` | White fill, 1px resting border |
-| Control track `control-track` | `#eadfd7` | `#e2e2e2` | Borderless white thumb. Only forced colors underline the selected option. |
+<!-- pds:source -->
+![The projector syncs on the first try. Only the microphone stays checked for a second attempt.](整页样板/展示/ledger.en.gif)
+<!-- /pds:source -->
 
-Keep photos true to their original colors. Status indicators, maps and special effects may use their own palettes. Reserve warning colors for risks, destructive actions and errors. Avoid green and greenish gray unless requested, even for success, selection and focus.
+The projector syncs and its checkbox clears. The microphone times out and stays checked, so **重试失败项** (Retry failed items) sends just that one record. Reload the page to start over.
 
-### Unified Geometry, Continuous Corners & Layering
+To try another example, replace the last two arguments in the command.
 
-- Interface text defaults to `14px`. Reading text has its own scale. Buttons, search, single-line fields, selects, tabs and segments share one outer height (`42px` by default).
-- For continuous corners, multiply the height by `14 / 48.5`. Subtract the inset from the outer radius for nested surfaces. A circular thumb sits on a capsule track.
-- Search stays white in both themes and supports Esc to clear. Rows distinguish hover, current and checked states. Avoid a second marker when the current row is already clear.
-- Buttons sink `1px` on press. Tabs share a sliding indicator. Segments settle with a small rebound. Standalone links can use an underline sweep. Dense rows with a hover fill skip the underline. Dropdown arrows rotate in place. Support keyboard input and reduced motion.
-- **Design for everyday desktop use first.** Check composition, spacing and density with real tasks. In split view, allow scrolling and verify controls and focus. On wide screens, check line length and panel proportions.
-- Drag either sidebar or drawer by its inner edge. The left sidebar defaults to `20vw`, capped at `320px`. Give extra room to content. Long titles stay on one line and scroll on hover or focus.
+| Example | Replace `ledger ../demo` with |
+| --- | --- |
+| Contract approvals | `approval ../approval` |
+| Proofreading a long document | `proofread ../proofread` |
+| Rearranging a broadcast schedule | `reorder ../reorder` |
 
----
+<!-- pds:source -->
+## A closer look at the examples
 
-## What's Inside
+In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html#focus), a [segmented control](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html?case=62) lets you switch between browsing and focused reading. You’ll find the same control in the [photo gallery](https://whygugesooslim.github.io/Personal-Design-System/整页样板/04_摄影作品与图像浏览/index.html#grid) for switching views and in the [bookshop report](https://whygugesooslim.github.io/Personal-Design-System/整页样板/05_数据分析与可视化/index.html) for changing the time scale.
 
-| Layer | Inventory | Overview |
-| --- | --- | --- |
-| **Foundations** | **14 modules** | Semantic tokens & dual themes, page layouts & resizable rail, buttons, inputs & search field, tabs & segments, checkbox, switch, data tables, inline disclosure, overlay panels, context actions, notices, specimen layout, linear icons |
-| **Motion Patterns** | **73 patterns** | Shared markup factories and isolated runtime scripts: **32 default candidates**, **19 conditional**, **22 topic-specific** |
-| **Rules & Lessons** | By task | Use `brief "工单列表"` for work order priorities and layout ideas, or `brief U33` for switch sizing. |
-| **Reference Pages** | **6 in the source repository** | Reading, work orders, motion library, photography, analytics and poster editing |
+Watch the white highlight on the right. It travels a little past the center of the next option before settling under the label.
+
+![A tab indicator glides between labels, a total counts up, and a segmented control changes selection](整页样板/展示/motion.gif)
+
+[Compare all six examples](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/comparison.html) · [Edit a poster](https://whygugesooslim.github.io/Personal-Design-System/整页样板/06_编辑器与创作工具/index.html) · [Explore the motion library](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html)
+
+The toolkit generates the four small demos above. The six full examples live in `整页样板/` in the source repository. Five open offline from their own `index.html` files. The motion library needs the [preview server](#build-from-source).
 
 <details>
-<summary>Explore all 7 categories of the 73 motion patterns</summary>
+<summary>Design notes, widescreen views, and recordings</summary>
 
-| Category | Count | Representative Patterns |
-| --- | --- | --- |
-| Overlays & Containers | 11 | Drawer (01), modal dialog (02), dropdown menu (08), lightbox (10) |
-| Layout & Arrangement | 10 | Masonry (15), scroll snap carousel (17), tabs (18), shrinking sticky header (19) |
-| Surface & Lighting | 14 | Ambient shadow (24), frosted glass (25), film grain (26), shine sweep (33) |
-| Motion & Physics | 16 | Staggered reveal (38), count up (41), scroll progress (45), link underline (47) |
-| State & Feedback | 10 | Toggle switch (52), drawn checkmark (53), progress ring (54), copy feedback (60) |
-| Controls & Inputs | 6 | Segmented control (62), progress steps (63), autocomplete (64), floating label (65) |
-| Interface Details | 6 | Image hover zoom (68), before/after slider (69), pull to refresh (70), sticky action bar (72) |
+### Reader · Jianye 间页
+
+Halfway through an essay, you switch to focus mode. The reading list disappears and the title moves alongside the text. That changes where the lines break, so keeping the same scroll offset could leave you looking at an entirely different passage.
+
+Just before the layout changes, the reader records which paragraph is at the top of the screen and how far you’ve scrolled into it. Once the text reflows, it uses that information to find your place again.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="整页样板/01_阅读与整理/查阅.jpg" alt="An essay with its searchable reading list open"><br><b>查阅 · Browse</b><br>Drag the sidebar edge to make room for longer titles.</td>
+    <td width="50%" valign="top"><img src="整页样板/01_阅读与整理/专注.jpg" alt="The same essay in focus mode with the title beside the text"><br><b>专注 · Focus</b><br>The title moves alongside the essay as the sidebar closes.</td>
+  </tr>
+</table>
+
+[Widescreen view](整页样板/01_阅读与整理/宽屏.jpg) · [Design notes in Chinese](整页样板/01_阅读与整理/DESIGN.md)
+
+### Work orders · Gongwu 工务
+
+In the [work order queue](https://whygugesooslim.github.io/Personal-Design-System/整页样板/02_维修工单/index.html), two maintenance requests can have the same title. On a wide display, the work order number and location each have a column. When you open the details pane in a narrower window, those fields move under the title so you can still tell the requests apart.
+
+![The work order list with equipment details and a building diagram](整页样板/02_维修工单/桌面.jpg)
+
+Opening a row changes what you see in the details pane. The checkboxes decide what to export. With no selection, the export covers the current results in their sort order.
+
+Watch the count as you change queues. It updates with the list, even as the underline is still moving toward the new tab.
+
+![The active tab changes as the list and its count update together](整页样板/展示/orders.gif)
+
+[Widescreen view](整页样板/02_维修工单/宽屏.jpg) · [Design notes in Chinese](整页样板/02_维修工单/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
+
+### Motion library
+
+You can find that moving underline by searching for `切换工单状态` (switch work order status). We’ve indexed the interactions by the tasks they appear in, so you can find a pattern even if you don’t know its name.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="整页样板/03_动效素材库/桌面.jpg" alt="Interactive previews organized by category"><br><b>Compare</b><br>Try a few variations side by side.</td>
+    <td width="50%" valign="top"><img src="整页样板/03_动效素材库/场景检索.jpg" alt="Search results for the next article link"><br><b>Search</b><br>Try “next article” to find the link underline (47).</td>
+  </tr>
+</table>
+
+All three patterns from the animation appear on the work order screen. Tabs (18) switch queues and a segmented control (62) sets the row density. We save the animated counter (41) for summary figures. If you’re refining a search, waiting for a number to finish rolling would only slow you down.
+
+[Widescreen view](整页样板/03_动效素材库/宽屏.jpg) · [Design notes in Chinese](整页样板/03_动效素材库/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
+
+### Photo gallery · Guangce 光册
+
+In the sixth photograph, a sliver of sunlight runs along the horizon to the foot of a rainbow. The frame is almost four times as wide as it is tall.
+
+![A single photograph from the dunes of Colorado, with a filmstrip and caption](整页样板/04_摄影作品与图像浏览/桌面.jpg)
+
+We wanted you to see that whole stretch of light even in the grid. The photos in each row line up along the top and bottom, leaving the width of each image to follow its original proportions. Open a photograph in the lightbox to zoom in and pan across it.
+
+[Source HTML](整页样板/04_摄影作品与图像浏览/index.html) · [Widescreen grid](整页样板/04_摄影作品与图像浏览/宽屏.jpg) · [Design notes in Chinese](整页样板/04_摄影作品与图像浏览/DESIGN.md)
+
+### Bookshop sales · Kedu 刻度
+
+Set the month to March 2026. The solid line runs through the 31st, while the dashed line for February ends three days earlier. Filling those last three days with zeros would invent a drop in sales that never happened.
+
+![A bookshop sales report with a trend chart and revenue breakdown](整页样板/05_数据分析与可视化/桌面.jpg)
+
+The report uses simulated sales from five stores. Pick a day to see which categories brought in the most revenue, compare in-store sales with online and bulk orders, or export one store’s figures as a CSV.
+
+[Source HTML](整页样板/05_数据分析与可视化/index.html) · [Widescreen view](整页样板/05_数据分析与可视化/宽屏.jpg) · [Design notes in Chinese](整页样板/05_数据分析与可视化/DESIGN.md)
+
+### Poster editor · Dieyin 叠印
+
+A print from Hokusai’s *Thirty-six Views of Mount Fuji* spans the middle of this exhibition poster. Replace it with a taller image and you’ll probably want to reconsider the space between the title, the print, and the dates.
+
+![An exhibition poster on the canvas between the layer list and the properties panel](整页样板/06_编辑器与创作工具/桌面.jpg)
+
+Use the layer list on the left to change the stacking order. The tools on the right follow your selection. The guides, grid, and selection handles stay in the editor when you export the poster as a PNG.
+
+[Source HTML](整页样板/06_编辑器与创作工具/index.html) · [Widescreen view](整页样板/06_编辑器与创作工具/宽屏.jpg) · [Design notes in Chinese](整页样板/06_编辑器与创作工具/DESIGN.md)
 
 </details>
-
----
-
-## Quick Start
-
-Use Python 3.10+ with a built library or the prebuilt `Personal-Design-System-2.1.3.zip` toolkit. Extract the toolkit with `.agents` and `.workbuddy` intact and enter `Personal-Design-System/`. Run the commands below at the library root. On Windows, replace `python3` with `py -3`.
-
-<!-- pds:source -->
-Using a GitHub checkout or source ZIP? [Build the library first](#build-from-source).
 <!-- /pds:source -->
 
-Run `init` once to add the page layout and button to `../my-project/design/`.
+## Use Common Tone in a project
+
+Start with the task you’re working on. You can ask your coding agent in English and give it the Chinese search term for a closer match. This example looks up `工单列表` (work order list).
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+```
+
+The result includes suggested components, layout notes, and interactions to test. You can also look up a design decision by its ID. Try `brief U33` to see how we size a switch.
+
+If you’re joining an existing project, read its `DESIGN.md` and `design/project.json` first. They’ll tell you which decisions are already in place and which version of the toolkit to use.
+
+<details>
+<summary>Build a small page from scratch</summary>
+
+This example counts equipment checks with a single button. The command below adds the layout and button files to `../my-project/design/`.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button
 ```
 
-Save the following as `../my-project/index.html`. The value of `data-pds-project` must match `--id`.
+Save the following as `../my-project/index.html`. The `data-pds-project` attribute must match the project ID you passed to `init`.
 
 ```html
 <!doctype html>
@@ -234,66 +206,139 @@ Save the following as `../my-project/index.html`. The value of `data-pds-project
 </html>
 ```
 
-Start a local server and open `127.0.0.1:8000`. Each click on **Record a check** adds one to the count. Press Ctrl+C in the terminal to stop the server.
+Start the server and open `http://127.0.0.1:8000`. Each click on **Record a check** adds one to the total. Press Ctrl+C in the terminal when you’re done.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
 ```
 
-### Existing projects
+</details>
 
-To add a single-select control, use a library with the [same version and implementation fingerprint](个人设计系统/材料采用.md#来源与文件核对) as the project. This command adds the material once and rebuilds the project files. Then use `render` to generate the control markup and insert it into your page.
+<details>
+<summary>Add a component or upgrade the toolkit</summary>
+
+Suppose you want to add a dropdown to that page. First [check which build the project uses](个人设计系统/材料采用.md#来源与文件核对). From the matching toolkit directory, run the command below.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select
 ```
 
-If the original toolkit lacks `--add`, see [Continue development](个人设计系统/材料采用.md#继续开发). If the library is missing, see [Recover the original build](个人设计系统/材料采用.md#找回原构建).
+This keeps the existing components and adds the dropdown to `design/`. Use `render` to generate the markup for the page. Older builds without `--add` support [manual updates](个人设计系统/材料采用.md#继续开发). If you no longer have the matching toolkit, you can [recover the original build](个人设计系统/材料采用.md#找回原构建).
 
-Projects in the 2.0 format support read-only queries and checks across versions. To change versions, preview the upgrade in the target library. Review the differences and preserve local edits before repeating the command with `--apply`.
+For projects in the 2.0 format, you can run searches and checks with a newer toolkit without upgrading. To preview an upgrade, run this command from the version you want to move to.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
 ```
 
-### Offline pages and checks
+Review the proposed changes and back up any local edits before running the command again with `--apply`.
 
-Maintain your application source separately. By default, `inline` prints a standalone HTML starter without writing to disk.
+</details>
+
+<details>
+<summary>Check your page and prepare an offline copy</summary>
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --entry index.html
+```
+
+Along with the static checks, you’ll get a list of things to [verify in a browser](个人设计系统/材料采用.md#复查). For the counter, try narrowing the window to half your screen. Can you see where focus lands when you press Tab? Does Enter still add one to the total?
+
+If you need a single file that opens offline, `inline` prints an HTML template with the styles and scripts embedded.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py inline --project ../my-project --entry offline.html
 ```
 
-Add your content outside the generated sections and save as `../my-project/offline.html`. For later updates, append `--apply` to the command above to [refresh verified sections](个人设计系统/材料采用.md#单文件交付). Run the following check and open the file directly to test it.
+Save the output as `../my-project/offline.html`. Add your own markup and behavior outside the generated sections. For an English page, set `lang="en"` on the root element. You can later [refresh the generated sections](个人设计系统/材料采用.md#单文件交付) by appending `--apply` to the command.
+
+Check the file, then open it directly in a browser to test it offline.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --profile offline --entry offline.html
 ```
 
-For the original example, run `python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --entry index.html`. See [Verification](个人设计系统/材料采用.md#复查) for framework builds and browser checks.
+For React or Vue, see [mounting and cleanup](个人设计系统/材料采用.md#挂载与退出).
 
-### Find materials and guides
+</details>
 
-Optionally look up a task such as a work order list.
+<details>
+<summary>Typography, continuous corners, and color</summary>
 
-```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
-```
+**Room to read**
 
-- For AI agents, start with [AGENTS.md](AGENTS.md), the [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or the [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
-- [Handbook](个人设计系统/手册.md) · [Material integration](个人设计系统/材料采用.md) · [React and Vue](个人设计系统/材料采用.md#挂载与退出) · [Lessons](个人设计系统/经验与纠错.md)
+The interface uses 14px type by default. For a page of prose, we choose the type size and line spacing to suit the width of the text column.
+
+A sidebar that takes up a fifth of a laptop screen can look oddly empty on a wide monitor. We cap its default width at 320px so the extra space goes to the article or table. You can still drag the inner edge of a sidebar or drawer to resize it. If you only need to read one long title, hover over it or give it keyboard focus to reveal the rest.
+
+**The space around a corner**
+
+Buttons, input fields, dropdowns, and segmented controls often sit on the same line. They share a default height of 42px, which you can adjust with `button-height`.
+
+Look closely at the selected segment. The narrow strip of background around the white highlight should look as even through the bend as it does along the straight edge. On a 42px control, the highlight sits 3.5px inside the track. We shorten the semi-axes of its corner curve by that same 3.5px.
+
+The outer curve starts with a reference radius of `height × 14 / 48.5`. The shared styles convert that value to the dimensions of a continuous corner. For a switch, the circular thumb and the curved end of the track share a center when the thumb comes to rest.
+
+**Feedback**
+
+Press a button and its label sinks 1px as the shadow moves inside. A standalone link draws an underline from left to right on hover. In dense lists, a change in row color already tells you where the pointer is, so we leave the underline out. Both themes preserve keyboard focus indicators and respect reduced motion settings.
+
+**Clay and neutral gray**
+
+We use small differences in background color to separate adjacent panels, saving the darkest tones for type and a few key actions. Clay is the default. Switch to neutral gray in the header or build with `--theme neutral`. Photos keep their original colors in either theme.
+
+| Color token | Clay `clay` (default) | Neutral `neutral` | Role |
+| --- | --- | --- | --- |
+| Sidebar surface `canvas` | `#f8f4ef` | `#f7f7f7` | Sidebar and secondary panels |
+| Content surface `paper` | `#fffdf9` | `#fefefe` | Reading and work areas |
+| Primary ink `ink` | `#362a25` | `#292929` | Headings, body copy, and key values |
+| Secondary text `muted` | `#735f55` | `#636363` | Captions, timestamps, and metadata |
+| Accent & focus `accent` | `#94492e` | `#484848` | Links, active indicators, and keyboard focus |
+| Active highlight `soft` | `#f1dfd3` | `#ececec` | Selected item and active navigation link |
+| Off switch `switch-off` | `#cabdb3` | `#c2c2c2` | 36×20px pill track and a round thumb |
+| Search border `search-line` | `#9d887a` | `#8d8d8d` | White fill, 1px resting border |
+| Control track `control-track` | `#eadfd7` | `#e2e2e2` | White highlight with an underline in forced colors mode |
+
+The default palettes avoid green and greenish grays. We reserve warning colors for errors and actions that call for extra care.
+
+</details>
+
+<details>
+<summary>14 foundation modules and 73 interaction patterns</summary>
+
+The foundation modules cover theme settings, page layouts, adjustable sidebars, common controls, tables, overlays, and icons. The motion library includes 32 general patterns, 19 for specific needs, and 22 specialized examples. Use the numbers in parentheses to look up a particular interaction.
+
+| Category | Count | Examples |
+| --- | --- | --- |
+| Overlays & Containers | 11 | Drawer (01), modal dialog (02), dropdown menu (08), lightbox (10) |
+| Layout & Arrangement | 10 | Masonry (15), scroll snap carousel (17), tabs (18), shrinking sticky header (19) |
+| Surface & Lighting | 14 | Ambient shadow (24), frosted glass (25), film grain (26), shine sweep (33) |
+| Motion & Physics | 16 | Staggered reveal (38), count up (41), scroll progress (45), link underline (47) |
+| State & Feedback | 10 | Toggle switch (52), drawn checkmark (53), progress ring (54), copy feedback (60) |
+| Controls & Inputs | 6 | Segmented control (62), progress steps (63), autocomplete (64), floating label (65) |
+| Interface Details | 6 | Image hover zoom (68), before/after slider (69), pull to refresh (70), sticky action bar (72) |
+
+</details>
+
+[Design handbook](个人设计系统/手册.md) · [Integration guide](个人设计系统/材料采用.md) · [Design notes](个人设计系统/经验与纠错.md) (in Chinese)
 
 <!-- pds:source -->
-### Build from source
+<a id="build-from-source" name="build-from-source"></a>
+<details>
+<summary>Build from source</summary>
 
-Install the development dependencies at the repository root and build the library and previews. Repeat the second command if the build becomes stale.
+From the root of a checkout or source archive, install the development dependencies and build the library. For subsequent builds, run the second command.
 
 ```sh
 python3 -m pip install -r 工具/requirements-dev.txt
 python3 -B 工具/check_docs.py --rebuild
 ```
 
-[Back to Quick Start](#quick-start) · [Maintenance guide](工具/维护.md)
+To preview the motion library locally, start the server on [macOS](打开动效预览.command) or [Windows](打开动效预览.cmd). Use the matching script for [macOS](关闭设计服务.command) or [Windows](关闭设计服务.cmd) to stop it.
 
-Open the local preview on [macOS](打开动效预览.command) or [Windows](打开动效预览.cmd). Stop it on [macOS](关闭设计服务.command) or [Windows](关闭设计服务.cmd).
+[Back to Quick start](#quick-start) · [Maintenance guide](工具/维护.md)
+
+</details>
 <!-- /pds:source -->
+
+[AGENTS.md](AGENTS.md) · [Agent skill](.agents/skills/personal-frontend/SKILL.md) · [WorkBuddy skill](.workbuddy/skills/personal-frontend/SKILL.md) · [MIT license](LICENSE)

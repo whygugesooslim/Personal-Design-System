@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
-<style id="personal-frontend-2.1.3">
+<style id="personal-frontend-2.2.0">
 /* pds:css 9ce2d87631f4a72c3cb49eeb */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="kedu"]){
@@ -1183,8 +1183,8 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
       <span class="vbar"></span><span>折页书店</span>
     </div>
     <div class="tools"><div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div><span class="vbar"></span><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="rules"><button class="pds-button pds-button--quiet" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="rules-panel" aria-label="统计口径"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.3" /></svg><span data-pds-sweep>统计口径</span></button><div class="pds-anchor-panel" id="rules-panel" data-anchor-panel popover="manual" role="dialog" aria-label="统计口径" hidden aria-hidden="true" tabindex="-1"><b>统计口径</b><p>每笔演示订单只计入一个门店、品类和渠道，销售额按实收金额汇总。客单价为销售额除以订单数。</p>
-<p>环比按完整自然月计算。趋势横轴以本月为准，上月缺少的日期留空。每月 1 日起每 7 天为一周，最后一周统计剩余天数。</p>
-<p>导出文件包含当前月份和门店的逐日分类数据，不受下方表格排序影响。</p><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
+<p>环比按完整自然月计算。趋势图以本月的日期为准，上月没有的日期留空。从每月 1 日起每 7 天算一周，月底不足 7 天也算一周。</p>
+<p>导出的文件按天列出所选月份和门店的分类明细。给下方表格重新排序不会改变导出顺序。</p><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
       <button class="pds-button pds-button--primary" id="export" data-pds-result="notice"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出数据</button>
     </div>
   </div>
@@ -1263,7 +1263,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js f6312d23d83fb829713b8ebd */
+/* pds:js bf0e9752341e2adc33f81d55 */
 /*!
 MIT License
 
@@ -1290,7 +1290,7 @@ SOFTWARE.
 
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '2.1.3';
+  const release = '2.2.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -4255,7 +4255,7 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "kedu", "version": "2.1.3", "release": "2.1.3", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}});
+const project = Object.freeze({"id": "kedu", "version": "2.2.0", "release": "2.2.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}});
 </script>
 <script id="page-behavior">
 (() => {

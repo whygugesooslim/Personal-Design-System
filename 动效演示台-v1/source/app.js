@@ -248,8 +248,8 @@ function paint({ scroll = true, animate = true, persist = true } = {}) {
     const unstarred = scope === 'stars' && !stars.size;
     empty.querySelector('h2').textContent = unstarred ? '还没有收藏' : '没有匹配的动效';
     empty.querySelector('p').textContent = unstarred
-      ? '点卡片上的星标，把常用动效留在这里。'
-      : '试试“下一篇”“批量选择”，或清空当前筛选。';
+      ? '点卡片上的星标就能收藏动效。'
+      : '可以搜“下一篇”或“批量选择”，也可以清空筛选。';
   }
   if (scroll) gallery.scrollTop = 0;
   if (persist) save();
@@ -349,7 +349,7 @@ function togglePair(id) {
   if (pair.includes(id)) pair = pair.filter(key => key !== id);
   else if (pair.length < 2) pair.push(id);
   else {
-    toast('已选两项，请先移出一项再比较。');
+    toast('一次只能比较两项，请先移出其中一项。');
     return;
   }
   renderPair();

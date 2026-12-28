@@ -1774,7 +1774,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "标签传 value、label 及 content，共用一条指示线，直接平移到新位置。选中后显示对应内容，保留方向键和焦点。"
+        "contract": "标签传 value、label 及 content，共用一条指示线，直接平移到新位置。切换触发 pds:select（detail.value），选中后显示对应内容，保留方向键和焦点。"
       },
       "scenes": [
         "切换与导航",
@@ -5466,7 +5466,7 @@
           "reduced-motion",
           "destroy-remount"
         ],
-        "contract": "items 含唯一 value、label。原生互斥值随选择更新，实测底板平移后轻弹一次，减少动效时直接落位。",
+        "contract": "items 含唯一 value、label。原生互斥值随选择更新，切换触发 pds:select（detail.value），实测底板平移后轻弹一次，减少动效时直接落位。",
         "aliases": [
           "segmented_control"
         ]

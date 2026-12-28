@@ -22,12 +22,20 @@ SAMPLE_FILES={f"整页样板/{p['folder']}/{filename}" for p in SAMPLES.values()
               for filename in ('index.html',p.get('cover','桌面.jpg'))}
 LOCAL_IMAGES={str(ROOT/'整页样板'/p['folder']/'index.html') for p in SAMPLES.values() if p.get('localImages')}
 
+HOME_PAGES = ('index.html', 'index.en.html')
+HOME_IMAGES = {f'首页/{name}-{theme}.jpg'
+               for name in ('reader','tickets','photos','poster','sales','motion')
+               for theme in ('clay','neutral')}
+
+
 def public_paths():
     """Include generated files even when Git ignores them. Never walk the output tree."""
     from build import release_assets
     from project import load_json
     assets,_ = release_assets(load_json(inside(ROOT, ROOT/'个人设计系统/dist/portable.json')))
-    names = SAMPLE_FILES | {
+    names = SAMPLE_FILES | HOME_IMAGES | {
+        *HOME_PAGES,
+        '首页/common-tone.svg', '首页/cover.zh.png', '首页/cover.en.png',
         'LICENSE', '动效演示台-v1/index.html', '动效演示台-v1/comparison.html',
         '动效演示台-v1/source/app.js', '动效演示台-v1/source/catalog.css',
         '动效演示台-v1/source/comparison.js', '个人设计系统/index.html',
@@ -73,7 +81,7 @@ def inject_checker(body, checker):
 
 def public_file(url, paths=None):
     # No directory indexes, archived documents, scratch data, source code or packages.
-    name=unquote(urlsplit(url).path).lstrip('/') or '动效演示台-v1/index.html'
+    name=unquote(urlsplit(url).path).lstrip('/') or 'index.html'
     if '\\' in name or any(not part or part.startswith('.') or ':' in part for part in name.split('/')):
         return None
     if name not in (paths if paths is not None else public_paths()):
