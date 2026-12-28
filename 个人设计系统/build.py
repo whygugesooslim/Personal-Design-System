@@ -6,10 +6,11 @@ sys.dont_write_bytecode = True
 from pds_local import inside, local_url, marked, write
 from pds_review import channels, stamp, Markup
 from project import (RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, TOOLS, control_geometry,
-                     material_files, effect_names, license_text)
+                     material_files, effect_names, implementation_revision, license_text)
 import argparse, json, re, html as esc
-from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
-from foundation_examples import (portable_examples, variant_examples, reference_media,
+from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro
+from foundation_examples import (site_header, studio_sidebar, studio_search, studio_action,
+                                 portable_examples, variant_examples, reference_media,
                                  gesture_examples, scroll_examples, material_examples, feedback_examples, sequence_examples)
 
 ROOT = Path(__file__).resolve().parent
@@ -261,8 +262,8 @@ def release_assets(portable):
     return sorted({*CORE_FILES, *PREVIEW_FILES, *css, *js, 'catalog.json'}), js
 
 
-def release_record(files, version):
-    """Fingerprint exactly what builds and serves the library, in portable UTF-8 text."""
+def source_stamp(files):
+    """The source checkout also tracks documentation, tools and previews."""
     base = ROOT.parent
     inputs = {ROOT/name for name in ('build.py','export.py',*TOOLS,'templates/DESIGN.md','templates/project.json',
               'materials/catalog.json','source/lessons.json','source/system.json','source/stage-preview.css')}
@@ -274,9 +275,8 @@ def release_record(files, version):
     content = {p.relative_to(base).as_posix():inside(base,p).read_text(encoding='utf-8') for p in inputs}
     guide = inside(base, base/'AGENTS.md').read_text(encoding='utf-8')
     content['AGENTS.md'] = [line for line in marked(guide,'rules')[1].splitlines() if line.strip()]
-    content.update((p.relative_to(base).as_posix(), text) for p,text in files.items()
-                   if p != ROOT/'dist/release.json')
-    return json.dumps({'version':version,'revision':stamp(content)}, ensure_ascii=False, indent=2)+'\n'
+    content.update((p.relative_to(base).as_posix(), text) for p,text in files.items())
+    return stamp(content)+'\n'
 
 
 def query_snapshot():
@@ -289,10 +289,8 @@ def query_snapshot():
         for path in [ROOT/'经验与纠错.md', *(out/name for name in names)]:
             if path not in files:
                 files[path] = inside(ROOT,path).read_text(encoding='utf-8')
-        path = out/'system.json'
-        version = json.loads(files[path])['version']
-        path = out/'release.json'
-        if files[path] == release_record(files, version):
+        path = out/'source.stamp'
+        if inside(ROOT,path).read_text(encoding='utf-8') == source_stamp(files):
             return files, []
     except OSError as exc:
         path = Path(exc.filename)
@@ -353,7 +351,9 @@ def release_files():
                                     'profiles':catalog['profiles'], 'workflows':catalog['workflows']}),
                        ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
-    files[out/'release.json'] = release_record(files,system['version'])
+    release = dict(version=system['version'], revision=implementation_revision(system, portable))
+    files[out/'release.json'] = json.dumps(release,ensure_ascii=False,indent=2)+'\n'
+    files[out/'source.stamp'] = source_stamp(files)
     return files
 
 

@@ -242,7 +242,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
 
 ### 已有项目
 
-要增加单选下拉框，在创建项目的原库中运行以下命令。工具会合并选材、去重并重建项目文件。随后用 `render` 生成控件代码并放进业务页面。
+要增加单选下拉框，在[版本和业务实现指纹匹配的库](个人设计系统/材料采用.md#来源与文件核对)运行以下命令。工具会合并选材、去重并重建项目文件。随后用 `render` 生成控件代码并放进业务页面。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select

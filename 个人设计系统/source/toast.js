@@ -1,6 +1,5 @@
-/* 09 owns its stack and timers within the current project. */
+/* 09 shares viewport space across projects. Each instance owns its timers. */
 (() => {
-  const toasts = [];
   const duration = node =>
     Math.max(
       0,
@@ -17,15 +16,18 @@
       animation = null,
       opened = false,
       shownDuration = 0;
-    const originalBottom = surface.style.bottom,
-      entry = { root, surface, opened: () => opened };
-    toasts.push(entry);
+    const originalBottom = surface.style.bottom;
     function arrange() {
+      if (root.hasAttribute('data-toast-local')) return;
+      const stack = root.ownerDocument.querySelectorAll(
+        '[data-pds-toast][data-open=true]:not([data-toast-local]) > [data-toast-surface]'
+      );
       let bottom = 16;
-      for (const row of [...toasts].reverse()) {
-        if (!row.opened() || row.root.hasAttribute('data-toast-local')) continue;
-        row.surface.style.bottom = bottom + 'px';
-        bottom += row.surface.offsetHeight + 8;
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const height = stack[i].offsetHeight;
+        if (!height) continue;
+        stack[i].style.bottom = bottom + 'px';
+        bottom += height + 8;
       }
     }
     function cancel() {
@@ -111,13 +113,12 @@
       attributes: true,
       attributeFilter: ['data-motion']
     });
-    if ('ResizeObserver' in window) ctx.observe(new ResizeObserver(arrange), surface);
-    ctx.on(window, 'resize', arrange);
+    const resize = () => { if (opened) arrange(); };
+    if ('ResizeObserver' in window) ctx.observe(new ResizeObserver(resize), surface);
+    else ctx.on(window, 'resize', resize);
     ctx.cleanup(() => {
       close(true);
-      toasts.splice(toasts.indexOf(entry), 1);
       surface.style.bottom = originalBottom;
-      arrange();
     });
     return { show, close: () => close(), getOpen: () => opened, getDuration: () => shownDuration };
   });

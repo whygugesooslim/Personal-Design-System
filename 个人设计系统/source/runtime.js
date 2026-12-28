@@ -817,7 +817,7 @@ const PersonalDesign = (() => {
     ctx.cleanup(() => {
       delete slot.dataset.themeReady;
     });
-    return { getValue: control.getValue, setTheme: name => apply(name, true) };
+    return { getValue: control.getValue, setTheme: (name, save = true) => apply(name, save) };
   });
   /* theme-picker:end */
   /* sidebar:start */

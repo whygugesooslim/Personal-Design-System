@@ -547,7 +547,7 @@ def project(name, materials):
                     str(root),'--id',name,'--materials',materials],check=True,stdout=subprocess.PIPE)
     return root
 for name in ('alpha','beta'):
-    project(name,'page-layouts,button,field,02,07,08,60,62,67'+(',specimen' if name=='alpha' else ''))
+    project(name,'page-layouts,button,field,02,07,08,09,60,62,67'+(',specimen' if name=='alpha' else ''))
     words='data-pds-msg-width="{width}px" data-pds-msg-unread="{count} unread · {label}" data-pds-msg-clipboard="Copied"' if name=='beta' else ''
     print(f'<section class="pds" data-pds-project="{name}" {words}>')
     print(ui.search_field())
@@ -557,6 +557,7 @@ for name in ('alpha','beta'):
     print(ui.dialog('整页确认','内容'))
     print(ui.command_palette('命令',[dict(label='归档',value='archive')],local=True))
     print(ui.notification_badge(4,label='Mail'))
+    print(ui.toast(),ui.toast(local=True))
     print('<div data-pds-copy-group><button data-pds-copy>Copy</button></div>')
     print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay"></div>')
     print('<div class="pds-specimen"></div></section>')
@@ -621,6 +622,10 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         picker.querySelector('[data-value=neutral]').click();
         verify(clay && a.root.dataset.pdsTheme==='neutral' && accent(a.root)!==clay &&
           b.root.dataset.pdsTheme==='clay' && accent(b.root)===clay,'切换主题只影响当前项目');
+        const theme=a.api.get(picker,'theme'), saved=()=>localStorage.getItem('pds:theme:'+ids[0]);
+        verify(theme.setTheme('clay') && saved()==='clay','默认保存主题');
+        verify(theme.setTheme('neutral',false) && a.root.dataset.pdsTheme==='neutral' &&
+          theme.getValue()==='neutral' && saved()==='clay','临时切换不覆盖已保存的主题');
         picker.querySelector('[data-value=clay]').click();
         verify(accent(a.root)===clay,'恢复陶土主题');
         const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');
@@ -657,6 +662,26 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
           {key,ctrlKey,bubbles:true,cancelable:true}));
         key(a.input,'x');
         verify(a.root.dataset.pdsFocus==='keyboard' && !b.root.dataset.pdsFocus,'焦点状态');
+        const localToast=a.root.querySelector('[data-toast-local]');
+        a.api.get(localToast,'toast').show('局部',{duration:0});
+        const [upper,lower]=[a,b].map(({api,root})=>{
+          const toast=api.get(root.querySelector('[data-pds-toast]:not([data-toast-local])'),'toast');
+          toast.show(root.dataset.pdsProject,{duration:0});
+          const surface=root.querySelector('[data-pds-toast] > [data-toast-surface]');
+          surface.getAnimations().forEach(animation=>animation.finish());
+          return {toast,surface};
+        }).map(t=>({...t,rect:t.surface.getBoundingClientRect()})).sort((x,y)=>x.rect.top-y.rect.top);
+        verify(upper.rect.height && lower.rect.height && Math.abs(lower.rect.top-upper.rect.bottom-8)<1 &&
+          innerHeight-lower.rect.bottom===16 && !localToast.querySelector('[data-toast-surface]').style.bottom,
+          '跨项目全局轻提示间隔 8px，局部提示独立');
+        lower.toast.close();
+        verify(upper.surface.style.bottom==='16px','关闭下方提示后上方提示归位');
+        lower.toast.show('再次显示',{duration:0});
+        verify(parseFloat(upper.surface.style.bottom)>16,'再次显示时上方提示让位');
+        lower.toast.destroy();
+        verify(lower.surface.hidden && !lower.surface.style.bottom && upper.toast.getOpen() &&
+          upper.surface.style.bottom==='16px','卸载下方提示后清理自身并重排相邻项目');
+        upper.toast.close();
         a.entry.destroy(a.root);
         verify(!a.root.querySelector('.pds-splitter'),'移除侧栏拖边');
         verify(a.clear()==='ABC' && !a.api.get(a.field,'search') && !a.root.dataset.pdsFocus,'清理首个项目');

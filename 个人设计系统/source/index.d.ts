@@ -23,16 +23,31 @@ type Callbacks = {
   onCopy?(text: string): Result<boolean>;
 };
 type Options = Callbacks & Record<string, unknown>;
+type ItemValue = string | number;
 type TableState = {
   sort: { key: string; direction: 'ascending' | 'descending' } | null | undefined;
   current: string | null; selected: string[]; count: number;
 };
-type TableOptions = { sort?: TableState['sort']; current?: string | null; selected?: Iterable<string> };
+type TableOptions = { sort?: TableState['sort']; current?: ItemValue | null; selected?: Iterable<ItemValue> };
+type ControlOptions = {
+  table: TableOptions;
+  sidebar: { drawer?: HTMLElement };
+  'scroll-reveal': { forceFallback?: boolean };
+};
 type Panel = {
   open(): boolean; close(reason?: string): boolean; getOpen(): boolean;
   getBusy(): boolean; run(action: string): Promise<boolean>;
 };
 type Task = { run(): Promise<boolean>; cancel(): boolean; getBusy(): boolean };
+type Counter = {
+  setValue(value: number, options?: { animate?: boolean; start?: number }): boolean;
+  getValue(): number; getTarget(): number; replay(): boolean; cancel(): void;
+};
+type Replay = { replay(): boolean; cancel(): boolean };
+type Sequence = Replay & { getState(): 'idle' | 'playing' | 'settled' };
+type TextEffect = Replay & { setText(text: string): boolean; getText(): string; getPlaying(): boolean };
+type Material = { setActive(value: boolean): boolean; getActive(): boolean };
+type FeedItem = { value: string; label: string; text?: string; content?: string; node?: Node };
 
 /** Common controls. A material must be included in the project before use. */
 export interface Controls {
@@ -48,20 +63,86 @@ export interface Controls {
   'copy-feedback': { copy(text: string): Promise<boolean> };
   'copy-button': { copy(): Promise<boolean>; cancel(): boolean; setText(value: string): boolean };
   table: { refresh(next?: TableOptions): TableState; getState(): TableState };
+  reorder: {
+    getOrder(): string[];
+    setOrder(values: readonly ItemValue[], reason?: string, value?: ItemValue | null): boolean;
+    reset(): boolean; cancel(): void;
+  };
+  stack: {
+    getOrder(): string[]; advance(direction?: number, reason?: string): boolean;
+    getBusy(): boolean; reset(): boolean;
+  };
+  swipe: {
+    getOrder(): string[]; open(value: ItemValue, on?: boolean): boolean; close(): boolean;
+    remove(value: ItemValue): Promise<boolean>; restore(value: ItemValue): boolean;
+    syncRemoved(values: readonly ItemValue[]): boolean; getBusy(): boolean; cancel(): void;
+  };
   overlay: Panel;
   anchored: Panel & { refresh(): void; measure(): void };
+  command: { filter(): false | void; getQuery(): string };
+  lightbox: {
+    load(index: number): boolean; open(index?: number): boolean | undefined;
+    close(): boolean | undefined; getIndex(): number;
+  };
+  fab: { open(): boolean; close(): boolean; getOpen(): boolean; getBusy(): boolean; run(action: string): Promise<boolean> };
   toast: {
     show(text: string, options?: { duration?: number }): boolean;
     close(): false | void; getOpen(): boolean; getDuration(): number;
   };
   'loading-button': Task;
-  skeleton: Task & { load(): Promise<boolean>; setText(text: string): boolean; setNode(node: Node): boolean; getLoaded(): boolean };
+  skeleton: Task & {
+    load(): Promise<boolean>; setText(text: string): boolean; setContent(text: string): boolean;
+    setNode(node: Node): boolean; getLoaded(): boolean;
+  };
+  confetti: Task & { celebrate(): boolean };
+  'count-up': Counter;
+  'progress-ring': Counter;
   'notification-badge': { getCount(): number; setCount(count: number, options?: { animate?: boolean }): boolean };
+  'floating-field': { getValue(): string; setValue(value: string): boolean };
+  'password-strength': { getLevel(): number; setLevel(level: number, description?: string): boolean };
   'validation-field': { validate(): Promise<boolean>; getValue(): string; clearError(): boolean; cancel(): boolean };
   autocomplete: {
     query(value?: string): Promise<boolean>; close(): boolean; cancel(): boolean;
     getValue(): string; getSelectedValue(): string; setItems(data: readonly Option[]): boolean;
   };
+  stepper: {
+    getIndex(): number; setIndex(index: number): boolean; next(): Promise<boolean>; previous(): Promise<boolean>;
+    cancel(): boolean; measure(): boolean;
+  };
+  infinite: {
+    load(): Promise<boolean>; reset(items: readonly FeedItem[], options?: { cursor?: string; done?: boolean }): boolean;
+    getValues(): string[]; getCursor(): string; getDone(): boolean; getBusy(): boolean;
+  };
+  refresh: { refresh(): Promise<boolean>; getBusy(): boolean; cancel(): void };
+  like: { getLiked(): boolean; setLiked(value: boolean, options?: { animate?: boolean; reason?: string }): boolean };
+  compare: { getValue(): number; setValue(value: number): boolean };
+  carousel: {
+    measure(): boolean; next(): boolean; previous(): boolean; goTo(value: ItemValue): boolean;
+    getIndex(): number; getValue(): string | null;
+  };
+  continuous: {
+    measure(): boolean; setOffscreen(value: boolean): void; pause(): boolean; resume(): boolean;
+    getPaused(): boolean; getDistances(): number[];
+  };
+  'scroll-story': { measure(): void; getValue(): string | null; getIndex(): number };
+  'scroll-progress': { measure(): void; getValue(): number };
+  'scroll-header': { measure(): void; getState(): { max: number; y: number; hidden: boolean; shrink: boolean } };
+  'scroll-reveal': { getMode(): 'native' | 'fallback' | 'static' };
+  parallax: { measure(): void; getRange(): number };
+  'sticky-actions': { run(action: string): Promise<boolean>; measure(): boolean; getBusy(): boolean };
+  'material-reveals': Material;
+  'material-surfaces': Material & { setPaused(value: boolean): boolean; getPaused(): boolean };
+  'shared-object': {
+    setOpen(open: boolean, options?: { focus?: boolean }): boolean;
+    open(): boolean; close(): boolean; toggle(): boolean; getOpen(): boolean;
+  };
+  'easing-compare': Sequence;
+  'spring-drop': Sequence;
+  'stagger-reveal': Sequence;
+  'ripple-button': { pulse(x?: number, y?: number): boolean; cancel(): boolean };
+  'text-scramble': TextEffect;
+  typewriter: TextEffect;
+  'masked-lines': Replay;
 }
 export type Controller<K extends string = string> = { destroy(): void } & (K extends keyof Controls ? Controls[K] : unknown);
 
@@ -91,7 +172,7 @@ export const PersonalDesign: {
   mount<R extends Root>(root: R, accepts?: Accepts): R;
   destroy(root?: Root, accepts?: Accepts): void;
   register(kind: string, selector: string, factory: (element: HTMLElement, ctx: Scope, options: Options) => object | void): void;
-  create<K extends string>(kind: K, element: Element, options?: K extends 'table' ? TableOptions : Options): Controller<K>;
+  create<K extends string>(kind: K, element: Element, options?: K extends keyof ControlOptions ? ControlOptions[K] : Options): Controller<K>;
   get<K extends string>(element: Element | null, kind: K): Controller<K> | undefined;
   uniqueId(element: Element, prefix: string): string;
   message(element: Element, key: string, fallback: string, values?: Record<string, string | number>): string;

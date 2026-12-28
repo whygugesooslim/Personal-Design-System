@@ -242,7 +242,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
 
 ### Existing projects
 
-To add a single-select control, run this command in the library build that created the project. It adds the material once and rebuilds the project files. Then use `render` to generate the control markup and insert it into your page.
+To add a single-select control, use a library with the [same version and implementation fingerprint](个人设计系统/材料采用.md#来源与文件核对) as the project. This command adds the material once and rebuilds the project files. Then use `render` to generate the control markup and insert it into your page.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select

@@ -23,12 +23,10 @@ OUTPUTS = {'design/'+name for name in ('index.css', 'index.js', 'index.d.ts', 'i
 sys.path.insert(0, str(SYSTEM))
 
 
-def cli(*args, library=ROOT, script=CLI, reject=None, notice=None):
+def cli(*args, library=ROOT, script=CLI, reject=None):
     result = subprocess.run([sys.executable, '-S', '-B', script, *args], cwd=library,
                             capture_output=True, text=True, encoding='utf-8')
     if reject is None and not result.returncode:
-        if notice and notice not in result.stderr:
-            raise AssertionError(f'{args} 缺少来源提示 {notice}，实际为 {result.stderr}')
         return result.stdout
     if reject and result.returncode in (1, 2) and not result.stdout:
         error = json.loads(result.stderr)
@@ -347,44 +345,70 @@ class Baseline(unittest.TestCase):
             self.assertIn('U30', {w['id'] for w in report['warnings']})
 
     def test_upgrade(self):
-        # 同一次构建中，预览注释不影响任何项目，表格改动只影响选用了表格的项目。
         src = self.source_copy()
-        preview = src/SYSTEM.name/'source/stage-preview.css'
-        preview.write_text(read(preview)+'\n/* Preview only. */\n', encoding='utf-8')
-        table = src/SYSTEM.name/'source/table.js'
+        lib = src/SYSTEM.name
+        shutil.copytree(DIST, lib/'dist')
+
+        def rebuild():
+            subprocess.run([sys.executable, '-B', SYSTEM.name+'/build.py'], cwd=src, check=True, stdout=subprocess.PIPE)
+
+        # 预览和工具变化会让源码库过期，重建后仍能继续开发原项目。
+        self.init('button', '--theme', 'neutral')
+        initial = self.settings()
+        for name, change in [('source/stage-preview.css', '.pds-preview-only{padding:1px}'),
+                             ('pds_intent.py', '# Search only.'), ('pds_check.py', '# Check only.')]:
+            path = lib/name
+            path.write_text(read(path)+'\n'+change+'\n', encoding='utf-8')
+        self.project('build', '--add', 'select', library=src, reject='--rebuild')
+        self.assertEqual(self.settings(), initial)
+        rebuild()
+        self.assertEqual(json.loads(read(lib/'dist/release.json')), initial['baseline'])
+        self.project('build', '--add', 'select', library=src)
+        self.assertEqual(self.settings()['materials'], ['button', 'effect-08'])
+        self.settings(tokens={'button-height': '40px'})
+        self.project('build', library=src)
+        self.assertIn('--pds-button-height:40px', read(self.app/'design/index.css'))
+        self.assert_delivery()
+        self.app.rename(self.root/'原项目')
+
+        # 表格实现已变，即使只选按钮的项目五份文件完全相同，也不能跨指纹生成。
+        table = lib/'source/table.js'
         marker = 'PersonalDesign.testTableRevision = 1;'
         table.write_text(read(table)+'\n'+marker+'\n', encoding='utf-8')
-        subprocess.run([sys.executable, '-B', SYSTEM.name+'/build.py'], cwd=src, check=True, stdout=subprocess.PIPE)
+        rebuild()
         self.init('button', '--theme', 'neutral', library=src)
         (self.app/'DESIGN.md').write_bytes('保留自定的分栏布局。'.encode())
         (self.app/'业务.txt').write_bytes(b'project data')
-        current = json.loads(read(DIST/'release.json'))
+        current = initial['baseline']
         baseline = self.settings()['baseline']
         self.assertEqual(current['version'], baseline['version'])
         self.assertNotEqual(current['revision'], baseline['revision'])
-        pristine = snapshot(self.app)
-        self.assertNotIn('upgrade --project', self.status()['next'])
-        self.assertEqual(query('check', '--project', self.app)['baseline'], baseline)
-        self.assertFalse(json.loads(self.project('build'))['changed'])
-        # 同版本可重现已有产物，新增材料仍须使用原构建。
-        self.project('build', '--add', 'select', reject='version-mismatch')
-        self.assertEqual(snapshot(self.app), pristine)
+        self.assertEqual(initial['files'], self.settings()['files'])
         render = ('render', 'button', '--props', '{"label":"保存"}')
         inline = ('inline', '--entry', 'index.html')
-        self.assertIn('>保存</button>', self.project(*render, notice=current['revision']))
+
+        def reject_generation():
+            self.assertRegex(self.status()['next'], '原构建|原库|upgrade')
+            for args in [('build',), ('build', '--add', 'select'), render, inline]:
+                self.project(*args, reject='version-mismatch')
+
+        pristine = snapshot(self.app)
+        self.assertEqual(query('check', '--project', self.app)['baseline'], baseline)
+        reject_generation()
+        self.assertEqual(snapshot(self.app), pristine)
         js = self.app/'design/index.js'
         original = js.read_bytes()
-        self.assertIn(original.decode().strip(), self.project(*inline))
-        self.assertEqual(snapshot(self.app), pristine)
         js.unlink()
         self.project('check', reject='missing-project-entry')
-        self.project('build')
+        self.project('build', reject='version-mismatch')
+        self.assertFalse(js.exists())
+        self.project('build', library=src)
         self.assertEqual(snapshot(self.app), pristine)
         js.write_bytes(b'// local changes')
         edited = snapshot(self.app)
         self.project('check', reject='stale-project')
-        self.project('build', reject='design/index.js')
-        self.project(*inline, reject='design/index.js')
+        self.project('build', library=src, reject='design/index.js')
+        self.project(*inline, library=src, reject='design/index.js')
         self.project('upgrade', '--apply', reject='conflict')
         self.assertEqual(snapshot(self.app), edited)
         js.write_bytes(original)
@@ -408,10 +432,8 @@ class Baseline(unittest.TestCase):
                 self.project('check', reject='missing.png')
             entry.write_text(page, encoding='utf-8')
             before = snapshot(self.app)
-            self.assertRegex(self.status()['next'], '原构建|原库|upgrade')
             self.check_other_source(current)
-            for args in [('build',), ('build', '--add', 'select'), render, inline]:
-                self.project(*args, reject='version-mismatch')
+            reject_generation()
             plan = json.loads(self.project('upgrade'))
             self.assertFalse(plan['applied'])
             self.assertEqual(set(plan['replace']), changes)

@@ -1,14 +1,44 @@
 """Human-readable specimens; controls use the actual foundation implementation."""
 from html import escape
-from pathlib import Path
-import importlib.util
 import re
 from urllib.parse import quote
 
-_spec=importlib.util.spec_from_file_location('pds_reference_markup',Path(__file__).with_name('pds_markup.py'))
-_markup=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(_markup)
-checkbox,disclosure,icon=_markup.checkbox,_markup.disclosure,_markup.icon
+import pds_markup as _markup
+from pds_markup import checkbox, disclosure, icon
 
+
+def site_header(manifest, *, prefix='', current=None, search=None):
+    """Compose a stable site's header from its own shared navigation manifest."""
+    items=[{**item,'href':prefix+item['href'],'current':item['label']==current} for item in manifest['items']]
+    return _markup.page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library',search=search)
+
+
+def studio_action(label, href, ident, symbol='arrow'):
+    """Inline 47 link with its original motion, plus a direction glyph."""
+    link=_markup.underline_links([{'label':label,'href':href,'symbol':symbol}],label=label,ident=ident)
+    return '<div class="studio-action">'+link+'</div>'
+
+
+def studio_sidebar(key, label, groups, *, trusted_html=False, footer='', extra=''):
+    """Native links support direct URLs, history and the same resizable rail on each page."""
+    footer=_markup._content(footer,trusted_html)
+    extra=_markup._content(extra,trusted_html)
+    parts=[]
+    for title, entries in groups:
+        if not entries: continue
+        group=['<h2>'+escape(title)+'</h2>'] if title else []
+        for ident, name, symbol, count in entries:
+            number='' if count is None else '<small>'+escape(str(count))+'</small>'
+            group.append(f'<a href="#{escape(ident)}" data-studio-link>{icon(symbol)}'
+                         f'<span class="pds-title"><span>{escape(name)}</span></span>{number}</a>')
+        parts.append('<div class="studio-group">'+''.join(group)+'</div>')
+    return (f'<aside class="studio-side" data-pds-sidebar="{escape(key)}" aria-label="{escape(label)}">'
+            f'<div class="studio-index pds-scroll-region" data-pds-title-list><nav>{"".join(parts)}</nav>{extra}</div>'
+            + ('<footer>'+footer+'</footer>' if footer else '')+'</aside>')
+
+
+def studio_search(label, placeholder):
+    return dict(label=label,placeholder=placeholder,ident='studio-search',maxlength=128,shortcut='/',keys='/')
 
 
 def reference_media():
@@ -208,7 +238,7 @@ def render(system, *, catalog=None, materials=()):
         return [(code,title,symbol,None) for code,title,symbol,ids in group if allowed.intersection(ids)]
     tail=menu(pages)
     if effect_samples:tail.append(('project-materials','采用的动效','motion',len(effect_samples)))
-    nav=_markup.studio_sidebar('reference','项目基准目录',[
+    nav=studio_sidebar('reference','项目基准目录',[
         ('视觉语言',[('foundations','主题配色','palette',None),('reference-type','中文排版','type',None),
                     ('reference-sizes','间距与圆角','measure',None),('foundation-linear-icons','线性图标','grid',None)]),
         ('控件与状态',menu(controls)),('页面与动效' if effect_samples else '页面',tail)],

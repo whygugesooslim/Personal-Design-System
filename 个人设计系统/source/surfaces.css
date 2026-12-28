@@ -10,10 +10,9 @@
 .pds-material[data-raised=true] .d-el .s3{transform:translateY(-10px);box-shadow:0 26px 46px -14px rgba(var(--pds-shadow-rgb),.34)}
 .pds-material[data-raised=true] .d-el .s2{transform:translateY(-4px)}
 .pds-material .d-in{position:relative;display:grid;place-items:center;gap:10px}
-.pds-material .d-in .box{width:100%;height:100%;background:#EFEADA;border:1px solid var(--line);
+.pds-material .d-in .box{width:100%;border:1px solid var(--line);
     transition:box-shadow .45s var(--ease),background .45s var(--ease)}
-.pds-material .d-in.lit .box{background:#E8E2D1;
-    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(var(--pds-shadow-rgb),.14),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.24)}
+.pds-material .d-in.lit .box{box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(var(--pds-shadow-rgb),.14),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.24)}
 .pds-material .d-sh{position:relative;display:flex;align-items:center;justify-content:center;gap:26px}
 .pds-material .d-sh .b{width:100%;height:100%;background:var(--card);
     box-shadow:0 14px 4px -2px rgba(var(--pds-shadow-rgb),.34)}
@@ -64,8 +63,7 @@
     transition:box-shadow .28s var(--ease);font:inherit;font-size:var(--pds-control-font);color:var(--ink2)}
 .pds-material .d-neu .pad:active{box-shadow:var(--pds-neumorphic-pressed)}
 .pds-material .d-gt{position:relative;display:grid;place-items:center}
-.pds-material .d-gt b{font-size:34px;letter-spacing:-.03em;
-    background:linear-gradient(90deg,#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E);
+.pds-material .d-gt b{background:linear-gradient(90deg,#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E);
     background-size:280% 100%;background-repeat:repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;
     animation:pds-effect-gt calc(7s / 1.8) linear infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-gt{from{background-position:0% 0}to{background-position:155.555555556% 0}}
@@ -77,10 +75,6 @@
     transform:rotate(12deg);animation:pds-effect-shine 3s var(--ease) infinite;animation-play-state:var(--pds-loop-state,running)}
 /* Travel is 190% of the card, or 190/42 widths of the sheen. */
 @keyframes pds-effect-shine{0%{transform:translateX(0) rotate(12deg)}55%,100%{transform:translateX(calc(19000% / 42)) rotate(12deg)}}
-@media(max-width:1000px){
-}
-.pds-material .d-el .s,.pds-material .d-sh .b,.pds-material .d-shine .b,.pds-material .d-gb .b,.pds-material .d-in .box{border-radius:14px;corner-shape:var(--pds-corner-profile)}
-.pds-material .d-glass .p{border-radius:14px;corner-shape:var(--pds-corner-profile)}
 .pds-material .d-glass .p b{border-radius:6px;corner-shape:var(--pds-corner-profile)}
 .pds-material .d-gb .b{--ang:var(--pds-effect-angle)}
 .pds-material .d-glass .p{border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}

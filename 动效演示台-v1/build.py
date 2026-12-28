@@ -12,7 +12,7 @@ sys.path.insert(0, str(SYSTEM))
 sys.dont_write_bytecode = True
 from pds_local import write
 from project import entry_dependencies, license_text
-from foundation_examples import variant_examples
+from foundation_examples import variant_examples, site_header, studio_sidebar, studio_search, studio_action
 import pds_intent as index
 import pds_markup as ui
 
@@ -240,8 +240,8 @@ def details(c, chapters, motion, version, files):
 
 def sample_gallery(site, cases, version):
     """Keep the published fourth URL. Each view runs the real page at a known viewport."""
-    header=ui.site_header(site,prefix='../',current='整页样板',
-                          search=ui.studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
+    header=site_header(site,prefix='../',current='整页样板',
+                          search=studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
     samples=site['samples']
     profiles=json.loads((SYSTEM/'dist/catalog.json').read_text(encoding='utf-8'))['profiles']
     views=json.loads((ROOT.parent/'工具/viewports.json').read_text(encoding='utf-8'))
@@ -265,7 +265,7 @@ def sample_gallery(site, cases, version):
               <span class="pds-mono">{num}</span><span class="pds-title"><span>{label}</span></span></a>''')
             instructions.append(f'''<div class="sample-instruction" id="{loc}"{'' if i==0 else ' hidden'}>
               <div class="sample-instruction-title"><span class="pds-mono">{num}</span><strong>{label}</strong></div>
-              <p>{action}</p>{ui.studio_action("查看动效","index.html#"+case["id"],loc+"-more")}</div>''')
+              <p>{action}</p>{studio_action("查看动效","index.html#"+case["id"],loc+"-more")}</div>''')
         groups.append(f'''<nav aria-label="{project}的动效" data-sample-uses="{code}" class="studio-group sample-uses"{' hidden' if order else ''}>
            <h2>页面中的动效<small>{len(actions)}</small></h2>{"".join(rows)}</nav>''')
         mode=ui.segment(modes,label=project+'预览尺寸',value='desktop')
@@ -279,7 +279,7 @@ def sample_gallery(site, cases, version):
          <footer class="sample-caption"><span>{order+1:02}　/　{len(samples):02}</span>
            <span class="sample-size pds-mono"></span></footer>
         </section>''')
-    rail=ui.studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups),trusted_html=True)
+    rail=studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups),trusted_html=True)
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <!--
 {license_text()}-->
@@ -309,7 +309,7 @@ def main():
     version=release['version']
     search=dict(label='搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',
                            ident='lab-search',maxlength=128,shortcut='/',keys='/',extra_class='lab-search')
-    header=ui.site_header(site,prefix='../',current='动效库',search=search)
+    header=site_header(site,prefix='../',current='动效库',search=search)
     # Start with representative live applications, then keep number order within each group.
     first=(18,41,62,47,53,63,54,10,38)
     def placement(c):

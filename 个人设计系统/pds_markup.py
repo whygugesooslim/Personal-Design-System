@@ -874,40 +874,6 @@ def page_intro(title, description, *, eyebrow='', meta=''):
     return '<header class="pds-page-intro">'+('<p class="pds-eyebrow">'+escape(eyebrow)+'</p>' if eyebrow else '')+'<h1>'+escape(title)+'</h1><p class="pds-page-lead">'+escape(description)+'</p>'+('<p class="pds-page-meta">'+escape(meta)+'</p>' if meta else '')+'</header>'
 
 
-def site_header(manifest, *, prefix='', current=None, search=None):
-    """Compose a stable site's header from its own shared navigation manifest."""
-    items=[{**item,'href':prefix+item['href'],'current':item['label']==current} for item in manifest['items']]
-    return page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library',search=search)
-
-
-def studio_action(label, href, ident, symbol='arrow'):
-    """Inline 47 link with its original motion, plus a direction glyph."""
-    link=underline_links([{'label':label,'href':href,'symbol':symbol}],label=label,ident=ident)
-    return '<div class="studio-action">'+link+'</div>'
-
-
-def studio_sidebar(key, label, groups, *, trusted_html=False, footer='', extra=''):
-    """Native links support direct URLs, history and the same resizable rail on each page."""
-    footer=_content(footer,trusted_html)
-    extra=_content(extra,trusted_html)
-    parts=[]
-    for title, entries in groups:
-        if not entries: continue
-        group=['<h2>'+escape(title)+'</h2>'] if title else []
-        for ident, name, symbol, count in entries:
-            number='' if count is None else '<small>'+escape(str(count))+'</small>'
-            group.append(f'<a href="#{escape(ident)}" data-studio-link>{icon(symbol)}'
-                         f'<span class="pds-title"><span>{escape(name)}</span></span>{number}</a>')
-        parts.append('<div class="studio-group">'+''.join(group)+'</div>')
-    return (f'<aside class="studio-side" data-pds-sidebar="{escape(key)}" aria-label="{escape(label)}">'
-            f'<div class="studio-index pds-scroll-region" data-pds-title-list><nav>{"".join(parts)}</nav>{extra}</div>'
-            + ('<footer>'+footer+'</footer>' if footer else '')+'</aside>')
-
-
-def studio_search(label, placeholder):
-    return dict(label=label,placeholder=placeholder,ident='studio-search',maxlength=128,shortcut='/',keys='/')
-
-
 def select_control(options=(), *, label, ident='', name='', selected=None, disabled=False):
     """Native form state and shared chevron. Effect 08 enhances the open list on mount."""
     attrs=' class="pds-select" aria-label="'+escape(label,quote=True)+'"'

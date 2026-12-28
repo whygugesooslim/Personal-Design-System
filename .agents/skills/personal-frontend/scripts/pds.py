@@ -116,7 +116,7 @@ def material_ids(items, text):
 
 def add_hint(project, material):
     if not project.same_source:
-        return '添加材料请使用项目原库，见 个人设计系统/材料采用.md#找回原构建。'
+        return projects.source_hint(project.config['baseline'])
     return f'如需添加，运行 build --project "{project.root}" --add {material}。'
 
 
@@ -274,7 +274,6 @@ def inline(project, name):
     page = local_file(project.root,project.root,name)
     if page.suffix.lower() not in ('.html','.htm') or page.is_dir():
         abort('invalid-entry','请指定项目内 HTML 相对路径。')
-    project.require_generation()
     from pds_check import checked_entry
     entry = checked_entry(project)
     parts = projects.inline_entries(entry,project.path.parent,page)
@@ -283,6 +282,18 @@ def inline(project, name):
     return ('<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">\n'
             f'<style>{parts["style"]}</style>\n<body class="pds" data-pds-project="{project.config["id"]}">\n'
             f'<script type="module">{parts["script"]}mount(document);\n</script></body></html>')
+
+
+def render(args, items, project):
+    item = require(items,args.material)
+    option = index.control(item,args.material)
+    if project and item['id'] not in project.config['materials']:
+        abort('not-adopted', '项目尚未选用 '+item['id']+'。'+add_hint(project, option.get('render', item['id'])))
+    fn = factory(option)
+    try:
+        return fn(**json_object(args.props))
+    except (TypeError, ValueError) as exc:
+        abort('invalid-props',str(exc))
 
 
 def check(args, root):
@@ -319,6 +330,8 @@ def run(args):
     if cmd == 'check':
         return check(args,root)
     project = Project(root/CONFIG) if root else None
+    if project and (cmd in ('build', 'render', 'inline') or cmd == 'example' and args.destination):
+        projects.require_release(project.config, project.release)
     if cmd == 'inspect':
         return dict(inspect_project(root,project.config), **project.notice())
     if cmd == 'build' and args.add is None:
@@ -326,9 +339,7 @@ def run(args):
     if cmd == 'inline':
         return inline(project,args.entry)
     if cmd == 'example':
-        if project and args.destination:
-            project.require_generation()
-        elif not project and not args.destination:
+        if not project and not args.destination:
             export.ensure_current()
         from examples import example
         result = example(args.name,args.destination)
@@ -356,22 +367,7 @@ def run(args):
     if cmd == 'search':
         matches = index.search(items,catalog,args.query)
         return dict(release,totalMatches=len(matches),results=[summary(i,c,project) for i,c in matches[:args.limit]])
-    if project:
-        project.require_generation()
-    item = require(items,args.material)
-    option = index.control(item,args.material)
-    if project and item['id'] not in project.config['materials']:
-        abort('not-adopted', '项目尚未选用 '+item['id']+'。'+add_hint(project, option.get('render', item['id'])))
-    fn = factory(option)
-    try:
-        markup = fn(**json_object(args.props))
-    except (TypeError, ValueError) as exc:
-        abort('invalid-props',str(exc))
-    if project and not project.same_source:
-        print(f"本次 HTML 由当前库 {release['version']}（{release['revision']}）生成。"
-              f"项目固定的 revision 为 {project.config['baseline']['revision']}，五份生成文件的登记散列均可重现。",
-              file=sys.stderr)
-    return markup
+    return render(args,items,project)
 
 
 if __name__ == '__main__':
