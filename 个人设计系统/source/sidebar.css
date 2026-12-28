@@ -20,7 +20,7 @@
 .pds-columns>main{flex:1 0 min(360px,100%);min-width:0}
 .pds .pds-columns>[data-pds-sidebar]{
   --pds-column-limit:calc((100cqw - 360px) / 2);
-  width:var(--pds-rail-choice,min(max(20cqw,var(--pds-rail-min)),var(--pds-rail-cap,320px)));
+  width:var(--pds-rail-choice,min(max(18cqw,var(--pds-rail-min)),var(--pds-rail-cap,320px)));
   min-width:var(--pds-rail-floor,184px);max-width:min(34cqw,var(--pds-column-limit))
 }
 .pds .pds-columns>[data-pds-sidebar][data-pds-side=right]{

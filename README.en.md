@@ -269,7 +269,7 @@ For React or Vue, see [mounting and cleanup](个人设计系统/材料采用.md#
 
 The interface uses 14px type by default. For a page of prose, we choose the type size and line spacing to suit the width of the text column.
 
-A sidebar that takes up a fifth of a laptop screen can look oddly empty on a wide monitor. We cap its default width at 320px so the extra space goes to the article or table. You can still drag the inner edge of a sidebar or drawer to resize it. If you only need to read one long title, hover over it or give it keyboard focus to reveal the rest.
+For a detailed table of contents, start with a left sidebar that takes up 18% of the window. We cap its default width at 320px so the extra space goes to the article or table. You can still drag the inner edge of a sidebar or drawer to resize it. If you only need to read one long title, hover over it or give it keyboard focus to reveal the rest.
 
 **The space around a corner**
 

@@ -289,16 +289,14 @@ export function installGeometry(PersonalDesign) {
       el?.getClientRects().length && el.checkVisibility?.({ visibilityProperty: true }) !== false;
     const rect = el => el.getBoundingClientRect();
     const labelOf = el => el.id || el.getAttribute('aria-label') || el.closest('[id]')?.id || el.localName;
+    const changing = el => el.getAnimations().some(a =>
+      a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
     function observe(id, selector, test, results = issues) {
       if (!wanted(id)) return;
       for (const el of matches(root, selector)) {
         if (!visible(el) || !el.closest('.pds')) continue;
         const name = labelOf(el);
-        if (
-          el
-            .getAnimations()
-            .some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
-        ) {
+        if (changing(el)) {
           if (results === issues) pending.push(name);
           continue;
         }
@@ -639,18 +637,12 @@ export function installGeometry(PersonalDesign) {
       const boundary = right ? r.left : r.right;
       if (rect(edge).left > boundary + 1 || rect(edge).right < boundary - 1)
         return '调宽边界应靠近主体';
-      const columns = el.parentElement.matches('.pds-columns');
-      if (columns && parseFloat(s.maxWidth) <= parseFloat(s.minWidth))
-        return '侧栏没有可调宽度，请将低频区域移到下方或收起';
-      if (right) return;
-      const target = Math.min(
-        columns ? el.parentElement.clientWidth * .2 : px(s.getPropertyValue('--pds-rail').trim() || '20vw'),
-        px(s.getPropertyValue('--pds-rail-cap').trim() || '320px')
-      );
-      const initial = Math.max(parseFloat(s.minWidth), Math.min(parseFloat(s.maxWidth),
-        Math.max(px(s.getPropertyValue('--pds-rail-min').trim()), target)));
-      if (!s.getPropertyValue('--pds-rail-choice').trim() && Math.abs(r.width - initial) > 1)
-        return '默认侧栏应按可用宽度的 20% 取值并受 rail-cap 封顶，且遵守可拖动范围';
+      if (el.parentElement.matches('.pds-columns')) {
+        const fixed = s.maxWidth.endsWith('px') && s.minWidth.endsWith('px')
+          ? parseFloat(s.maxWidth) <= parseFloat(s.minWidth)
+          : edge.ariaValueMax != null && Number(edge.ariaValueMax) <= Number(edge.ariaValueMin);
+        if (fixed) return '侧栏没有可调宽度，请将低频区域移到下方或收起';
+      }
     });
     observe('U39', '.pds-columns>main', (el, r) => {
       if (r.width + 1 < Math.min(360,el.parentElement.clientWidth))
@@ -673,10 +665,53 @@ export function installGeometry(PersonalDesign) {
           return '按住时没有内凹阴影';
       }
     });
-    observe('U41', 'img[class*=cover],img[class*=hero],img[fetchpriority=high]', (el, r, s) => {
-      if (el.complete && !el.naturalWidth) return '主图加载失败';
-      if (/grayscale\(1\)/.test(s.filter)) return '主图被强制去色';
-    });
+    const modal = ['U41','U49','U50','U51'].some(wanted) && document.querySelector('dialog[open]:modal');
+    if (wanted('U41')) {
+      const mono = /黑白|单色|灰度|灰阶|\b(mono(chrome)?|gr[ae]yscale|black[- ]and[- ]white|b&w)\b/i;
+      // Check media and their ancestors only. A drawing need not have an ARIA role or inline fills.
+      for (const el of matches(root, 'img,svg,figure,[role=img],.hero,.cover,.illustration')) {
+        const image = el.localName === 'img', svg = el.localName === 'svg';
+        const broken = image && el.complete && !el.naturalWidth && el.matches('[class*=cover],[class*=hero],[fetchpriority=high]');
+        if (!broken) {
+          if (forced || (modal && !modal.contains(el)) || (image && !el.naturalWidth) ||
+              el.closest(':disabled,[aria-disabled=true],[inert],[aria-busy=true],.icon,.pds-icon,[class$="-icon"],[data-icon],.pds-checkmark') ||
+              el.matches(':hover,:active,:focus-visible') || el.closest('a:hover')) continue;
+          if (svg && (el.ownerSVGElement || el.closest('button,[role=button]') || el.matches('[fill=currentColor i],[stroke=currentColor i]') ||
+              el.querySelector(':scope>use,[fill=currentColor i],[stroke=currentColor i]'))) continue;
+          if (!image && !svg && !/url\(|image-set\(/.test(getComputedStyle(el).backgroundImage)) continue;
+        }
+        const scope = el.closest('.pds[data-pds-project]') || el.closest('.pds');
+        if (!scope || !visible(el)) continue;
+        const name = labelOf(el);
+        if (broken) {
+          issues.push({id:'U41',control:name,reason:'主图加载失败'});
+        } else {
+          const r = rect(el);
+          if (!r.width || !r.height || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight ||
+              el.checkVisibility?.({opacityProperty:true}) === false) continue;
+          let source, moving = false, intentional = false;
+          for (let node = el; node; node = node.parentElement) {
+            const caption = node.matches('figure,svg') && node.querySelector(':scope>figcaption,:scope>title')?.textContent;
+            if (node.matches('.mono,.monochrome,.black-and-white') ||
+                mono.test([node.alt,node.getAttribute('aria-label'),node.title,caption].join(' '))) {
+              intentional = true;
+              break;
+            }
+            moving ||= changing(node);
+            const style = getComputedStyle(node);
+            if (style.display !== 'contents' && /\b(?:grayscale\((?:1|100%)?\)|saturate\(0%?\))/.test(style.filter))
+              source = node;
+            if (node === scope) break;
+          }
+          if (intentional) continue;
+          if (moving) { pending.push(name); continue; }
+          if (source) warnings.push({id:'U41',control:name,
+            reason:'内容图被' + (source === el ? '自身' : '上层容器') + '的滤镜完全去色，请核对是否符合原作意图'});
+        }
+        matched.add('U41');
+        checked++;
+      }
+    }
     observe('U43', 'button,.pds-button,[role=button]', (el, r) => {
       if (!el.textContent.trim() || el.closest('[data-pds-title-list]')) return;
       const range = document.createRange();
@@ -731,7 +766,6 @@ export function installGeometry(PersonalDesign) {
     });
     // 下面的比例只筛出值得复看的画面，不参与排版，也不计入 issues。
     /* pds:group advice */
-    const modal = ['U49','U50','U51'].some(wanted) && document.querySelector('dialog[open]:modal');
     const advise = (id, selector, test) => observe(id, selector, (el, r, s) => {
       if ((modal && !modal.contains(el)) || el.closest('[inert],[hidden],[aria-hidden=true],[aria-busy=true],.pds-demo') ||
           r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight ||

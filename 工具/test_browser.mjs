@@ -164,7 +164,7 @@ async function key(code, windowsVirtualKeyCode, modifiers = 0) {
 
 // Exercise the detectors on counterexamples. A real page warning never fails the smoke test.
 async function layoutAdvice(ids) {
-  const sample = only => evaluate(wanted => {
+  const sample = only => evaluate(async wanted => {
     const host = document.createElement('div');
     host.style.cssText='position:fixed;top:20px;left:20px;background:white;width:940px';
     document.querySelector('.pds[data-pds-project]').append(host);
@@ -177,6 +177,36 @@ async function layoutAdvice(ids) {
       return r.warnings.length;
     }
     try {
+      if (wanted.includes('U39')) {
+        host.innerHTML = '<div class="pds-columns"><aside data-pds-sidebar style="width:var(--pds-rail-choice,min-content)">目录</aside><main>正文</main></div>';
+        PersonalDesign.mount(host);
+        try {
+          const side = host.querySelector('aside');
+          const issues = () => PersonalDesign.checkGeometry(host,['U39']).issues.length;
+          result.rail = [issues()];
+          side.querySelector('.pds-splitter').style.pointerEvents = 'none';
+          result.rail.push(issues());
+        } finally { PersonalDesign.destroy(host); }
+      }
+      if (wanted.includes('U41')) {
+        const art = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><path style="fill:orange" d="M0 40L40 0l40 40z"/></svg>';
+        const check = () => PersonalDesign.checkGeometry(host,['U41']);
+        host.innerHTML = '<figure style="width:120px">' + art + '<img alt="山景"></figure>';
+        const photo = host.querySelector('img'), figure = photo.parentElement;
+        photo.src = 'data:image/svg+xml,' + encodeURIComponent(art);
+        await photo.decode();
+        result.images = [check().warnings.length];
+        photo.style.filter = 'grayscale(100%)';
+        result.images.push(check().warnings.length);
+        photo.style.filter = '';
+        figure.style.filter = 'saturate(0%)';
+        const filtered = check();
+        result.images.push(filtered.warnings.length,filtered.issues.length);
+        host.innerHTML = '<figure style="filter:grayscale(1)">' + art + '<figcaption>黑白作品</figcaption></figure>' +
+          '<button disabled>' + art + '</button><svg fill="currentColor"><path d="M0 0h8v8z"/></svg>';
+        const skipped = check();
+        result.excluded = [skipped.checked,skipped.matched.length,skipped.warnings.length];
+      }
       if (wanted.includes('U49')) {
         const wide = '<div style="width:800px">表格明细</div>';
         const panel = (body, css = '', display = 'grid', main = wide) => probe('U49',
@@ -233,6 +263,11 @@ async function layoutAdvice(ids) {
     }
   }, only);
   const r = await sample(ids);
+  if (ids.includes('U39')) assert.deepEqual(r.rail,[0,1],'U39 保留自定宽度，检查拖动边界');
+  if (ids.includes('U41')) {
+    assert.deepEqual(r.images,[0,1,2,0],'U41 内容图及上层容器完全去色只提醒');
+    assert.deepEqual(r.excluded,[0,0,0],'U41 黑白作品、禁用态和图标不计入实测');
+  }
   if (ids.includes('U49')) assert.deepEqual(r.panel,[1,0,0,0,0,1,0,0,0,0,1,0,0,1,0],'U49');
   if (ids.includes('U50')) {
     assert.deepEqual(r.stage,[1,0,0,0,0,0],'U50 演示区');
@@ -2066,7 +2101,7 @@ try {
       await lifecycleChecks();
     }
     if (name === '02') {
-      await layoutAdvice(['U49','U50','U51']);
+      await layoutAdvice(['U39','U41','U49','U50','U51']);
       await ordersChecks();
       await assignTickets();
       await ticketExportChecks({viewport,evaluate,visit:async query=>{

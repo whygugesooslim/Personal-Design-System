@@ -35,6 +35,7 @@ STATIC = {
     'U33': '开关缺少原生输入、胶囊轨道或圆钮',
     'U34': '搜索缺少共用结构、图标或清空按钮',
     'U35': '分段控件应共用一个滑动底板',
+    'U41': '会让内容图完全失去色彩，请切换主题，对照原图并核对图表的分类用色',
     'U42': '基准库应提供陶土与中性灰，默认陶土',
     'U44': '轻提示缺少提示面、消息或倒计时线',
     'U46': '排序行缺少键盘焦点入口',
@@ -146,11 +147,18 @@ OBSERVE = {
     'data-pds-feedback=password-strength': ('U13',), 'data-pds-feedback=loading-button': ('U17',),
     'data-pds-material=elevation': ('U21',), 'data-pds-sequence=text-scramble': ('U23',),
     'data-pds-photo-grid': ('U25',), 'data-pds-selection=navigation': ('U26',),
-    'data-pds-sweep': ('U31',), 'data-pds-theme-picker': ('U35', 'U42'),
+    'data-pds-sweep': ('U31',), 'data-pds-theme-picker': ('U35',),
     'data-pds-feedback=stepper': ('U36',), 'data-pds-feedback=count-up': ('U38',),
     'data-pds-sidebar': ('U39', 'U51'), 'data-pds-side=right': ('U49',),
     'data-pds-table': ('U47', 'U50', 'U51'), 'data-pds-title-list': ('U50', 'U51'),
 }
+
+
+def content_image(node):
+    if node.tag not in ('img', 'svg', 'canvas', 'image') and node.a.get('role') != 'img':
+        return False
+    return not ('data-icon' in node.a or re.search(r'\b(icon|checkmark|chevron)\b', node.a.get('class', ''), re.I)
+                or node.tag == 'svg' and any(c.tag == 'use' for c in node.children))
 
 
 def components(review, file, nodes, *, observe, materials):
@@ -171,7 +179,7 @@ def components(review, file, nodes, *, observe, materials):
             for key, value in a.items():
                 if key.startswith('data-pds-'):
                     watch(*OBSERVE.get(key, ()), *OBSERVE.get(key+'='+value, ()))
-            if tag == 'img':
+            if content_image(n):
                 watch('U41')
             if tag in ('select', 'textarea', 'input') and n.control():
                 watch('U11', 'U32')
@@ -256,6 +264,54 @@ def flat_rules(text):
                     yield selector, block
 
 
+THEME = re.compile(r"""(html|body|:root|\.pds)?\[data-(?:pds-)?theme(?:\s*=\s*["']?[\w-]+["']?)?\](?:\s+(\S+))?""")
+COLOR_FILTER = re.compile(r'(?<!\S)(grayscale|saturate)\(\s*(?:([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(%?))?\s*\)(?!\S)')
+MONO = re.compile(r'黑白|单色|灰度|图标|\b(icon|disabled|mono(?:chrome)?|gr[ae]yscale|black[- ](?:and[- ])?white|bw)\b', re.I)
+
+
+def image_scopes(nodes, project):
+    """Only literal tags, IDs and classes on a content image or its ancestors."""
+    scopes = set()
+    for node in nodes:
+        if (project and node.owner != project) or not content_image(node):
+            continue
+        targets = {':root', 'html', 'body'}
+        while node:
+            a = node.a
+            labels = ' '.join(a.get(k, '') for k in ('id', 'class', 'alt', 'aria-label', 'title'))
+            if (node.tag == 'button' or 'disabled' in a or a.get('aria-disabled') == 'true'
+                    or 'hidden' in a or HIDDEN.search(a.get('style', ''))
+                    or MONO.search(labels) or 'data-icon' in a
+                    or node.tag == 'svg' and any(a.get(k, '').strip().lower() == 'currentcolor' for k in ('fill','stroke'))):
+                break
+            targets.add(node.tag)
+            for name in node.classes:
+                targets.update(('.'+name, node.tag+'.'+name))
+            if a.get('id'):
+                targets.update(('#'+a['id'], node.tag+'#'+a['id']))
+            node = node.parent
+        else:
+            scopes.update(targets)
+    return scopes
+
+
+def image_filter(review, file, selector, value, targets):
+    if not targets or '(' in selector or 'var(' in value:
+        return
+    for name in map(str.strip, selector.split(',')):
+        theme = THEME.fullmatch(name)
+        if name not in targets and not (theme and all(t in targets for t in theme.groups() if t)):
+            continue
+        for match in COLOR_FILTER.finditer(value):
+            effect, amount, percent = match.groups()
+            ratio = float(amount or 1) / (100 if percent else 1)
+            full = ratio == (1 if effect == 'grayscale' else 0)
+            review.check('U41', file, name[:120], not full, match[0]+' '+STATIC['U41'])
+            if full:
+                break
+        return
+
+
 def styles(review, site, pages, system, config):
     """Check a few literal overrides, never attempt to reproduce browser style resolution."""
     default = system['tokens']['button-height']['value']
@@ -268,6 +324,11 @@ def styles(review, site, pages, system, config):
         else:
             height = density.get('button-height', default)
     geometry = []
+    images = defaultdict(set)
+    for page in pages:
+        targets = image_scopes(site.docs[page].nodes, config.get('id'))
+        for path in site.reachable([page], 'styles'):
+            images[path].update(targets)
     for path, doc in sorted(site.docs.items()):
         if path in site.protected or not doc.css_blocks or path not in pages and path.suffix.lower() != '.css':
             continue
@@ -282,6 +343,13 @@ def styles(review, site, pages, system, config):
                 for decl in body.split(';'):
                     key, _, value = decl.partition(':')
                     key, value = key.strip(), value.split('!')[0].strip().lower()
+                    if key.lower() in ('filter', '-webkit-filter'):
+                        # An inline style without an ID is recorded under its bare tag.
+                        if (selector.isalpha() and any(n.tag == selector and n.a.get('style') == body for n in doc.nodes)
+                                and sum(n.tag == selector for n in doc.nodes) > 1):
+                            continue
+                        image_filter(review, file, selector, value, images[path])
+                        continue
                     px = re.fullmatch(r'(?:\d+(?:\.\d+)?px|0)', value)
                     if key == '--pds-button-height' and height and px:
                         code, valid, reason = 'U32', value in (height, default), None
@@ -335,7 +403,7 @@ def audit(site, pages, base, system, config, *, library=False, sample_pages=()):
                     review.observe(file, '动态挂载', 'U45')
         observe = not library or page in sample_pages
         if observe:
-            review.observe(file, '页面', 'U24')
+            review.observe(file, '页面', 'U24', 'U42')
             if library:
                 review.observe(file, '样板', 'U18')
                 if page.parent.name == '动效演示台-v1':

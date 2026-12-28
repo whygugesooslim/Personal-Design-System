@@ -716,6 +716,34 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertEqual(json.loads(self.project('check'))['ran'], bad['ran'])
         self.assertFalse(check('@media(forced-colors:active){'+overrides+'}', controls)['warnings'])
 
+    def test_theme_images(self):
+        self.app.mkdir()
+        page = self.app/'index.html'
+        chart = '<figure><svg class="hills" role="img" aria-label="收支趋势"><path d="M0 5L8 2"/></svg></figure>'
+
+        def check(css, content=chart):
+            page.write_text(f'<style>{css}</style><body data-theme="custom">{content}</body>', encoding='utf-8')
+            return query('check', '--project', self.app, '--profile', 'offline', '--entry', page.name)
+
+        good = check('[data-theme=custom] .hills{fill:currentColor}')
+        self.assertLessEqual({'U41', 'U42'}, {item['id'] for item in good['manual']})
+        self.assertFalse({'U41', 'U42'} & set(good['ran']))
+        self.assertFalse(good['warnings'])
+        filters = {'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
+                   '[data-theme=custom] figure': 'grayscale(100%)', 'img': 'grayscale(1.0)',
+                   'figure': 'saturate(0%)', 'body': 'saturate(0)', 'html': 'saturate( 0.0% )'}
+        result = check(''.join(f'{s}{{filter:{v}}}' for s,v in filters.items()), chart+'<img alt="封面">')
+        self.assertTrue(result['ok'])
+        self.assertIn('U41', result['ran'])
+        self.assertEqual([(w['id'], w['at']) for w in result['warnings']], [('U41', s) for s in filters])
+        self.assertFalse(check('[data-theme=custom] .other, .hills:hover{filter:grayscale(1)}'
+                               '[data-theme=custom] .hills{filter:saturate(.8)}',
+                               chart+'<aside class="other"></aside><svg data-icon="save" style="filter:grayscale(1)"></svg>')['warnings'])
+        self.assertFalse(check('body{filter:grayscale(1)}', '<svg class="icon"></svg>'
+                               '<svg stroke="currentColor"></svg><svg fill="currentColor"></svg>'
+                               '<svg data-icon="save"></svg><img alt="灰度作品">'
+                               '<button disabled><svg></svg></button><svg aria-label="黑白作品"></svg>')['warnings'])
+
     def test_scope_and_css_parser(self):
         from build import scope_css
 
@@ -797,6 +825,12 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertIn(rule, result['review'])
             self.assertIn('U37', result['retest'])
         self.assertLessEqual({'table', 'effect-53'}, ids(query('search', args[-1])['results']))
+        weight = query('brief', '视觉权重')
+        self.assertIn('G02', weight['review'])
+        self.assertIn('U50', weight['retest'])
+        ledger = query('brief', '个人记账应用 月度收支汇总 支出分类 趋势图')
+        self.assertIn('刻度', ledger['pages'])
+        self.assertLessEqual({'U42', 'U50'}, ledger['retest'].keys())
         self.assertEqual(ids(query('brief', '08')['materials']), {'effect-08'})
         self.assertEqual(ids(query('search', 'drag and drop')['results']), {'effect-55'})
         self.assertFalse(query('search', '工、与、an、stable research')['results'])
