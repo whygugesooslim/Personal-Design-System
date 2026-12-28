@@ -1106,6 +1106,44 @@ class Baseline(unittest.TestCase):
         self.assertIn('entry-exists',command(ROOT,'connect',str(root),success=False))
         self.assertEqual(snapshot(),before)
 
+    def test_project_provenance(self):
+        import export
+        from project import CONFIG, LOCK, build
+        root=self.root/'记录'
+        command(ROOT,'init',str(root),'--id','notes','--purpose','记录','--materials','button')
+        config=root/CONFIG
+        lock=root/LOCK
+        settings=json.loads(config.read_bytes())
+        record=json.loads(lock.read_bytes())
+        def snapshot():
+            return {p.relative_to(root):p.read_bytes() for p in root.rglob('*') if p.is_file()}
+        original=snapshot()
+        for file,value,reason in (
+                (lock,dict(record,revision='0'*24),'清单与本地固定包'),
+                (lock,dict(record,mode='runtime'),'交付方式'),
+                (config,dict(settings,baseline=dict(settings['baseline'],mode='runtime')),'baseline'),
+                (config,dict(settings,baseline=dict(settings['baseline'],version='1.0.0')),'项目声明'),
+                (config,dict(settings,baseline=dict(settings['baseline'],path='../other')),'system'),
+                (config,dict(settings,materials='button'),'materials')):
+            with self.subTest(reason=reason):
+                write(root,file,json.dumps(value))
+                before=snapshot()
+                for args in [('status','--project',str(root)),('upgrade',str(root)),('connect',str(root))]:
+                    self.assertIn(reason,command(ROOT,*args,success=False))
+                with self.assertRaisesRegex(ValueError,reason):
+                    build(config)
+                with self.assertRaisesRegex(ValueError,reason):
+                    export.migrate(root,apply=True,add=['field'])
+                self.assertEqual(snapshot(),before)
+                file.write_bytes(original[file.relative_to(root)])
+        # Equivalent relative paths identify the same local copy even after a move.
+        settings['baseline']['path']='./../system'
+        write(root,config,json.dumps(settings))
+        self.assertTrue(json.loads(command(ROOT,'status','--project',str(root)))['compatible'])
+        self.assertFalse(export.migrate(root)['changed'])
+        self.assertFalse(json.loads(command(ROOT,'connect',str(root)))['changed'])
+        build(config)
+
     def test_managed_upgrade(self):
         import export
         from project import digest

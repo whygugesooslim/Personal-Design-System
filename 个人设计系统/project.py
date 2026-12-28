@@ -67,7 +67,23 @@ def lock_bytes(config_path, config, release, files, *, previous=None, upgrade=Fa
 
 
 def project_mode(config):
-    return 'runtime' if config['baseline'].get('mode')=='runtime' else 'full'
+    baseline=config.get('baseline') if isinstance(config,dict) else None
+    if isinstance(baseline,dict) and isinstance(baseline.get('version'),str) and baseline['version']:
+        if set(baseline)=={'mode','version'} and baseline['mode']=='runtime':
+            return 'runtime'
+        if set(baseline)=={'path','version'} and isinstance(baseline['path'],str):
+            return 'full'
+    raise ValueError('baseline 须指定版本和固定目录或 runtime 模式。')
+
+
+def validate_config(config):
+    allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
+    if not isinstance(config,dict) or set(config)-allowed or config.get('schemaVersion')!=1:
+        raise ValueError('项目配置字段或schemaVersion无效。')
+    if not isinstance(config.get('id'),str) or not re.fullmatch(r'[a-z][a-z0-9-]*',config['id']):
+        raise ValueError('项目id使用小写字母、数字和连字符。')
+    if not isinstance(config.get('materials'),list) or not all(isinstance(key,str) for key in config['materials']):
+        raise ValueError('materials须为材料ID列表。')
 
 
 def read_lock(raw,mode):
@@ -79,9 +95,12 @@ def read_lock(raw,mode):
     def hashes(values):
         return isinstance(values,dict) and values and all(
             isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in values.values())
-    if (not isinstance(record,dict) or record.get('format') not in (1,2) or record.get('mode')!=mode
-            or not record.get('version') or not record.get('revision') or not hashes(record.get('files'))):
+    if (not isinstance(record,dict) or type(record.get('format')) is not int or record['format'] not in (1,2)
+            or record.get('mode')!=mode or not hashes(record.get('files'))
+            or not all(isinstance(record.get(k),str) and record[k] for k in ('version','revision'))):
         raise ValueError('design/pds.lock.json 格式或交付方式不符。')
+    if mode=='full' and not {'design/index.css','design/index.js','system/release.json'} <= record['files'].keys():
+        raise ValueError('完整副本清单缺少受管文件，请从项目历史恢复原清单。')
     if mode=='runtime' and set(record['files'])!=set(RUNTIME_FILES):
         raise ValueError('轻量交付清单的受管文件不符，请从项目历史恢复原清单。')
     if record['format']==2 and (mode!='runtime' or not hashes(record.get('inputs'))
@@ -91,12 +110,9 @@ def read_lock(raw,mode):
 
 
 def baseline_root(root,folder,config):
-    baseline=config.get('baseline',{})
-    if set(baseline)=={'mode','version'} and baseline['mode']=='runtime':
+    if project_mode(config)=='runtime':
         return inside(ROOT,ROOT/'dist')
-    if set(baseline)!={'path','version'}:
-        raise ValueError('baseline 须指定版本和固定目录或 runtime 模式。')
-    return local_file(root,folder,baseline['path'])
+    return local_file(root,folder,config['baseline']['path'])
 
 
 def effect_names(entry):
@@ -149,6 +165,42 @@ def project_root(config_path):
     if ROOT.name == '个人设计系统' and root in (ROOT, ROOT.parent/'动效演示台-v1'):
         return ROOT.parent
     return root
+
+
+class VersionMismatch(ValueError):
+    pass
+
+
+class Project:
+    """One snapshot of the installed declaration and provenance. No compilation or writes."""
+    def __init__(self,config_path):
+        self.path=project_config(config_path)
+        self.root=root=self.path.parents[1]
+        self.scope=project_root(self.path)
+        self.before={CONFIG:file_bytes(root,CONFIG)}
+        if not self.before[CONFIG]:
+            raise ValueError('找不到 design/project.json。')
+        self.config=config=json.loads(self.before[CONFIG])
+        validate_config(config)
+        self.mode=project_mode(config)
+        self.base=baseline_root(self.scope,self.path.parent,config)
+        self.before[LOCK]=file_bytes(root,LOCK)
+        self.lock=lock=read_lock(self.before[LOCK],self.mode)
+        pinned={key:lock[key] for key in ('version','revision')} if lock else None
+        if self.mode=='runtime':
+            self.release=pinned
+        elif not lock:
+            self.release=load_json(inside(self.scope,self.base/'release.json'))
+        else:
+            if self.base!=root/'system':
+                raise ValueError('受管完整副本的固定包须为项目内 system 目录。')
+            raw=self.before['system/release.json']=file_bytes(root,'system/release.json')
+            # Only upgrade can restore the missing file. A conflicting file is never replaced.
+            self.release=pinned if raw is None else json.loads(raw)
+            if not isinstance(self.release,dict) or any(self.release.get(k)!=v for k,v in pinned.items()):
+                raise VersionMismatch('项目清单与本地固定包构建不符，请从项目历史核对清单和 system/release.json。')
+        if not isinstance(self.release,dict) or config['baseline']['version']!=self.release.get('version'):
+            raise VersionMismatch('项目声明与固定包版本不符，请核对 design/project.json 和原交付版本。')
 
 
 def control_geometry(system, height):
@@ -275,22 +327,25 @@ def inline_entries(entry, design, page):
     return {'style':entry['css'], 'script':js, 'original':entry['js']}
 
 
-def _compile_entries(config_path, *, candidate=None):
+def _compile_entries(config_path, *, candidate=None, project=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
     # Candidate builds read the target library without writing to the installed copy.
-    config = load_json(config_path) if candidate is None else candidate
-    allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
-    if set(config) - allowed or config.get('schemaVersion') != 1:
-        raise ValueError('项目配置字段或schemaVersion无效。')
-    baseline = config.get('baseline', {})
+    if candidate is None:
+        config,location,base = project.config,project.base,project.base
+        if project.before.get('system/release.json',True) is None:
+            raise ValueError('缺少 system/release.json，请从取用源预演 upgrade。')
+    else:
+        config = candidate
+        validate_config(config)
+        location = baseline_root(root,folder,config)
+        base = inside(ROOT,ROOT/'dist')
+    baseline = config['baseline']
     runtime = project_mode(config)=='runtime'
-    location = baseline_root(root,folder,config)
-    base = location if candidate is None else inside(ROOT,ROOT/'dist')
     for file in ('system.json', 'release.json', 'portable.json', 'catalog.json'):
         inside(base, base/file)
-    release = load_json(base/'release.json')
+    release = project.release if candidate is None and not runtime else load_json(base/'release.json')
     system = load_json(base/'system.json')
     if release['version'] != baseline['version']:
         raise ValueError('固定基线版本不符；请明确选择要采用的版本。')
@@ -455,16 +510,13 @@ def require_compatible(state):
         raise ValueError('取用源与项目不兼容，先预演 upgrade。变化项：'+'、'.join(state['affected']))
 
 
-def project_entries(config_path, *, candidate=None):
+def project_entries(config_path, *, candidate=None, project=None):
     if candidate is None:
-        config_path=project_config(config_path)
-        if project_mode(load_json(config_path))=='runtime':
-            lock=read_lock(file_bytes(project_root(config_path),LOCK),'runtime')
-            origin={k:lock[k] for k in ('version','revision')}
-            base=inside(ROOT,ROOT/'dist')
-            target=load_json(inside(base,base/'release.json'))
-            require_compatible(compatibility(config_path,lock,origin,target))
-    return _compile_entries(config_path,candidate=candidate)
+        project=project or Project(config_path)
+        if project.mode=='runtime':
+            target=load_json(inside(project.base,project.base/'release.json'))
+            require_compatible(compatibility(project.path,project.lock,project.release,target))
+    return _compile_entries(config_path,candidate=candidate,project=project)
 
 
 def reference_page(entry, folder):
@@ -518,11 +570,11 @@ def reference_page(entry, folder):
 
 
 
-def project_outputs(config_path, *, preview=False, candidate=None):
+def project_outputs(config_path, *, preview=False, candidate=None, project=None):
     config_path = project_config(config_path)
     root = project_root(config_path)
     folder = config_path.parent
-    entry = project_entries(config_path,candidate=candidate)
+    entry = project_entries(config_path,candidate=candidate,project=project)
     runtime = project_mode(entry['config'])=='runtime'
     if runtime and preview:
         raise ValueError('轻量项目只生成生产入口。请用宿主开发服务预览。')
@@ -537,26 +589,22 @@ def project_outputs(config_path, *, preview=False, candidate=None):
     return entry, {folder/name:text for name,text in outputs.items()}
 
 
-def build(config_path, *, preview=False):
-    entry, outputs = project_outputs(config_path, preview=preview)
-    root = project_root(config_path)
-    mode = project_mode(entry['config'])
-    release = entry['release']
-    updates = {path.relative_to(root).as_posix():text.encode('utf-8') for path,text in outputs.items()}
-    before = {key:file_bytes(root,key) for key in updates}
+def build(config_path, *, preview=False, project=None):
+    project=project or Project(config_path)
+    entry,outputs=project_outputs(project.path,preview=preview,project=project)
+    root,mode,lock=project.scope,project.mode,project.lock
+    release=entry['release']
+    updates={path.relative_to(root).as_posix():text.encode('utf-8') for path,text in outputs.items()}
     # In-repository previews share one parent and never have a project lock.
-    if root==project_config(config_path).parents[1]:
-        before[LOCK]=file_bytes(root,LOCK)
-        lock=read_lock(before[LOCK],mode)
-        if lock:
-            if mode=='full' and any(lock[key]!=release[key] for key in ('version','revision')):
-                raise ValueError('本地清单与固定包构建不同，请先核对。')
-            hashes=lock['files'].copy()
-            for key,data in updates.items():
-                if before[key] is not None and hashes.get(key)!=digest(before[key]) and before[key]!=data:
-                    raise ValueError('已有本地改动，未覆盖：'+key)
-                hashes[key]=digest(data)
-            updates[LOCK]=lock_bytes(config_path,entry['config'],release,hashes,previous=lock)
+    before=project.before.copy() if root==project.root else {}
+    before.update({key:file_bytes(root,key) for key in updates})
+    if lock:
+        hashes=lock['files'].copy()
+        for key,data in updates.items():
+            if before[key] is not None and hashes.get(key)!=digest(before[key]):
+                raise ValueError('已有本地改动，未覆盖：'+key)
+            hashes[key]=digest(data)
+        updates[LOCK]=lock_bytes(project.path,project.config,release,hashes,previous=lock)
     apply_files(root,before,updates)
     return {'version':release['version'],'baselinePath':entry['config']['baseline'].get('path'),
             'mode':mode,'materials':entry['config'].get('materials',[]),

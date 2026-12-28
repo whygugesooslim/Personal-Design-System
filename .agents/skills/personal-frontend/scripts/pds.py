@@ -54,7 +54,8 @@ try:
     from pds_local import apply_files, boundary, file_bytes, inside, local_file, marked
     from pds_links import Site
     from pds_review import audit
-    from project import (LOCK, RUNTIME_FILES, baseline_root, compatibility, digest, project_mode, project_root, project_entries,
+    from project import (CONFIG, LOCK, Project, VersionMismatch, RUNTIME_FILES, build, compatibility, digest,
+                         project_mode, project_root, project_entries,
                          material_files, effect_names, read_lock, inline_entries, entry_dependencies)
     from pds_motion import actions, availability
     from pds_intent import (MENU_USES, analyze, business_work, contains, control_matches, operation_text, purpose, recommend,
@@ -638,27 +639,24 @@ def material_summary(requested, snapshot):
     return {**release,'materials':rows}
 
 
-def resolve_project(path, *, require_source=False):
-    root = boundary(path)
-    if LOCAL and root != LIBRARY:
+def open_project(path, *, require_source=False):
+    root=boundary(path)
+    if LOCAL and root!=LIBRARY:
         raise Failure('other-project', '项目内入口只操作当前项目。')
-    config_path = root/'design/project.json'
-    scope = project_root(config_path)
-    config = read(config_path)
-    base = baseline_root(scope,config_path.parent,config)
-    if project_mode(config)=='runtime':
+    project=Project(root/CONFIG)
+    if project.mode=='runtime':
         if LOCAL:
             raise Failure('missing-baseline','轻量项目请使用外部取用源。')
         if require_source:
             from export import ensure_current
             ensure_current()
-        record=read_lock(file_bytes(root,LOCK),'runtime')
-        release={key:record[key] for key in ('version','revision')}
-    else:
-        release=read(inside(base,base/'release.json'))
-    if config['baseline']['version'] != release['version']:
-        raise Failure('version-mismatch', '项目声明与固定包版本不符。')
-    return root, config_path, config, base, release
+    return project
+
+
+def resolve_project(path, *, require_source=False):
+    project=open_project(path,require_source=require_source)
+    return project.root,project.path,project.config,project.base,project.release
+
 
 def inspect_project(path):
     root, config_path, config, base, release = resolve_project(path)
@@ -669,15 +667,17 @@ def inspect_project(path):
     return {'project':str(root), 'config':str(config_path), 'projectId':config['id'],
             'scope':'.pds[data-pds-project="'+config['id']+'"]', 'baseline':str(base) if mode=='full' else None,
             'mode':mode,'version':release['version'],'revision':release.get('revision'),
-            'theme':theme, 'materials':config['materials'], 'tokens':config['tokens'], 'assets':config['assets'],
+            'theme':theme, 'materials':config['materials'], 'tokens':config.get('tokens',{}), 'assets':config.get('assets',{}),
             'entry':{'css':'design/index.css','js':'design/index.js',
                      'visual':'design/reference.html' if mode=='full' and (config_path.parent/'reference.html').is_file() else None}}
 
-def install_entries(root):
+def install_entries(project):
     # Two independent host entry points, one project-local CLI. No path to this library.
     from export import entry_files
-    before,updates={},{}
+    root,before,updates=project.root,project.before.copy(),{}
     for name,data in entry_files().items():
+        if project.lock and project.lock['files'].get(name)!=digest(data):
+            raise Failure('incompatible','清单与取用源的入口不符，请先预演 upgrade：'+name)
         path=inside(root,root/name)
         if path.is_dir():
             raise Failure('entry-exists', '已有不同的入口，未覆盖：'+str(path))
@@ -693,10 +693,10 @@ def install_entries(root):
 def connect(path):
     from export import ensure_current
     ensure_current()
-    root, _, _, base, release = resolve_project(path)
-    if base != root/'system' or release != read(DIST/'release.json'):
+    project=open_project(path)
+    if project.base != project.root/'system' or project.release != read(DIST/'release.json'):
         raise Failure('incompatible', '只补齐本版本项目内缺少的本地入口。')
-    return {'project': str(root), 'mode': 'local-copy', 'changed': install_entries(root)}
+    return {'project': str(project.root), 'mode': 'local-copy', 'changed': install_entries(project)}
 
 
 def material_ids(value, system, catalog):
@@ -717,13 +717,10 @@ def update_project(args):
     ids=material_ids(args.materials,system,catalog)
     if not ids:
         raise Failure('empty-materials','请指定材料编号或名称。')
-    root,_,config,base,release=resolve_project(args.project)
-    if project_mode(config)=='full' and base!=root/'system':
-        raise Failure('incompatible','只维护使用项目内 system 的完整副本。')
-    report=migrate(root,apply=True,**{args.command:ids})
+    report=migrate(args.project,apply=True,**{args.command:ids})
     if report['conflicts']:
         raise Failure('conflict','存在同名文件或本地改动，未覆盖：'+'、'.join(report['conflicts']))
-    return {'project':str(root),'version':release['version'],'changed':report['changed'],
+    return {'project':report['project'],'version':report['source']['version'],'changed':report['changed'],
             'added':report['added'],'removed':report['removed']}
 
 
@@ -1067,11 +1064,13 @@ def main():
                 result=check_project(args.project,args.full,profile=args.profile,entries=args.entry,web_root=args.web_root)
         elif args.command=='render':print(render(args));return
         elif args.command in {'build', 'preview'}:
-            _,config_path,_,_,_=resolve_project(args.project,require_source=True)
-            result=module(SOURCE/'project.py').build(config_path,preview=args.command=='preview')
+            project=open_project(args.project,require_source=True)
+            result=build(project.path,preview=args.command=='preview',project=project)
         emit(result,args.compact)
     except Failure as error:
         abort(error.code,error.message)
+    except VersionMismatch as error:
+        abort('version-mismatch',str(error))
     except (OSError,ValueError) as error:
         abort('invalid-input-or-dependency',str(error))
     except (KeyError,TypeError,AttributeError) as error:

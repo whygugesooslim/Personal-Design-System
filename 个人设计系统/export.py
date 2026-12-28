@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
 from pds_local import apply_files, boundary, creating, file_bytes, inside, local_file, write_bytes
 
-from project import (CONFIG, LOCK, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
+from project import (CONFIG, LOCK, Project, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
                      lock_bytes, material_files, project_mode, project_outputs, read_lock, require_compatible)
 
 ROOT = Path(__file__).resolve().parent
@@ -97,7 +97,7 @@ def delivery(root, config, *, installed=()):
     entry,outputs=project_outputs(root/CONFIG,candidate=config)
     files={}
     if mode=='full':
-        if config['baseline']['path']!='../system':
+        if local_file(root,root/'design',config['baseline']['path'])!=root/'system':
             raise ValueError('完整副本的固定包须为项目内 system 目录。')
         paths,indexes=package(set(config['materials']).union(installed))
         files.update({'system/'+name:inside(ROOT,path).read_bytes() for name,path in paths.items()})
@@ -131,22 +131,6 @@ def install(root,config,*,notes=None):
     apply_files(root,dict.fromkeys(updates),updates,writer=write_bytes,verify=lambda:verify_entries(root))
 
 
-def source_record(root,config,old_raw):
-    mode=project_mode(config)
-    lock=read_lock(old_raw,mode)
-    if mode=='runtime':
-        release={key:lock[key] for key in ('version','revision')}
-    else:
-        if config['baseline'].get('path')!='../system':
-            raise ValueError('只能维护使用项目内 system 的完整副本。')
-        release=load_json(inside(root,root/'system/release.json'))
-        if lock and any(lock[key]!=release.get(key) for key in ('version','revision')):
-            raise ValueError('项目清单与本地固定包构建不符。')
-    if config['baseline']['version']!=release['version']:
-        raise ValueError('项目配置与固定包版本不同。')
-    return lock,release,compatibility(root/CONFIG,lock,release,load_json(ROOT/'dist/release.json'))
-
-
 def changes(root, before, expected, files):
     """Compare the last installation, current tree and candidate. Never claim an unmanaged path."""
     result={name:[] for name in ('create','replace','remove','conflicts')}
@@ -155,8 +139,9 @@ def changes(root, before, expected, files):
         if inside(root,root/key).is_dir():
             result['conflicts'].append(key)
             continue
-        existing=file_bytes(root,key)
-        before[key]=existing
+        if key not in before:
+            before[key]=file_bytes(root,key)
+        existing=before[key]
         target=files.get(key)
         if existing is not None and (key not in expected or digest(existing)!=expected[key]):
             result['conflicts'].append(key)
@@ -240,14 +225,13 @@ def legacy_files(root,config,origin,old_source):
 
 
 def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
-    root=boundary(root)
-    before={key:file_bytes(root,key) for key in (CONFIG,LOCK)}
-    if not before[CONFIG]:
-        raise ValueError('找不到 design/project.json。')
-    current=json.loads(before[CONFIG])
-    mode=project_mode(current)
-    lock,origin,state=source_record(root,current,before[LOCK])
+    project=Project(boundary(root)/CONFIG)
+    root,before,current=project.root,project.before.copy(),project.config
+    mode,lock,origin=project.mode,project.lock,project.release
+    if mode=='full' and project.base!=root/'system':
+        raise ValueError('只能维护使用项目内 system 的完整副本。')
     target=load_json(ROOT/'dist/release.json')
+    state=compatibility(project.path,lock,origin,target)
     modifying=bool(add or remove)
     if modifying:
         require_compatible(state)
