@@ -279,6 +279,7 @@ class Baseline(unittest.TestCase):
         for changes, reason in (
             (dict(assets={'doc': {'path': '../../说明.txt'}}), '越过项目边界'),
             (dict(assets={'doc': {'path': '../不存在.txt'}}), '素材不存在'),
+            (dict(assets={'doc': {'path': '../说明.txt', 'alt': '说明'}}), '未支持字段'),
             (dict(assets={'doc': {'path': 'https://example.invalid/a'}}), '相对地址'),
             (dict(tokens={'page': '10px;}</style><script>'}), '无效参数值'),
             (dict(materials=['effect-99']), 'effect-99'),

@@ -201,8 +201,11 @@ def validate_assets(root, folder, assets):
     if not isinstance(assets, dict):
         raise ValueError('assets须按角色登记。')
     for role, entry in assets.items():
-        if not isinstance(entry, dict) or set(entry) - {'path', 'crop', 'description'} or not entry.get('path'):
+        if not isinstance(entry, dict) or not entry.get('path'):
             raise ValueError('素材角色缺少本地path：' + role)
+        extra = sorted(set(entry) - {'path', 'crop', 'description'})
+        if extra:
+            raise ValueError(f'素材角色 {role} 含未支持字段：{"、".join(extra)}（仅支持 path、crop、description）')
         if not local_file(root, folder, entry['path']).is_file():
             raise ValueError('素材不存在：' + role)
 

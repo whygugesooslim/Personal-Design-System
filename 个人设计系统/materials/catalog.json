@@ -5146,7 +5146,7 @@
           "multiple-instances",
           "destroy-remount"
         ],
-        "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 可关联轻提示（09），失败保留重试机会。",
+        "contract": "loading-button.run/cancel/getBusy。等待真实结果时禁用，完成后 1500ms 复原。result 填轻提示（09）或状态区的元素 id（不含 #）供静态检查，实际提示由业务在 pds:result 或回调中触发；失败保留重试机会。",
         "alias": "loading"
       },
       "scenes": [

@@ -258,6 +258,8 @@ html[data-motion=reduced] .pds :is([data-pds-sweep],.pds-button--quiet,.d-link .
 .pds-table{border-collapse:separate;border-spacing:0;width:100%;font-size:var(--pds-control-font);text-align:left;background:var(--pds-paper)}
 .pds-table th,.pds-table td{padding:var(--pds-table-pad-y) var(--pds-table-pad-x);border-bottom:1px solid var(--pds-row-line,var(--pds-line));white-space:nowrap}
 .pds-table th{font-weight:500;background:var(--pds-stage)}
+.pds-table th button[data-sort]{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.pds-table [data-sort-icon]{opacity:.75;font-size:12px}
 .pds-table tr:last-child td{border:0}
 /* 行底色已标明悬停范围，题名不再叠加链接扫线。 */
 .pds-table tbody tr[data-id] .lk{cursor:pointer;text-decoration:none}
