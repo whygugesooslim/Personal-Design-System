@@ -347,12 +347,12 @@ export function installGeometry(PersonalDesign) {
       const gaps = [p.x - f.x, p.y - f.y, f.x + f.width - p.x - p.width, f.y + f.height - p.y - p.height].map(
         v => v - stroke
       );
-      if (
-        Math.max(...gaps) - Math.min(...gaps) > 0.1 ||
-        Math.min(...gaps) <= 0 ||
-        s.strokeLinecap !== 'round'
-      )
-        return '勾线描边后的四边留白不一致或缺少圆头';
+      const mixed = el.ownerSVGElement.previousElementSibling?.matches('input:indeterminate');
+      const uneven = mixed
+        ? p.width <= 0 || p.height > 0.1 || Math.abs(gaps[0] - gaps[2]) > 0.1 || Math.abs(gaps[1] - gaps[3]) > 0.1
+        : Math.max(...gaps) - Math.min(...gaps) > 0.1;
+      if (uneven || Math.min(...gaps) <= 0 || s.strokeLinecap !== 'round')
+        return mixed ? '半选横杠应水平居中、两端为圆头并与边框留有间距' : '勾线描边后的四边留白不一致或缺少圆头';
     });
     observe('U12', '.d-copy button:not(.done) > span', (el, r) => {
       const b = el.parentElement;

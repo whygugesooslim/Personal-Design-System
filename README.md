@@ -258,13 +258,13 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../
 
 ### 离线单页与检查
 
-日常修改业务源码。需要双击打开的单文件时，用 `inline` 输出 HTML 骨架，命令不会回写文件。
+日常修改业务源码。交付双击可用的单文件时，`inline` 默认输出 HTML 骨架，不写文件。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py inline --project ../my-project --entry offline.html
 ```
 
-把页面内容和事件处理代码放在[生成标记区](个人设计系统/材料采用.md#项目与布局)外，保存为 `../my-project/offline.html`。更新时只替换生成的 CSS 和 JS 区段。运行下面的检查后，双击打开文件实测。
+把业务内容放在生成区外，保存为 `../my-project/offline.html`。后续可在上面的命令末尾加 `--apply` [刷新已校验的生成区](个人设计系统/材料采用.md#单文件交付)。运行下面的检查后，双击打开文件实测。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --profile offline --entry offline.html

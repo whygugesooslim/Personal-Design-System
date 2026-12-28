@@ -5,6 +5,7 @@ from pathlib import PurePosixPath
 import base64
 import re
 
+from pds_compile import inline_body, inline_header
 from pds_local import inside, local_url
 from pds_review import Markup
 
@@ -47,8 +48,13 @@ def image_data(url):
 class InlineError(ValueError):
     code = 'invalid-inline-entry'
 
+    def at(self, root, page):
+        label = page.relative_to(root).as_posix()
+        return InlineError(f'{label} → {self}用 inline --project "{root}" --entry "{label}" 输出新页，'
+                           '核对后只替换对应生成区及其首尾标记，保留区外业务代码。')
 
-INLINE_MARK = re.compile(r'^[ \t]*/\* (/?pds:(?:css|js)) \*/[ \t]*$', re.M)
+
+INLINE_MARK = re.compile(r'^[ \t]*(/\* (/?pds:(?:css|js))\b([^\r\n]*?) \*/)[ \t]*\r?$', re.M)
 
 
 class Document(Markup):
@@ -60,6 +66,7 @@ class Document(Markup):
         self.styles, self.imports, self.links = set(), set(), set()
         self.inline_entries = inline_entries or {}
         self.embedded = set()
+        self.sections, self.stale = {}, {}
         self.has_markup = False
         self.inert_depth = 0
         self.inline = self.expected_entry = None
@@ -166,14 +173,29 @@ class Document(Markup):
     def application_code(self, data):
         expected = self.expected_entry
         kind = 'css' if self.inline == 'style' else 'js'
-        stale = f'{kind.upper()} 生成区（pds:{kind}）内容已过期或被改动。'
+        label = f'{kind.upper()} 生成区（pds:{kind}）'
         marks = list(INLINE_MARK.finditer(data))
         if marks:
-            if self.inline in self.embedded or [m[1] for m in marks] != ['pds:'+kind, '/pds:'+kind]:
-                raise InlineError(f'{kind.upper()} 生成区标记有误，需要唯一一对 /* pds:{kind} */ 和 /* /pds:{kind} */。')
+            if (self.inline in self.embedded or [m[2] for m in marks] != ['pds:'+kind, '/pds:'+kind]
+                    or marks[-1][3]):
+                raise InlineError(f'{kind.upper()} 生成区标记有误，需要唯一一对 pds:{kind} 和 /pds:{kind}。')
             start, end = marks
-            if data[start.end():end.start()] != '\n'+expected:
-                raise InlineError(stale)
+            # A marker quoted inside application code is not an editable comment.
+            if data[:start.start()].strip() and not any(
+                    m.start() == start.start(1) and m[1] for m in JS_PART.finditer(data)):
+                raise InlineError(label+'标记不是独立注释，请核对业务代码。')
+            body = inline_body(data[start.end():end.start()])
+            if start[3]:
+                owner = self.inline_entries['id']
+                if start[3].split()[:1] != [owner]:
+                    raise InlineError(label+'项目标识不符，请核对项目目录。')
+                if start[1] != inline_header(owner, kind, body):
+                    raise InlineError(label+'内容或摘要有手工改动，请先将定制移到区外。')
+                self.sections[self.inline] = self.getpos(), start.start(1), data[start.start(1):end.end(1)]
+                if body != inline_body(expected):
+                    self.stale[self.inline] = kind.upper()
+            elif body != inline_body(expected):
+                raise InlineError(label+'无摘要，内容已过期或被改动。')
             self.embedded.add(self.inline)
             return data[:start.start()] + data[end.end():]
 
@@ -184,11 +206,21 @@ class Document(Markup):
             self.embedded.add('unbased')
             expected = original
         if body.startswith(expected) or body.rstrip() == expected.rstrip():
+            if self.inline in self.embedded:
+                raise InlineError(label+'重复。')
             self.embedded.add(self.inline)
             return body[len(expected):]
         if body.startswith('/* Generated project ') and body.startswith(expected.partition('\n')[0]):
-            raise InlineError(stale)
+            raise InlineError(label+'无标记，内容已过期或被改动。')
         return data
+
+    def require_sections(self, text):
+        if len(self.sections) != 2:
+            raise InlineError('需要 CSS、JS 各一段带摘要的有效生成区，旧页面或缺少标记的页面不能原地更新。')
+        if len(INLINE_MARK.findall(text)) > 4:
+            raise InlineError('页面存在额外的生成区标记，请先核对。')
+        if not any(n.root and n.owner == self.inline_entries['id'] for n in self.nodes):
+            raise InlineError('未找到当前项目的 .pds 根，请核对项目标识。')
 
     def handle_data(self, data):
         if self.expected_entry:
@@ -220,6 +252,28 @@ class Document(Markup):
                 images.add(key or label)
         self.urls.extend(('image' if key in images else 'navigation',v.strip('<>')) for key,v in refs.items())
         self.feed(text)
+
+
+def refresh_inline(text, entries, blocks):
+    """Validate the whole page before editing only the parsed style and module spans."""
+    doc = Document(inline_entries=entries)
+    doc.feed(text)
+    doc.close()
+    doc.require_sections(text)
+    if not doc.stale:
+        return text
+    lines = [0] + [m.end() for m in re.finditer('\n', text)]
+    edits = []
+    for tag in doc.stale:
+        (line, col), offset, original = doc.sections[tag]
+        start = lines[line-1] + col + offset
+        if not text.startswith(original, start):
+            raise InlineError('无法确认生成区位置。')
+        newline = '\r\n' if '\r\n' in original else '\n'
+        edits.append((start, start+len(original), blocks[tag].replace('\n', newline)))
+    for start, end, block in sorted(edits, reverse=True):
+        text = text[:start]+block+text[end:]
+    return text
 
 
 class Site:
@@ -267,6 +321,8 @@ class Site:
             else:
                 doc.feed(text)
             doc.close()
+            if doc.stale:
+                doc.require_sections(text)
             duplicates = [k for k,n in Counter(doc.ids).items() if n > 1 or not k]
             missing = set(doc.refs) - set(doc.ids)
             if duplicates or missing:
@@ -281,11 +337,14 @@ class Site:
                 else:
                     self.link(path, url, kind)
         except InlineError as exc:
-            label = path.relative_to(self.root).as_posix()
-            raise InlineError(f'{label} → {exc}用 inline --project 项目目录 --entry "{label}" 重新生成，'
-                              '只替换对应生成区及其首尾标记，保留区外业务代码。') from exc
+            raise exc.at(self.root, path) from exc
         except ValueError as exc:
             raise ValueError(f'{path.relative_to(self.root)} → {exc}') from exc
+        if doc.stale:
+            label = path.relative_to(self.root).as_posix()
+            kinds = '、'.join(doc.stale.values())
+            raise InlineError(f'{label} → {kinds} 生成区已过期。运行 inline --project "{self.root}" '
+                              f'--entry "{label}" --apply，只替换已核对的生成区。')
         return doc
 
     def link(self, owner, url, kind='link'):

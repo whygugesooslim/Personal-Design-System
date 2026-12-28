@@ -50,7 +50,8 @@ def arguments():
         elif name == 'upgrade':
             p.add_argument('--apply', action='store_true', help='写入预演的变更')
         elif name == 'inline':
-            p.add_argument('--entry', required=True, help='项目内 HTML 相对路径，仅输出到标准输出')
+            p.add_argument('--entry', required=True, help='项目内 HTML 相对路径，默认输出到标准输出')
+            p.add_argument('--apply', action='store_true', help='仅更新现有页面中可核对的 CSS 和 JS 生成区')
         elif name == 'check':
             p.add_argument('--profile', choices=('project','host','offline'), default='project')
             p.add_argument('--entry', action='append', default=[], help='HTML 相对路径，可重复')
@@ -270,19 +271,39 @@ def init(args, items):
     return inspect_project(root, export.install(root,config,purpose=args.purpose))
 
 
-def inline(project, name):
+def inline(project, name, *, apply=False):
     page = local_file(project.root,project.root,name)
     if page.suffix.lower() not in ('.html','.htm') or page.is_dir():
         abort('invalid-entry','请指定项目内 HTML 相对路径。')
+    if apply and not page.is_file():
+        abort('invalid-entry','--apply 只能更新已有页面。首次生成请去掉 --apply，将输出保存为指定页面。')
     from pds_check import checked_entry
+    from pds_compile import inline_blocks
     entry = checked_entry(project)
     parts = projects.inline_entries(entry,project.path.parent,page)
-    if re.search(r'</(?:script|style)\b',parts['script']+parts['style'],re.I):
-        abort('invalid-entry','内嵌内容含结束标签，请核对项目配置。')
+    try:
+        blocks = inline_blocks(parts)
+    except ValueError as error:
+        abort('invalid-entry',str(error))
+    if apply:
+        from pds_links import InlineError, refresh_inline
+        from pds_local import apply_files
+        key = page.relative_to(project.root).as_posix()
+        raw = page.read_bytes()
+        try:
+            updated = refresh_inline(raw.decode('utf-8'), parts, blocks).encode('utf-8')
+        except InlineError as error:
+            raise error.at(project.root, page) from error
+        changed = updated != raw
+        if changed:
+            before = {key:raw, CONFIG:project.raw, 'design/index.css':entry['css'].encode(),
+                      'design/index.js':entry['js'].encode()}
+            apply_files(project.root, before, {key:updated})
+        return dict(project=str(project.root), entry=key, changed=changed, applied=changed)
     return ('<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">\n'
-            f'<style>\n/* pds:css */\n{parts["style"]}/* /pds:css */\n</style>\n'
+            f'<style>\n{blocks["style"]}\n</style>\n'
             f'<body class="pds" data-pds-project="{project.config["id"]}">\n'
-            f'<script type="module">\n/* pds:js */\n{parts["script"]}/* /pds:js */\n'
+            f'<script type="module">\n{blocks["script"]}\n'
             'mount(document);\n</script></body></html>')
 
 
@@ -339,7 +360,7 @@ def run(args):
     if cmd == 'build' and args.add is None:
         return projects.build(project.path,project=project)
     if cmd == 'inline':
-        return inline(project,args.entry)
+        return inline(project,args.entry,apply=args.apply)
     if cmd == 'example':
         if not project and not args.destination:
             export.ensure_current()

@@ -7,6 +7,7 @@ import re
 
 from pds_local import inside
 from pds_markup import theme_picker
+from pds_review import stamp
 
 CORE_CSS = ('tokens.css', 'primitives.css', 'sidebar.css')
 
@@ -197,7 +198,26 @@ def inline_entries(entry, design, page):
         module = Path(os.path.relpath(design/'index.js',page.parent)).as_posix()
         helper = asset_helper('new URL('+json.dumps(module)+',import.meta.url)')
         js = js.replace('\n'+asset_helper(), '\n'+helper)
-    return {'style':entry['css'], 'script':js, 'original':entry['js']}
+    return {'id':entry['config']['id'], 'style':entry['css'], 'script':js, 'original':entry['js']}
+
+
+def inline_body(text):
+    """Only surrounding blank lines and line-ending conventions are insignificant."""
+    return re.sub(r'\A(?:[ \t]*\n)+|(?:\n[ \t]*)+\Z', '', text.replace('\r\n', '\n'))
+
+
+def inline_header(owner, kind, body):
+    return f'/* pds:{kind} {owner} {stamp([owner, kind, body])} */'
+
+
+def inline_blocks(parts):
+    blocks = {}
+    for tag, kind in (('style', 'css'), ('script', 'js')):
+        body = inline_body(parts[tag])
+        if re.search(r'</(?:script|style)\b', body, re.I):
+            raise ValueError('内嵌内容含结束标签，请核对项目配置。')
+        blocks[tag] = inline_header(parts['id'], kind, body) + f'\n{body}\n/* /pds:{kind} */'
+    return blocks
 
 
 def entry_sources(shared, config, system, license, extra_js=''):

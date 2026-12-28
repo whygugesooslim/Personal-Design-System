@@ -4,6 +4,7 @@ from hashlib import sha256
 from html import escape, unescape
 import json
 from pathlib import Path
+import re
 from runpy import run_path
 import shlex
 import shutil
@@ -106,6 +107,7 @@ class Baseline(unittest.TestCase):
         src = self.source_copy()
         dist = src/SYSTEM.name/'dist'
         self.init(library=src, reject='--rebuild')
+        cli('example', 'proofread', self.app, library=src, reject='--rebuild')
         self.assertFalse(dist.exists())
         self.assertFalse(self.app.exists())
 
@@ -492,28 +494,35 @@ class Baseline(unittest.TestCase):
         self.assertEqual((dest/'note').read_bytes(), b'external')
 
     def test_inline_delivery(self):
-        def block(page, kind):
-            return page.split(f'/* pds:{kind} */\n', 1)[1].split(f'\n/* /pds:{kind} */', 1)[0]
-
-        self.init()
+        region = re.compile(r'^/\* pds:(css|js) proofread [0-9a-f]{24} \*/\n(.*?)^/\* /pds:\1 \*/$', re.M | re.S)
+        cli('example', 'proofread', self.app)
         css, js = (read(self.app/f'design/index.{ext}') for ext in ('css', 'js'))
         entry = self.app/'单页.html'
+        refresh = ('inline', '--apply', '--entry')
         html = self.project('inline', '--entry', entry.name)
+        self.project(*refresh, entry.name, reject='invalid-entry')
         self.assertFalse(entry.exists())
-        self.assertEqual(block(html, 'css').strip(), css.strip())
-        self.assertEqual(block(html, 'js').strip(), js.strip())
+        style, script = region.finditer(html)
+        self.assertEqual(style[2].strip(), css.strip())
+        self.assertEqual(script[2].strip(), js.strip())
         self.assertIn('mount(document);', html.split('/* /pds:js */', 1)[1])
         self.assertEqual(html.count(read(ROOT/'LICENSE').strip()), 1)
         html = html.replace('<script type="module">', '<button class="pds-button">保存</button><script type="module">')
+        html = html.replace(style[2], '\n'+style[2]+'\n')
         args = ('check', '--profile', 'offline', '--entry', entry.name)
         entry.write_text(html, encoding='utf-8')
+        modified = entry.stat().st_mtime_ns
         report = json.loads(self.project(*args))
         self.assertFalse(report['warnings'] or report['deferred'])
         self.assertEqual(report['dependencies'][entry.name], [])
         self.assertIn('双击', report['remaining'])
         self.assertNotRegex(report['remaining'], 'checkGeometry|check-geometry')
-        body = '<body class="pds" data-pds-project="docs">'
-        for bad in (html.replace(body, body.replace('docs', 'other'), 1),
+        unchanged = json.loads(self.project(*refresh, entry.name))
+        self.assertFalse(unchanged['changed'] or unchanged['applied'])
+        self.assertEqual(entry.stat().st_mtime_ns, modified)
+        self.assertEqual(read(entry), html)
+        body = '<body class="pds" data-pds-project="proofread">'
+        for bad in (html.replace(body, body.replace('proofread', 'other'), 1),
                     html.replace('<script type="module">', '<script>', 1),
                     html.replace('<style>', '<style media="print">', 1)):
             entry.write_text(bad, encoding='utf-8')
@@ -523,34 +532,47 @@ class Baseline(unittest.TestCase):
         entry.write_text(html.replace('</style>', '.business{background:url(missing.png)}</style>'), encoding='utf-8')
         self.project(*args, reject='missing.png')
 
-        entry.write_text(html.replace('/* /pds:css */', ''), encoding='utf-8')
-        self.assertRegex(self.project(*args, reject='invalid-inline-entry'), 'CSS.*标记.*pds:css')
-        entry.write_text(html.replace('/* pds:css */', '/* pds:css */\nbody{margin:0}'), encoding='utf-8')
-        self.assertRegex(self.project(*args, reject='invalid-inline-entry'), 'CSS.*改动.*只替换')
+        for bad in (html.replace('/* /pds:css */', ''),
+                    html.replace(style[2], style[2]+'body{margin:0}\n'),
+                    html.replace(script[0], script[0]+'\n'+script[0])):
+            entry.write_text(bad, encoding='utf-8')
+            self.project(*args, reject='invalid-inline-entry')
+            self.project(*refresh, entry.name, reject='invalid-inline-entry')
+            self.assertEqual(read(entry), bad)
+        legacy = region.sub(r'/* pds:\1 */\n\2/* /pds:\1 */', html)
+        entry.write_text(legacy, encoding='utf-8')
+        self.project(*refresh, entry.name, reject='invalid-inline-entry')
+        self.assertEqual(read(entry), legacy)
         entry.write_text(html, encoding='utf-8')
-        self.project('build', '--add', 'select')
-        fresh = self.project('inline', '--entry', entry.name)
-        self.assertEqual(read(entry), html)
-        for kind in ('css', 'js'):
-            self.assertRegex(self.project(*args, reject='invalid-inline-entry'), kind.upper()+'.*过期.*只替换')
-            html = html.replace(block(html, kind), block(fresh, kind))
-            entry.write_text(html, encoding='utf-8')
-        self.assertIn('>保存</button>', html)
-        self.assertEqual(html.count(read(ROOT/'LICENSE').strip()), 1)
-        self.project(*args)
         standalone = self.root/'独立成品'
         standalone.mkdir()
         shutil.copyfile(entry, standalone/entry.name)
         self.assertFalse(json.loads(cli('check', '--project', standalone, *args[1:]))['managed'])
 
+        example = self.app/'index.html'
+        custom = read(example).replace('<title>', '<title>定制校对 · ', 1)
+        example.write_text(custom, encoding='utf-8')
+        self.project('build', '--add', 'select')
+        check = ('check', '--profile', 'offline', '--entry', example.name)
+        self.assertIn('过期', self.project(*check, reject='invalid-inline-entry'))
+        self.assertEqual(read(example), custom)
+        applied = json.loads(self.project(*refresh, example.name))
+        self.assertTrue(applied['changed'] and applied['applied'])
+        updated = read(example)
+        self.assertEqual(region.sub('', updated), region.sub('', custom))
+        self.assertIn('定制校对', updated)
+        self.assertEqual(updated.count('mount(document);'), 1)
+        self.assertEqual(updated.count(read(ROOT/'LICENSE').strip()), 1)
+        self.project(*check)
+
         (self.app/'资料').mkdir()
         (self.app/'标题.txt').write_bytes(b'local')
+        sub = '资料/详情.html'
+        (self.app/sub).write_text(self.project('inline', '--entry', sub), encoding='utf-8')
         self.settings(assets={'title': {'path': '../标题.txt'}})
         self.project('build')
-        sub = '资料/详情.html'
-        page = self.project('inline', '--entry', sub)
-        self.assertIn('new URL("../design/index.js",import.meta.url)', page)
-        (self.app/sub).write_text(page, encoding='utf-8')
+        self.project(*refresh, sub)
+        self.assertIn('new URL("../design/index.js",import.meta.url)', read(self.app/sub))
         self.project('check', '--profile', 'offline', '--entry', sub)
         self.assert_delivery()
         self.settings(assets={'title': {'path': '../标题.txt', 'description': '</ScRiPt><script>'}})
