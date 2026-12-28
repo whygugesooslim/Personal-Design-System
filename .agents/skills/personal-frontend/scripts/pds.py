@@ -230,6 +230,21 @@ def brief(query, items, system, catalog, release, project):
     rule_terms = (*terms, index.key(query))
     data['review'] = {r['id']:r['rule']+' '+r['check'] for r in system['rules'] if index.relevant(rule_terms,r['id'],r)}
     data['pages'] = {n:r['layout'] for n,r in catalog['profiles'].items() if index.relevant(terms,n,r,exact=True)}
+    if '刻度' in data['pages'] or 'effect-12' in ids:
+        repo = 'https://github.com/whygugesooslim/Personal-Design-System'
+        tag = 'v'+release['version']
+        gallery = '动效演示台-v1/index.html'
+        demo = '多组信息可参考 12 号，用同一周的数据比较各店销量，或先看合计再看贡献。'
+        if not (LIBRARY/gallery).is_file():
+            demo += f'本地缺少演示页，可取 `{repo}/tree/{tag}` 的源码，按 README 构建。'
+        demo += f'在源码库的本机预览中打开 `{gallery}#effect-12`。'
+        if '刻度' in data['pages']:
+            image = '整页样板/05_数据分析与可视化/桌面.jpg'
+            if not (LIBRARY/image).is_file():
+                image = f'{repo}/blob/{tag}/{image}'
+            data['pages']['刻度'] += f'整页图见 `{image}`。'+demo
+        else:
+            next(row for row in rows if row['id']=='effect-12')['use'] += demo
     data['business'] = {n:r['goal'] for n,r in catalog['workflows'].items()
                         if index.relevant(terms,n,r,exact=True) or any(p in data['pages'] for p in r.get('samples',()))}
     checks = set()

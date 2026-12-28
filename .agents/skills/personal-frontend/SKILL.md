@@ -5,6 +5,7 @@ description: 按作者的个人审美设计或修改前端，从指定版本的�
 
 先读库内 [AGENTS.md](../../../AGENTS.md)。已有项目再读项目内的 `DESIGN.md` 和 `design/project.json`。下文命令在库根目录运行，统一加前缀 `python3 -B .agents/skills/personal-frontend/scripts/pds.py`。Windows 用 `py -3` 代替 `python3`。WorkBuddy 使用同一入口。
 
+- 整页构图时，按需看 `brief` 中的样板画面和材料示范，理解信息怎样分组、空间如何分配。按本页用途决定主次或等权。
 - 新项目按需选材。工单列表需要表格和搜索框时，运行 `init ../app --id app --materials table,field`。
 - 沿用 `init` 返回的 `scope` 和 `entry`，需要时用 `inspect --project ../app` 查看。动态插入后调用 `mount(root)`，移除前调用 `destroy(root)`。
 - 直接用已有本地库执行，工具自动核对来源。查询和检查可跨来源。只有缺少本地库或生成命令提示来源不符时，才按[找回原构建](../../../个人设计系统/材料采用.md#找回原构建)自行查找指定版本，核对业务实现指纹后从匹配库执行。
