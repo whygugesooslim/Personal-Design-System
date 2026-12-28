@@ -3,28 +3,27 @@
 import sys
 
 sys.dont_write_bytecode = True
-from check_docs import (ROOT, DELIVERY, inventory, check, check_documents, delivery_guides,
+from check_docs import (ROOT, inventory, check, check_documents, delivery_guides,
                         delivery_entries, delivery_archive, package_current, targets, require)
-from pds_local import inside, write_bytes
+from pds_local import apply_files, file_bytes, write_bytes
 
 
 def package():
     print('源工程', check(packaging=True))
     files=inventory()
+    paths={platform:target.relative_to(ROOT).as_posix() for platform,target in targets().items()}
+    before={key:file_bytes(ROOT,key) for key in paths.values()}
     built = {}
-    for platform, target in targets().items():
-        inside(ROOT,target)
+    for platform, key in paths.items():
         overrides=delivery_guides(platform)
         print(platform, check_documents(files,shipped=True,overrides=overrides))
         entries=delivery_entries(files,overrides)
         buf=delivery_archive(entries)
         require(package_current(buf,entries), f'{platform} 交付内容不符')
-        built[target]=buf.getvalue()
-    inside(ROOT,DELIVERY).mkdir(parents=True,exist_ok=True)
-    for target, data in built.items():
-        write_bytes(ROOT,target,data)
-        require(target.read_bytes()==data, f'写入后核对失败：{target.name}')
-        print(f'{target.name} · {len(files)} 项 · {len(data)} 字节')
+        built[key]=buf.getvalue()
+    apply_files(ROOT,before,built,writer=write_bytes)
+    for key, data in built.items():
+        print(f'{(ROOT/key).name} · {len(files)} 项 · {len(data)} 字节')
 
 
 if __name__ == '__main__':

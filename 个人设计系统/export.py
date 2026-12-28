@@ -10,12 +10,12 @@ from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
 from pds_local import apply_files, boundary, creating, file_bytes, inside, local_file, write_bytes
 
-from project import (CONFIG, LOCK, REFERENCE, Project, working_files, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
-                     lock_bytes, material_files, project_mode, project_outputs, read_lock, require_compatible)
+from project import (CONFIG, LOCK, REFERENCE, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, TOOLS, Project,
+                     compatibility, digest, json_bytes, load_json, lock_bytes, material_files, project_mode,
+                     project_outputs, read_lock, require_compatible, working_files)
 
 ROOT = Path(__file__).resolve().parent
 GUIDES = ('手册.md', '材料采用.md', '经验与纠错.md')
-TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py', 'pds_review.py', 'pds_motion.py', 'pds_intent.py')
 
 
 def ensure_current():

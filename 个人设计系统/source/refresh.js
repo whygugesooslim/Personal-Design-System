@@ -19,25 +19,13 @@
       cancel();
       const controller = new AbortController();
       pending = controller;
-      let response,
-        handled = false;
-      const detail = {
-        action: 'refresh',
-        signal: controller.signal,
-        respondWith(v) {
-          if (handled) throw new Error('同一刷新只能响应一次');
-          handled = true;
-          response = v;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction('refresh', { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) {
-          pending = null;
-          content.style.transform = '';
+        const response = ctx.requestAction(root, options, 'refresh', controller.signal);
+        if (!response) {
+          if (pending === controller) {
+            pending = null;
+            content.style.transform = '';
+          }
           return false;
         }
         root.setAttribute('aria-busy', 'true');
@@ -46,7 +34,7 @@
         status.hidden = true;
         status.textContent = '';
         const result = await response;
-        if (!ctx.alive || controller.signal.aborted) return false;
+        if (pending !== controller) return false;
         pending = null;
         root.setAttribute('aria-busy', 'false');
         content.style.transform = '';
@@ -55,7 +43,7 @@
         );
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || controller.signal.aborted) return false;
+        if (pending !== controller) return false;
         pending = null;
         root.setAttribute('aria-busy', 'false');
         content.style.transform = '';
@@ -149,11 +137,12 @@
       else if (drag && root.scrollTop > 0) cancel();
     });
     ctx.cleanup(() => {
-      pending?.abort();
+      const cancelled = pending;
       pending = null;
       cancel();
       root.setAttribute('aria-busy', 'false');
       content.style.transform = '';
+      cancelled?.abort();
     });
     return { refresh, cancel, getBusy: () => Boolean(pending) };
   });

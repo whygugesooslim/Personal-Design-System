@@ -227,38 +227,15 @@
       root.setAttribute('aria-busy', 'true');
       buttons.forEach(b => (b.disabled = true));
       status.hidden = true;
-      let handled = false,
-        response;
-      const detail = {
-        action: String(action),
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(String(action), { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) {
-          clear();
-          return false;
-        }
-        const result = await Promise.race([
-          Promise.resolve(response),
-          new Promise(resolve =>
-            controller.signal.addEventListener('abort', () => resolve(false), { once: true })
-          )
-        ]);
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        const response = ctx.requestAction(root, options, String(action), controller.signal);
+        const result = response ? await response : false;
+        if (pending !== controller) return false;
         clear();
         if (result !== false) emit(root, 'sticky-action', { action: String(action), result });
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        if (pending !== controller) return false;
         clear();
         status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
@@ -271,9 +248,10 @@
       if (b && !b.disabled) run(b.dataset.stickyAction);
     });
     ctx.cleanup(() => {
-      pending?.abort();
+      const cancelled = pending;
       clear();
       root.style.removeProperty('--pds-sticky-action-height');
+      cancelled?.abort();
     });
     return { run, measure, getBusy: () => Boolean(pending) };
   });

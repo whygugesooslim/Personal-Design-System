@@ -29,7 +29,7 @@ SAMPLE_MIB = 2
 sys.path.insert(0, str(SYSTEM))
 from build import handbook_page, stale_files
 import pds_markup
-from export import GUIDES, TOOLS
+from export import ENTRIES, GUIDES, TOOLS
 from examples import PAGES, sources
 from project import (CORE_FILES, PREVIEW_FILES, compile_materials, load_json, material_files,
                      project_entries, reference_page)
@@ -71,16 +71,13 @@ def require(ok, message):
 def inventory():
     portable = load_json(inside(ROOT, DIST/'portable.json'))
     css, js = material_files(portable)
-    files = {ROOT/name for name in ('LICENSE',*READMES,'AGENTS.md')}
+    files = {ROOT/name for name in ('LICENSE',*READMES,'AGENTS.md',*ENTRIES)}
     files.update(SYSTEM/name for name in (*GUIDES, *TOOLS, 'export.py'))
     files.add(SYSTEM/'examples/__init__.py')
     for _,module in PAGES.values():
         files.update(sources(module))
     files.update(SYSTEM/'templates'/name for name in ('project.json','DESIGN.md'))
     files.update(DIST/name for name in (*CORE_FILES,*PREVIEW_FILES,'catalog.json',*css,*js))
-    for host in HOSTS:
-        entry = ROOT/host/'skills/personal-frontend'
-        files.update(entry/name for name in ('SKILL.md','scripts/pds.py','agents/openai.yaml'))
     return files
 
 
@@ -187,12 +184,13 @@ def targets():
     return {os_name:DELIVERY/f'个人前端双基准库_{version}_{os_name}.zip' for os_name in PLATFORMS}
 
 
-def check_tree(files, *, packaging=False):
+def check_tree(files, *, packaging=False, delivery_files=None):
     boundary(ROOT)
     expected = files | set(targets().values())
     folders = {p for file in expected for p in file.parents if p.is_relative_to(ROOT)}
     scratch, history = 0, 0
     local_kit = None
+    archives = {}
     for base, dirs, names in os.walk(ROOT):
         folder = Path(base)
         if folder == ROOT:
@@ -218,6 +216,7 @@ def check_tree(files, *, packaging=False):
                 require(kit and local_kit in (None,kit[1]),f'离线包文件名或版本混杂：{rel}')
                 local_kit=kit[1]
                 require(not packaging or f in expected,'打包前请归档 output/delivery 下的旧版本。')
+                archives[kit[2]]=f
                 continue
             if f.name=='__pycache__' and name in dirs and folder in folders:
                 continue
@@ -245,7 +244,13 @@ def check_tree(files, *, packaging=False):
         require(inside(ROOT,path).is_file(),f'缺少登记文件：{path.relative_to(ROOT)}')
     require(scratch<=SCRATCH_MIB*1024**2, 'tmp 超限，请核对并清理本次临时文件')
     require(history<=ARCHIVE_MIB*1024**2, '归档超限，先核对历史交付和重复材料')
-    return {'temporaryBytes':scratch,'archiveBytes':history}
+    stats={'temporaryBytes':scratch,'archiveBytes':history}
+    if not packaging and delivery_files is not None:
+        stale=[path.name for platform,path in sorted(archives.items())
+               if path not in expected or not package_current(path,delivery_entries(delivery_files,delivery_guides(platform)))]
+        if stale:
+            stats['本地离线包与当前交付不符']=stale
+    return stats
 
 
 REVIEW = ('请维护模型先审读列出的内容。删除过程流水账、过时结论和重复解释，合并同义规则。'
@@ -728,17 +733,19 @@ def delivery_archive(entries):
 
 def package_current(archive, entries):
     from zipfile import BadZipFile, ZipFile
+    from zlib import error as ZlibError
     try:
         with ZipFile(archive) as z:
             return (z.namelist()==list(entries) and
                     all(z.getinfo(n).file_size==len(data) and z.read(n)==data for n,data in entries.items()))
-    except BadZipFile:
+    except (BadZipFile, OSError, EOFError, RuntimeError, UnicodeDecodeError, ZlibError):
         return False
 
 
 def check(*, packaging=False, full=False):
-    files = source_files(inventory()) | local_trials()
-    return {**check_tree(files,packaging=packaging), **check_documents(files,full=full)}
+    kit = inventory()
+    files = source_files(kit) | local_trials()
+    return {**check_tree(files,packaging=packaging,delivery_files=kit), **check_documents(files,full=full)}
 
 
 if __name__=='__main__':

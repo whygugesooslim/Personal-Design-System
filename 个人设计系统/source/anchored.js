@@ -189,7 +189,6 @@
       origin = null,
       until = 0,
       pending = null,
-      request = 0,
       hovering = false,
       focused = false,
       suppressed = false;
@@ -210,14 +209,14 @@
       root.dataset.pressing = 'false';
     }
     function clearWork() {
-      request++;
-      pending?.abort();
+      const controller = pending;
       pending = null;
       panel.removeAttribute('aria-busy');
       items().forEach(b => {
         b.removeAttribute('aria-disabled');
         b.removeAttribute('aria-busy');
       });
+      return controller;
     }
     function finish() {
       ctx.cancelTimer(exit);
@@ -375,6 +374,7 @@
       ctx.cancelTimer(exit);
       exit = null;
       opened = open;
+      const cancelled = open ? null : clearWork();
       root.dataset.open = String(open);
       root.dataset.state = open ? 'open' : 'closing';
       if (open) {
@@ -409,7 +409,6 @@
         if (i >= 0) stack.splice(i, 1);
         watch(entry, false);
         release();
-        clearWork();
         if (picker) trigger.removeAttribute('aria-activedescendant');
         if (!tip) trigger.setAttribute('aria-expanded', 'false');
         if (
@@ -427,34 +426,19 @@
       }
       if (ctx.alive)
         root.dispatchEvent(new CustomEvent('pds:anchor', { bubbles: true, detail: { open, reason } }));
+      cancelled?.abort();
       return true;
     }
     async function run(action) {
       if (!ctx.alive || !opened || pending) return false;
-      let response,
-        handled = false;
-      const controller = new AbortController(),
-        id = ++request;
-      const detail = {
-        action,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
+      const controller = new AbortController();
+      pending = controller;
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(action, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) return false;
-        if (!ctx.alive || !opened || request !== id) {
-          controller.abort();
+        const response = ctx.requestAction(root, options, action, controller.signal);
+        if (!response) {
+          if (pending === controller) pending = null;
           return false;
         }
-        pending = controller;
         panel.setAttribute('aria-busy', 'true');
         items().forEach(b => {
           b.setAttribute('aria-disabled', 'true');
@@ -462,17 +446,17 @@
         });
         if (status) status.hidden = true;
         const result = await response;
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clearWork();
-        if (result !== false) state(false, 'action');
+        if (pending !== controller) return false;
+        if (result === false) clearWork().abort();
+        else state(false, 'action');
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || id !== request || controller.signal.aborted) return false;
-        clearWork();
+        if (pending !== controller) return false;
         if (status) {
           status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
           status.hidden = false;
         }
+        clearWork().abort();
         return false;
       }
     }
@@ -664,8 +648,7 @@
     ctx.cleanup(() => {
       release();
       if (opened) state(false, 'destroy', true);
-      clearWork();
-      finish();
+      else finish();
       if (frame !== null) ctx.cancelFrame(frame);
       if (tip) {
         if (description === null) trigger.removeAttribute('aria-describedby');

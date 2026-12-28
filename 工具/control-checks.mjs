@@ -171,7 +171,7 @@ export async function controlChecks() {
       '更正后清除错误并通过校验');
     input.form.reset();
   });
-  await test(63, async ({root,api,check}) => {
+  await test(63, async ({root,api,check,frame}) => {
     const field = root.querySelector('[data-pds-feedback]'), stepper = api.get(field,'stepper');
     const next = field.querySelector('[data-step-next]'), value = field.querySelector('[data-step-value]');
     const steps = field.querySelectorAll('.st');
@@ -179,7 +179,15 @@ export async function controlChecks() {
     field.addEventListener('pds:action',e => e.detail.respondWith(false),{once:true});
     const blocked = stepper.next();
     check(next.disabled && !(await blocked) && !next.disabled && at(0), '前置校验未通过时保留原步骤并允许重试');
-    check(await stepper.next() && at(1) && await stepper.previous() && at(0) && !(await stepper.previous()),
+    let retry;
+    field.addEventListener('pds:action',e => {
+      e.detail.respondWith(new Promise(() => {}));
+      e.detail.signal.addEventListener('abort',() => { retry = stepper.next(); },{once:true});
+      stepper.cancel();
+    },{once:true});
+    check(await Promise.race([stepper.next(),frame()]) === false && await retry && !field.hasAttribute('aria-busy') && at(1),
+      '同步取消后仍在等待，或立即重试未能前进');
+    check(await stepper.previous() && at(0) && !(await stepper.previous()),
       '前进和返回同步表单值，到达首项后停止');
   });
   await test(64, async ({root,check,key,until}) => {

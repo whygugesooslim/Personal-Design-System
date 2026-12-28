@@ -413,35 +413,10 @@
       pending = { controller, row };
       root.setAttribute('aria-busy', 'true');
       rows().forEach(n => paint(n, n.dataset.open === 'true' ? width() : 0, n.dataset.open === 'true'));
-      let response,
-        handled = false;
-      const detail = {
-        action: 'delete',
-        value: row.dataset.value,
-        signal: controller.signal,
-        respondWith(v) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = v;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction('delete', {
-            root,
-            value: row.dataset.value,
-            signal: controller.signal
-          });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) {
-          pending = null;
-          root.removeAttribute('aria-busy');
-          paint(row, width(), true);
-          return false;
-        }
-        const ok = await response;
-        if (!ctx.alive || controller.signal.aborted) return false;
+        const response = ctx.requestAction(root, options, 'delete', controller.signal, { value: row.dataset.value });
+        const ok = response ? await response : false;
+        if (pending?.controller !== controller) return false;
         if (ok === false) {
           pending = null;
           root.removeAttribute('aria-busy');
@@ -453,6 +428,7 @@
           next = all[index + 1] || all[index - 1];
         if (row.contains(document.activeElement))
           (next?.querySelector('.pds-swipe-content') || root).focus({ preventScroll: true });
+        if (pending?.controller !== controller) return false;
         row.inert = true;
         row.setAttribute('aria-hidden', 'true');
         row.dataset.removing = '';
@@ -462,7 +438,7 @@
             pending.resolve = resolve;
             ctx.timeout(resolve, 380);
           });
-        if (!ctx.alive || controller.signal.aborted) return false;
+        if (pending?.controller !== controller) return false;
         row.remove();
         pending = null;
         root.removeAttribute('aria-busy');
@@ -471,7 +447,7 @@
         emit(root, 'remove', { value: row.dataset.value, order: order(root) });
         return true;
       } catch (error) {
-        if (!ctx.alive || controller.signal.aborted) return false;
+        if (pending?.controller !== controller) return false;
         pending = null;
         root.removeAttribute('aria-busy');
         paint(row, width(), true);
@@ -610,8 +586,7 @@
     });
     ctx.cleanup(() => {
       cancel();
-      pending?.controller.abort();
-      pending?.resolve?.();
+      const cancelled = pending;
       if (pending?.row.hasAttribute('data-removing')) {
         const n = pending.row;
         delete n.dataset.removing;
@@ -622,6 +597,8 @@
       pending = null;
       root.removeAttribute('aria-busy');
       rows().forEach(n => paint(n, 0));
+      cancelled?.resolve?.();
+      cancelled?.controller.abort();
     });
     rows().forEach(n => paint(n, 0));
     empty.hidden = rows().length > 0;

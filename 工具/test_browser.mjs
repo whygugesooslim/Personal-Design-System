@@ -1112,6 +1112,53 @@ async function analyticsWorkflow() {
   assert.deepEqual(result,[true,true,true],'环比缺口始终排在最后，导出明细匹配门店和日期');
 }
 
+async function lifecycleChecks() {
+  await evaluate(() => {
+    const api = window.PersonalDesign, root = document.createElement('div');
+    root.innerHTML = '<i data-probe="old"></i><i data-probe="first"></i><i data-probe="last"></i>';
+    const [old, first, last] = root.children;
+    const failure = Error('factory'), cleanup = Error('cleanup'), events = [];
+    const check = (ok, label) => { if (!ok) throw Error(label); };
+    function expectError(run, expected) {
+      try { run(); } catch (error) { if (error === expected) return; throw error; }
+      throw Error('未报告 ' + expected.message);
+    }
+    let fail = true, clicks = 0, replacement;
+    api.register('probe-child', '[data-probe-child]', (el, ctx) => {
+      if (fail) ctx.cleanup(() => { replacement ??= api.create('probe-child', el); });
+    });
+    api.register('probe', '[data-probe]', (el, ctx) => {
+      ctx.on(el, 'click', () => clicks++);
+      ctx.cleanup(() => events.push(el.dataset.probe));
+      if (el === last) {
+        ctx.cleanup(() => { throw cleanup; });
+        api.create('probe-child', last);
+        if (fail) throw failure;
+      }
+    });
+    const prior = api.create('probe', old);
+    expectError(() => api.mount(root), failure);
+    first.click(); last.click(); old.click();
+    check(clicks === 1 && api.get(old, 'probe') === prior, '回滚误删已有实例或遗留监听器');
+    check(events.join() === 'last,first' && !api.get(first, 'probe'), '回滚未清理前序控件');
+    check(replacement && api.get(last, 'probe-child') === replacement, '回滚时嵌套控件未能独立重挂');
+    fail = false;
+    api.mount(root);
+    const current = api.get(last, 'probe');
+    api.mount(root);
+    first.click(); last.click();
+    check(current && api.get(last, 'probe') === current && clicks === 3, '重试或重复挂载失败');
+    events.length = 0;
+    expectError(() => api.destroy(root), cleanup);
+    check(events.join() === 'last,first,old' && !api.get(last, 'probe') && !api.get(last, 'probe-child'),
+      '清理异常中断了同一控件或其他实例的卸载');
+    api.mount(last);
+    current.destroy();
+    check(api.get(last, 'probe') && api.get(last, 'probe') !== current, '清理异常后无法重挂');
+    expectError(() => api.destroy(root), cleanup);
+  });
+}
+
 async function tableContract() {
   const test=await evaluate(()=>{
     const host=document.createElement('div');
@@ -2002,6 +2049,7 @@ try {
       if (!cases || cases.includes('U32') || cases.includes('U34')) await foundationControls();
       await referenceChecks();
       await tableContract();
+      await lifecycleChecks();
     }
     if (name === '02') {
       const layout = ['U49','U50','U51'].filter(id => !cases || cases.includes(id));

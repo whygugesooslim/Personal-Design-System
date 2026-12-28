@@ -68,35 +68,10 @@
       error = false;
       status.hidden = true;
       state();
-      let response,
-        handled = false;
-      const detail = {
-        action: 'load-more',
-        cursor,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一加载只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction('load-more', { root, cursor, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) {
-          pending = null;
-          state();
-          return false;
-        }
-        const result = await Promise.race([
-          Promise.resolve(response),
-          new Promise(resolve =>
-            controller.signal.addEventListener('abort', () => resolve(false), { once: true })
-          )
-        ]);
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        const response = ctx.requestAction(root, options, 'load-more', controller.signal, { cursor });
+        const result = response ? await response : false;
+        if (pending !== controller) return false;
         if (result === false) {
           pending = null;
           state();
@@ -130,7 +105,7 @@
         if (!done && root.scrollHeight <= root.clientHeight + 1) schedule(true);
         return true;
       } catch (e) {
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        if (pending !== controller) return false;
         pending = null;
         error = true;
         status.textContent = e?.message || PersonalDesign.message(root, 'load-error', '加载未完成，请重试。');
@@ -159,7 +134,7 @@
       [...fragment.children].forEach(
         (n, i) => (n.querySelector('[data-feed-index]').textContent = String(i + 1).padStart(2, '0'))
       );
-      pending?.abort();
+      const cancelled = pending;
       pending = null;
       list.replaceChildren(fragment);
       cursor = next;
@@ -169,6 +144,7 @@
       status.hidden = true;
       state();
       schedule(true);
+      cancelled?.abort();
       return true;
     }
     ctx.on(root, 'scroll', () => schedule(), { passive: true });
@@ -190,9 +166,10 @@
       if (ctx.alive) schedule(true);
     });
     ctx.cleanup(() => {
-      pending?.abort();
+      const cancelled = pending;
       pending = null;
       state();
+      cancelled?.abort();
     });
     list.querySelectorAll(':scope > .pds-infinite-item').forEach(n => n.setAttribute('role', 'listitem'));
     state();

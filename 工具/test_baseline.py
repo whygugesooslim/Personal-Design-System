@@ -1067,18 +1067,18 @@ class Baseline(unittest.TestCase):
         self.assertEqual(edited,snapshot())
 
     def test_project_install_and_connect(self):
-        import os
         from export import ENTRIES
         cli=run_path(str(ROOT/CLI))
         root=self.root/'记录'
         args=['init',str(root),'--id','notes','--purpose','记录','--materials','button']
-        replace=os.replace
+        replace=Path.replace
         def fail_after(key):
             def interrupt(src,dest):
-                replace(src,dest)
+                result=replace(src,dest)
                 if dest==root/key:
                     raise OSError('模拟写入中断')
-            return patch('os.replace',side_effect=interrupt)
+                return result
+            return patch.object(Path,'replace',interrupt)
         from io import StringIO
         with patch.object(sys,'argv',[str(CLI),*args]),patch('sys.stderr',new_callable=StringIO) as error:
             with fail_after('AGENTS.md'),self.assertRaises(SystemExit):
@@ -1439,6 +1439,50 @@ class Baseline(unittest.TestCase):
                 self.assertEqual((folder/'index.html').read_text(encoding='utf-8'),text)
                 self.assertEqual((folder/'DESIGN.md').read_text(encoding='utf-8'),guide)
 
+    def test_rollback_conflicts(self):
+        from pds_local import apply_files, file_bytes
+        before={'restore':b'old','new':None,'replace':b'old','delete':b'old'}
+        updates={'restore':b'next','new':b'next','replace':b'next','delete':None}
+        for key,data in before.items():
+            if data is not None:
+                (self.root/key).write_bytes(data)
+        conflicts=('new','replace','delete')
+        def concurrent_write():
+            for key in conflicts:
+                (self.root/key).write_bytes(b'external')
+        with self.assertRaisesRegex(ValueError,'写后复核不一致') as caught:
+            apply_files(self.root,before,updates,verify=concurrent_write)
+        self.assertEqual(str(caught.exception.__cause__),'写后复核不一致：new')
+        for key in conflicts:
+            self.assertIn(key,str(caught.exception))
+            self.assertEqual(file_bytes(self.root,key),b'external')
+        self.assertEqual(file_bytes(self.root,'restore'),b'old')
+
+    def test_package_pair(self):
+        import 打包迁移库 as pack
+        from pds_local import write_bytes
+        files={ROOT/'README.md'}
+        folder=self.root/'output/delivery'
+        folder.mkdir(parents=True)
+        with patch('check_docs.DELIVERY',folder),patch.object(pack,'ROOT',self.root), \
+             patch.object(pack,'inventory',return_value=files),patch.object(pack,'check'), \
+             patch.object(pack,'check_documents'),patch('builtins.print'):
+            paths=targets()
+            for path in paths.values():
+                path.write_bytes(b'previous')
+            def interrupt(root,path,data):
+                write_bytes(root,path,data)
+                if path==paths['Windows']:
+                    self.assertNotEqual(paths['Mac'].read_bytes(),b'previous')
+                    raise OSError('第二份写入中断')
+            with patch.object(pack,'write_bytes',interrupt),self.assertRaisesRegex(OSError,'第二份写入中断'):
+                pack.package()
+            for path in paths.values():
+                self.assertEqual(path.read_bytes(),b'previous')
+            pack.package()
+            for platform,path in paths.items():
+                self.assertTrue(package_current(path,delivery_entries(files,delivery_guides(platform))))
+
     def test_optional_exports(self):
         folder=self.root/'output/delivery'
         folder.mkdir(parents=True)
@@ -1446,9 +1490,10 @@ class Baseline(unittest.TestCase):
         old=folder/'个人前端双基准库_1.2.2_Mac.zip'
         with patch('check_docs.ROOT',self.root),patch('check_docs.DELIVERY',folder), \
              patch('check_docs.targets',return_value={'Mac':current}):
-            check_tree(set())
+            warning='本地离线包与当前交付不符'
+            self.assertNotIn(warning,check_tree(set(),delivery_files=set()))
             write(self.root,old,'previous local build')
-            check_tree(set())
+            self.assertEqual(check_tree(set(),delivery_files=set())[warning],[old.name])
             with self.assertRaisesRegex(ValueError,'归档'):
                 check_tree(set(),packaging=True)
             write(self.root,current,'current local build')
@@ -1456,9 +1501,16 @@ class Baseline(unittest.TestCase):
                 check_tree(set())
             old.unlink()
             check_tree(set(),packaging=True)
+            guide=self.root/'guide'
+            guide.write_bytes(b'first build')
+            current.write_bytes(delivery_archive(delivery_entries({guide},{})).getvalue())
+            with patch('check_docs.delivery_guides',return_value={}):
+                self.assertNotIn(warning,check_tree({guide},delivery_files={guide}))
+                guide.write_bytes(b'second build')
+                self.assertEqual(check_tree({guide},delivery_files={guide})[warning],[current.name])
             write(self.root,folder/'extra.zip','unrelated')
             with self.assertRaisesRegex(ValueError,'extra.zip'):
-                check_tree(set())
+                check_tree({guide})
 
     def test_compositions(self):
         for platform,archive in targets().items():

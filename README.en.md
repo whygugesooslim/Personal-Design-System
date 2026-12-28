@@ -1,4 +1,4 @@
-# Personal Design System · 1.1.0
+# Personal Design System · 1.1.1
 
 <!-- pds:source -->
 **[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Quick start](#quick-start) · [Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)

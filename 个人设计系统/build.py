@@ -5,7 +5,8 @@ import sys
 sys.dont_write_bytecode = True
 from pds_local import inside, local_url, write
 from pds_review import channels, stamp, Markup
-from project import RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, control_geometry, material_files, project_entries, effect_names
+from project import (RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, TOOLS, control_geometry,
+                     material_files, project_entries, effect_names)
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
 from foundation_examples import (portable_examples, variant_examples, reference_media,
@@ -267,9 +268,7 @@ def scope_css(css):
 
 def release_record(files, version):
     """Identify the exact sources and generated text, independent of paths and line endings."""
-    sources = {ROOT/name for name in ('build.py','project.py','pds_markup.py','foundation_examples.py',
-               'pds_review.py','pds_motion.py','pds_intent.py','export.py','pds_local.py','pds_links.py',
-               'materials/catalog.json',
+    sources = {ROOT/name for name in ('build.py','export.py',*TOOLS,'materials/catalog.json',
                'source/lessons.json','source/system.json','source/stage-preview.css')}
     sources.update(ROOT/'source'/p.name for p in files if p.suffix in ('.js','.css','.svg') and p.name!='tokens.css')
     content = {p.relative_to(ROOT).as_posix():text for p,text in files.items()}

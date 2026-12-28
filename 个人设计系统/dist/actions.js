@@ -259,19 +259,18 @@ import { PersonalDesign } from "./runtime.js";
       status = root.querySelector('[data-fab-status]');
     let opened = false,
       exit = null,
-      pending = null,
-      request = 0;
+      pending = null;
     const entry = { root };
     list.append(status);
     fabs.push(entry);
     trigger.setAttribute('aria-controls', unique(list, 'pds-fab-actions'));
     buttons.forEach((b, i) => b.style.setProperty('--pds-fab-delay', (buttons.length - i) * 60 + 'ms'));
     function clear() {
-      request++;
-      pending?.abort();
+      const controller = pending;
       pending = null;
       list.removeAttribute('aria-busy');
       buttons.forEach(b => b.removeAttribute('aria-disabled'));
+      return controller;
     }
     function finish() {
       ctx.cancelTimer(exit);
@@ -288,6 +287,7 @@ import { PersonalDesign } from "./runtime.js";
       ctx.cancelTimer(exit);
       exit = null;
       opened = open;
+      const cancelled = open ? null : clear();
       if (open) {
         list.hidden = false;
         list.inert = false;
@@ -299,7 +299,6 @@ import { PersonalDesign } from "./runtime.js";
         root.dataset.state = 'open';
         trigger.setAttribute('aria-expanded', 'true');
       } else {
-        clear();
         if (list.contains(document.activeElement)) trigger.focus({ preventScroll: true });
         root.dataset.open = 'false';
         root.dataset.state = 'closing';
@@ -311,46 +310,31 @@ import { PersonalDesign } from "./runtime.js";
       }
       if (ctx.alive)
         root.dispatchEvent(new CustomEvent('pds:fab', { bubbles: true, detail: { open, reason } }));
+      cancelled?.abort();
       return true;
     }
     async function run(action) {
       if (!ctx.alive || !opened || pending) return false;
-      const controller = new AbortController(),
-        id = ++request;
-      let response,
-        handled = false;
-      const detail = {
-        action,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
+      const controller = new AbortController();
+      pending = controller;
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(action, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) return false;
-        if (!ctx.alive || !opened || request !== id) {
-          controller.abort();
+        const response = ctx.requestAction(root, options, action, controller.signal);
+        if (!response) {
+          if (pending === controller) pending = null;
           return false;
         }
-        pending = controller;
         list.setAttribute('aria-busy', 'true');
         buttons.forEach(b => b.setAttribute('aria-disabled', 'true'));
         const result = await response;
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clear();
-        if (result !== false) state(false, 'action');
+        if (pending !== controller) return false;
+        if (result === false) clear().abort();
+        else state(false, 'action');
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clear();
+        if (pending !== controller) return false;
         status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
+        clear().abort();
         return false;
       }
     }
@@ -409,8 +393,7 @@ import { PersonalDesign } from "./runtime.js";
     });
     ctx.cleanup(() => {
       if (opened) state(false, 'destroy', true);
-      clear();
-      finish();
+      else finish();
       fabs.splice(fabs.indexOf(entry), 1);
     });
     return {

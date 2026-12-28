@@ -39,17 +39,23 @@
       if (next) next.disabled = Boolean(pending) || index === nodes.length - 1;
       measure();
     }
-    function cancel() {
-      if (!pending) return false;
-      pending.abort();
+    function finish() {
+      if (!pending) return;
+      const controller = pending;
       pending = null;
       root.removeAttribute('aria-busy');
+      return controller;
+    }
+    function cancel() {
+      const cancelled = finish();
+      if (!cancelled) return false;
       paint();
+      cancelled.abort();
       return true;
     }
     function setIndex(value) {
       if (!ctx.alive || !Number.isInteger(value) || value < 0 || value >= nodes.length) return false;
-      cancel();
+      const cancelled = finish();
       index = value;
       status.hidden = true;
       paint();
@@ -57,52 +63,37 @@
       root.dispatchEvent(
         new CustomEvent('pds:step', { bubbles: true, detail: { index, value: field.value } })
       );
+      cancelled?.abort();
       return true;
     }
     async function request(value) {
       if (!ctx.alive || pending || value < 0 || value >= nodes.length) return false;
-      const controller = new AbortController();
+      const controller = new AbortController(),
+        { signal } = controller;
       pending = controller;
-      let handled = false,
-        response;
-      const detail = {
-        action: 'step',
-        index: value,
-        value: nodes[value].dataset.value,
-        signal: controller.signal,
-        respondWith(result) {
-          if (handled) throw new Error('同一步骤只能响应一次');
-          handled = true;
-          response = result;
-        }
-      };
       try {
-        if (options.onBeforeChange) {
-          handled = true;
-          response = options.onBeforeChange(value, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) response = true;
+        const handler = options.onBeforeChange
+          ? { onAction: () => options.onBeforeChange(value, { root, signal }) }
+          : {};
+        const response = ctx.requestAction(root, handler, 'step', signal, {
+          index: value,
+          value: nodes[value].dataset.value
+        });
+        if (pending !== controller) return false;
         root.setAttribute('aria-busy', 'true');
         status.hidden = true;
         paint();
-        const result = await Promise.race([
-          Promise.resolve(response),
-          new Promise(resolve =>
-            controller.signal.addEventListener('abort', () => resolve(false), { once: true })
-          )
-        ]);
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
-        pending = null;
-        root.removeAttribute('aria-busy');
+        const result = await (response ?? true);
+        if (pending !== controller) return false;
+        finish();
         if (result === false) {
           paint();
           return false;
         }
         return setIndex(value);
       } catch (error) {
-        if (!ctx.alive || controller.signal.aborted) return false;
-        pending = null;
-        root.removeAttribute('aria-busy');
+        if (pending !== controller) return false;
+        finish();
         paint();
         status.textContent = error?.message || PersonalDesign.message(root, 'step-error', '当前步骤未完成，请重试。');
         status.hidden = false;

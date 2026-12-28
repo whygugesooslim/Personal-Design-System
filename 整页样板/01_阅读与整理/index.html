@@ -7,7 +7,7 @@
 <title>间页 · 海边的候船室</title>
 <!-- 独立样板。页面样式查 page-layout，正文查 essays，业务逻辑查“间页 · 阅读与整理”。 -->
 <link rel="icon" href="data:,">
-<style id="personal-frontend-1.1.0">
+<style id="personal-frontend-1.1.1">
 /* pds:css 3e097a50184a1ff563c4d5bc */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
@@ -1338,10 +1338,10 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 08b862b1326361275d2aedce */
+/* pds:js 265947feff2facd37031b045 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '1.1.0';
+  const release = '1.1.1';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -1390,8 +1390,8 @@ const PersonalDesign = (() => {
     owner.users++;
     ctx.cleanup(() => {
       if (--owner.users) return;
-      owner.events.destroy();
       roots.delete(root);
+      owner.events.destroy();
     });
   }
   const definitions = new Map(),
@@ -1462,6 +1462,18 @@ const PersonalDesign = (() => {
       new Promise(resolve => signal.addEventListener('abort', () => resolve(false), { once: true }))
     ]);
   }
+  // Finish in reverse order, preserving the first error even if a later cleanup throws.
+  function unwind(tasks, start = 0, failure) {
+    while (tasks.length > start) {
+      const cleanup = tasks.pop();
+      try {
+        cleanup();
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
+  }
   function scope() {
     let alive = true;
     const cleanups = [],
@@ -1518,7 +1530,7 @@ const PersonalDesign = (() => {
         alive = false;
         timers.forEach(clearTimeout);
         frames.forEach(cancelAnimationFrame);
-        cleanups.reverse().forEach(fn => fn());
+        unwind(cleanups);
       }
     };
   }
@@ -1529,50 +1541,68 @@ const PersonalDesign = (() => {
   function get(element, id) {
     return nodes.get(element)?.get(id)?.handle;
   }
+  // Nested create/mount calls share the undo stack, but each can fail independently.
+  let pending;
+  function initialize(build) {
+    const parent = pending, tasks = parent ?? [], start = tasks.length;
+    pending = tasks;
+    try {
+      return build();
+    } catch (error) {
+      // A synchronous remount during cleanup starts its own stack.
+      pending = undefined;
+      unwind(tasks, start, { error });
+    } finally {
+      pending = parent;
+    }
+  }
   function create(id, element, options = {}) {
     const def = definitions.get(id);
     if (!def) throw new Error('未知材料：' + id);
     const existing = get(element, id);
     if (existing) return existing;
-    const ctx = scope(),
-      map = nodes.get(element) || new Map();
-    nodes.set(element, map);
-    const record = { element, id, handle: null };
-    const destroy = () => {
-      ctx.destroy();
-      if (map.get(id) === record) map.delete(id);
-      live.delete(record);
-    };
-    try {
-      trackInput(element, ctx);
-      record.handle = { ...def.factory(element, ctx, options), destroy };
-    } catch (error) {
-      destroy();
-      throw error;
-    }
-    map.set(id, record);
-    live.add(record);
-    return record.handle;
+    return initialize(() => {
+      const ctx = scope(), map = nodes.get(element) || new Map();
+      nodes.set(element, map);
+      const record = { element, id, handle: null };
+      const destroy = () => {
+        if (map.get(id) === record) map.delete(id);
+        live.delete(record);
+        ctx.destroy();
+      };
+      try {
+        trackInput(element, ctx);
+        record.handle = { ...def.factory(element, ctx, options), destroy };
+      } finally {
+        pending.push(destroy);
+      }
+      map.set(id, record);
+      live.add(record);
+      return record.handle;
+    });
   }
   function mount(root = document, accepts = () => true) {
-    const parent = batch;
-    batch = new WeakMap();
-    try {
-      const find = selector => matches(root, selector).filter(accepts);
-      find('[data-pds-accordion],[data-pds-tabs]').forEach(el => {
-        if (el.id) uniqueId(el, 'pds-group');
-      });
-      definitions.forEach((def, id) => find(def.selector).forEach(el => create(id, el)));
-      return root;
-    } finally {
-      batch = parent;
-    }
+    return initialize(() => {
+      const parent = batch;
+      batch = new WeakMap();
+      try {
+        const find = selector => matches(root, selector).filter(accepts);
+        find('[data-pds-accordion],[data-pds-tabs]').forEach(el => {
+          if (el.id) uniqueId(el, 'pds-group');
+        });
+        definitions.forEach((def, id) => find(def.selector).forEach(el => create(id, el)));
+        return root;
+      } finally {
+        batch = parent;
+      }
+    });
   }
   function destroy(root = document, accepts = () => true) {
-    [...live]
-      .filter(r => (r.element === root || root.contains(r.element)) && accepts(r.element))
-      .reverse()
-      .forEach(r => r.handle.destroy());
+    const tasks = [];
+    for (const { element, handle } of live) {
+      if ((element === root || root.contains(element)) && accepts(element)) tasks.push(handle.destroy);
+    }
+    unwind(tasks);
   }
   /* context-visibility:start */
   function setVisible(element, visible, { focus } = {}) {
@@ -2608,8 +2638,9 @@ const PersonalDesign = (() => {
     if (title) panel.setAttribute('aria-labelledby', unique(title, 'pds-overlay-title'));
     const entry = { root, layer, panel, local: root.hasAttribute('data-overlay-local') };
     if (root.dataset.pdsOverlay === 'drawer') {
+      const owned = !PersonalDesign.get(panel, 'sidebar');
       const sidebar = PersonalDesign.create('sidebar', panel, { drawer: root });
-      ctx.cleanup(sidebar.destroy);
+      if (owned) ctx.cleanup(sidebar.destroy);
     }
     // Manual popovers preserve DOM ancestry, theme inheritance and the existing Esc stack.
     const topLayer = !entry.local && typeof layer.showPopover === 'function';
@@ -3059,7 +3090,6 @@ const PersonalDesign = (() => {
       origin = null,
       until = 0,
       pending = null,
-      request = 0,
       hovering = false,
       focused = false,
       suppressed = false;
@@ -3080,14 +3110,14 @@ const PersonalDesign = (() => {
       root.dataset.pressing = 'false';
     }
     function clearWork() {
-      request++;
-      pending?.abort();
+      const controller = pending;
       pending = null;
       panel.removeAttribute('aria-busy');
       items().forEach(b => {
         b.removeAttribute('aria-disabled');
         b.removeAttribute('aria-busy');
       });
+      return controller;
     }
     function finish() {
       ctx.cancelTimer(exit);
@@ -3245,6 +3275,7 @@ const PersonalDesign = (() => {
       ctx.cancelTimer(exit);
       exit = null;
       opened = open;
+      const cancelled = open ? null : clearWork();
       root.dataset.open = String(open);
       root.dataset.state = open ? 'open' : 'closing';
       if (open) {
@@ -3279,7 +3310,6 @@ const PersonalDesign = (() => {
         if (i >= 0) stack.splice(i, 1);
         watch(entry, false);
         release();
-        clearWork();
         if (picker) trigger.removeAttribute('aria-activedescendant');
         if (!tip) trigger.setAttribute('aria-expanded', 'false');
         if (
@@ -3297,34 +3327,19 @@ const PersonalDesign = (() => {
       }
       if (ctx.alive)
         root.dispatchEvent(new CustomEvent('pds:anchor', { bubbles: true, detail: { open, reason } }));
+      cancelled?.abort();
       return true;
     }
     async function run(action) {
       if (!ctx.alive || !opened || pending) return false;
-      let response,
-        handled = false;
-      const controller = new AbortController(),
-        id = ++request;
-      const detail = {
-        action,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
+      const controller = new AbortController();
+      pending = controller;
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(action, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) return false;
-        if (!ctx.alive || !opened || request !== id) {
-          controller.abort();
+        const response = ctx.requestAction(root, options, action, controller.signal);
+        if (!response) {
+          if (pending === controller) pending = null;
           return false;
         }
-        pending = controller;
         panel.setAttribute('aria-busy', 'true');
         items().forEach(b => {
           b.setAttribute('aria-disabled', 'true');
@@ -3332,17 +3347,17 @@ const PersonalDesign = (() => {
         });
         if (status) status.hidden = true;
         const result = await response;
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clearWork();
-        if (result !== false) state(false, 'action');
+        if (pending !== controller) return false;
+        if (result === false) clearWork().abort();
+        else state(false, 'action');
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || id !== request || controller.signal.aborted) return false;
-        clearWork();
+        if (pending !== controller) return false;
         if (status) {
           status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
           status.hidden = false;
         }
+        clearWork().abort();
         return false;
       }
     }
@@ -3534,8 +3549,7 @@ const PersonalDesign = (() => {
     ctx.cleanup(() => {
       release();
       if (opened) state(false, 'destroy', true);
-      clearWork();
-      finish();
+      else finish();
       if (frame !== null) ctx.cancelFrame(frame);
       if (tip) {
         if (description === null) trigger.removeAttribute('aria-describedby');
@@ -3922,38 +3936,15 @@ const PersonalDesign = (() => {
       root.setAttribute('aria-busy', 'true');
       buttons.forEach(b => (b.disabled = true));
       status.hidden = true;
-      let handled = false,
-        response;
-      const detail = {
-        action: String(action),
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(String(action), { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) {
-          clear();
-          return false;
-        }
-        const result = await Promise.race([
-          Promise.resolve(response),
-          new Promise(resolve =>
-            controller.signal.addEventListener('abort', () => resolve(false), { once: true })
-          )
-        ]);
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        const response = ctx.requestAction(root, options, String(action), controller.signal);
+        const result = response ? await response : false;
+        if (pending !== controller) return false;
         clear();
         if (result !== false) emit(root, 'sticky-action', { action: String(action), result });
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || pending !== controller || controller.signal.aborted) return false;
+        if (pending !== controller) return false;
         clear();
         status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
@@ -3966,9 +3957,10 @@ const PersonalDesign = (() => {
       if (b && !b.disabled) run(b.dataset.stickyAction);
     });
     ctx.cleanup(() => {
-      pending?.abort();
+      const cancelled = pending;
       clear();
       root.style.removeProperty('--pds-sticky-action-height');
+      cancelled?.abort();
     });
     return { run, measure, getBusy: () => Boolean(pending) };
   });
@@ -4234,19 +4226,18 @@ const PersonalDesign = (() => {
       status = root.querySelector('[data-fab-status]');
     let opened = false,
       exit = null,
-      pending = null,
-      request = 0;
+      pending = null;
     const entry = { root };
     list.append(status);
     fabs.push(entry);
     trigger.setAttribute('aria-controls', unique(list, 'pds-fab-actions'));
     buttons.forEach((b, i) => b.style.setProperty('--pds-fab-delay', (buttons.length - i) * 60 + 'ms'));
     function clear() {
-      request++;
-      pending?.abort();
+      const controller = pending;
       pending = null;
       list.removeAttribute('aria-busy');
       buttons.forEach(b => b.removeAttribute('aria-disabled'));
+      return controller;
     }
     function finish() {
       ctx.cancelTimer(exit);
@@ -4263,6 +4254,7 @@ const PersonalDesign = (() => {
       ctx.cancelTimer(exit);
       exit = null;
       opened = open;
+      const cancelled = open ? null : clear();
       if (open) {
         list.hidden = false;
         list.inert = false;
@@ -4274,7 +4266,6 @@ const PersonalDesign = (() => {
         root.dataset.state = 'open';
         trigger.setAttribute('aria-expanded', 'true');
       } else {
-        clear();
         if (list.contains(document.activeElement)) trigger.focus({ preventScroll: true });
         root.dataset.open = 'false';
         root.dataset.state = 'closing';
@@ -4286,46 +4277,31 @@ const PersonalDesign = (() => {
       }
       if (ctx.alive)
         root.dispatchEvent(new CustomEvent('pds:fab', { bubbles: true, detail: { open, reason } }));
+      cancelled?.abort();
       return true;
     }
     async function run(action) {
       if (!ctx.alive || !opened || pending) return false;
-      const controller = new AbortController(),
-        id = ++request;
-      let response,
-        handled = false;
-      const detail = {
-        action,
-        signal: controller.signal,
-        respondWith(value) {
-          if (handled) throw new Error('同一动作只能响应一次');
-          handled = true;
-          response = value;
-        }
-      };
+      const controller = new AbortController();
+      pending = controller;
       try {
-        if (options.onAction) {
-          handled = true;
-          response = options.onAction(action, { root, signal: controller.signal });
-        } else root.dispatchEvent(new CustomEvent('pds:action', { bubbles: true, cancelable: true, detail }));
-        if (!handled) return false;
-        if (!ctx.alive || !opened || request !== id) {
-          controller.abort();
+        const response = ctx.requestAction(root, options, action, controller.signal);
+        if (!response) {
+          if (pending === controller) pending = null;
           return false;
         }
-        pending = controller;
         list.setAttribute('aria-busy', 'true');
         buttons.forEach(b => b.setAttribute('aria-disabled', 'true'));
         const result = await response;
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clear();
-        if (result !== false) state(false, 'action');
+        if (pending !== controller) return false;
+        if (result === false) clear().abort();
+        else state(false, 'action');
         return result !== false;
       } catch (error) {
-        if (!ctx.alive || request !== id || controller.signal.aborted) return false;
-        clear();
+        if (pending !== controller) return false;
         status.textContent = error?.message || PersonalDesign.message(root, 'action-error', '操作未完成，请重试。');
         status.hidden = false;
+        clear().abort();
         return false;
       }
     }
@@ -4384,8 +4360,7 @@ const PersonalDesign = (() => {
     });
     ctx.cleanup(() => {
       if (opened) state(false, 'destroy', true);
-      clear();
-      finish();
+      else finish();
       fabs.splice(fabs.indexOf(entry), 1);
     });
     return {
@@ -4401,7 +4376,7 @@ const PersonalDesign = (() => {
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "jianye", "version": "1.1.0", "release": "1.1.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "context-actions", "page-layouts", "overlay-panel", "effect-01", "effect-05", "effect-09", "effect-10", "effect-18", "effect-45", "effect-47", "effect-62"], "assets": {"cover": {"path": "#plate", "crop": "保持远处渡船与近处座椅同框。", "description": "候船室的红棕座椅、蓝色海面与远处渡轮"}}, "tokens": {"body": "1.125rem", "leading": "1.95", "page": "1184px", "measure": "704px", "content-segment-pad": "16px", "overlay-drawer-width": "360px"}});
+const project = Object.freeze({"id": "jianye", "version": "1.1.1", "release": "1.1.1", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "context-actions", "page-layouts", "overlay-panel", "effect-01", "effect-05", "effect-09", "effect-10", "effect-18", "effect-45", "effect-47", "effect-62"], "assets": {"cover": {"path": "#plate", "crop": "保持远处渡船与近处座椅同框。", "description": "候船室的红棕座椅、蓝色海面与远处渡轮"}}, "tokens": {"body": "1.125rem", "leading": "1.95", "page": "1184px", "measure": "704px", "content-segment-pad": "16px", "overlay-drawer-width": "360px"}});
 function roots(root){return [...(root.matches?.('.pds[data-pds-project="jianye"]')?[root]:[]),...root.querySelectorAll('.pds[data-pds-project="jianye"]')];}
 function mount(root=document){roots(root).forEach(el=>window.PersonalDesign.mount(el));return root;}
 function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}

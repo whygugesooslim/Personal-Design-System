@@ -157,9 +157,9 @@ export async function scrollChecks() {
       await frame();
       await settle(content);
       check(view.ariaBusy === 'false' && rect(content).top === home && results[0] === '已刷新', '刷新完成未回位');
-      pull();
-      pointer('up', 100);
+      const pending = api.get(view,'refresh').refresh();
       api.destroy(view);
+      check(await Promise.race([pending,frame()]) === false, '销毁后仍在等待刷新结果');
       requests[1].resolve('迟到');
       await frame();
       check(requests[1].signal.aborted && results.length === 1 && view.ariaBusy === 'false', '退出未中止刷新或接受了迟到结果');

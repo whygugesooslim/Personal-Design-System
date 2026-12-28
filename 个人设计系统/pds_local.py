@@ -76,7 +76,7 @@ def apply_files(root, before, updates, *, writer=write_bytes, verify=None):
             raise ValueError('文件在核对后发生变化，请重新预演：'+key)
     for key in before:
         confirm(key)
-    changed, created = [], []
+    attempted, created = [], []
     try:
         for key,data in updates.items():
             if data==before[key]:
@@ -87,34 +87,41 @@ def apply_files(root, before, updates, *, writer=write_bytes, verify=None):
                 if folder.is_relative_to(root) and not folder.exists():
                     inside(root,folder).mkdir()
                     created.append(folder)
-            try:
-                if data is None:
-                    path.unlink()
-                else:
-                    writer(root,path,data)
-            except BaseException:
-                # A writer may have replaced the destination before reporting a late failure.
-                if file_bytes(root,key)==data:
-                    changed.append(key)
-                raise
-            changed.append(key)
+            # A writer may replace the destination before reporting a late failure.
+            attempted.append(key)
+            if data is None:
+                path.unlink()
+            else:
+                writer(root,path,data)
         if verify:
             verify()
         for key in before:
             if file_bytes(root,key)!=updates.get(key,before[key]):
                 raise ValueError('写后复核不一致：'+key)
-    except BaseException:
-        for key in reversed(changed):
-            path=inside(root,root/key)
-            if before[key] is None:
-                path.unlink(missing_ok=True)
-            else:
-                write_bytes(root,path,before[key])
+    except BaseException as failure:
+        pending = []
+        for key in reversed(attempted):
+            try:
+                current = file_bytes(root,key)
+                if current == before[key]:
+                    continue
+                if current != updates[key]:
+                    pending.append(key)
+                elif before[key] is None:
+                    inside(root,root/key).unlink(missing_ok=True)
+                else:
+                    write_bytes(root,root/key,before[key])
+            except (OSError, ValueError) as error:
+                pending.append(f'{key}（{error}）')
         for folder in reversed(created):
             try:
                 inside(root,folder).rmdir()
-            except OSError:
-                pass  # Never remove another writer's files.
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError) as error:
+                pending.append(f'{folder.relative_to(root)}（{error}）')
+        if pending:
+            raise ValueError(f'{failure}。未恢复：{"、".join(pending)}') from failure
         raise
 
 

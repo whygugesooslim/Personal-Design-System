@@ -1,6 +1,6 @@
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '1.1.0';
+  const release = '1.1.1';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -49,8 +49,8 @@ const PersonalDesign = (() => {
     owner.users++;
     ctx.cleanup(() => {
       if (--owner.users) return;
-      owner.events.destroy();
       roots.delete(root);
+      owner.events.destroy();
     });
   }
   const definitions = new Map(),
@@ -121,6 +121,18 @@ const PersonalDesign = (() => {
       new Promise(resolve => signal.addEventListener('abort', () => resolve(false), { once: true }))
     ]);
   }
+  // Finish in reverse order, preserving the first error even if a later cleanup throws.
+  function unwind(tasks, start = 0, failure) {
+    while (tasks.length > start) {
+      const cleanup = tasks.pop();
+      try {
+        cleanup();
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
+  }
   function scope() {
     let alive = true;
     const cleanups = [],
@@ -177,7 +189,7 @@ const PersonalDesign = (() => {
         alive = false;
         timers.forEach(clearTimeout);
         frames.forEach(cancelAnimationFrame);
-        cleanups.reverse().forEach(fn => fn());
+        unwind(cleanups);
       }
     };
   }
@@ -188,50 +200,68 @@ const PersonalDesign = (() => {
   function get(element, id) {
     return nodes.get(element)?.get(id)?.handle;
   }
+  // Nested create/mount calls share the undo stack, but each can fail independently.
+  let pending;
+  function initialize(build) {
+    const parent = pending, tasks = parent ?? [], start = tasks.length;
+    pending = tasks;
+    try {
+      return build();
+    } catch (error) {
+      // A synchronous remount during cleanup starts its own stack.
+      pending = undefined;
+      unwind(tasks, start, { error });
+    } finally {
+      pending = parent;
+    }
+  }
   function create(id, element, options = {}) {
     const def = definitions.get(id);
     if (!def) throw new Error('未知材料：' + id);
     const existing = get(element, id);
     if (existing) return existing;
-    const ctx = scope(),
-      map = nodes.get(element) || new Map();
-    nodes.set(element, map);
-    const record = { element, id, handle: null };
-    const destroy = () => {
-      ctx.destroy();
-      if (map.get(id) === record) map.delete(id);
-      live.delete(record);
-    };
-    try {
-      trackInput(element, ctx);
-      record.handle = { ...def.factory(element, ctx, options), destroy };
-    } catch (error) {
-      destroy();
-      throw error;
-    }
-    map.set(id, record);
-    live.add(record);
-    return record.handle;
+    return initialize(() => {
+      const ctx = scope(), map = nodes.get(element) || new Map();
+      nodes.set(element, map);
+      const record = { element, id, handle: null };
+      const destroy = () => {
+        if (map.get(id) === record) map.delete(id);
+        live.delete(record);
+        ctx.destroy();
+      };
+      try {
+        trackInput(element, ctx);
+        record.handle = { ...def.factory(element, ctx, options), destroy };
+      } finally {
+        pending.push(destroy);
+      }
+      map.set(id, record);
+      live.add(record);
+      return record.handle;
+    });
   }
   function mount(root = document, accepts = () => true) {
-    const parent = batch;
-    batch = new WeakMap();
-    try {
-      const find = selector => matches(root, selector).filter(accepts);
-      find('[data-pds-accordion],[data-pds-tabs]').forEach(el => {
-        if (el.id) uniqueId(el, 'pds-group');
-      });
-      definitions.forEach((def, id) => find(def.selector).forEach(el => create(id, el)));
-      return root;
-    } finally {
-      batch = parent;
-    }
+    return initialize(() => {
+      const parent = batch;
+      batch = new WeakMap();
+      try {
+        const find = selector => matches(root, selector).filter(accepts);
+        find('[data-pds-accordion],[data-pds-tabs]').forEach(el => {
+          if (el.id) uniqueId(el, 'pds-group');
+        });
+        definitions.forEach((def, id) => find(def.selector).forEach(el => create(id, el)));
+        return root;
+      } finally {
+        batch = parent;
+      }
+    });
   }
   function destroy(root = document, accepts = () => true) {
-    [...live]
-      .filter(r => (r.element === root || root.contains(r.element)) && accepts(r.element))
-      .reverse()
-      .forEach(r => r.handle.destroy());
+    const tasks = [];
+    for (const { element, handle } of live) {
+      if ((element === root || root.contains(element)) && accepts(element)) tasks.push(handle.destroy);
+    }
+    unwind(tasks);
   }
   /* context-visibility:start */
   function setVisible(element, visible, { focus } = {}) {

@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent
 CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
 CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json', 'portable.json')
 PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
+TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py',
+         'pds_review.py', 'pds_check.py', 'pds_motion.py', 'pds_intent.py')
 
 
 # Static imports give every material its own copy's registry. Standalone HTML
