@@ -50,8 +50,8 @@ class InlineError(ValueError):
 
     def at(self, root, page):
         label = page.relative_to(root).as_posix()
-        return InlineError(f'{label} → {self}用 inline --project "{root}" --entry "{label}" 输出新页，'
-                           '核对后只替换对应生成区及其首尾标记，保留区外业务代码。')
+        return InlineError(f'{label} → {self}请保留原页，去掉 --apply，运行 inline --project "{root}" '
+                           f'--entry "{label}" 输出新骨架，对照合并业务内容和许可。')
 
 
 INLINE_MARK = re.compile(r'^[ \t]*(/\* (/?pds:(?:css|js))\b([^\r\n]*?) \*/)[ \t]*\r?$', re.M)
@@ -306,6 +306,7 @@ class Site:
         text = self.overrides.get(path)
         if text is None:
             text = path.read_text(encoding='utf-8')
+        label = path.relative_to(self.root).as_posix()
         try:
             if self.strict(path) or ext == '.svg':
                 if external(text):
@@ -328,7 +329,12 @@ class Site:
             if duplicates or missing:
                 raise ValueError(f'重复或空 ID {duplicates}，失效控件引用 {sorted(missing)}')
             if doc.dynamic and not self.strict(path):
-                self.deferred.add('确认动态模块或资源地址：'+path.relative_to(self.root).as_posix())
+                self.deferred.add('确认动态模块或资源地址：'+label)
+        except InlineError as exc:
+            raise exc.at(self.root, path) from exc
+        except ValueError as exc:
+            raise ValueError(f'{label} → {exc}') from exc
+        try:
             for kind, url in doc.urls:
                 if kind=='request' and ext in SOURCE and self.profile=='offline':
                     # Window.fetch resolves relative to the document, not the module importing it.
@@ -336,12 +342,12 @@ class Site:
                     self.pending_requests.add(path)
                 else:
                     self.link(path, url, kind)
-        except InlineError as exc:
-            raise exc.at(self.root, path) from exc
+        except InlineError:
+            # The linked page has already supplied its own update command.
+            raise
         except ValueError as exc:
-            raise ValueError(f'{path.relative_to(self.root)} → {exc}') from exc
+            raise ValueError(f'{label} → {exc}') from exc
         if doc.stale:
-            label = path.relative_to(self.root).as_posix()
             kinds = '、'.join(doc.stale.values())
             raise InlineError(f'{label} → {kinds} 生成区已过期。运行 inline --project "{self.root}" '
                               f'--entry "{label}" --apply，只替换已核对的生成区。')

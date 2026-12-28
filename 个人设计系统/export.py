@@ -1,6 +1,6 @@
 """Install a new design directory or explicitly preview and apply an upgrade."""
 from pds_local import apply_files, boundary, inside
-from project import (CONFIG, ROOT, Project, compiled_project, ensure_current, json_bytes,
+from project import (CONFIG, CONFLICT_HINT, ROOT, Project, compiled_project, ensure_current, json_bytes,
                      require_release, update_project)
 
 
@@ -27,7 +27,7 @@ def upgrade(root, *, apply=False):
     project = Project(boundary(root)/CONFIG)
     plan = update_project(project, dict(project.config, baseline=project.release), apply=apply)
     if plan['conflicts']:
-        plan['next'] = '先核对生成文件的本地改动或同名目录，再重新预演。'
+        plan['next'] = CONFLICT_HINT+f'在目标库重新预演 upgrade --project "{project.root}"。'
     elif plan['changed'] and not plan['applied']:
         plan['next'] = f'确认变更后运行 upgrade --project "{project.root}" --apply。'
     else:

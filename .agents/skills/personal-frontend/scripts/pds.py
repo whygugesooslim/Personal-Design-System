@@ -348,7 +348,7 @@ def run(args):
     if cmd == 'upgrade':
         plan = export.upgrade(root,apply=args.apply)
         if args.apply and plan['conflicts']:
-            abort('conflict','存在本地改动，未覆盖：'+'、'.join(plan['conflicts']))
+            abort('conflict','存在本地改动，未覆盖：'+'、'.join(plan['conflicts'])+'。'+plan['next'])
         return plan
     if cmd == 'check':
         return check(args,root)

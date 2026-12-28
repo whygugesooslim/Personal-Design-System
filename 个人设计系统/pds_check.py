@@ -5,7 +5,8 @@ import os
 from pds_links import Site
 from pds_local import inside, local_file
 from pds_review import audit
-from project import CONFIG, inline_entries, load_json, project_entries, validate_assets, working_files
+from project import (BUILD_CONFLICT_HINT, CONFIG, inline_entries, load_json, project_entries,
+                     validate_assets, working_files)
 
 
 class CheckError(ValueError):
@@ -28,10 +29,10 @@ def checked_entry(project):
     """Use the project's verified bytes for both inline generation and page checks."""
     config = project.config
     files, missing, conflicts = working_files(project.root, config['files'])
+    if conflicts:
+        raise CheckError('stale-project', '、'.join(conflicts)+' 未通过 design/project.json 的散列核对。'+BUILD_CONFLICT_HINT)
     if missing:
         raise CheckError('missing-project-entry', '缺少 '+'、'.join(missing)+'，请从项目历史恢复或用匹配的库执行 build。')
-    if conflicts:
-        raise CheckError('stale-project', '、'.join(conflicts)+' 与 design/project.json 记录的散列不同。')
     if project.same_source:
         expected = project_entries(project.path, project=project)
         for kind in ('css', 'js'):

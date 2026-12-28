@@ -20,6 +20,9 @@ PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-prev
 GENERATORS = ('pds_compile.py', 'pds_markup.py')
 TOOLS = ('project.py', *GENERATORS, 'foundation_examples.py', 'pds_local.py', 'pds_links.py',
          'pds_review.py', 'pds_check.py', 'pds_intent.py')
+CONFLICT_HINT = ('先备份冲突文件或同名目录，把定制迁入业务代码或配置，勿改 files 散列。'
+                 '优先从项目历史恢复原文件。没有原文件时，确认版本和指纹匹配的库能补回后，才移出冲突项。')
+BUILD_CONFLICT_HINT = CONFLICT_HINT+'在项目原库重试 build，保留原有的 --add 参数。'
 
 
 def load_json(path):
@@ -362,7 +365,7 @@ def project_status(root):
     config = project.config
     _, missing, conflicts = working_files(project.root, config['files'])
     if conflicts:
-        action = '先核对生成文件的本地改动或同名目录。'
+        action = BUILD_CONFLICT_HINT
     elif not project.same_source:
         action = source_hint(config['baseline'])
     else:
@@ -411,6 +414,6 @@ def build(config_path, *, preview=False, project=None, add=()):
         candidate = dict(candidate, materials=[*candidate['materials'], *add])
     report = update_project(project, candidate, apply=True)
     if report['conflicts']:
-        raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts']))
+        raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts'])+'。'+BUILD_CONFLICT_HINT)
     return dict(project=str(project.root), **candidate['baseline'], materials=project.config['materials'],
                 changed=report['changed'])
