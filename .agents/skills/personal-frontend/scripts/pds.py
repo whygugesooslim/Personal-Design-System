@@ -54,9 +54,9 @@ try:
     from pds_local import apply_files, boundary, file_bytes, inside, local_file, marked
     from pds_links import Site
     from pds_review import audit
-    from project import (CONFIG, LOCK, Project, VersionMismatch, RUNTIME_FILES, build, project_status as status_report, digest,
-                         project_mode, project_root, project_entries,
-                         material_files, effect_names, read_lock, inline_entries, entry_dependencies)
+    from project import (CONFIG, LOCK, CORE_FILES, Project, VersionMismatch, RUNTIME_FILES, build,
+                         project_status as status_report, digest, project_mode, project_entries,
+                         material_files, effect_names, inline_entries, entry_dependencies)
     from pds_motion import actions, availability
     from pds_intent import (MENU_USES, analyze, business_work, contains, control_matches, operation_text, purpose, recommend,
                             renderer_names, review_cases, scenarios, search_groups, search_score, task_advice,
@@ -814,40 +814,75 @@ def inline_page(path, name):
             f'<script type="module">{parts["script"]}mount(document);\n</script></body></html>')
 
 
-def check_project(path, full=False, *, profile='project', entries=(), web_root=None):
-    root, config_path, config, base, release = resolve_project(path,require_source=True)
-    entry = module(SOURCE/'project.py').project_entries(config_path)
+def checked_entry(project, *, targeted):
+    root,config_path,config=project.root,project.path,project.config
+    entry = project_entries(config_path,project=project)
     for name, kind in [('index.css', 'css'), ('index.js', 'js')]:
-        generated = config_path.parent/name
+        generated = inside(root, config_path.parent/name)
         if not generated.is_file():
             raise Failure('missing-project-entry', '缺少 '+name+'，请执行 build。')
         if generated.read_text(encoding='utf-8') != entry[kind]:
             raise Failure('stale-project', name+' 与项目配置不同，请执行 build。')
-    js, css = config_path.parent/'index.js', config_path.parent/'index.css'
-    host = profile == 'host'
-    if host and not entries:
-        raise Failure('missing-entry','宿主模式要用 --entry 指定项目内的 HTML 入口。')
-    if not host and (entries or web_root):
-        raise Failure('invalid-profile','指定入口或网站根目录时请用 --profile host。')
-    public = inside(root, root/(web_root or '.'))
-    if not public.is_dir():
-        raise Failure('invalid-web-root','网站根目录不存在。')
-    runtime=project_mode(config)=='runtime'
-    if runtime:
-        record=read_lock(file_bytes(root,LOCK),'runtime')
-        for key in RUNTIME_FILES:
-            data=file_bytes(root,key)
-            if data is None or record['files'].get(key)!=digest(data):
-                raise Failure('stale-project','轻量交付文件缺失或已修改：'+key)
-    site = Site(project_root(config_path), profile=profile, web_root=public,
-                inline_entries=(lambda page:inline_entries(entry,config_path.parent,page)) if runtime else None,
-                protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
-    candidates = ([local_file(root, root, n) for n in entries] if host else html_pages(root, base))
-    pages,unresolved = [], set()
+    mode,record=project.mode,project.lock
+    if not record or (mode=='full' and not targeted):
+        return entry
+    if mode=='runtime':
+        files=RUNTIME_FILES
+        if targeted and record['format']==2 and record['materials']!=config['materials']:
+            raise Failure('stale-project','轻量清单与项目取用材料不同，请核对配置。')
+    else:
+        # Verify the installed production inputs, independent of optional previews.
+        styles,scripts=entry_dependencies(entry['portable'],config['materials'])
+        files={'design/index.css','design/index.js','system/catalog.json'}
+        files.update('system/'+name for name in (*CORE_FILES,*styles,*scripts))
+    for key in sorted(files):
+        data=file_bytes(root,key)
+        if data is None or record['files'].get(key)!=digest(data):
+            raise Failure('stale-project','交付文件缺失或与清单不同：'+key)
+    return entry
+
+
+def checked_pages(site, root, entries, base=None):
+    candidates=([local_file(root,root,name) for name in entries] if entries else html_pages(root,base))
+    pages=[]
     for page in dict.fromkeys(candidates):
         if page.suffix.lower() not in {'.html','.htm'}:
             raise Failure('invalid-entry','--entry 只接受 HTML 入口。')
-        doc = site.inspect(page)
+        site.inspect(page)
+        if site.profile=='offline':
+            site.check_offline_page(page)
+        pages.append(page)
+    return pages
+
+
+def page_dependencies(site, root, pages):
+    # Report only files reached from each page, not separately verified project inputs.
+    return {page.relative_to(root).as_posix():sorted(
+        Path(os.path.relpath(f,root)).as_posix() for f in site.reachable([page])-{page}) for page in pages}
+
+
+def check_project(path, full=False, *, profile='project', entries=(), web_root=None):
+    host = profile=='host'
+    targeted = profile=='offline' and bool(entries)
+    if host and not entries:
+        raise Failure('missing-entry','宿主模式要用 --entry 指定项目内的 HTML 入口。')
+    if not host and (web_root is not None or entries and not targeted):
+        raise Failure('invalid-profile','--entry 适用于 --profile offline 或 host，--web-root 仅适用于 host。')
+    project=open_project(path,require_source=True)
+    root,config_path,config,base=project.root,project.path,project.config,project.base
+    entry=checked_entry(project,targeted=targeted)
+    js, css = config_path.parent/'index.js', config_path.parent/'index.css'
+    public = inside(root, root/(web_root or '.'))
+    if not public.is_dir():
+        raise Failure('invalid-web-root','网站根目录不存在。')
+    runtime=project.mode=='runtime'
+    site = Site(project.scope, profile=profile, web_root=public,
+                inline_entries=(lambda page:inline_entries(entry,config_path.parent,page)) if runtime else None,
+                protected=(js,css) if runtime else (base,js,css,config_path.parent/'reference.html'))
+    paths = checked_pages(site,root,entries,base)
+    pages,unresolved = [], set()
+    for page in paths:
+        doc = site.docs[page]
         label = page.relative_to(root).as_posix()
         styled = css in doc.styles or 'style' in doc.embedded
         scripted = js in site.scripts(page) or 'script' in doc.embedded
@@ -856,14 +891,12 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
                 hint = '轻量单页用 inline --project 项目目录 --entry '+label+' 生成内嵌入口。' if runtime else ''
                 raise Failure('missing-project-entry', label+' 未共同使用项目CSS/JS或项目作用域。'+hint)
             unresolved.add(label)
-        if profile=='offline':
-            site.check_offline_page(page)
         pages.append(label)
-    site.inspect(config_path.parent/'index.css')
-    site.inspect(config_path.parent/'index.js')
+    site.inspect(css)
+    site.inspect(js)
     site.finish()
     business=[p for p in pages if p!='design/reference.html']
-    review=audit(site,[root/page for page in pages],base,entry['system'],config,full=full)
+    review=audit(site,paths,base,entry['system'],config,full=full,readonly=targeted)
     if not business:
         site.deferred.add('未发现业务页面。请核对交付入口，参考页只能展示材料。')
     for label in business:
@@ -872,8 +905,19 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
             detail=('未发现项目根' if not counts['roots'] else '项目根内未发现静态控件'
                     if not counts['controls'] else '打包后的 CSS 或 JS 无法逐项对应')
             site.deferred.add(f"{label} {detail}。在浏览器确认 {config['id']} 已挂载、样式生效且页面可用。")
+    result=project_review(review,site,root,entry['system'],runtime,business)
+    if targeted:
+        result.update(target='project',projectId=config['id'],projectMode=project.mode,
+                      managed=bool(project.lock),dependencies=page_dependencies(site,root,paths))
+        result['remaining']='请逐页实测离线加载、挂载、视觉与交互。'+result['remaining']
+    return {'ok':True,'version':project.release['version'],'profile':profile,**result,
+            'pages':pages,'businessPages':business,
+            'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']]}
+
+
+def project_review(review,site,root,system,runtime,business):
     browser=[key for key in review['ran']
-             if 'checkGeometry' in entry['system'].get('feedback',{}).get(key,{}).get('via',[])]
+             if 'checkGeometry' in system.get('feedback',{}).get(key,{}).get('via',[])]
     if review['mode']=='full':
         remaining='首次在双主题下等布局停稳，运行 PersonalDesign.checkGeometry()。'
     elif browser:
@@ -890,7 +934,7 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         remaining+='未命中目标时先核对页面和触发状态。'
         if runtime:
             remaining+='在开发服务中显式导入同一取用源的 check-geometry.js，将入口导出的 PersonalDesign 传给 installGeometry。'
-        elif inside(root,config_path.parent/'preview/check-geometry.js').is_file():
+        elif inside(root,root/'design/preview/check-geometry.js').is_file():
             remaining+='本机预览自动加载，其他地址可加 ?pds-check=1。自动化先确认 await PersonalDesign.checkReady 返回 true。'
         else:
             remaining+='本副本未含开发检查器，请在含 design/preview 的开发副本中复查。'
@@ -907,13 +951,9 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
     if site.deferred:
         remaining+='按 deferred 核对入口与运行时依赖。'
     needs_review=review['manual'] or recommended or site.deferred or browser or review['pageReview']
-    return {'ok':True,'version':release['version'],
-            'profile':profile,'deferred':sorted(site.deferred),
+    return {'deferred':sorted(site.deferred),
             'status':'warning' if review['warnings'] else 'review' if needs_review else 'ok',
-            **review,
-            'pages':pages,'businessPages':business,
-            'portableMaterials':[ident for ident in config['materials'] if ident in entry['portable']],
-            'remaining':remaining}
+            **review,'remaining':remaining}
 
 def render(args):
     _, config_path, config, base, _ = resolve_project(args.project,require_source=True)
@@ -990,7 +1030,7 @@ def main():
             p.description='按 scope 设置页面根，按 entry 引入项目文件。完整副本在项目内运行，轻量项目从取用源加 --project 项目目录。'
         if name=='check':
             p.add_argument('--profile',choices=('project','host','offline'),default='project')
-            p.add_argument('--entry',action='append',default=[],help='宿主 HTML 入口，相对项目根，可重复')
+            p.add_argument('--entry',action='append',default=[],help='offline 或 host 的 HTML 入口，相对项目根，可重复')
             p.add_argument('--web-root',help='宿主构建产物根目录，相对项目根')
             p.add_argument('--full',action='store_true',help='影响范围不明时重跑全部适用的静态检查')
         if name=='render':

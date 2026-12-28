@@ -1129,7 +1129,7 @@ def batch_recovery(review, path, doc):
             break
 
 
-def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=()):
+def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=(), readonly=False):
     """Structural safety is enforced by the caller. These findings are advisory."""
     review=Review(site.root,system.get('feedback',{}))
     nav, motion, coverage = [], [], {}
@@ -1188,7 +1188,7 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     # and the reference gallery alone do not establish use of any of those controls.
     if not embedded:
         shared(review,base,system,library=library,observe=library)
-    result=review.run(full,cache=None if embedded else 'pds-library-review.json' if library else CACHE)
+    result=review.run(full,cache=None if embedded or readonly else 'pds-library-review.json' if library else CACHE)
     if result['manual']:
         current=[item['id'] for item in result['manual'] if item['id'] in result['ran']]
         older=len(result['manual'])-len(current)

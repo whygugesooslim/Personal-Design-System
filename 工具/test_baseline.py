@@ -2275,6 +2275,73 @@ mount(document);''')
             with self.assertRaisesRegex(ValueError,'notes.md'):
                 check_tree({tool})
 
+    def test_offline_project_entries(self):
+        kit=isolated_kit(self.root,'Mac',self.root/'offline.zip')
+        for mode in ('runtime','full'):
+            app=self.root/mode
+            command(kit,'init',str(app),'--mode',mode,'--id','items','--purpose','清单','--materials','button')
+            if mode=='runtime':
+                first=command(kit,'inline','--project',str(app))
+                runner,args=kit,('check','--project',str(app))
+            else:
+                first=('<link rel="stylesheet" href="design/index.css"><body class="pds" data-pds-project="items">'
+                       '<button>保存</button><script type="module" src="design/index.js"></script>')
+                runner,args=app,('check',)
+                shutil.rmtree(app/'design/preview')
+                shutil.rmtree(kit)
+            (app/'pages').mkdir()
+            sub=app/'pages/detail.html'
+            write(app,app/'index.html',first)
+            write(app,sub,'<link rel="stylesheet" href="../design/index.css"><body class="pds" data-pds-project="items">'
+                  '<script type="module" src="../design/index.js"></script><img src="icon.svg">')
+            write(app,app/'pages/icon.svg','<svg></svg>')
+            write(app,app/'draft.html','<img src="absent.svg">')
+            check=(*args,'--profile','offline')
+            chosen=(*check,'--entry','index.html','--entry','pages/detail.html','--entry','index.html')
+            def snapshot():
+                return {f.relative_to(app):f.stat().st_mtime_ns for f in app.rglob('*')}
+            prior=snapshot()
+            report=json.loads(command(runner,*chosen))
+            self.assertEqual((report['target'],report['managed'],report['projectMode']),('project',True,mode))
+            self.assertEqual(report['pages'],['index.html','pages/detail.html'])
+            self.assertEqual(report['pages'],report['businessPages'])
+            self.assertIn('pages/icon.svg',report['dependencies']['pages/detail.html'])
+            self.assertNotIn('pages/icon.svg',report['dependencies']['index.html'])
+            if mode=='runtime':
+                self.assertEqual(report['dependencies']['index.html'],[])
+            else:
+                self.assertIn('system/runtime.js',report['dependencies']['index.html'])
+            self.assertEqual(prior,snapshot())
+            self.assertIn('absent.svg',command(runner,*check,success=False))
+            self.assertIn('invalid-profile',command(runner,*chosen,'--web-root','.',success=False))
+            self.assertIn('invalid-profile',command(runner,*args,'--entry','index.html',success=False))
+            bad_config='invalid-project' if mode=='full' else 'invalid-input-or-dependency'
+            for key,bad,reason in [('pages/detail.html','<main>详情</main>','missing-project-entry'),
+                                   ('design/index.js','changed','stale-project'),
+                                   ('design/pds.lock.json','{}','pds.lock.json'),
+                                   ('design/project.json','{',bad_config)]:
+                path=app/key
+                original=path.read_bytes()
+                write(app,path,bad)
+                with self.subTest(mode=mode,file=key):
+                    self.assertIn(reason,command(runner,*chosen,success=False))
+                path.write_bytes(original)
+            (app/'pages/icon.svg').unlink()
+            self.assertIn('icon.svg',command(runner,*chosen,success=False))
+            write(app,app/'pages/icon.svg','<svg></svg>')
+            lock=app/'design/pds.lock.json'
+            manifest=json.loads(lock.read_bytes())
+            manifest['files']['design/index.css']='0'*64
+            write(app,lock,json.dumps(manifest))
+            self.assertIn('stale-project',command(runner,*chosen,success=False))
+            lock.unlink()
+            if mode=='runtime':
+                self.assertIn('恢复原清单',command(runner,*chosen,success=False))
+            else:
+                self.assertFalse(json.loads(command(runner,*chosen))['managed'])
+                (app/'system/runtime.js').unlink()
+                self.assertIn('runtime.js',command(runner,*check,'--entry','index.html',success=False))
+
     def test_host(self):
         dest=self.root/'宿主'
         url='https:'+'//example.invalid'
