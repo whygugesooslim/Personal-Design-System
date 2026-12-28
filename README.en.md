@@ -1,7 +1,7 @@
-# Personal Design System · 2.0.1
+# Personal Design System · 2.0.2
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.1 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.1/Personal-Design-System-2.0.1.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.2 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.2/Personal-Design-System-2.0.2.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -201,7 +201,7 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ### Prepare the library
 
-Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.1.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
+Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.2.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
 
 <!-- pds:source -->
 **For a GitHub source checkout**, install the development dependencies and build the library and previews at the repository root. A separate Python environment is recommended. On Windows replace `python3` with `py -3`.
