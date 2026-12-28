@@ -54,7 +54,7 @@ try:
     from pds_local import apply_files, boundary, file_bytes, inside, local_file, marked
     from pds_links import Site
     from pds_review import audit
-    from project import (CONFIG, LOCK, Project, VersionMismatch, RUNTIME_FILES, build, compatibility, digest,
+    from project import (CONFIG, LOCK, Project, VersionMismatch, RUNTIME_FILES, build, project_status as status_report, digest,
                          project_mode, project_root, project_entries,
                          material_files, effect_names, read_lock, inline_entries, entry_dependencies)
     from pds_motion import actions, availability
@@ -725,28 +725,15 @@ def update_project(args):
 
 
 def project_status(path):
-    root,_,config,_,release=resolve_project(path)
-    mode=project_mode(config)
-    record=read_lock(file_bytes(root,LOCK),mode)
-    state=compatibility(root/'design/project.json',record,release,read(DIST/'release.json'))
-    result={'project':str(root),'mode':mode,'version':release['version'],'revision':release.get('revision'),
-            'managed':bool(record),**state}
-    changed=[]
-    if record:
-        for key,expected in record['files'].items():
-            path=inside(root,root/key)
-            if not path.is_file() or digest(path.read_bytes())!=expected:
-                changed.append(key)
-        result.update(lockFormat=record['format'],changedFiles=changed)
-    if not release.get('revision'):
-        result['notice']='旧副本缺少 revision，无法仅按版本号确定取用源。'
-    legacy=mode=='runtime' and record['format']==1
-    if legacy:
-        result['notice']='旧轻量清单只认原构建。预演 upgrade 后用 --apply 写入兼容记录。'
-    result['next']=('先核对受管文件的本地改动。' if changed else
-                    'build --project 项目目录' if state['compatible'] and record and not legacy else
-                    'upgrade 项目目录'+(' --from 可信旧取用源' if not state['sameSource'] and not record else ''))
-    return result
+    project=open_project(path)
+    if LOCAL:
+        result=status_report(project,project.release)
+        if result['next'].startswith('upgrade'):
+            result['next']='在取用源运行 '+result['next']
+        return result
+    from export import ENTRIES, allowed_files, ensure_current
+    ensure_current()
+    return status_report(project,read(DIST/'release.json'),allowed=allowed_files(project.mode),entries=ENTRIES)
 
 
 def init_project(args):

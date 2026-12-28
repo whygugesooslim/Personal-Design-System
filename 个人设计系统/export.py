@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
 from pds_local import apply_files, boundary, creating, file_bytes, inside, local_file, write_bytes
 
-from project import (CONFIG, LOCK, Project, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
+from project import (CONFIG, LOCK, REFERENCE, Project, working_files, CORE_FILES, PREVIEW_FILES, RUNTIME_FILES, compatibility, digest, json_bytes, load_json,
                      lock_bytes, material_files, project_mode, project_outputs, read_lock, require_compatible)
 
 ROOT = Path(__file__).resolve().parent
@@ -72,7 +72,6 @@ def export(destination, materials):
 
 ENTRIES = tuple(f'{host}/skills/personal-frontend/{name}' for host in ('.agents','.workbuddy')
                 for name in ('SKILL.md','scripts/pds.py','agents/openai.yaml'))
-REFERENCE = 'design/reference.html'
 
 
 def entry_files():
@@ -133,19 +132,12 @@ def install(root,config,*,notes=None):
 
 def changes(root, before, expected, files):
     """Compare the last installation, current tree and candidate. Never claim an unmanaged path."""
-    result={name:[] for name in ('create','replace','remove','conflicts')}
+    _,conflicts=working_files(root,before,expected,files)
+    result=dict(create=[],replace=[],remove=[],conflicts=conflicts)
     updates={}
-    for key in sorted(expected.keys() | files.keys()):
-        if inside(root,root/key).is_dir():
-            result['conflicts'].append(key)
-            continue
-        if key not in before:
-            before[key]=file_bytes(root,key)
-        existing=before[key]
-        target=files.get(key)
-        if existing is not None and (key not in expected or digest(existing)!=expected[key]):
-            result['conflicts'].append(key)
-        elif existing!=target:
+    for key in sorted((expected.keys() | files.keys())-set(conflicts)):
+        existing,target=before[key],files.get(key)
+        if existing!=target:
             action='create' if existing is None else 'remove' if target is None else 'replace'
             result[action].append(key)
             updates[key]=target
@@ -267,12 +259,19 @@ def migrate(root, *, apply=False, old_source=None, add=(), remove=()):
     if unknown:
         return dict(report,create=[],replace=[],remove=[],conflicts=unknown,
                     next='请用 --from 指定当初取用的可信旧库，复核旧版文件和本地改动。')
+    # Changing materials must not reinstall development files removed from a lean copy.
+    omitted={}
+    if modifying and lock and mode=='full' and REFERENCE not in files:
+        for key in expected:
+            if (key==REFERENCE or key.startswith('design/preview/')) and not inside(root,root/key).exists():
+                omitted[key]=expected[key]
+                files.pop(key,None)
     diff,updates=changes(root,before,expected,files)
     report.update(diff)
     if config!=current:
         updates[CONFIG]=json_bytes(config)
         diff['replace'].append(CONFIG)
-    new_lock=lock_bytes(root/CONFIG,config,target,file_hashes(files),previous=lock,upgrade=not modifying)
+    new_lock=lock_bytes(root/CONFIG,config,target,{**omitted,**file_hashes(files)},previous=lock,upgrade=not modifying)
     if new_lock!=before[LOCK]:
         diff['create' if before[LOCK] is None else 'replace'].append(LOCK)
         updates[LOCK]=new_lock

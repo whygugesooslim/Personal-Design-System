@@ -1144,6 +1144,78 @@ class Baseline(unittest.TestCase):
         self.assertFalse(json.loads(command(ROOT,'connect',str(root)))['changed'])
         build(config)
 
+    def test_project_status_repairs(self):
+        import export
+        from project import CONFIG, LOCK
+        for mode in ('full','runtime'):
+            root=self.root/mode
+            command(ROOT,'init',str(root),'--id','records','--purpose','记录','--mode',mode,'--materials','button')
+            def status(source=ROOT):
+                return json.loads(command(source,'status','--project',str(root)))
+            def snapshot():
+                return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
+            for name in ('notes.txt','design/.pds-staging'):
+                write(root,root/name,'本地内容')
+            original=snapshot()
+            clean=status()
+            self.assertTrue(clean['compatible'])
+            self.assertFalse(clean['configChanged'] or clean['needsUpgrade'] or clean['changedFiles'] or clean['missingFiles'])
+            self.assertFalse(export.migrate(root)['changed'])
+            self.assertEqual(snapshot(),original)
+            config=json.loads(original[CONFIG])
+            write(root,root/CONFIG,json.dumps(dict(config,tokens={'page':'1080px'})))
+            edit=root/'design/index.js'
+            write(root,edit,'本地改动')
+            (root/'design/index.css').unlink()
+            before=snapshot()
+            state=status()
+            self.assertEqual(state['changedFiles'],['design/index.js'])
+            self.assertEqual(state['missingFiles'],['design/index.css'])
+            self.assertTrue(state['configChanged'] and state['compatible'])
+            self.assertIn('核对',state['next'])
+            self.assertEqual(export.migrate(root,apply=True)['conflicts'],state['changedFiles'])
+            command(ROOT,'build','--project',str(root),success=False)
+            self.assertEqual(snapshot(),before)
+            edit.write_bytes(original['design/index.js'])
+            self.assertIn('build',status()['next'])
+            command(ROOT,'build','--project',str(root))
+            self.assertFalse(status()['configChanged'])
+            (root/CONFIG).write_bytes(original[CONFIG])
+            command(ROOT,'build','--project',str(root))
+            self.assertEqual(snapshot(),original)
+            missing='system/release.json' if mode=='full' else 'design/icons.svg'
+            (root/missing).unlink()
+            state=status()
+            self.assertEqual(state['missingFiles'],[missing])
+            self.assertFalse(state['changedFiles'] or state['needsUpgrade'])
+            self.assertIn('upgrade',state['next'])
+            self.assertEqual(export.migrate(root)['create'],[missing])
+            self.assertTrue(export.migrate(root,apply=True)['applied'])
+            self.assertEqual(snapshot(),original)
+            if mode=='runtime':
+                continue
+            (root/OTHER).unlink()
+            self.assertIn('connect',status()['next'])
+            command(ROOT,'connect',str(root))
+            self.assertEqual(snapshot(),original)
+            command(root,'preview')
+            (root/'design/reference.html').unlink()
+            self.assertIn('preview',status()['next'])
+            shutil.rmtree(root/'design/preview')
+            for source in (root,ROOT):
+                state=status(source)
+                self.assertEqual(state['optionalMissing'],state['missingFiles'])
+                self.assertIn('check',state['next'])
+            command(root,'check','--profile','offline')
+            self.assertFalse(export.migrate(root,add=['button'],apply=True)['changed'])
+            self.assertFalse((root/'design/preview').exists())
+            config['materials'].append('effect-43')
+            write(root,root/CONFIG,json.dumps(config))
+            self.assertIn('upgrade',status()['next'])
+            self.assertTrue(export.migrate(root,apply=True)['applied'])
+            self.assertFalse(status()['configChanged'])
+            self.assertFalse({'notes.txt','design/.pds-staging'} & json.loads((root/LOCK).read_bytes())['files'].keys())
+
     def test_managed_upgrade(self):
         import export
         from project import digest

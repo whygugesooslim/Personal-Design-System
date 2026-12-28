@@ -40,6 +40,7 @@ def load_json(path):
 
 LOCK = 'design/pds.lock.json'
 CONFIG = 'design/project.json'
+REFERENCE = 'design/reference.html'
 RUNTIME_FILES = ('design/index.css','design/index.js','design/icons.svg','design/LICENSE')
 
 
@@ -99,7 +100,7 @@ def read_lock(raw,mode):
             or record.get('mode')!=mode or not hashes(record.get('files'))
             or not all(isinstance(record.get(k),str) and record[k] for k in ('version','revision'))):
         raise ValueError('design/pds.lock.json 格式或交付方式不符。')
-    if mode=='full' and not {'design/index.css','design/index.js','system/release.json'} <= record['files'].keys():
+    if mode=='full' and not {'design/index.css','design/index.js','system/release.json','system/portable.json'} <= record['files'].keys():
         raise ValueError('完整副本清单缺少受管文件，请从项目历史恢复原清单。')
     if mode=='runtime' and set(record['files'])!=set(RUNTIME_FILES):
         raise ValueError('轻量交付清单的受管文件不符，请从项目历史恢复原清单。')
@@ -589,6 +590,108 @@ def project_outputs(config_path, *, preview=False, candidate=None, project=None)
     return entry, {folder/name:text for name,text in outputs.items()}
 
 
+def working_files(root,before,expected,paths=()):
+    """Read only declared paths. A missing file is repairable, an occupied path is a conflict."""
+    missing,conflicts=[],[]
+    for key in sorted(expected.keys() | set(paths)):
+        if inside(root,root/key).is_dir():
+            conflicts.append(key)
+            continue
+        if key not in before:
+            before[key]=file_bytes(root,key)
+        data=before[key]
+        if data is None:
+            if key in expected:
+                missing.append(key)
+        elif key not in expected or digest(data)!=expected[key]:
+            conflicts.append(key)
+    return missing,conflicts
+
+
+def status_outputs(project,*,external):
+    """Compare only generated entry bytes, using the same compiler as build or delivery."""
+    expected=project.lock['files']
+    entry,outputs=project_outputs(project.path,candidate=project.config if external else None,project=project)
+    changed=any(digest(text.encode())!=expected[key] for path,text in outputs.items()
+                if (key:=path.relative_to(project.root).as_posix()) in expected)
+    if project.mode=='runtime':
+        return changed,set(),set()
+    selected=project.config['materials']
+    css,js=material_files(entry['portable'],selected)
+    return changed,set(selected).intersection(entry['portable']),{'system/'+name for name in (*css,*js)}
+
+
+def project_status(project,target,*,allowed=None,entries=()):
+    root,lock,mode=project.root,project.lock,project.mode
+    release=project.release
+    state=compatibility(project.path,lock,release,target)
+    result=dict(project=str(root),mode=mode,version=release['version'],revision=release.get('revision'),
+                managed=bool(lock),needsUpgrade=not state['compatible'],**state)
+    upgrade='upgrade 项目目录'
+    if not lock:
+        if not release.get('revision'):
+            result['notice']='旧副本缺少 revision，无法仅按版本号确定取用源。'
+        if project.base!=root/'system':
+            result['next']='build --project 项目目录'
+        else:
+            result['next']=upgrade if state['sameSource'] else upgrade+' --from 可信旧取用源'
+        return result
+
+    external=allowed is not None
+    expected=lock['files']
+    unknown=expected.keys()-allowed if external else set()
+    before=project.before.copy()
+    known={key:value for key,value in expected.items() if key not in unknown}
+    missing,conflicts=working_files(root,before,known,[REFERENCE] if mode=='full' else ())
+    # An omitted reference page and its development assets are optional in a stripped copy.
+    optional=[key for key in missing if key==REFERENCE or
+              (key.startswith('design/preview/') and before.get(REFERENCE) is None)]
+    required=set(missing)-set(optional)
+
+    # A different compiler can't establish whether the original project settings changed.
+    changed=None
+    install=False
+    if state['compatible'] and not unknown and (external or not (required or conflicts)):
+        changed,selected,paths=status_outputs(project,external=external)
+        if mode=='full':
+            new=paths-expected.keys()
+            if new:
+                _,occupied=working_files(root,before,{},new)
+                conflicts.extend(occupied)
+                install=True
+            if 'system/portable.json' not in required and 'system/portable.json' not in conflicts:
+                install=install or not selected.issubset(json.loads(before['system/portable.json']))
+    if 'materials' in lock and lock['materials']!=project.config['materials']:
+        changed=True
+    result.update(lockFormat=lock['format'],missingFiles=missing,changedFiles=conflicts,configChanged=changed)
+    if optional:
+        result['optionalMissing']=optional
+    if unknown:
+        result['unknownFiles']=sorted(unknown)
+    legacy=mode=='runtime' and lock['format']==1
+    if legacy:
+        result['notice']='旧轻量清单只认原构建。预演 upgrade 后用 --apply 写入兼容记录。'
+
+    if conflicts:
+        action='先核对受管文件的本地改动或同名文件。'
+    elif unknown:
+        action=upgrade+' --from 可信旧取用源'
+    elif not state['compatible'] or legacy or install:
+        action=upgrade
+    elif required and required<=set(entries):
+        action='connect 项目目录'
+    elif required-{'design/index.css','design/index.js'}:
+        action=upgrade
+    elif changed or required:
+        action='build --project 项目目录'
+    elif optional==[REFERENCE]:
+        action='preview --project 项目目录'
+    else:
+        action='check --project 项目目录'
+    result['next']=action
+    return result
+
+
 def build(config_path, *, preview=False, project=None):
     project=project or Project(config_path)
     entry,outputs=project_outputs(project.path,preview=preview,project=project)
@@ -597,14 +700,16 @@ def build(config_path, *, preview=False, project=None):
     updates={path.relative_to(root).as_posix():text.encode('utf-8') for path,text in outputs.items()}
     # In-repository previews share one parent and never have a project lock.
     before=project.before.copy() if root==project.root else {}
-    before.update({key:file_bytes(root,key) for key in updates})
     if lock:
         hashes=lock['files'].copy()
-        for key,data in updates.items():
-            if before[key] is not None and hashes.get(key)!=digest(before[key]):
-                raise ValueError('已有本地改动，未覆盖：'+key)
-            hashes[key]=digest(data)
+        expected={key:hashes[key] for key in updates if key in hashes}
+        _,conflicts=working_files(root,before,expected,updates)
+        if conflicts:
+            raise ValueError('已有本地改动，未覆盖：'+'、'.join(conflicts))
+        hashes.update({key:digest(data) for key,data in updates.items()})
         updates[LOCK]=lock_bytes(project.path,project.config,release,hashes,previous=lock)
+    else:
+        before.update({key:file_bytes(root,key) for key in updates})
     apply_files(root,before,updates)
     return {'version':release['version'],'baselinePath':entry['config']['baseline'].get('path'),
             'mode':mode,'materials':entry['config'].get('materials',[]),
