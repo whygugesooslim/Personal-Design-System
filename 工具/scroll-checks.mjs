@@ -4,7 +4,7 @@ export async function scrollChecks() {
   const end = view => view.scrollTo({top: view.scrollHeight, behavior: 'instant'});
   const settle = el => Promise.all(el.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
 
-  // The gallery illustrates these two layouts with empty tiles. Use the actual adoption samples.
+  // Check text growth in the exported grids, independent of the gallery's example data.
   await test([12, 15], ({root, id, check}) => {
     const host = document.createElement('section');
     host.style.cssText = 'position:fixed;inset:0 auto auto 0;pointer-events:none;width:' + root.clientWidth + 'px';

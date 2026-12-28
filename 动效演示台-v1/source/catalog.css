@@ -223,7 +223,7 @@ body.pds-catalog{
 #page-examples b{font-size:14px;color:var(--pds-ink);font-weight:600}
 #page-examples .pds-icon{margin-left:auto;width:16px;height:16px}
 #cards[data-single]{max-width:920px;margin-inline:auto}
-#cards[data-single]:has(> :not([hidden]) :is(.d-tabs,.d-seg,.d-count,.d-link,.d-cb)){max-width:580px}
+#cards[data-single]:has(> :not([hidden]) :is(.d-tabs,.d-seg,.d-count,.d-link,.d-cb,.book-sales)){max-width:580px}
 @container previews (min-width:960px){
   .lab-results:has(#page-examples:not([hidden])){
     display:grid;grid-template-columns:clamp(380px,24%,580px) minmax(0,1fr);align-items:start;gap:var(--column-gap)

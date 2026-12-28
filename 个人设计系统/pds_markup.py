@@ -727,9 +727,12 @@ def _composition_items(items, illustration):
         out.append('<'+tag+('' if illustration else ' class="pds-grid-item"')+style+'>'+item.get('content','')+'</'+tag+'>')
     return ''.join(out)
 
-def bento_grid(items, *, trusted_html=False, label='资料网格', height=None, illustration=False, ident=None):
+def bento_grid(items, *, layout='lead', trusted_html=False, label='资料网格', height=None, ident=None):
     items=_content_items(items,trusted_html,strings=True)
-    return _sequence('<div class="d-bento"'+(' data-illustration' if _boolean(illustration) else '')+'>'+_composition_items(items,illustration)+'</div>','bento-grid',label,height,ident)
+    if layout not in ('lead', 'equal'):raise ValueError('layout 须为 lead 或 equal')
+    columns=min(3,max(1,len(items)-(layout=='lead')))
+    body=f'<div class="d-bento" data-layout="{layout}" style="--pds-grid-columns:{columns}">'+_composition_items(items,False)+'</div>'
+    return _sequence(body,'bento-grid',label,height,ident)
 
 def hairline_grid(items, *, trusted_html=False, label='资料栅格', columns=3, show_lines=False, controls=False, height=None, illustration=False, ident=None):
     items=_content_items(items,trusted_html,strings=True)

@@ -361,10 +361,39 @@ def feedback_examples(*, demo=False, prefix='reference-'):
       'effect-67':_markup.notification_badge(3,ident=prefix+'notification')
     }
 
+def _book_sales(prefix):
+    # 同一周的每日销量、上一周合计。三张小图共用零点和上限。
+    stores = [('湖滨店', [62,70,76,63,83,112,110], 480),
+              ('文昌路店', [54,62,52,74,54,78,74], 500),
+              ('南山店', [16,37,23,31,40,43,66], 200)]
+    total = sum(sum(days) for _,days,_ in stores)
+    previous = sum(last for _,_,last in stores)
+    peak = max(max(days) for _,days,_ in stores)
+    shops, parts, arcs = [], [], []
+    start = 0
+    for i,(name,days,last) in enumerate(stores):
+        sales = sum(days)
+        pct = sales / total * 100
+        label = f'<span class="book-store" style="--tone:var(--store-{i})">{name}</span>'
+        bars = ''.join(f'<span title="周{day}售出 {n} 册" style="height:{n/peak:.2%}"></span>' for day,n in zip('一二三四五六日',days))
+        shops.append(f'{label}<strong>{sales}<small>册</small></strong>'
+                     f'<span class="book-days" style="--tone:var(--store-{i})" role="img" aria-label="周一到周日售出册数，{"、".join(map(str,days))}">{bars}</span>'
+                     f'<span class="book-change">较上周 <b>{sales/last-1:+.1%}</b></span>')
+        parts.append(f'{label}<span class="book-share"><strong>{sales}</strong>{pct:g}%</span>')
+        arcs.append(f'<circle r="40" pathLength="100" stroke="var(--store-{i})" stroke-dasharray="{pct-.6:g} 100" stroke-dashoffset="{-start:g}"/>')
+        start += pct
+    result = (f'<div>本周售出<strong>{total:,}<small>册</small></strong>较上周 <b>{total/previous-1:+.1%}</b></div>'
+              f'<svg viewBox="-50 -50 100 100" fill="none" stroke-width="18" aria-hidden="true">{"".join(arcs)}</svg>')
+    compare = _markup.bento_grid(shops,layout='equal',label='本周各店销量',ident=prefix+'shops',trusted_html=True)
+    overview = _markup.bento_grid([result,*parts],label='本周销量构成',ident=prefix+'bento',trusted_html=True)
+    modes = _markup.segment([dict(value='equal',label='门店对比'),dict(value='lead',label='销量构成')],label='本周销量')
+    return f'<div class="book-sales">{compare}{overview}<div class="pds-sequence-controls">{modes}</div></div>'
+
+
 def sequence_examples(*, demo=False, prefix='reference-'):
     entries=[{'content':'<strong>'+label+'</strong><p>'+body+'</p>'} for label,body in [('采用范围','固定实际采用版本和材料。'),('字体','中文阅读与层级。'),('颜色','中性角色共同生效。'),('间距','按内容关系安排内缩。'),('控件','同源结构与真实状态。'),('动效','保持方向、层次和收尾。'),('纠错','问题修回对应来源。')]]
     return {
-      'effect-12':_markup.bento_grid([{'content':''} for _ in range(7)] if demo else entries,height=230 if demo else None,illustration=demo,ident=prefix+'bento',trusted_html=True),
+      'effect-12':_book_sales(prefix),
       'effect-13':_markup.hairline_grid([{'content':''} for _ in range(6)] if demo else entries[:6],height=230 if demo else None,illustration=demo,controls=True,ident=prefix+'hairline',trusted_html=True),
       'effect-15':_markup.masonry_layout([{'content':'','height':h} for h in [30,42,26,38,34,48,28,40,24,36,32,44]] if demo else entries,height=230 if demo else None,illustration=demo,ident=prefix+'masonry',trusted_html=True),
       'effect-36':_markup.easing_compare([{'easing':e,'label':l} for e,l in [('linear','linear'),('ease-in-out','ease-in-out'),('quintic-out','quintic-out ★'),('back-out','back-out')]],controls=True,ident=prefix+'easing',trusted_html=True),

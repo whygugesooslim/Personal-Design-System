@@ -992,76 +992,95 @@ body.pds .pds-overlay-actions{margin:0;padding-top:15px;border-top:var(--hairlin
 @media(prefers-reduced-motion:reduce){
   body.pds *:not(.pds-overlay-surface),body.pds *::before,body.pds *::after {scroll-behavior:auto!important}
 }
-/* 报表的系列色独立于纸面。数字和线型保留相同含义。 */
+/* 指标颜色贯穿数字、趋势和日序列。品类与渠道在两套主题下都保留色差。 */
 body.pds {
-  --series-0:#ad5837;--series-1:#587797;--series-2:#a8742c;--series-3:#846785;
-  --part-0:#b36140;--part-1:#607e9e;--part-2:#d4a05c;--part-3:#89758e;--part-4:#b9a798;
-  --g:clamp(28px,2.6vw,66px);
-  --plot-h:clamp(232px,17.4vw,372px);
+  --series-0:#ae4c27;--series-1:#486c92;--series-2:#a66822;--series-3:#795a7c;
+  --part-0:#b8532d;--part-1:#56779a;--part-2:#d99949;--part-3:#886a8a;--part-4:#baa795;
+  --g:clamp(26px,3.4vw,92px);
+  --mast:82px;
+  --seam:clamp(26px,4vh,74px);
+  --foot:clamp(66px,8.5vh,110px);
 }
 body.pds[data-pds-theme=neutral] {
-  --series-0:#393d43;--series-1:#506683;--series-2:#966336;--series-3:#7a617e;
-  --part-0:#495361;--part-1:#8198b2;--part-2:#bd9169;--part-3:#98829c;--part-4:#b4aaa3;
+  --series-0:#344e70;--series-1:#ab593c;--series-2:#956028;--series-3:#73597e;
+  --part-0:#415e83;--part-1:#ba674a;--part-2:#d9a557;--part-3:#93799b;--part-4:#adaab5;
 }
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .frame{width:90%;margin-inline:auto}
 .mast{border-bottom:var(--hairline)}
-.mast .frame{height:72px;justify-content:space-between}
-.mast .brand-lockup>span:last-child{color:var(--dim);font-weight:500}
-.mast .tools{gap:12px}
+.mast .frame{height:calc(var(--mast) - 1px);gap:var(--g)}
+.mast .brand-lockup>span:last-child{white-space:nowrap;font-weight:560;font-size:16px}
+.mast .tools{gap:12px;margin-left:auto}
 .mast .tools .vbar{margin-left:10px}
 #rules .pds-button{font-size:14px}
 #rules-panel{width:325px;max-width:40vw;padding:19px 20px}
 #rules-panel p {font-size:13px;color:var(--dim)}
-.overview{justify-content:space-between;padding:30px 0 24px}
-.overview .row{gap:18px;align-items:baseline}
-.overview h1{font-size:28px;font-weight:640;line-height:1.35;letter-spacing:.02em}
-.overview #period{font-size:13px}
-.overview .actions{gap:12px}
-.overview .pds-select{min-width:136px}
-#month{min-width:153px}
-#metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:var(--hairline)}
-.measure{position:relative;padding:21px var(--g);isolation:isolate;display:flex;flex-direction:column;align-items:flex-start}
-.measure:first-child{padding-left:0}
-.measure:last-child{padding-right:0}
-.measure:not(:first-child)::before{content:"";position:absolute;left:0;top:18%;bottom:18%;border-left:var(--hairline)}
-.measure .measure-pick{position:absolute;inset:0;border:0;padding:0;background:none;z-index:1;width:100%;height:100%}
-.measure .measure-pick::after{position:absolute;content:"";height:2px;left:var(--g);bottom:-1px;background:var(--tone);width:42px;transform:scaleX(0);transform-origin:left;transition:transform .32s var(--ease)}
-.measure:first-child .measure-pick::after{left:0}
-.measure .measure-pick[aria-pressed=true]::after{transform:scaleX(1)}
-.metric-name{font-size:14px;font-weight:500;line-height:20px;color:var(--dim)}
-.metric-name span{font-size:12px;font-weight:400}
-.measure-pick:is([aria-pressed=true],:hover)~.metric-name{color:var(--tone)}
-.measure .pds-feedback .d-count{text-align:left}
-.measure .pds-feedback .d-count b{width:max-content;font:540 36px/1.22 var(--pds-font);font-variant-numeric:tabular-nums;letter-spacing:-.036em;color:var(--ink);margin:7px 0 8px}
-.measure .pds-feedback .d-count span{display:none}
-.delta,.change{display:inline-flex;gap:7px;align-items:center;font-size:13px;white-space:nowrap}
-.delta{color:var(--dim)}
-.change{gap:3px;font-weight:510;color:var(--ink)}
-.change[data-dir=up]{color:var(--series-0)}
-.change[data-dir=down]{color:var(--series-1)}
-.change svg{width:14px;height:14px;stroke-width:2}
-.change[data-dir=down] svg{transform:scaleY(-1)}
-.spark{width:clamp(64px,6.35vw,158px);height:clamp(30px,2.6vw,52px);position:absolute;bottom:20%;right:var(--g);overflow:visible;color:var(--tone)}
-.measure:first-child .spark{max-width:calc(100% - var(--g) - 190px)}
-.measure:last-child .spark{right:0}
-#visuals{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(390px,1fr);padding:30px 0;border-bottom:var(--hairline)}
-#visuals article{min-width:0}
-#visuals header{margin-bottom:22px;gap:11px}
-#visuals h2{font-size:18px;font-weight:610}
-#visuals #unit{font-size:13px}
+.mast .actions{gap:12px}
+#store{min-width:134px}
+#month{min-width:155px}
+/* 底部入口是概览与长表的分界。短窗口按图表和文字所需高度自然展开。 */
+#visuals{
+  display:grid;grid-template-columns:minmax(0,2.07fr) minmax(350px,1fr);gap:var(--g);
+  min-height:min(100svh - var(--mast) - var(--foot),1240px);padding:var(--seam) 0;
+}
+#metrics{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:auto minmax(280px,1fr) auto;column-gap:clamp(20px,2.5vw,58px);
+}
+#trend{grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;min-width:0;
+  border-bottom:var(--hairline);padding:clamp(12px,2.5vh,36px) 0 clamp(18px,3.5vh,62px);
+  --prior:color-mix(in srgb,var(--ink) 52%,var(--paper))
+}
+#visuals header{gap:11px}
+#visuals h2{font-size:19px;font-weight:610;white-space:nowrap}
 #visuals [data-pds-selection]>button{padding:0 16px}
-#trend{padding-right:var(--g);--prior:#99918d}
 #trend .key{display:flex;align-items:center;gap:19px;margin-left:auto;margin-right:10px}
 .key span,.tip div{display:flex;align-items:center;gap:8px}
-.key b{font-size:13px;color:var(--dim);font-weight:400}
-.key i,.tip i{display:inline-block;width:20px;border-top:2px solid var(--tone)}
+.key b{color:var(--dim);font-weight:400}
+.key i,.tip i{display:inline-block;width:22px;border-top:3px solid var(--tone)}
 .key span+span i,.tip div+div i{border-top:2px dashed var(--prior)}
-.plot{height:var(--plot-h);position:relative;isolation:isolate}
-#chart{display:block;width:100%;height:100%;overflow:visible}
-#chart text{font:12px var(--pds-font);fill:var(--dim);font-variant-numeric:tabular-nums}
-#chart .line{stroke-width:2.6;fill:none;stroke:var(--tone);stroke-linecap:round;stroke-linejoin:round}
-#chart .line.prior{stroke:var(--prior);stroke-width:1.65;stroke-dasharray:5 6}
+.plot{flex:1;min-height:190px;position:relative;isolation:isolate}
+#chart{display:block;width:100%;height:100%;position:absolute;overflow:visible}
+#chart text{font:13px var(--pds-font);fill:var(--dim);font-variant-numeric:tabular-nums}
+#chart text.peak{font-size:14px;fill:var(--tone);font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:5}
+#chart .line{stroke-width:3.2;fill:none;stroke:var(--tone);stroke-linecap:round;stroke-linejoin:round}
+#chart .line.prior{stroke:var(--prior);stroke-width:1.8;stroke-dasharray:5 6}
+.measure{
+  position:relative;isolation:isolate;min-width:0;display:grid;justify-items:start;
+  grid-row:3;grid-template-columns:max-content 1fr;column-gap:14px;align-self:end;padding:clamp(18px,3.5vh,54px) 0 2px;
+}
+.measure .measure-pick{position:absolute;inset:0;border:0;padding:0;background:none;z-index:1;width:100%;height:100%;border-radius:var(--radius)}
+.metric-name{font-weight:510;color:var(--dim)}
+.metric-name span{font-weight:400}
+.measure .pds-feedback-block{grid-column:1;width:max-content}
+.measure .pds-feedback .d-count span{display:none}
+.measure .pds-feedback .d-count b{font:555 clamp(26px,2.12vw,44px)/1.19 var(--pds-font);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--ink);margin:5px 0 7px}
+.delta,.change{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+.delta{color:var(--dim)}
+.change{gap:3px;font-weight:550;color:var(--ink)}
+.change[data-dir=up]{color:var(--series-0)}
+.change[data-dir=down]{color:var(--series-1)}
+.change svg{width:1em;height:1em;stroke-width:2}
+.change[data-dir=down] svg{transform:scaleY(-1)}
+.spark{grid-area:2/2/4/3;place-self:center end;min-width:0;width:min(100%,7.5vw);height:clamp(42px,6.5vh,94px);color:var(--tone)}
+.measure:has([aria-pressed=false]):hover :is(.metric-name,.d-count b){color:var(--tone)}
+.measure:has([aria-pressed=false]) .metric-name::after{
+  content:'';display:inline-block;width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:translateY(-2px) rotate(45deg)
+}
+/* 被选指标与下图始终读作一个结果。 */
+.measure:has([aria-pressed=true]){
+  grid-column:1/-1;grid-row:1;align-items:center;
+  gap:0 clamp(24px,2.3vw,56px);padding:0;
+}
+.measure:has([aria-pressed=true]) .metric-name{font-size:20px;font-weight:620;color:var(--ink);grid-column:1/-1}
+.measure:has([aria-pressed=true]) .metric-name span{color:var(--dim);font-size:16px}
+.measure:has([aria-pressed=true]) .d-count b{
+  margin:2px 0 0 -.04em;font-weight:560;letter-spacing:-.057em;
+  font-size:clamp(68px,min(6.7vw,11.8vh),156px);line-height:1.07;
+}
+.measure:has([aria-pressed=true]) .delta{display:grid;gap:3px;padding-top:7px}
+.measure:has([aria-pressed=true]) .change{font-size:clamp(23px,2.1vw,42px);line-height:1.1;letter-spacing:-.03em}
+.measure:has([aria-pressed=true]) .spark{display:none}
 #probe{cursor:crosshair;position:absolute;touch-action:pan-y}
 #probe:focus-visible{outline-offset:5px}
 .guide{pointer-events:none;position:absolute;width:1px;height:100%;background:color-mix(in srgb,var(--ink) 24%,transparent)}
@@ -1070,20 +1089,30 @@ body.pds[data-pds-theme=neutral] {
 .tip{position:absolute;pointer-events:none;top:6px;min-width:184px;line-height:1.85;padding:13px 16px;background:var(--paper);border:var(--hairline);box-shadow:0 7px 26px rgb(46 35 25/.095);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);font-size:13px}
 .tip>b{display:block;margin-bottom:4px;font-size:14px}
 .tip strong{margin-left:auto;padding-left:15px;font-weight:570}
-#mix{border-left:var(--hairline);padding-left:var(--g)}
+#mix{
+  min-width:0;padding:clamp(20px,3.6vh,54px) clamp(24px,2.25vw,60px);
+  background:var(--mat);border-radius:var(--pds-corner-panel,26px);corner-shape:var(--pds-corner-profile);
+  display:flex;flex-direction:column
+}
 #mix header{justify-content:space-between}
-.mix-body{height:var(--plot-h);display:flex;align-items:center;gap:clamp(18px,2.15vw,57px);padding-bottom:8px}
-.ring{position:relative;flex:0 0 min(49%,var(--plot-h));aspect-ratio:1}
+.mix-body{flex:1;display:flex;flex-direction:column}
+.ring{position:relative;width:min(100%,max(264px,42vh));aspect-ratio:2;margin:auto;box-sizing:content-box;padding-block:24px}
 .ring svg{width:100%;height:100%;display:block;overflow:visible}
-.ring path{cursor:pointer;transition:opacity .24s var(--ease),stroke-width .24s var(--ease)}
-.ring-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3px;flex-direction:column;pointer-events:none}
-.ring-text span{font-size:13px;color:var(--dim)}
-.ring-text strong{font-weight:570;font-size:22px;letter-spacing:-.035em}
-.keys{flex:1;min-width:0;display:grid;gap:4px}
-body.pds button.key-row{display:flex;white-space:nowrap;align-items:center;gap:9px;min-height:42px;font-size:14px;transition:opacity .18s var(--ease)}
-.dot{display:inline-block;width:10px;aspect-ratio:1;border-radius:50%;flex:none}
-.keys b{margin-left:auto;font-weight:530}
-#table-area{margin:22px 0 0}
+.ring [data-part]{cursor:pointer;transition:opacity .24s var(--ease),stroke-width .24s var(--ease)}
+.ring-text{position:absolute;inset:auto 0 19px;display:flex;align-items:center;flex-direction:column;gap:4px;pointer-events:none}
+.ring-text span{color:var(--dim)}
+.ring-text strong{font-weight:570;font-size:clamp(29px,2.45vw,50px);line-height:1.2;letter-spacing:-.04em}
+.keys{min-width:0;display:grid;grid-template-rows:40px;min-height:calc(40px + 5 * clamp(44px,5.85vh,80px))}
+#mix .legend,body.pds button.key-row{display:grid;grid-template-columns:1fr auto 5.4em;align-items:center;text-align:right}
+#mix .legend{height:40px;color:var(--dim);font-size:14px}
+body.pds button.key-row{min-height:42px;font-size:15px;border-top:var(--hairline);transition:color .18s var(--ease)}
+#mix .legend span:first-child,.key-row span:first-child{display:flex;align-items:center;gap:11px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.keys b{font-weight:580}
+.to-details{display:flex;align-items:center;justify-content:space-between;border-top:var(--hairline);min-height:var(--foot)}
+.to-details a{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:570;text-decoration:none;height:42px}
+.to-details svg{width:18px;height:18px}
+#table-area{padding:var(--seam) 0 0;border-top:var(--hairline)}
 #table-area>header{justify-content:space-between;margin-bottom:15px}
 #total,footer{font-size:13px}
 #breakdown{gap:clamp(8px,1.3vw,25px)}
@@ -1123,41 +1152,40 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 .detail-body h4{font-size:16px;margin:24px 0 9px}
 .detail-line{display:grid;grid-template-columns:1fr auto 66px;height:39px;align-items:center}
 .detail-line span:last-child{color:var(--dim);text-align:right}
+@media(min-width:1120px) and (max-height:780px){
+  body.pds{--mast:72px;--seam:20px;--foot:60px}
+  #mix{padding-block:20px}
+  .ring{padding-block:16px}
+  .ring-text{bottom:11px}
+}
 @media(max-width:1250px){
-  .frame{width:94%}body.pds{--g:21px;--plot-h:224px}
-  #visuals{grid-template-columns:minmax(0,1.53fr) minmax(340px,1fr)}
-  .mix-body{gap:20px}.key-row{gap:7px}
-  #trend .key{gap:10px;margin-right:4px}.spark{width:65px;bottom:17%}
+  .frame{width:94%}body.pds{--g:25px}
+  #trend .key{gap:10px;margin-right:4px}
+  .spark{width:min(100%,88px)}
+  #mix{padding-inline:21px}
 }
 @media(width < 1120px){
-  #visuals{grid-template-columns:minmax(0,1fr);gap:26px}
-  #trend{padding-right:0}
-  #mix{padding:24px 0 0;border-top:var(--hairline);border-left:0}
-  .mix-body{gap:7%;justify-content:center;height:auto;padding:0 0 0 4%}
-  .ring{flex-basis:215px}
-  .keys{max-width:480px}
+  #visuals{grid-template-columns:minmax(0,1fr)}
+  #metrics{min-height:min(100svh - var(--mast) - 2 * var(--seam),850px)}
+  #mix{padding:24px 30px}
+  .mix-body{flex-direction:row;align-items:center;gap:5%;padding-top:14px}
+  .ring{width:42%}
+  .keys{flex:1}
   #records :is(th,td){padding-inline:8px}
   #records .share{gap:6px}
-  .spark{display:none}
+  .mast .frame{gap:15px}
+  .mast .tools,.mast .actions,.brand-lockup{gap:9px}
+  #store{min-width:118px}
 }
-@media(max-width:900px){
-  body.pds{--g:14px}
-  .overview .row{flex-direction:column;gap:5px}
-  #metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .measure{padding-block:14px}
-  .measure:nth-child(odd){padding-left:0}
-  .measure:nth-child(even){padding-right:0;padding-left:26px}
-  .measure:nth-child(3)::before{display:none}
-  .measure:nth-child(3) .measure-pick::after{left:0}
-  .measure:nth-child(even) .measure-pick::after{left:26px}
-  .measure:nth-child(-n+2){border-bottom:var(--hairline)}
-  .spark{display:block;width:26%;height:35px;bottom:23%}
-  .measure:nth-child(even) .spark{right:0}
+@media(max-width:985px){
+  body.pds{--mast:128px;--seam:25px}
+  body.pds .mast .frame{display:grid;grid-template-columns:1fr auto;gap:0;align-content:space-evenly}
+  .mast .actions{grid-row:2;grid-column:1/-1}
   #records .share i{display:none}
   #records .more{width:23px;padding:0 8px 0 0}
   #records th button{gap:2px}
 }
-@media(prefers-reduced-motion:reduce){.measure-pick::after,.ring path,.key-row{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ring path,.key-row{transition:none!important}}
 @media(forced-colors:active){.ring path{stroke:CanvasText}.dot{outline:1px solid CanvasText}#chart .line{stroke:CanvasText}#chart text{fill:CanvasText}}
 
 #records .lk{height:42px}
@@ -1170,6 +1198,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
       <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 14.5 8.6 11v17.3L2 31zm10-5.4 6.6-3.5v17.3L12 26.2zm10-5.3L28.6.3v17.2L22 21z"/></svg>刻度</div>
       <span class="vbar"></span><span>折页书店</span>
     </div>
+    <div class="actions"><span class="pds-select-wrap"><select class="pds-select" aria-label="门店" id="store"><option value="all">全部门店</option><option value="0">湖滨店</option><option value="1">文昌路店</option><option value="2">南山店</option><option value="3">东街店</option><option value="4">艺文中心店</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span><span class="pds-select-wrap"><select class="pds-select" aria-label="分析月份" id="month"><option value="11">2026 年 11 月</option><option value="10">2026 年 10 月</option><option value="9">2026 年 9 月</option><option value="8">2026 年 8 月</option><option value="7">2026 年 7 月</option><option value="6">2026 年 6 月</option><option value="5">2026 年 5 月</option><option value="4">2026 年 4 月</option><option value="3">2026 年 3 月</option><option value="2">2026 年 2 月</option><option value="1">2026 年 1 月</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></div>
     <div class="tools"><div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div><span class="vbar"></span><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="rules"><button class="pds-button pds-button--quiet" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="rules-panel" aria-label="统计口径"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.3" /></svg><span data-pds-sweep>统计口径</span></button><div class="pds-anchor-panel" id="rules-panel" data-anchor-panel popover="manual" role="dialog" aria-label="统计口径" hidden aria-hidden="true" tabindex="-1"><b>统计口径</b><p>每笔演示订单只计入一个门店、品类和渠道，销售额按实收金额汇总。客单价为销售额除以订单数。</p>
 <p>环比按完整自然月计算。趋势图以本月的日期为准，上月没有的日期留空。从每月 1 日起每 7 天算一周，月底不足 7 天也算一周。</p>
 <p>导出的文件按天列出所选月份和门店的分类明细。给下方表格重新排序不会改变导出顺序。</p><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
@@ -1178,63 +1207,69 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   </div>
 </header>
 <main class="frame">
-  <section class="row overview">
-    <div class="row"><h1>经营概览</h1><span id="period" class="muted"></span></div>
-    <div class="actions"><span class="pds-select-wrap"><select class="pds-select" aria-label="门店" id="store"><option value="all">全部门店</option><option value="0">湖滨店</option><option value="1">文昌路店</option><option value="2">南山店</option><option value="3">东街店</option><option value="4">艺文中心店</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span><span class="pds-select-wrap"><select class="pds-select" aria-label="分析月份" id="month"><option value="11">2026 年 11 月</option><option value="10">2026 年 10 月</option><option value="9">2026 年 9 月</option><option value="8">2026 年 8 月</option><option value="7">2026 年 7 月</option><option value="6">2026 年 6 月</option><option value="5">2026 年 5 月</option><option value="4">2026 年 4 月</option><option value="3">2026 年 3 月</option><option value="2">2026 年 2 月</option><option value="1">2026 年 1 月</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></div>
-  </section>
-  <section id="metrics" aria-label="核心指标，选择指标查看趋势"><div class="measure" data-metric="sales" style="--tone:var(--series-0)">
-      <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="true" aria-label="查看销售额趋势"></button>
-      <span class="metric-name">销售额<span>（元）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-sales" aria-label="销售额" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>销售额</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
-      <div class="delta"></div>
-      <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
-    </div><div class="measure" data-metric="orders" style="--tone:var(--series-1)">
-      <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看订单数趋势"></button>
-      <span class="metric-name">订单数<span>（单）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-orders" aria-label="订单数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>订单数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
-      <div class="delta"></div>
-      <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
-    </div><div class="measure" data-metric="price" style="--tone:var(--series-2)">
-      <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看客单价趋势"></button>
-      <span class="metric-name">客单价<span>（元）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-price" aria-label="客单价" data-value="0" data-from="0" data-decimals="2" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0.00</b><span>客单价</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
-      <div class="delta"></div>
-      <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
-    </div><div class="measure" data-metric="books" style="--tone:var(--series-3)">
-      <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看售出册数趋势"></button>
-      <span class="metric-name">售出册数<span>（册）</span></span>
-      <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-books" aria-label="售出册数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>售出册数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
-      <div class="delta"></div>
-      <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
-    </div></section>
+  <h1 class="sr">折页书店经营概览</h1>
   <section id="visuals" aria-label="经营图表">
-    <article id="trend">
-      <header class="row"><h2 id="trend-title">销售额趋势</h2><span id="unit" class="muted">元</span>
-        <div class="key">
-          <span><i></i><b id="now">本月</b></span><span><i></i><b id="prev">上月</b></span>
-        </div>
-        <div id="resolution" class="pds-content-segment" data-pds-selection="segment" aria-label="趋势粒度"><input type="hidden" data-selection-value data-default-value="day" value="day"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="day" aria-checked="true">按日</button><button type="button" data-value="week" aria-checked="false">按周</button></div>
-      </header>
-      <div class="plot">
-        <svg id="chart" role="img" aria-labelledby="trend-title summary"></svg>
-        <p id="summary" class="sr"></p>
-        <div role="slider" tabindex="0" id="probe" aria-label="查看各时段数据，按回车打开明细" aria-valuemin="1">
-          <div class="guide" hidden><i></i><i></i></div>
-        </div>
-        <div class="tip" hidden></div>
+    <section id="metrics" aria-label="核心指标，选择指标查看趋势">
+      <div class="measure" data-metric="sales" style="--tone:var(--series-0)">
+        <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="true" aria-label="查看销售额趋势"></button>
+        <span class="metric-name">销售额<span>（元）</span></span>
+        <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-sales" aria-label="销售额" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>销售额</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+        <div class="delta"></div>
+        <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
       </div>
-    </article>
+      <div class="measure" data-metric="orders" style="--tone:var(--series-1)">
+        <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看订单数趋势"></button>
+        <span class="metric-name">订单数<span>（单）</span></span>
+        <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-orders" aria-label="订单数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>订单数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+        <div class="delta"></div>
+        <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="measure" data-metric="price" style="--tone:var(--series-2)">
+        <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看客单价趋势"></button>
+        <span class="metric-name">客单价<span>（元）</span></span>
+        <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-price" aria-label="客单价" data-value="0" data-from="0" data-decimals="2" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0.00</b><span>客单价</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+        <div class="delta"></div>
+        <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="measure" data-metric="books" style="--tone:var(--series-3)">
+        <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看售出册数趋势"></button>
+        <span class="metric-name">售出册数<span>（册）</span></span>
+        <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-books" aria-label="售出册数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>售出册数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
+        <div class="delta"></div>
+        <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
+      </div>
+      <article id="trend">
+        <header class="row"><h2 id="trend-title">销售额趋势</h2><span id="unit" class="muted">元</span>
+          <div class="key">
+            <span><i></i><b id="now">本月</b></span><span><i></i><b id="prev">上月</b></span>
+          </div>
+          <div id="resolution" class="pds-content-segment" data-pds-selection="segment" aria-label="趋势粒度"><input type="hidden" data-selection-value data-default-value="day" value="day"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="day" aria-checked="true">按日</button><button type="button" data-value="week" aria-checked="false">按周</button></div>
+        </header>
+        <div class="plot">
+          <svg id="chart" role="img" aria-labelledby="trend-title summary"></svg>
+          <p id="summary" class="sr"></p>
+          <div role="slider" tabindex="0" id="probe" aria-label="查看各时段数据，按回车打开明细" aria-valuemin="1">
+            <div class="guide" hidden><i></i><i></i></div>
+          </div>
+          <div class="tip" hidden></div>
+        </div>
+      </article>
+    </section>
     <article id="mix">
       <header class="row"><h2>销售额构成</h2><div id="composition" class="pds-content-segment" data-pds-selection="segment" aria-label="销售额构成"><input type="hidden" data-selection-value data-default-value="genre" value="genre"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="genre" aria-checked="true">品类</button><button type="button" data-value="channel" aria-checked="false">渠道</button></div></header>
       <div class="mix-body">
         <div class="ring">
-          <svg aria-label="销售额占比" role="img" viewBox="0 0 224 224" id="donut"></svg>
+          <svg aria-label="销售额占比" role="img" viewBox="0 0 320 160" id="donut"></svg>
           <div class="ring-text"><span></span><strong></strong></div>
         </div>
         <div class="keys"></div>
       </div>
     </article>
   </section>
+  <div class="to-details">
+    <span class="muted" id="footnote"></span>
+    <a href="#table-area"><span data-pds-sweep>查看销售明细</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+  </div>
   <section id="table-area">
     <header class="row"><div class="pds-tabs" data-pds-selection="tabs" id="breakdown" aria-label="数据明细"><i data-indicator></i><button type="button" data-value="store" aria-selected="true">门店表现</button><button type="button" data-value="genre" aria-selected="false">品类表现</button><button type="button" data-value="day" aria-selected="false">每日销售</button></div><span class="muted" id="total"></span></header>
     <div class="pds-table-wrap">
@@ -1243,7 +1278,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
       </table>
     </div>
   </section>
-  <footer class="row muted"><span>折页书店 · 演示数据</span><span id="footnote"></span></footer>
+  <footer class="row muted"><span>折页书店 · 演示数据</span><span id="period"></span></footer>
 </main>
 <div id="detail" class="pds-overlay" data-pds-overlay="drawer"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" id="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1"><h3 id="detail-title">销售明细</h3><div class="pds-overlay-content"><div class="detail-body"></div></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p><div class="pds-overlay-actions"><button class="pds-button" type="button" data-overlay-dismiss="complete">完成</button></div></section></div></div><button class="pds-button" type="button" hidden data-overlay-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="detail-panel">打开抽屉</button></div>
 <div class="pds-toast" data-pds-toast data-duration="3000" id="notice"><div class="pds-toast-surface" data-toast-surface hidden aria-hidden="true"><span role="status" aria-live="polite" aria-atomic="true" data-toast-message></span><div class="pds-toast-progress" aria-hidden="true"></div></div></div>
@@ -4333,7 +4368,7 @@ function makeReport(){
   };
   current=data(month);previous=data(month-1);
   $('#period').textContent='对比 '+period(month-1);
-  $('#footnote').textContent=period(month)+' 1 日 — '+days(month)+' 日';
+  $('#footnote').textContent=$('#store').selectedOptions[0].textContent+'　/　'+period(month)+' 1 日 — '+days(month)+' 日';
   drawStats();drawTrend();drawMix();drawTable();
 }
 function curve(points){
@@ -4359,13 +4394,19 @@ function drawStats(){
     const value=key==='sales'?current[key]/100:current[key];
     P.get($('#num-'+key),'count-up').setValue(value,{animate:false});
     $('.measure-pick',host).setAttribute('aria-label',label+' '+display(current,key)+'，查看趋势');
-    $('.delta',host).innerHTML='环比 '+delta(diff(current[key],previous[key]));
-    const line=daily.map(r=>r[key]);
-    const lo=Math.min(...line),hi=Math.max(...line);
-    const points=line.map((n,j)=>[j*100/(line.length-1),36-32*(n-lo)/(hi-lo||1)]);
-    const d=curve(points);
-    $('.spark',host).innerHTML='<defs><linearGradient id="spark-'+i+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
-      '<path d="'+d+'V40H0Z" fill="url(#spark-'+i+')"/><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.65" vector-effect="non-scaling-stroke"/>';
+    const line=daily.map(r=>r[key]),hi=Math.max(...line);
+    $('.spark',host).innerHTML=line.map((n,j)=>
+      '<rect x="'+j*100/line.length+'" y="'+(40-40*n/hi)+'" width="'+(65/line.length)+'" height="'+40*n/hi+'" fill="currentColor" opacity="'+(n===hi?1:.56)+'"/>'
+    ).join('');
+  });
+  drawChanges();
+}
+function drawChanges(){
+  measures.forEach(([key,label,unit],i)=>{
+    const comparison=delta(diff(current[key],previous[key]));
+    $('.delta',$('[data-metric="'+key+'"]')).innerHTML=i===metric
+      ? comparison+'<span>上月 '+display(previous,key)+' '+unit+'</span>'
+      : '环比 '+comparison;
   });
 }
 function drawTrend(){
@@ -4395,7 +4436,7 @@ function plotTrend(){
   const scale=10**Math.floor(Math.log10(hi/4));
   const step=[1,1.2,1.5,2,2.5,3,4,5,6,7.5,8,10].find(n=>4*n*scale>=hi)*scale;
   const max=4*step,left=Math.max(45,sep.format(max).length*(width>1000?9:8)+15);
-  const w=width-left-17,t=13,h=height-t-33;
+  const w=width-left-20,t=39,h=height-t-32;
   const x=i=>left+i*w/(length-1),y=n=>t+(1-n/max)*h;
   const coords=entries=>entries.map((b,i)=>[x(i),y(val(b))]);
   const a=coords(buckets),b=coords(priorBuckets);
@@ -4414,11 +4455,19 @@ function plotTrend(){
     axis+='<text text-anchor="middle" x="'+x(i)+'" y="'+(height-4)+'">'+(granularity==='week'?'第 '+(i+1)+' 周':(i+1)+' 日')+'</text>';
   }
   const d=curve(a),end=a[a.length-1];
+  const peak=buckets.reduce((best,b,i)=>val(b)>val(buckets[best])?i:best,0);
+  const [px,py]=a[peak],anchor=px<90?'start':px>width-90?'end':'middle';
+  const label=(granularity==='day'?(peak+1)+' 日':'第 '+(peak+1)+' 周')+' · '+display(buckets[peak],key);
   $('#chart').setAttribute('viewBox','0 0 '+width+' '+height);
-  $('#chart').innerHTML='<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--tone)" stop-opacity=".19"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".005"/></linearGradient></defs>'+
-    axis+'<path fill="url(#wash)" d="'+d+'L'+a[a.length-1][0]+' '+(t+h)+'H'+left+'Z"/>'+
+  $('#chart').innerHTML='<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--tone)" stop-opacity=".38"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".025"/></linearGradient>'+
+    '<pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0V4" stroke="var(--tone)" opacity=".27"/></pattern>'+
+    '<path id="area" d="'+d+'L'+end[0]+' '+(t+h)+'H'+left+'Z"/></defs>'+
+    axis+'<use href="#area" fill="url(#wash)"/><use href="#area" fill="url(#grain)"/>'+
     '<path class="line prior" d="'+curve(b)+'"/><path class="line" d="'+d+'"/>'+
-    '<circle cx="'+end[0]+'" cy="'+end[1]+'" r="4.6" fill="var(--tone)" stroke="var(--paper)" stroke-width="2"/>';
+    '<circle cx="'+end[0]+'" cy="'+end[1]+'" r="4.6" fill="var(--tone)" stroke="var(--paper)" stroke-width="2"/>'+
+    '<circle cx="'+px+'" cy="'+py+'" r="11" fill="var(--tone)" opacity=".13"/>'+
+    '<circle cx="'+px+'" cy="'+py+'" r="6" fill="var(--tone)" stroke="var(--paper)" stroke-width="2"/>'+
+    '<text class="peak" text-anchor="'+anchor+'" x="'+px+'" y="'+(py-17)+'">'+label+'</text>';
   hideGuide();probe.removeAttribute('aria-valuetext');
   if(document.activeElement===probe)inspect(0);
 }
@@ -4468,16 +4517,21 @@ probe.addEventListener('keydown',e=>{
 
 function drawMix(){
   parts=groups(current.items,dimension);
-  let angle=-Math.PI/2,arcs='',list='';
-  const point=v=>[112+93*Math.cos(v),112+93*Math.sin(v)];
+  let angle=Math.PI,arcs='';
+  let list='<div class="legend"><span>'+(dimension==='genre'?'品类':'渠道')+'</span><span>销售额（元）</span><span>占比</span></div>';
+  const point=(v,r=124)=>[160+r*Math.cos(v),160+r*Math.sin(v)];
+  for(let i=0;i<=50;i++){
+    const v=Math.PI*(1+i/50);
+    arcs+='<path d="M'+point(v,148)+'L'+point(v,i%5?152:157)+'" stroke="var(--dim)" opacity="'+(i%5 ? .35 : .8)+'"/>';
+  }
   parts.forEach(({key,sales},i)=>{
     const color='var(--part-'+i+')',share=sales/current.sales,name=labels[dimension][key];
-    const start=angle+.018,end=angle+share*Math.PI*2-.018;
-    const d='M'+point(start)+'A93 93 0 '+(end-start>Math.PI?1:0)+' 1 '+point(end);
-    angle+=share*Math.PI*2;
-    arcs+='<path fill="none" stroke="'+color+'" stroke-width="29" d="'+d+'" data-part="'+i+'"/>';
-    list+='<button class="plain key-row" type="button" data-part="'+i+'" aria-label="'+name+'，'+currency(sales)+' 元，查看明细">'+
-      '<i class="dot" style="background:'+color+'"></i>'+name+'<b>'+pct(share*100)+'</b></button>';
+    const start=angle+(i ? .013 : 0),end=angle+share*Math.PI-(i===parts.length-1?0:.013);
+    const d='M'+point(start)+'A124 124 0 0 1 '+point(end);
+    angle+=share*Math.PI;
+    arcs+='<path fill="none" stroke="'+color+'" stroke-width="36" d="'+d+'" data-part="'+i+'"/>';
+    list+='<button class="plain key-row" type="button" data-part="'+i+'" aria-label="'+name+'，'+currency(sales)+' 元，'+pct(share*100)+'，查看明细">'+
+      '<span><i class="dot" style="background:'+color+'"></i>'+name+'</span><span>'+currency(sales)+'</span><b>'+pct(share*100)+'</b></button>';
   });
   $('#donut').innerHTML=arcs;$('.keys').innerHTML=list;
   highlight();
@@ -4490,7 +4544,7 @@ function highlight(i=-1){
   $$('#mix [data-part]').forEach(el=>{
     const active=Number(el.dataset.part)===i;
     el.style.opacity=i<0||active||el.tagName==='BUTTON'?1:.48;
-    if(el.tagName==='path')el.setAttribute('stroke-width',active?'34':'29');
+    if(el.tagName==='path')el.setAttribute('stroke-width',active?'41':'36');
     else el.style.color=active?'var(--clay)':'';
   });
 }
@@ -4571,7 +4625,7 @@ $('#store').addEventListener('change',makeReport);
 $('#month').addEventListener('change',makeReport);
 $$('.measure-pick').forEach((button,i)=>button.addEventListener('click',()=>{
   metric=i;$$('.measure-pick').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-  drawTrend();
+  drawChanges();drawTrend();
 }));
 $('#resolution').addEventListener('pds:select',e=>{granularity=e.detail.value;drawTrend()});
 $('#composition').addEventListener('pds:select',e=>{dimension=e.detail.value;drawMix()});

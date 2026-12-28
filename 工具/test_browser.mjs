@@ -1521,7 +1521,7 @@ async function layerChecks() {
 async function desktopLayout(name) {
   const panels={
     '01':['#rail','#prose'], '02':['#left','#desk','#right'], gallery:['.lab-side','#gallery'],
-    '04':['.mat','.notes'], '05':['#trend','#mix'], '06':['#left','#desk','#right']
+    '04':['.mat','.notes'], '05':['#metrics','#mix'], '06':['#left','#desk','#right']
   }[name];
   if (!panels) return;
   const report=[];

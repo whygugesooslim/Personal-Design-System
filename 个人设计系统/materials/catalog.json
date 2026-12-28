@@ -1196,11 +1196,11 @@
       "chapter": "c2",
       "name": "便当盒网格",
       "english": "Bento Grid",
-      "request": "「用 4 列网格拼不同大小的卡片，一大两小错落排，间距和圆角统一。」",
-      "implementation": "grid-template-areas 排非对称格子，悬停单格放大并提亮。",
+      "request": "「用同一周的数据，对比三家书店的销量。查看总量时，突出合计，列出各店贡献。」",
+      "implementation": "等权比较时共用列宽、数字和图形尺度。主次布局让首项跨列，先读结果，再看分项。悬停单格轻微放大，移出恢复。",
       "keywords": [
-        "grid-template-areas",
-        "span 2",
+        "CSS Grid",
+        "grid-column",
         "悬停放大单格"
       ],
       "layout": "wide-preview",
@@ -1212,8 +1212,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "内容能独立成组且需要不同展示面积时，用跨度突出主体。等权比较用规则网格，逐行核对数值时用表格。单个重点也可直接用字号、位置或留白突出。",
-      "stageHTML": "<div class=\"stage\">\n          <div class=\"d-bento\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>\n        </div>",
+      "boundary": "比较门店销量时，各店等权，同一数值用相同的图形长度表示。先问总共售出多少，再看各店贡献时，放大合计，让分项就近解释结果。内容独立成组时可用网格，单个重点也可用字号、位置或留白突出，逐行核对用表格。",
       "parameters": {
         "motionTokens": [
           "ease"
@@ -1225,13 +1224,22 @@
           "compositions.css"
         ],
         "js": [],
-        "contract": "items 传真实 content，按内容自然排布。仅演示可开启 illustration。"
+        "contract": "items 按阅读顺序传入内容。layout 为 lead 时首项跨列，放合计或主结论。等权比较改用 equal，只传同口径的分项。"
       },
       "scenes": [
         "组织内容"
       ],
       "intents": [
+        "比较各店销量，查看合计与占比",
         "排列主次卡片",
+        "等权比较",
+        "主次引导",
+        "视觉权重",
+        "视觉重心",
+        "主次层级",
+        "信息层级",
+        "经营概览",
+        "数据构图",
         "卡片视觉层级",
         "主次卡片布局",
         "仪表盘",
@@ -1254,18 +1262,20 @@
       "props": {
         "items": [
           {
-            "content": "本季新书"
+            "content": "三店本周共售出 1,280 册，较上周增加 8.5%。"
           },
           {
-            "content": "编辑推荐"
+            "content": "湖滨店 576 册，占 45%"
           },
           {
-            "content": "作者访谈"
+            "content": "文昌路店 448 册，占 35%"
           },
           {
-            "content": "独立出版"
+            "content": "南山店 256 册，占 20%"
           }
         ],
+        "layout": "lead",
+        "label": "本周销量构成",
         "ident": "sample-12"
       }
     },
