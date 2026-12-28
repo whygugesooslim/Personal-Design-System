@@ -715,7 +715,7 @@ def _sequence(body, kind, label, height, ident, *, controls='', data=None):
     attrs+=''.join(' data-'+k+'="'+escape(str(v).lower() if isinstance(v,bool) else str(v),quote=True)+'"' for k,v in (data or {}).items())
     return '<div class="pds-sequence-block" data-pds-sequence="'+kind+'" role="region"'+attrs+'><div class="pds-sequence"'+(' data-natural' if height is None else '')+'>'+body+'</div>'+('<div class="pds-sequence-controls">'+controls+'</div>' if controls else '')+'</div>'
 
-def _composition_items(items, illustration):
+def _composition_items(items, illustration, *, classes='pds-grid-item'):
     if not isinstance(items,(list,tuple)):raise ValueError('items须为内容列表')
     out=[]
     for item in items:
@@ -724,14 +724,42 @@ def _composition_items(items, illustration):
             _finite(height,1,2400)
             style=' style="min-height:'+str(height)+'px'+(';height:'+str(height)+'px' if illustration else '')+'"'
         tag='i' if illustration else 'div'
-        out.append('<'+tag+('' if illustration else ' class="pds-grid-item"')+style+'>'+item.get('content','')+'</'+tag+'>')
+        out.append('<'+tag+('' if illustration else f' class="{classes}"')+style+'>'+item.get('content','')+'</'+tag+'>')
     return ''.join(out)
 
 def bento_grid(items, *, layout='lead', trusted_html=False, label='资料网格', height=None, ident=None):
-    items=_content_items(items,trusted_html,strings=True)
     if layout not in ('lead', 'equal'):raise ValueError('layout 须为 lead 或 equal')
-    columns=min(3,max(1,len(items)-(layout=='lead')))
-    body=f'<div class="d-bento" data-layout="{layout}" style="--pds-grid-columns:{columns}">'+_composition_items(items,False)+'</div>'
+    if not isinstance(items,(list,tuple)):raise ValueError('items 须为列表')
+    _boolean(trusted_html)
+    rows=[]
+    peak=0
+    for item in items:
+        if isinstance(item,str):item={'content':item}
+        if not isinstance(item,dict):raise ValueError('条目须为字符串或对象')
+        series=item.get('series')
+        if series is None:series=[]
+        if not isinstance(series,(list,tuple)):raise ValueError('series 须为非负数值列表')
+        for n in series:peak=max(peak,_finite(n,0))
+        value=item.get('content','')
+        number=isinstance(value,(int,float))
+        content=_content(str(_finite(value)) if number else '—' if value is None else value,trusted_html)
+        title,note,unit=(_content(item.get(k) or '',False) for k in ('label','note','unit'))
+        if title or note or unit or series or number:
+            if unit:content+=f'<span class="pds-bento-unit">{unit}</span>'
+            content=f'<div class="pds-bento-value">{content}</div>'
+            if title:content=f'<span class="pds-bento-label">{title}</span>'+content
+            if note:content+=f'<span class="pds-bento-note">{note}</span>'
+        rows.append(dict(content=content,height=item.get('height'),series=series))
+    for row in rows:
+        series=row['series']
+        if not series:continue
+        values='、'.join(map(str,series))
+        bars=''.join(f'<i style="height:{n/(peak or 1):.4%}" title="{n}"></i>' for n in series)
+        row['content']+=(f'<div class="pds-bento-series" role="img" aria-label="{values}" '
+                         f'style="gap:{.28/len(series):.4%}">{bars}</div>')
+    grid=f'--pds-grid-rows:{max(1,len(rows)-1)}' if layout=='lead' else f'--pds-grid-columns:{max(1,min(4,len(rows)))}'
+    panels=_composition_items(rows,False,classes='pds-grid-item pds-panel')
+    body=f'<div class="d-bento" data-layout="{layout}" style="{grid}">{panels}</div>'
     return _sequence(body,'bento-grid',label,height,ident)
 
 def hairline_grid(items, *, trusted_html=False, label='资料栅格', columns=3, show_lines=False, controls=False, height=None, illustration=False, ident=None):

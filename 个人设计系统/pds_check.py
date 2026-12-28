@@ -63,8 +63,8 @@ def checked_pages(site, entries):
 def report(site, paths, base, system, config):
     review = audit(site, paths, base, system, config)
     pages = [p.relative_to(site.root).as_posix() for p in paths]
-    result = dict(ok=True, profile=site.profile, pages=pages, businessPages=pages,
-                  status='warning' if review['warnings'] else 'review', **review)
+    result = dict(ok=True, profile=site.profile, status='warning' if review['warnings'] else 'review',
+                  **review, pages=pages, businessPages=pages)
     if site.profile == 'offline':
         # Exclude separately verified design files unless a page actually links to them.
         result['dependencies'] = {
@@ -79,7 +79,7 @@ def finish(result, site, remaining):
         remaining += '逐项核对 deferred 中的待确认事项。'
     if result['warnings']:
         remaining += f"案例警告仅供复核，可用 brief {result['warnings'][0]['id']} 查看修法。"
-    return dict(result, deferred=sorted(site.deferred), remaining=remaining+result.get('remaining', ''))
+    return dict(result, deferred=sorted(site.deferred), remaining=result.get('remaining', '')+remaining)
 
 
 def check_delivery(root, entries, source, *, profile='offline'):

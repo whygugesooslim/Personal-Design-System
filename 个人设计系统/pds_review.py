@@ -130,13 +130,14 @@ class Review:
             if len(targets) > 1:
                 action['pages'] = list(targets)
             manual.append(action)
-        result = dict(level='static-only', ran=sorted(self.ran), warnings=self.warnings, manual=manual)
+        result = dict(level='static-only')
         if manual:
-            result['remaining'] = ('首次按 manual 实测，局部修改只查受影响处。'
-                                   '整页尚未看图或构图有变时，把完整视口截图缩到文字难辨，看第一眼落在哪里。'
-                                   '比较预期主体和全图最抢眼的其他区域，等权时看有无意外偏重。'
-                                   '若不符，调整表现或布局后再看。回到原尺寸核对下沿和操作。'
-                                   '未能看图须注明视觉效果未验证。')
+            result['remaining'] = ('新建整页或实质改版，交付时简述预期关系、第一眼实际看到的具体内容和比较结果，说明据此保留或调整了什么。'
+                                   '可沿用首次比较。在完整视口中直接比较预期主体本身与最抢眼的其他内容，同一区域内也要比。'
+                                   '等权时看有无意外偏重。不合预期就重排构图再看。'
+                                   '仅打开截图不算比较。未比较须注明“视觉主次未验证”。'
+                                   '首次按 manual 实测，局部修改只查受影响处。')
+        result.update(ran=sorted(self.ran), warnings=self.warnings, manual=manual)
         return result
 
 

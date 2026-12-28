@@ -368,26 +368,20 @@ def _book_sales(prefix):
               ('南山店', [16,37,23,31,40,43,66], 200)]
     total = sum(sum(days) for _,days,_ in stores)
     previous = sum(last for _,_,last in stores)
-    peak = max(max(days) for _,days,_ in stores)
-    shops, parts, arcs = [], [], []
-    start = 0
-    for i,(name,days,last) in enumerate(stores):
+    result = dict(label='本周净增',content=f'{total-previous:+,}',unit='册',
+                  note=f'售出 {total:,} 册，较上周增长 {total/previous-1:.1%}')
+    shops, changes = [], []
+    for name,days,last in stores:
         sales = sum(days)
-        pct = sales / total * 100
-        label = f'<span class="book-store" style="--tone:var(--store-{i})">{name}</span>'
-        bars = ''.join(f'<span title="周{day}售出 {n} 册" style="height:{n/peak:.2%}"></span>' for day,n in zip('一二三四五六日',days))
-        shops.append(f'{label}<strong>{sales}<small>册</small></strong>'
-                     f'<span class="book-days" style="--tone:var(--store-{i})" role="img" aria-label="周一到周日售出册数，{"、".join(map(str,days))}">{bars}</span>'
-                     f'<span class="book-change">较上周 <b>{sales/last-1:+.1%}</b></span>')
-        parts.append(f'{label}<span class="book-share"><strong>{sales}</strong>{pct:g}%</span>')
-        arcs.append(f'<circle r="40" pathLength="100" stroke="var(--store-{i})" stroke-dasharray="{pct-.6:g} 100" stroke-dashoffset="{-start:g}"/>')
-        start += pct
-    result = (f'<div>本周售出<strong>{total:,}<small>册</small></strong>较上周 <b>{total/previous-1:+.1%}</b></div>'
-              f'<svg viewBox="-50 -50 100 100" fill="none" stroke-width="18" aria-hidden="true">{"".join(arcs)}</svg>')
-    compare = _markup.bento_grid(shops,layout='equal',label='本周各店销量',ident=prefix+'shops',trusted_html=True)
-    overview = _markup.bento_grid([result,*parts],label='本周销量构成',ident=prefix+'bento',trusted_html=True)
-    modes = _markup.segment([dict(value='equal',label='门店对比'),dict(value='lead',label='销量构成')],label='本周销量')
-    return f'<div class="book-sales">{compare}{overview}<div class="pds-sequence-controls">{modes}</div></div>'
+        rate = f'{sales/last-1:+.1%}'.replace('-', '−')
+        shops.append(dict(label=name,content=sales,unit='册',series=days,note=f'上周 {last} 册　{rate}'))
+        changes.append(dict(label=name,content=f'{sales-last:+,}'.replace('-', '−'),unit='册',
+                            note=f'{last} → {sales} 册'))
+    overview = _markup.bento_grid([result,*changes],label='本周销量变化',ident=prefix+'bento')
+    compare = _markup.bento_grid(shops,layout='equal',label='本周各店销量',ident=prefix+'shops')
+    modes = _markup.segment([dict(value='lead',label='本周增量'),dict(value='equal',label='七日对比')],label='销量视图')
+    return (f'<div class="book-sales"><div class="pds-sequence-controls"><strong>折页书店</strong>{modes}</div>'
+            f'{overview}{compare}</div>')
 
 
 def sequence_examples(*, demo=False, prefix='reference-'):

@@ -33,43 +33,13 @@
 .pds-demo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 4px 0}
 .pds-demo-controls .btn{font-size:13px}
 .pds-demo-controls:empty{display:none}
-/* 12 · 同一周的门店对比和总量构成。示例用色跟随门店。 */
-.book-sales{--store-0:#b6603d;--store-1:#557da2;--store-2:#ce9341;font-variant-numeric:tabular-nums}
-.book-sales:has([data-value=lead][aria-checked=true])>:first-child,
+/* 12 · 只切换示例，让内容决定展示区高度。 */
+.book-sales>:first-child{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0 0 16px}
+.book-sales>:first-child strong{font-size:var(--pds-subheading);font-weight:600}
+.book-sales:has([data-value=lead][aria-checked=true])>:last-child,
 .book-sales:has([data-value=equal][aria-checked=true])>:nth-child(2){display:none}
-.book-sales .pds-sequence[data-natural]>.d-bento{
-  position:relative;padding:12px;gap:8px;min-height:228px;font-size:14px;color:var(--pds-muted);line-height:1.4
-}
-.book-sales .d-bento .pds-grid-item{
-  background:var(--pds-paper);padding:10px clamp(9px,3cqw,20px);display:flex;flex-direction:column;justify-content:space-between
-}
-.book-sales :is(.book-store,.book-share,.book-change){display:flex;align-items:center;gap:5px;white-space:nowrap}
-.book-sales .book-store:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
-.book-sales :is(.book-change,.book-share){justify-content:space-between;color:var(--pds-muted);font-size:13px}
-.book-sales strong{display:block;font-size:clamp(26px,8cqw,38px);line-height:1.15;letter-spacing:-.03em;font-weight:600;color:var(--pds-ink)}
-.book-sales small{font-size:14px;font-weight:400;margin-left:4px;color:var(--pds-muted)}
-.book-sales b{font-weight:550;color:var(--pds-ink)}
-.book-days{display:flex;align-items:end;height:62px;gap:5%}
-.book-days span{flex:1;background:var(--tone);border-radius:3px 3px 1px 1px}
-.book-sales [data-layout=lead] .pds-grid-item:first-child{
-  flex-direction:row;align-items:center;padding:10px 6%;font:inherit
-}
-.book-sales [data-layout=lead] svg{width:94px;height:94px;transform:rotate(-90deg)}
-.book-sales [data-layout=lead] strong{font-size:clamp(36px,11cqw,46px);margin:4px 0}
-.book-sales .book-share strong{font-size:clamp(18px,5.5cqw,24px);margin:4px 0 0}
-@container bento (320px < width <= 410px){
-  .book-sales .book-change{flex-direction:column;align-items:start;gap:1px}
-}
-@container bento (max-width:320px){
-  .book-sales .pds-sequence[data-natural]>.d-bento{grid-template-columns:1fr}
-  .book-sales .pds-sequence[data-natural]{height:auto}
-  .book-sales .d-bento .pds-grid-item{flex-direction:row;align-items:center;gap:8px}
-  .book-sales .d-bento[data-layout=equal] .pds-grid-item{display:grid;grid-template-columns:1fr auto}
-  .book-sales .book-days{height:30px}
-  .book-sales [data-layout=equal] strong{text-align:end}
-  .book-sales .book-share{gap:14px}
-  .book-sales [data-layout=lead] svg{width:64px;height:64px;min-width:0}
-}
+.book-sales .pds-sequence[data-natural]{height:auto;background:none;border:0;overflow:visible}
+.book-sales .pds-sequence[data-natural]>.d-bento{position:relative}
 .pds-demo .stage:has(> [tabindex="0"]:focus-visible){box-shadow:var(--pds-focus-ring)}
 
 /* Baseline specimens use the same composition at a smaller available width. */

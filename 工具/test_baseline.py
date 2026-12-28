@@ -265,6 +265,12 @@ class Baseline(unittest.TestCase):
         self.assertEqual(items[0]['content'], text)
         self.assertIn('&lt;/textarea&gt;', ui.textarea('备注', value='</textarea>'))
         self.assertIn('value="0" selected', ui.select_control([0, 1], label='类别', selected=0))
+        grid = ui.bento_grid([dict(label=text, content=text, unit=text, note=text, series=[2, 4]),
+                              dict(content=2, series=[2])], layout='equal')
+        self.assertEqual(grid.count(escape(text)), 4)
+        self.assertEqual([float(h) for h in re.findall(r'height:([\d.]+)%', grid)], [50, 100, 50])
+        with self.assertRaises(ValueError):
+            ui.bento_grid([dict(series=[-1])])
         props = dict(label=text, ident='a" title="b')
         button = cli('render', 'button', '--props', json.dumps(props))
         self.assertIn('id="a&quot; title=&quot;b"', button)
@@ -729,7 +735,9 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         good = check('[data-theme=custom] .hills{fill:currentColor}')
         self.assertLessEqual({'U41', 'U42'}, {item['id'] for item in good['manual']})
         self.assertFalse({'U24', 'U41', 'U42'} & set(good['ran']))
-        for cue in ('局部修改只查受影响处', '截图', '比较预期主体', '未验证'):
+        self.assertEqual(good['level'], 'static-only')
+        self.assertLess(list(good).index('remaining'), list(good).index('manual'))
+        for cue in ('局部修改', '交付', '最抢眼', '比较结果', '视觉主次未验证'):
             self.assertIn(cue, good['remaining'])
         self.assertFalse(good['warnings'])
         filters = {'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
@@ -844,6 +852,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         menu = query('describe', 'select', 'dropdown', '--summary')['materials']
         self.assertEqual([r['render'] for r in menu], ['select', 'dropdown'])
         layout, table = query('describe', 'page-layouts', 'table', '--example')
+        self.assertIn('describe 12 --example', layout['contract']['boundary'])
+        self.assertIn('data-pds-sidebar', query('describe', '侧栏')['contract']['boundary'])
         self.assertIn('pds-columns', layout['example'])
         self.assertIn('data-pds-table', table['example'])
 

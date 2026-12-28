@@ -1185,12 +1185,14 @@
       "chapter": "c2",
       "name": "便当盒网格",
       "english": "Bento Grid",
-      "caption": "比较各店销量，查看合计与占比",
+      "caption": "折页书店的本周销量",
       "request": "「把同类信息并排比较，或先看一个主要结果，再看各项如何解释它。」",
-      "implementation": "等权比较时共用列宽、数字和图形尺度。主次布局让首项跨列，先读结果，再看分项。悬停单格轻微放大，移出恢复。",
+      "implementation": "主次布局让结果占据左侧，右侧对齐各项贡献，窄处改为上下排列。等权布局把同类指标放在相同位置，柱形图共用零点和刻度。悬停时单项轻微放大，移开后恢复。",
       "keywords": [
         "CSS Grid",
-        "grid-column",
+        "独立成组",
+        "突出主要结果",
+        "等权比较",
         "悬停放大单格"
       ],
       "layout": "wide-preview",
@@ -1214,7 +1216,7 @@
           "compositions.css"
         ],
         "js": [],
-        "contract": "items 按阅读顺序传入内容。layout 为 lead 时首项跨列，放合计或主结论。等权比较改用 equal，只传同口径的分项。"
+        "contract": "items 可传字符串或含 content 的对象。label 放名称，unit 放短单位，note 补充说明。series 可传非负数列表，各项共用柱形图刻度。lead 突出首项，equal 并列比较各项。"
       },
       "scenes": [
         "组织内容"
@@ -1233,26 +1235,41 @@
         "卡片布局",
         "bento grid",
         "card grid",
-        "主次信息卡"
+        "主次信息卡",
+        "有主次的信息组织",
+        "突出主要结果",
+        "独立成组"
       ],
       "applications": {},
       "props": {
         "items": [
           {
-            "content": "三店本周共售出 1,280 册，较上周增加 8.5%。"
+            "label": "本周净增",
+            "content": "+100",
+            "unit": "册",
+            "note": "售出 1,280 册，较上周增长 8.5%"
           },
           {
-            "content": "湖滨店 576 册，占 45%"
+            "label": "湖滨店",
+            "content": "+96",
+            "unit": "册",
+            "note": "480 → 576 册"
           },
           {
-            "content": "文昌路店 448 册，占 35%"
+            "label": "文昌路店",
+            "content": "−52",
+            "unit": "册",
+            "note": "500 → 448 册"
           },
           {
-            "content": "南山店 256 册，占 20%"
+            "label": "南山店",
+            "content": "+56",
+            "unit": "册",
+            "note": "200 → 256 册"
           }
         ],
         "layout": "lead",
-        "label": "本周销量构成",
+        "label": "本周销量变化",
         "ident": "sample-12"
       }
     },
