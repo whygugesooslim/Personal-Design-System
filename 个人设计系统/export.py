@@ -1,7 +1,7 @@
 """Install a new design directory or explicitly preview and apply an upgrade."""
 from pds_local import apply_files, boundary, inside
-from project import (CONFIG, ROOT, Project, ensure_current, file_hashes, json_bytes,
-                     require_release, runtime_files, update_project)
+from project import (CONFIG, ROOT, Project, compiled_project, ensure_current, json_bytes,
+                     require_release, update_project)
 
 
 def install(root, config, *, purpose=''):
@@ -13,9 +13,7 @@ def install(root, config, *, purpose=''):
     release = ensure_current()
     if 'baseline' in config:
         require_release(config, release)
-    config = dict(config, baseline=release)
-    files = runtime_files(root/CONFIG, config)
-    config['files'] = file_hashes(files)
+    config, files = compiled_project(root/CONFIG, dict(config, baseline=release))
     files[CONFIG] = json_bytes(config)
     if not inside(root, root/'DESIGN.md').exists():
         template = inside(ROOT, ROOT/'templates/DESIGN.md').read_text(encoding='utf-8')

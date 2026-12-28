@@ -227,6 +227,17 @@ class Baseline(unittest.TestCase):
         for name in ('table', 'anchored'):
             self.assertEqual(read(js).count(f"register('{name}'"), 1)
         self.assertEqual(self.project('render', *args).strip(), select['example'])
+
+        aliases = {'switch': 'effect-52', 'checkbox': 'effect-53'}
+        self.settings(materials=['button', *aliases])
+        self.project('build')
+        rows = query('describe', '52', '53', '--summary', '--project', self.app)['materials']
+        self.assertEqual([row['id'] for row in rows if row['selected']], list(aliases.values()))
+        for name in aliases:
+            self.assertIn('pds-'+name, self.project('render', name, '--props', '{"label":"启用"}'))
+        self.project('build', '--add', 'switch,52,53,checkbox,table')
+        self.assertEqual([aliases.get(m, m) for m in self.settings()['materials']],
+                         ['button', 'effect-52', 'effect-53', 'table'])
         self.settings(materials=['button'])
         self.project('build')
         self.assertEqual(snapshot(self.app), original)
@@ -481,13 +492,17 @@ class Baseline(unittest.TestCase):
         self.assertEqual((dest/'note').read_bytes(), b'external')
 
     def test_inline_delivery(self):
+        def block(page, kind):
+            return page.split(f'/* pds:{kind} */\n', 1)[1].split(f'\n/* /pds:{kind} */', 1)[0]
+
         self.init()
         css, js = (read(self.app/f'design/index.{ext}') for ext in ('css', 'js'))
         entry = self.app/'单页.html'
         html = self.project('inline', '--entry', entry.name)
         self.assertFalse(entry.exists())
-        self.assertIn(css.strip(), html)
-        self.assertIn(js.strip(), html)
+        self.assertEqual(block(html, 'css').strip(), css.strip())
+        self.assertEqual(block(html, 'js').strip(), js.strip())
+        self.assertIn('mount(document);', html.split('/* /pds:js */', 1)[1])
         self.assertEqual(html.count(read(ROOT/'LICENSE').strip()), 1)
         html = html.replace('<script type="module">', '<button class="pds-button">保存</button><script type="module">')
         args = ('check', '--profile', 'offline', '--entry', entry.name)
@@ -495,12 +510,38 @@ class Baseline(unittest.TestCase):
         report = json.loads(self.project(*args))
         self.assertFalse(report['warnings'] or report['deferred'])
         self.assertEqual(report['dependencies'][entry.name], [])
-        for bad in (html.replace('data-pds-project="docs"', 'data-pds-project="other"'),
-                    html.replace('type="module"', ''), html.replace('<style>', '<style media="print">')):
+        self.assertIn('双击', report['remaining'])
+        self.assertNotRegex(report['remaining'], 'checkGeometry|check-geometry')
+        body = '<body class="pds" data-pds-project="docs">'
+        for bad in (html.replace(body, body.replace('docs', 'other'), 1),
+                    html.replace('<script type="module">', '<script>', 1),
+                    html.replace('<style>', '<style media="print">', 1)):
             entry.write_text(bad, encoding='utf-8')
             self.project(*args, reject='missing-project-entry')
         entry.write_text(html.replace('mount(document);', 'import "./missing.js";'), encoding='utf-8')
         self.project(*args, reject='missing.js')
+        entry.write_text(html.replace('</style>', '.business{background:url(missing.png)}</style>'), encoding='utf-8')
+        self.project(*args, reject='missing.png')
+
+        entry.write_text(html.replace('/* /pds:css */', ''), encoding='utf-8')
+        self.assertRegex(self.project(*args, reject='invalid-inline-entry'), 'CSS.*标记.*pds:css')
+        entry.write_text(html.replace('/* pds:css */', '/* pds:css */\nbody{margin:0}'), encoding='utf-8')
+        self.assertRegex(self.project(*args, reject='invalid-inline-entry'), 'CSS.*改动.*只替换')
+        entry.write_text(html, encoding='utf-8')
+        self.project('build', '--add', 'select')
+        fresh = self.project('inline', '--entry', entry.name)
+        self.assertEqual(read(entry), html)
+        for kind in ('css', 'js'):
+            self.assertRegex(self.project(*args, reject='invalid-inline-entry'), kind.upper()+'.*过期.*只替换')
+            html = html.replace(block(html, kind), block(fresh, kind))
+            entry.write_text(html, encoding='utf-8')
+        self.assertIn('>保存</button>', html)
+        self.assertEqual(html.count(read(ROOT/'LICENSE').strip()), 1)
+        self.project(*args)
+        standalone = self.root/'独立成品'
+        standalone.mkdir()
+        shutil.copyfile(entry, standalone/entry.name)
+        self.assertFalse(json.loads(cli('check', '--project', standalone, *args[1:]))['managed'])
 
         (self.app/'资料').mkdir()
         (self.app/'标题.txt').write_bytes(b'local')
@@ -536,6 +577,7 @@ class Baseline(unittest.TestCase):
         self.project(*args, reject='cover.svg')
         (self.root/'outside.svg').write_bytes(b'<svg></svg>')
         for bad, reason in (('<a href="#gone">跳转</a>', '无此锚点'), ('<label for="gone">名称</label>', '失效控件引用'),
+                            ('<img src="https://cdn.invalid/pic.jpg">', '外链'),
                             ('<img src="//cdn.invalid/pic.jpg">', '相对地址'),
                             ('<img src="../../outside.svg">', '越过项目边界'),
                             ('<script type="module">import "./missing.js"</script>', 'missing.js')):
@@ -544,17 +586,41 @@ class Baseline(unittest.TestCase):
                 self.project(*args, reject=reason)
 
     def test_host(self):
+        from pds_links import Site
+
         self.init()
+        web = '''<link rel="icon" href="/favicon.ico">
+<style>@font-face{font-family:Demo;src:url("https://cdn.invalid/font.woff2")}</style>
+<img src="https://cdn.invalid/pic.jpg"><script>fetch("https://cdn.invalid/cover.png")</script>
+<form action="/api/orders"><a href="/orders/123">订单</a><a href="#">返回</a></form>'''
+        for folder in ('src', 'dist', 'coverage'):
+            (self.app/folder).mkdir()
+        (self.app/'coverage/index.html').write_bytes(b'<img src="missing.png">')
+        self.project('check', '--entry', 'coverage/index.html', reject='missing.png')
+        project = self.app/'src/index.html'
+        project.write_text('<link rel="stylesheet" href="../design/index.css"><body class="pds" data-pds-project="docs">'
+                           +web+'<script type="module" src="../design/index.js"></script>', encoding='utf-8')
+        self.project('check', '--entry', 'src/index.html', reject='favicon.ico')
+        (self.app/'favicon.ico').write_bytes(b'icon')
         dist = self.app/'dist'
-        dist.mkdir()
         page = dist/'index.html'
-        page.write_bytes(b'<div id="app"></div><script type="module" src="/main.js"></script>')
+        page.write_text(web+'<div id="app"></div><script type="module" src="/main.js"></script>', encoding='utf-8')
+        default = json.loads(self.project('check'))
+        self.assertEqual(default['businessPages'], ['src/index.html'])
+        project.write_text(read(project)+'<a href="#gone">详情</a>', encoding='utf-8')
+        self.project('check', reject='无此锚点')
         script = dist/'main.js'
         script.write_bytes(b'import {render} from "react-dom/client"; import(chunk);')
         args = ('check', '--profile', 'host', '--web-root', 'dist', '--entry', 'dist/index.html')
+        self.project(*args, reject='favicon.ico')
+        (dist/'favicon.ico').write_bytes(b'icon')
         data = json.loads(self.project(*args))
         self.assertIn('react-dom/client', str(data['deferred']))
         self.assertEqual(data['businessPages'], ['dist/index.html'])
+        for report in (default, data):
+            self.assertRegex(report['remaining'], '已配置.*可.*checkGeometry')
+        with self.assertRaisesRegex(ValueError, '外链'):
+            Site(self.app, profile='project', protected=(page,)).inspect(page)
         script.write_bytes(b'import "./missing.js";')
         self.project(*args, reject='missing.js')
         for src in ('/../design/icons.svg', '/%2e%2e/design/icons.svg', '//cdn.invalid/pic.jpg'):

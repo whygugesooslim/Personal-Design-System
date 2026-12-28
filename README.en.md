@@ -258,13 +258,13 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../
 
 ### Offline pages and checks
 
-For a single file, print an HTML starter with embedded styles and scripts.
+Maintain your application source separately. For a standalone page, `inline` prints an HTML starter without writing to disk.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py inline --project ../my-project --entry offline.html
 ```
 
-Add the page content and event handlers, then save it as `../my-project/offline.html`. Run the following check and open the file directly to test it.
+Add the page content and event handlers outside the [generated sections](个人设计系统/材料采用.md#项目与布局). Save as `../my-project/offline.html`. On updates, replace only the marked CSS and JS sections. Run the following check and open the file directly to test it.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --profile offline --entry offline.html

@@ -125,7 +125,7 @@ def summary(item, option, project):
     row = dict(id=ident, name=item['name'], use=option.get('use', item['boundary']),
                status='portable' if 'number' in item else 'foundation')
     if project:
-        row['selected'] = ident in project.config['materials']
+        row['selected'] = ident in project.selected
     if 'render' in option:
         row['render'] = option['render']
     elif 'use' in option:
@@ -151,7 +151,7 @@ def describe(args, items, release, project):
     for name in args.materials:
         item = index.lookup(items, name)
         if not item:
-            if project and not project.same_source and name in project.config['materials']:
+            if project and not project.same_source and name in project.selected:
                 rows.append(dict({} if args.summary else release, id=name, selected=True, status='unknown',
                                  query=name, message='项目已选此材料，当前库没有对应说明。'))
                 continue
@@ -280,14 +280,16 @@ def inline(project, name):
     if re.search(r'</(?:script|style)\b',parts['script']+parts['style'],re.I):
         abort('invalid-entry','内嵌内容含结束标签，请核对项目配置。')
     return ('<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">\n'
-            f'<style>{parts["style"]}</style>\n<body class="pds" data-pds-project="{project.config["id"]}">\n'
-            f'<script type="module">{parts["script"]}mount(document);\n</script></body></html>')
+            f'<style>\n/* pds:css */\n{parts["style"]}/* /pds:css */\n</style>\n'
+            f'<body class="pds" data-pds-project="{project.config["id"]}">\n'
+            f'<script type="module">\n/* pds:js */\n{parts["script"]}/* /pds:js */\n'
+            'mount(document);\n</script></body></html>')
 
 
 def render(args, items, project):
     item = require(items,args.material)
     option = index.control(item,args.material)
-    if project and item['id'] not in project.config['materials']:
+    if project and item['id'] not in project.selected:
         abort('not-adopted', '项目尚未选用 '+item['id']+'。'+add_hint(project, option.get('render', item['id'])))
     fn = factory(option)
     try:
@@ -349,7 +351,8 @@ def run(args):
     if cmd not in ('init','build'):
         release = dict(project.release, **project.notice()) if project else export.ensure_current()
     try:
-        system, catalog = (load_json(inside(SOURCE,DIST/name)) for name in ('system.json','catalog.json'))
+        system = project.system if project else load_json(inside(SOURCE,DIST/'system.json'))
+        catalog = load_json(inside(SOURCE,DIST/'catalog.json'))
     except (ValueError, OSError):
         export.ensure_current()
         raise

@@ -9,7 +9,7 @@ import re
 from pds_local import absolute, apply_files, boundary, file_bytes, inside, local_file, local_url
 from pds_compile import (CORE_CSS, RUNTIME_IMPORT, RUNTIME_EXPORT, compile_materials, control_geometry,
                          delivery_files, effect_names, entry_dependencies, entry_sources, inline_entries,
-                         material_files, script_body, theme_values)
+                         material_files, material_selection, script_body, theme_values)
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT/'dist'
@@ -173,6 +173,11 @@ class Project:
         self.base = DIST
         self.config, self.raw = installed_config(self.path)
         self.release = ensure_current()
+        self.system = load_json(inside(self.base, self.base/'system.json'))
+
+    @property
+    def selected(self):
+        return material_selection(self.system, self.config['materials'])
 
     @property
     def same_source(self):
@@ -223,7 +228,7 @@ def project_entries(config_path, *, candidate=None, project=None):
         config, release = project.config, project.release
         require_release(config, library_release())
     base = inside(ROOT, DIST)
-    system = load_json(inside(base, base/'system.json'))
+    system = project.system if project else load_json(inside(base, base/'system.json'))
     portable = load_json(inside(base, base/'portable.json'))
     relative = Path(os.path.relpath(base, folder)).as_posix() if preview else None
     shared = compile_materials(base,system,portable,config,relative=relative)
@@ -232,6 +237,8 @@ def project_entries(config_path, *, candidate=None, project=None):
     navigation, navigation_bytes, checker, script = None, b'', None, ''
     if preview:
         navigation, navigation_bytes, checker, script = preview_extras(config, root, folder, base)
+    else:
+        config = dict(config, materials=shared['materials'])
     css, js = entry_sources(shared, config, system, license, script)
     return {'config': config, 'base': base, 'release': release, 'system': system, 'values': shared['values'],
             'portable': portable, 'css': css, 'js': js,
@@ -317,10 +324,11 @@ def reference_page(entry, folder):
 
 
 
-def runtime_files(path, config):
-    """Compile all business outputs from one declaration, without touching the host."""
-    entry = project_entries(path, candidate=config)
-    return delivery_files(entry)
+def compiled_project(path, config, *, project=None):
+    """Prepare the exact declaration and outputs together, without touching the host."""
+    entry = project_entries(path, candidate=config, project=project)
+    files = delivery_files(entry)
+    return dict(entry['config'], files=file_hashes(files)), files
 
 
 def file_hashes(files):
@@ -343,8 +351,7 @@ def working_files(root, expected):
 
 
 def project_files(project, candidate):
-    files = runtime_files(project.path, candidate)
-    config = dict(candidate, files=file_hashes(files))
+    config, files = compiled_project(project.path, candidate, project=project)
     if config != project.config:
         files[CONFIG] = json_bytes(config)
     return files
@@ -401,9 +408,9 @@ def build(config_path, *, preview=False, project=None, add=()):
         raise ValueError('项目路径与配置不符。')
     candidate = project.config
     if add:
-        candidate = dict(candidate, materials=list(dict.fromkeys([*candidate['materials'], *add])))
+        candidate = dict(candidate, materials=[*candidate['materials'], *add])
     report = update_project(project, candidate, apply=True)
     if report['conflicts']:
         raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts']))
-    return dict(project=str(project.root), **candidate['baseline'], materials=candidate['materials'],
+    return dict(project=str(project.root), **candidate['baseline'], materials=project.config['materials'],
                 changed=report['changed'])

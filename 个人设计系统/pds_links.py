@@ -44,6 +44,13 @@ def image_data(url):
             raise ValueError('内嵌 SVG 含脚本或非片内引用')
 
 
+class InlineError(ValueError):
+    code = 'invalid-inline-entry'
+
+
+INLINE_MARK = re.compile(r'^[ \t]*/\* (/?pds:(?:css|js)) \*/[ \t]*$', re.M)
+
+
 class Document(Markup):
     def __init__(self, *, template=False, inline_entries=None):
         super().__init__()
@@ -119,6 +126,8 @@ class Document(Markup):
                 continue
             if tag in {'a', 'area'} and key == 'href' and 'ping' not in a:
                 link = 'navigation'
+            elif (tag == 'form' and key == 'action') or (tag in {'button', 'input'} and key == 'formaction'):
+                link = 'form'
             elif tag == 'link' and style and a.get('rel', '').lower() == 'stylesheet':
                 link = 'style'
             elif tag == 'script' and script and key == 'src':
@@ -154,19 +163,36 @@ class Document(Markup):
         if tag == self.inline:
             self.inline = self.expected_entry = None
 
+    def application_code(self, data):
+        expected = self.expected_entry
+        kind = 'css' if self.inline == 'style' else 'js'
+        stale = f'{kind.upper()} 生成区（pds:{kind}）内容已过期或被改动。'
+        marks = list(INLINE_MARK.finditer(data))
+        if marks:
+            if self.inline in self.embedded or [m[1] for m in marks] != ['pds:'+kind, '/pds:'+kind]:
+                raise InlineError(f'{kind.upper()} 生成区标记有误，需要唯一一对 /* pds:{kind} */ 和 /* /pds:{kind} */。')
+            start, end = marks
+            if data[start.end():end.start()] != '\n'+expected:
+                raise InlineError(stale)
+            self.embedded.add(self.inline)
+            return data[:start.start()] + data[end.end():]
+
+        # Older pages placed the intact entry before the application code.
+        body = data.lstrip()
+        original = self.inline_entries.get('original') if self.inline == 'script' else None
+        if original and original != expected and (body.startswith(original) or body.rstrip() == original.rstrip()):
+            self.embedded.add('unbased')
+            expected = original
+        if body.startswith(expected) or body.rstrip() == expected.rstrip():
+            self.embedded.add(self.inline)
+            return body[len(expected):]
+        if body.startswith('/* Generated project ') and body.startswith(expected.partition('\n')[0]):
+            raise InlineError(stale)
+        return data
+
     def handle_data(self, data):
-        # Accept only an intact generated prefix. Its source is checked separately.
-        # Continue parsing all application code, including same-selector overrides.
         if self.expected_entry:
-            body = data.lstrip()
-            expected = self.expected_entry
-            original = self.inline_entries.get('original') if self.inline=='script' else None
-            if original and original!=expected and (body.startswith(original) or body.rstrip()==original.rstrip()):
-                self.embedded.add('unbased')
-                expected = original
-            if body.startswith(expected) or body.rstrip() == expected.rstrip():
-                self.embedded.add(self.inline)
-                data = body[len(expected):]
+            data = self.application_code(data)
         if self.inline == 'script':
             self.js(data)
         if self.inline == 'style':
@@ -228,9 +254,8 @@ class Site:
             text = path.read_text(encoding='utf-8')
         try:
             if self.strict(path) or ext == '.svg':
-                match = external(text)
-                if match:
-                    raise ValueError('外链：'+match[0][:100])
+                if external(text):
+                    raise ValueError('外链：请改用本地资源。')
             if ext == '.md':
                 doc.markdown(text)
             elif ext in {'.vue','.svelte'}:
@@ -255,6 +280,10 @@ class Site:
                     self.pending_requests.add(path)
                 else:
                     self.link(path, url, kind)
+        except InlineError as exc:
+            label = path.relative_to(self.root).as_posix()
+            raise InlineError(f'{label} → {exc}用 inline --project 项目目录 --entry "{label}" 重新生成，'
+                              '只替换对应生成区及其首尾标记，保留区外业务代码。') from exc
         except ValueError as exc:
             raise ValueError(f'{path.relative_to(self.root)} → {exc}') from exc
         return doc
@@ -264,42 +293,54 @@ class Site:
             image_data(url)
             return
         parsed = urlsplit(url)
-        # A user click or a business request does not add a runtime dependency to PDS.
         project = not self.strict(owner)
         host = self.profile == 'host' and project
+        business = project and owner.suffix.lower() not in {'.md', '.svg'}
+        label = owner.relative_to(self.root).as_posix()
+        rooted = url.startswith('/') and not url.startswith('//')
         if project:
-            web = parsed.scheme in ('http','https') and bool(parsed.hostname)
-            decoded=unquote(parsed.path)
+            web = (parsed.scheme in ('http', 'https') and parsed.hostname
+                   and not re.search(r'[\s\\\x00-\x1f]', url))
+            decoded = unquote(parsed.path)
             local = (not parsed.scheme and not parsed.netloc and not decoded.startswith('//') and
                      '\\' not in decoded and '..' not in decoded.split('/'))
             if kind == 'navigation' and (web or parsed.scheme in ('mailto','tel')):
                 return
-            if kind == 'request' and not FILE_RESOURCE.search(decoded):
-                if web or (local and decoded and (decoded.startswith('/api/') or not PurePosixPath(decoded).suffix)):
-                    return
+            if business and (web or (kind == 'form' and url in ('', '#'))):
+                action = {'form': '表单提交', 'request': '网络请求'}.get(kind, '网络资源加载')
+                self.deferred.add(f'{label} 确认{action}。')
+                return
+            if business and kind == 'navigation' and url == '#':
+                self.deferred.add(f'{label} 确认链接操作。')
+                return
             if kind == 'module' and local and (BARE.fullmatch(url) or host and url.startswith(('@/','~/'))):
-                self.deferred.add('构建器解析模块：'+url)
+                self.deferred.add('构建器解析模块：'+parsed.path)
                 return
-            if host and kind=='navigation' and local and decoded.startswith('/') and not PurePosixPath(decoded).suffix:
-                self.deferred.add('确认应用路由：'+decoded)
-                return
-        if host and url.startswith('/') and not url.startswith('//'):
-            # Rebase only site-root URLs, then enforce both build and project boundaries.
-            rel = url[1:] or 'index.html'
+        if business and rooted:
+            rel = url[1:] if parsed.path != '/' else 'index.html'+url[1:]
             parsed = urlsplit(local_url(rel))
-            owner_dir = self.web_root
-            inside(self.web_root, owner_dir/unquote(parsed.path))
+            path = inside(self.web_root, self.web_root/unquote(parsed.path))
         else:
             parsed = urlsplit(local_url(url))
-            owner_dir = owner.parent
+            path = owner.parent/unquote(parsed.path) if parsed.path else owner
         if not parsed.path and not parsed.fragment and not parsed.query:
             raise ValueError('空链接')
-        path = inside(self.root, owner_dir/unquote(parsed.path)) if parsed.path else owner
+        path = inside(self.root, path)
+        if business and local and not FILE_RESOURCE.search(decoded):
+            if kind == 'form' and (decoded or not parsed.fragment):
+                self.deferred.add(f'{label} 确认表单提交。')
+                return
+            if kind == 'request' and decoded and (decoded.startswith('/api/') or not PurePosixPath(decoded).suffix):
+                self.deferred.add(f'{label} 确认业务请求。')
+                return
         if host and kind == 'module' and not path.suffix and not path.is_file():
             self.deferred.add('确认无扩展名模块：'+str(path.relative_to(self.root)))
             return
         if path.is_dir():
             path = inside(self.root, path/'index.html')
+        if business and local and kind == 'navigation' and rooted and not PurePosixPath(decoded).suffix and not path.is_file():
+            self.deferred.add(f'{label} 确认应用路由。')
+            return
         doc = self.docs[owner]
         doc.links.add(path)
         if kind == 'module':
@@ -311,8 +352,8 @@ class Site:
         if kind == 'style':
             doc.styles.add(path)
         if parsed.fragment:
-            if host and kind == 'navigation' and parsed.fragment.startswith('/'):
-                self.deferred.add('确认应用路由：#'+parsed.fragment)
+            if business and kind == 'navigation' and parsed.fragment.startswith('/'):
+                self.deferred.add(f'{label} 确认应用路由。')
             else:
                 self.anchors.append((owner, path, unquote(parsed.fragment)))
         self.count += 1

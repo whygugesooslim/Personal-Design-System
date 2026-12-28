@@ -29,11 +29,19 @@ def effect_names(entry):
                                *(v['factory'].rsplit('.',1)[-1] for v in variants.values())]))
 
 
+def material_selection(system, materials):
+    """Index by implementation ID, retaining the first spelling and project order."""
+    effects = {f['id']: f['effect'] for f in system['foundations'] if f.get('effect')}
+    selected = {}
+    for name in materials:
+        selected.setdefault(effects.get(name, name), name)
+    return selected
+
+
 FOUNDATION_FILES = {
     'page-layouts': {'css': ['layouts.css']},
     'selection': {'css': ['choice.css']},
     'disclosure': {'css': ['choice.css']},
-    'switch': {'css': ['choice.css']},
     'specimen': {'css': ['specimen.css']},
     'table': {'js': ['table.js']},
 }
@@ -151,13 +159,14 @@ def compile_materials(base, system, portable, config, *, relative=None):
     theme = config.get('theme', system['project']['theme'])
     values = theme_values(system, theme, density, overrides)
     materials = config.get('materials', [])
-    available = {f['id'] for f in system['foundations']} | set(portable)
-    if not isinstance(materials, list):
+    if not isinstance(materials, list) or not all(isinstance(i, str) for i in materials):
         raise ValueError('materials须为材料ID列表。')
-    for ident in materials:
-        if not isinstance(ident, str) or ident not in available:
-            raise ValueError('当前库未包含材料：'+str(ident))
-    styles, scripts = entry_dependencies(portable, materials)
+    selected = material_selection(system, materials)
+    available = {f['id'] for f in system['foundations'] if not f.get('effect')} | set(portable)
+    for ident, original in selected.items():
+        if ident not in available:
+            raise ValueError('当前库未包含材料：'+original)
+    styles, scripts = entry_dependencies(portable, selected)
     for file in (*styles, *scripts, 'icons.svg'):
         if not inside(base, base/file).is_file():
             raise ValueError('缺少项目基准文件：'+str(base/file))
@@ -173,7 +182,7 @@ def compile_materials(base, system, portable, config, *, relative=None):
         js = ['import { PersonalDesign } from '+url(scripts[0])+';']
         js.extend('import '+url(file)+';' for file in scripts[1:])
     css.append(project_palette(scope,system,values,density,overrides))
-    return dict(css='\n'.join(css), js=js, values=values, theme=theme, materials=materials)
+    return dict(css='\n'.join(css), js=js, values=values, theme=theme, materials=list(selected.values()))
 
 
 def asset_helper(base='import.meta.url'):

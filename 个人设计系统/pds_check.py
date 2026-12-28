@@ -18,7 +18,8 @@ def html_pages(root):
     for directory, dirs, files in os.walk(root):
         folder = Path(directory)
         dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in
-                         {'node_modules', '归档', 'tmp', '__pycache__'} and
+                         {'node_modules', '归档', 'tmp', '__pycache__', 'build', 'dist', 'coverage',
+                          'htmlcov', 'playwright-report', 'test-results', 'storybook-static'} and
                          not (folder/d).is_symlink() and not (folder/d/CONFIG).is_file())
         yield from (folder/name for name in sorted(files) if name.lower().endswith(('.html', '.htm')))
 
@@ -74,7 +75,7 @@ def report(site, paths, base, system, config):
 
 def finish(result, site, remaining):
     if site.deferred:
-        remaining += '按 deferred 核对入口与运行时依赖。'
+        remaining += '逐项核对 deferred 中的待确认事项。'
     if result['warnings']:
         remaining += f"案例警告仅供复核，可用 brief {result['warnings'][0]['id']} 查看修法。"
     return dict(result, deferred=sorted(site.deferred), remaining=remaining+result.get('remaining', ''))
@@ -112,9 +113,9 @@ def check_project(project, *, profile='project', entries=(), web_root=None):
     site.inspect(css)
     site.inspect(js)
     paths = checked_pages(site, entries)
-    system = load_json(inside(project.base, project.base/'system.json'))
     portable = load_json(inside(project.base, project.base/'portable.json'))
-    result = report(site, paths, project.base, system, config)
+    selected = list(project.selected)
+    result = report(site, paths, project.base, project.system, dict(config, materials=selected))
     for path, label in zip(paths, result['pages']):
         doc = site.docs[path]
         coverage = result['staticCoverage'][label]
@@ -135,11 +136,10 @@ def check_project(project, *, profile='project', entries=(), web_root=None):
     if not paths:
         site.deferred.add('未发现业务页面，请核对交付入口。')
     result.update(target='project', managed=True, projectId=config['id'], version=config['baseline']['version'],
-                  portableMaterials=[key for key in config['materials'] if key in portable], **project.notice())
-    remaining = '请逐页双击实测离线加载和挂载。' if profile == 'offline' else ''
+                  portableMaterials=[key for key in selected if key in portable], **project.notice())
+    remaining = ('请逐页双击打开，实测离线加载、挂载、双主题布局和交互。' if profile == 'offline' else
+                 '请在浏览器实测双主题布局和交互。仅在库内预览或已配置检查器的开发服务中，'
+                 '可在布局停稳后运行 PersonalDesign.checkGeometry()。')
     if not project.same_source:
         remaining += '已按项目登记的散列核对五份文件，未验证现有配置能否重建这些文件。'
-    remaining += ('在开发服务把项目原库的 个人设计系统/dist/check-geometry.js 临时映射到 /check-geometry.js。'
-                  "在使用项目入口导出的 PersonalDesign 的模块中执行 (await import('/check-geometry.js')).installGeometry(PersonalDesign)。"
-                  '双主题下等布局停稳后运行 PersonalDesign.checkGeometry()，未命中时核对页面和触发状态。')
     return finish(result, site, remaining)
