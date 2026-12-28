@@ -546,7 +546,7 @@ def project(name, materials):
                     str(root),'--id',name,'--materials',materials],check=True,stdout=subprocess.PIPE)
     return root
 for name in ('alpha','beta'):
-    project(name,'page-layouts,button,field,02,07,08,60,62,67')
+    project(name,'page-layouts,button,field,02,07,08,60,62,67'+(',specimen' if name=='alpha' else ''))
     words='data-pds-msg-width="{width}px" data-pds-msg-unread="{count} unread · {label}" data-pds-msg-clipboard="Copied"' if name=='beta' else ''
     print(f'<section class="pds" data-pds-project="{name}" {words}>')
     print(ui.search_field())
@@ -558,7 +558,7 @@ for name in ('alpha','beta'):
     print(ui.notification_badge(4,label='Mail'))
     print('<div data-pds-copy-group><button data-pds-copy>Copy</button></div>')
     print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay"></div>')
-    print('</section>')
+    print('<div class="pds-specimen"></div></section>')
 project('toast','09')
 page=project('gestures','11,55,56')
 rows=[dict(value=v,label=v) for v in 'abcd']
@@ -574,13 +574,13 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
       files.set('/'+file.replaceAll('\\','/'), {type:file.endsWith('.css')?'text/css':'text/javascript',
         data:fs.readFileSync(path.join(tmp,file))});
     }
-    files.set('/',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
-      '<link rel=stylesheet href="/alpha/design/index.css"><link rel=stylesheet href="/beta/design/index.css">'+
-      '<style>section.pds{display:inline-block;width:46%;vertical-align:top} [data-overlay-local]{height:260px;margin-bottom:70px}</style>'+
-      '<div class=pds><button class=pds-button id=host>宿主</button><h2>宿主标题</h2></div>'+html});
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
     for (const order of [['alpha','beta'],['beta','alpha']]) {
+      files.set('/',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+        order.map(id=>'<link rel=stylesheet href="/'+id+'/design/index.css">').join('')+
+        '<style>section.pds{display:inline-block;width:46%;vertical-align:top} [data-overlay-local]{height:260px;margin-bottom:70px}</style>'+
+        '<div class=pds><button class=pds-button id=host>宿主</button><h2>宿主标题</h2><div class=pds-specimen></div></div>'+html});
       const target = new URL(url);
       target.port=server.address().port;
       target.searchParams.set('first',order[0]);
@@ -592,7 +592,9 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         const outside=document.querySelector('#host'), failures=[];
         const verify=(ok,label)=>{if (!ok) failures.push(label);};
         verify(getComputedStyle(outside).display!=='inline-flex' &&
-          getComputedStyle(outside.nextElementSibling).whiteSpace==='normal','同名宿主未声明项目，保留原生样式');
+          getComputedStyle(outside.nextElementSibling).whiteSpace==='normal' &&
+          getComputedStyle(outside.parentElement.querySelector('.pds-specimen')).display==='block',
+          '同名宿主未声明项目，保留原生样式');
         const {installGeometry}=await import('/inspector.js');
         const load=async id=>{
           const root=document.querySelector('[data-pds-project="'+id+'"]');
@@ -600,6 +602,9 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
           const api=entry.PersonalDesign;
           verify(entry.project.id===id && entry.project.version===api.version &&
             typeof entry.assetURL==='function','原生模块入口');
+          const display=getComputedStyle(root.querySelector('.pds-specimen')).display;
+          verify(entry.project.materials.includes('specimen')===(id==='alpha') && display===(id==='alpha'?'grid':'block'),
+            '仅 alpha 选用 specimen，'+id+' 实测 '+display);
           verify(entry.mount(document)===document,'挂载返回原根节点');
           verify(!window.PersonalDesign && !api.checkGeometry,'业务入口应独立于全局变量和检查器');
           installGeometry(api);
@@ -610,6 +615,13 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         const a=await load(ids[0]), b=await load(ids[1]);
         verify(a.api!==b.api && a.api.checkGeometry!==b.api.checkGeometry,'注册表与几何检查');
         verify(!b.api.get(a.field,'search') && !a.api.get(b.field,'search'),'范围');
+        const accent=root=>getComputedStyle(root).getPropertyValue('--pds-accent').trim();
+        const clay=accent(b.root), picker=a.root.querySelector('[data-pds-theme-picker]');
+        picker.querySelector('[data-value=neutral]').click();
+        verify(clay && a.root.dataset.pdsTheme==='neutral' && accent(a.root)!==clay &&
+          b.root.dataset.pdsTheme==='clay' && accent(b.root)===clay,'切换主题只影响当前项目');
+        picker.querySelector('[data-value=clay]').click();
+        verify(accent(a.root)===clay,'恢复陶土主题');
         const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');
         try {
           let denied=false;
@@ -678,7 +690,8 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         const overlay=(el,selector)=>el.api.get(el.root.querySelector(selector),'overlay');
         const local=overlay(a,'[data-pds-overlay=dialog][data-overlay-local]');
         const other=overlay(b,'[data-pds-overlay=dialog][data-overlay-local]');
-        const modal=overlay(a,'[data-pds-overlay=dialog]:not([data-overlay-local])');
+        const fullDialog='[data-pds-overlay=dialog]:not([data-overlay-local])';
+        const modal=overlay(a,fullDialog);
         const command=overlay(a,'[data-pds-command]');
         const initial=document.documentElement.style;
         initial.overflow='auto';
@@ -703,10 +716,18 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         key(a.input,'k',true);
         verify(command.getOpen() && !overlay(b,'[data-pds-command]').getOpen(),'项目内快捷键');
         command.close();
+        if (ids[0]==='beta') {
+          const peer=overlay(b,fullDialog);
+          b.input.focus();
+          verify(peer.open() && a.root.inert && !modal.open() && !modal.getOpen() && peer.getOpen(),
+            '全屏弹窗应阻止另一项目打开第二个弹窗');
+          peer.close();
+          verify(!a.root.inert && !outside.closest('[inert]') && initial.overflow==='auto' &&
+            document.activeElement===b.input,'关闭跨项目弹窗后恢复宿主与焦点');
+        }
         a.input.focus();
         b.root.inert=true;
-        modal.open();
-        verify(outside.closest('[inert]') && initial.overflow==='hidden','整页隔离');
+        verify(modal.open() && outside.closest('[inert]') && initial.overflow==='hidden','整页隔离');
         let release, signal;
         a.root.addEventListener('pds:action',e=>{
           signal=e.detail.signal;
@@ -1817,14 +1838,16 @@ async function interactions() {
     ),
     true
   );
-  const results = await evaluate(() => {
+  const {results,tickets} = await evaluate(() => {
     const input = document.querySelector('#lab-search');
-    return ['effect-08', '02', '下拉筛选，drag and drop', '查无此项'].map(query => {
+    const search = query => {
       input.value = query;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       return [...document.querySelectorAll('#cards > :not([hidden])')].map(n => n.id);
-    });
+    };
+    return {tickets:search('工单列表与批量选择'),results:['effect-08','02','下拉筛选，drag and drop','查无此项'].map(search)};
   });
+  assert(tickets.includes('effect-53') && !tickets.includes('effect-41'),'工单批量选择应命中复选框并排除数字滚动');
   assert.deepEqual(results, [['effect-08'], ['effect-02'], ['effect-08','effect-55'], []],
     '动效编号、中英文关键词和空结果');
   await galleryChecks();

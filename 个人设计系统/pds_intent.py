@@ -65,9 +65,54 @@ def lookup(items, text, *, explicit=False):
     return next(iter(found.values()), None)
 
 
-def keywords(text):
-    return [key(t) for t in re.split(r'[,，、;；\n&]|(?<=[0-9])\s+(?=(?:effect[-_ ]?|#)?[0-9])', text, flags=re.I)
-            if t.strip()]
+def vocabulary(items, catalog):
+    words = {key(word) for item in items for word in
+             (*titles(item), *item['intents'], *item.get('scenes', ()), *item.get('applications', {}))}
+    for group in ('profiles', 'workflows'):
+        for name, record in catalog[group].items():
+            words.update(map(key, (name, *record['terms'])))
+    return {w for w in words if len(w) >= 2}
+
+
+def phrase_pattern(words):
+    # Longer phrases precede their prefixes. Only match whole ASCII words.
+    def alternatives(ascii_only):
+        return '|'.join(re.escape(w) for w in sorted(words, reverse=True) if w.isascii() == ascii_only)
+    return re.compile(r'(?<![a-z0-9])(?:(?:effect[- ]?|#)[0-9]{1,2}|' + alternatives(True)
+                      + r')(?![a-z0-9])|(?<!\S)[0-9]{1,2}(?!\S)|' + alternatives(False))
+
+
+def keywords(text, items, catalog):
+    """Map each independent phrase to whether it has an exact catalog match."""
+    text = key(text)
+    if not text:
+        return {}
+    words = vocabulary(items, catalog)
+    if text in words:
+        return {text: True}
+    pattern = None
+    found = {}
+    for part in re.split(r'[,，、;；\n&]', text):
+        part = ' '.join(part.split())
+        if not part:
+            continue
+        if part in words or part.isdecimal():
+            found[part] = True
+            continue
+        pattern = pattern or phrase_pattern(words)
+        matches = pattern.findall(part)
+        if matches:
+            found.update(dict.fromkeys(matches, True))
+        elif len(part) >= (3 if part.isascii() else 2):
+            found[part] = False
+    return found
+
+
+def relevant(terms, name, record, *, exact=False):
+    labels = [key(t) for t in (name, *record.get('terms', ()))]
+    if exact:
+        return any(label in terms for label in labels)
+    return any(contains(term, label) for term in terms for label in labels if len(label) >= 2)
 
 
 def contains(text, term):
@@ -78,13 +123,15 @@ def contains(text, term):
     return bool(re.search(r'(?<![a-z0-9])'+re.escape(term)+r'(?![a-z0-9])', text))
 
 
-def score(item, term):
+def score(item, term, exact):
     names = list(map(key, titles(item)))
     words = list(map(key, item['intents']))
     if term in names:
         return 110
     if term in words or term in item.get('scenes', ()) or term in item.get('applications', {}):
         return 100
+    if exact:
+        return 0
     if any(contains(t, term) for t in names):
         return 85
     if any(contains(t, term) for t in words):
@@ -97,22 +144,18 @@ def score(item, term):
 def search(items, catalog, text, *, brief=False):
     """Keep distinct controls with the same material ID, and all equally named matches."""
     matches = {}
-    # Keep registered phrases such as “drag and drop” intact.
-    terms = keywords(text)
-    for term in terms:
+    terms = keywords(text, items, catalog) if isinstance(text, str) else text
+    for term, exact in terms.items():
         code = re.fullmatch(r'(?:effect[- ]?|#)?([0-9]{1,2})', term)
         ranks = {}
         if code:
             ranks[f'effect-{int(code[1]):02}'] = 120
         else:
-            ranks = {item['id']:score(item, term) for item in items}
-            if max(ranks.values()) < 100 and re.search(r'\s+(and|or|with)\s+', term):
-                terms.extend(re.split(r'\s+(?:and|or|with)\s+', term))
-                continue
+            # A passing mention in a description is not an action (e.g. 批量选择 in 41).
+            ranks = {item['id']:score(item, term, exact) for item in items}
             for name, page in catalog['profiles'].items():
-                if term in map(key, (name, *page['terms'])):
-                    ranks['page-layouts'] = 105
-                    ranks[page['foundation']] = 100
+                if relevant((term,), name, page, exact=True):
+                    ranks['page-layouts'] = ranks[page['foundation']] = 105
                     if not brief:
                         for i, n in enumerate(page['priority']):
                             ident = f'effect-{n:02}'

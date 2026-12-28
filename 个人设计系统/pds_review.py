@@ -259,8 +259,14 @@ def flat_rules(text):
 def styles(review, site, pages, system, config):
     """Check a few literal overrides, never attempt to reproduce browser style resolution."""
     default = system['tokens']['button-height']['value']
-    density = system['project']['densities'][config.get('density', 'comfortable')]
-    height = config.get('tokens', {}).get('button-height', density.get('button-height', default))
+    # An older project's density may no longer exist in the checking library.
+    density = system['project']['densities'].get(config.get('density', 'comfortable'))
+    height = config.get('tokens', {}).get('button-height')
+    if height is None:
+        if density is None:
+            site.deferred.add('当前库未收录项目密度，已跳过 U32 的控件高度比较。请在项目页面实测同排外高。')
+        else:
+            height = density.get('button-height', default)
     geometry = []
     for path, doc in sorted(site.docs.items()):
         if path in site.protected or not doc.css_blocks or path not in pages and path.suffix.lower() != '.css':
@@ -277,9 +283,9 @@ def styles(review, site, pages, system, config):
                     key, _, value = decl.partition(':')
                     key, value = key.strip(), value.split('!')[0].strip().lower()
                     px = re.fullmatch(r'(?:\d+(?:\.\d+)?px|0)', value)
-                    if key == '--pds-button-height' and px:
+                    if key == '--pds-button-height' and height and px:
                         code, valid, reason = 'U32', value in (height, default), None
-                    elif names & {'.pds-button', '.pds-field', '.pds-input', '.pds-select'} and key in ('height', 'block-size') and px:
+                    elif height and names & {'.pds-button', '.pds-field', '.pds-input', '.pds-select'} and key in ('height', 'block-size') and px:
                         code, valid, reason = 'U32', value == height, None
                     elif '.pds-switch-track' in names and key in ('width', 'height', 'inline-size', 'block-size') and px:
                         code, valid, reason = 'U33', False, '开关轨道使用固定尺寸，请核对能否随控件高度缩放'
@@ -297,7 +303,7 @@ def styles(review, site, pages, system, config):
 
 def palette(review, tokens, system, file):
     for key, value in tokens.items():
-        if system['tokens'][key]['kind'] != 'color' or not re.fullmatch(r'#[\da-fA-F]{3}(?:[\da-fA-F]{3})?', value):
+        if system['tokens'].get(key, {}).get('kind') != 'color' or not re.fullmatch(r'#[\da-fA-F]{3}(?:[\da-fA-F]{3})?', value):
             continue
         digits = value[1:] if len(value) == 7 else ''.join(c*2 for c in value[1:])
         r, g, b = (int(digits[i:i+2], 16) for i in (0, 2, 4))

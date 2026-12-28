@@ -1,12 +1,11 @@
 """Read-only checks for a project or a set of offline HTML deliveries."""
-from hashlib import sha256
 from pathlib import Path
 import os
 
 from pds_links import Site
 from pds_local import inside, local_file
 from pds_review import audit
-from project import CONFIG, RUNTIME_FILES, inline_entries, load_json, project_entries
+from project import CONFIG, inline_entries, load_json, project_entries, validate_assets, working_files
 
 
 class CheckError(ValueError):
@@ -25,22 +24,22 @@ def html_pages(root):
 
 
 def checked_entry(project):
+    """Use the project's verified bytes for both inline generation and page checks."""
     config = project.config
-    if any(config['baseline'][key] != project.release[key] for key in ('version', 'revision')):
-        raise CheckError('stale-project', '项目基准与当前库不同，请用 status --project 核对版本和指纹。')
-    entry = project_entries(project.path, project=project)
-    # The manifest detects edited files. Re-generating the two entries also catches
-    # changes to the declaration since the last build.
-    for name in RUNTIME_FILES:
-        path = inside(project.root, project.root/name)
-        if not path.is_file():
-            raise CheckError('missing-project-entry', '缺少 '+name+'，请执行 build。')
-        data = path.read_bytes()
-        if sha256(data).hexdigest() != config['files'].get(name):
-            raise CheckError('stale-project', name+' 与 design/project.json 记录的散列不同。')
-        if path.name in ('index.css', 'index.js') and data != entry[path.suffix[1:]].encode():
-            raise CheckError('stale-project', name+' 与项目配置不同，请执行 build。')
-    return entry
+    files, missing, conflicts = working_files(project.root, config['files'])
+    if missing:
+        raise CheckError('missing-project-entry', '缺少 '+'、'.join(missing)+'，请从项目历史恢复或用匹配的库执行 build。')
+    if conflicts:
+        raise CheckError('stale-project', '、'.join(conflicts)+' 与 design/project.json 记录的散列不同。')
+    if project.same_source:
+        expected = project_entries(project.path, project=project)
+        for kind in ('css', 'js'):
+            name = 'design/index.'+kind
+            if files[name] != expected[kind].encode():
+                raise CheckError('stale-project', name+' 与项目配置不同，请执行 build。')
+    else:
+        validate_assets(project.root, project.path.parent, config['assets'])
+    return dict(config=config, css=files['design/index.css'].decode(), js=files['design/index.js'].decode())
 
 
 def checked_pages(site, entries):
@@ -108,11 +107,14 @@ def check_project(project, *, profile='project', entries=(), web_root=None):
     entry = checked_entry(project)
     js, css = design/'index.js', design/'index.css'
     site = Site(root, profile=profile, web_root=public, protected=(js, css),
+                overrides={js: entry['js'], css: entry['css']},
                 inline_entries=lambda page: inline_entries(entry, design, page))
     site.inspect(css)
     site.inspect(js)
     paths = checked_pages(site, entries)
-    result = report(site, paths, project.base, entry['system'], config)
+    system = load_json(inside(project.base, project.base/'system.json'))
+    portable = load_json(inside(project.base, project.base/'portable.json'))
+    result = report(site, paths, project.base, system, config)
     for path, label in zip(paths, result['pages']):
         doc = site.docs[path]
         coverage = result['staticCoverage'][label]
@@ -132,10 +134,12 @@ def check_project(project, *, profile='project', entries=(), web_root=None):
         site.deferred.add(f"{label} {detail}。在浏览器确认 {config['id']} 已挂载、样式生效且页面可用。")
     if not paths:
         site.deferred.add('未发现业务页面，请核对交付入口。')
-    result.update(target='project', managed=True, projectId=config['id'], version=project.release['version'],
-                  portableMaterials=[key for key in config['materials'] if key in entry['portable']])
+    result.update(target='project', managed=True, projectId=config['id'], version=config['baseline']['version'],
+                  portableMaterials=[key for key in config['materials'] if key in portable], **project.notice())
     remaining = '请逐页双击实测离线加载和挂载。' if profile == 'offline' else ''
-    remaining += ('在开发服务把同版库的 个人设计系统/dist/check-geometry.js 临时映射到 /check-geometry.js。'
+    if not project.same_source:
+        remaining += '已按项目登记的散列核对五份文件，未验证现有配置能否重建这些文件。'
+    remaining += ('在开发服务把项目原库的 个人设计系统/dist/check-geometry.js 临时映射到 /check-geometry.js。'
                   "在使用项目入口导出的 PersonalDesign 的模块中执行 (await import('/check-geometry.js')).installGeometry(PersonalDesign)。"
                   '双主题下等布局停稳后运行 PersonalDesign.checkGeometry()，未命中时核对页面和触发状态。')
     return finish(result, site, remaining)

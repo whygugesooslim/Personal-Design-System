@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT/'dist'
 CONFIG = 'design/project.json'
 RUNTIME_FILES = ('design/index.css', 'design/index.js', 'design/index.d.ts', 'design/icons.svg', 'design/LICENSE')
-CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
+CORE_CSS = ('tokens.css', 'primitives.css', 'sidebar.css')
 CORE_FILES = (*CORE_CSS, 'runtime.js', 'index.d.ts', 'icons.svg', 'system.json', 'release.json', 'portable.json')
 PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py',
@@ -103,8 +103,14 @@ def effect_names(entry):
                                *(v['factory'].rsplit('.',1)[-1] for v in variants.values())]))
 
 
-# Public layout samples are optional foundations, not part of every project's CSS.
-FOUNDATION_FILES = {'specimen': {'css':['specimen.css']}, 'table': {'js':['table.js']}}
+FOUNDATION_FILES = {
+    'page-layouts': {'css': ['layouts.css']},
+    'selection': {'css': ['choice.css']},
+    'disclosure': {'css': ['choice.css']},
+    'switch': {'css': ['choice.css']},
+    'specimen': {'css': ['specimen.css']},
+    'table': {'js': ['table.js']},
+}
 
 
 def material_files(portable, materials=None):
@@ -128,6 +134,9 @@ def material_files(portable, materials=None):
 def entry_dependencies(portable, materials):
     """The ordered CSS and scripts needed by a working project, including shared files."""
     css, js = material_files(portable, materials)
+    # Preserve the original cascade when optional foundations are present.
+    priority = {'layouts.css': 0, 'choice.css': 1}
+    css.sort(key=lambda name: priority.get(name, 2))
     return (*CORE_CSS, *css), ('runtime.js', *js)
 
 
@@ -177,14 +186,40 @@ def require_release(config, release):
 
 
 class Project:
-    """An installed project bound to the exact library build."""
+    """Keep the project's recorded source separate from the current library."""
     def __init__(self, config_path):
         self.path = project_config(config_path)
         self.root = self.scope = self.path.parents[1]
         self.base = DIST
         self.config, self.raw = installed_config(self.path)
         self.release = ensure_current()
-        require_release(self.config, self.release)
+
+    @property
+    def same_source(self):
+        return self.config['baseline'] == self.release
+
+    def notice(self):
+        if self.same_source:
+            return {}
+        return dict(baseline=self.config['baseline'], library=self.release,
+                    notice='当前库与项目固定的来源不同。材料说明和检查规则来自当前库，项目来源未变。')
+
+    def require_generation(self):
+        """Only a different build needs proof. Return its verified bytes for missing-file repairs."""
+        if self.same_source:
+            return
+        hint = '请先找版本和构建标识都匹配的本地库或缓存。若要换版，请用 upgrade --project 项目目录 预演。'
+        if self.config['baseline']['version'] != self.release['version']:
+            raise VersionMismatch('项目与当前库的版本不同。'+hint)
+        # Compare against the recorded delivery, independently of missing or locally edited files.
+        hint = '无法区分项目配置改动和库差异。'+hint
+        try:
+            files = runtime_files(self.path, dict(self.config, baseline=self.release))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise VersionMismatch(f'当前库无法按配置重现项目文件（{error}）。'+hint) from error
+        if file_hashes(files) != self.config['files']:
+            raise VersionMismatch('版本相同，但生成的文件与项目登记的散列不符。'+hint)
+        return files
 
 
 def control_geometry(system, height):
@@ -315,6 +350,16 @@ def license_text():
     return inside(ROOT.parent, ROOT.parent/'LICENSE').read_text(encoding='utf-8')
 
 
+def validate_assets(root, folder, assets):
+    if not isinstance(assets, dict):
+        raise ValueError('assets须按角色登记。')
+    for role, entry in assets.items():
+        if not isinstance(entry, dict) or set(entry) - {'path', 'crop', 'description'} or not entry.get('path'):
+            raise ValueError('素材角色缺少本地path：' + role)
+        if not local_file(root, folder, entry['path']).is_file():
+            raise ValueError('素材不存在：' + role)
+
+
 def project_entries(config_path, *, candidate=None, project=None):
     path = project_config(config_path)
     folder = path.parent
@@ -345,15 +390,11 @@ def project_entries(config_path, *, candidate=None, project=None):
     shared = compile_materials(base,system,portable,config,relative=relative)
     name, theme, materials = config['id'], shared['theme'], shared['materials']
     assets = config.get('assets', {})
-    if not isinstance(assets, dict):
-        raise ValueError('assets须按角色登记。')
-    for role, entry in assets.items():
-        if not isinstance(entry, dict) or set(entry) - {'path', 'crop', 'description'} or not entry.get('path'):
-            raise ValueError('素材角色缺少本地path：' + role)
-        file = local_file(root, folder, entry['path'])
-        if not file.is_file():
-            raise ValueError('素材不存在：' + role)
+    validate_assets(root, folder, assets)
     css = '/* Generated project baseline. Edit project.json, not this file. */\n'+shared['css']+'\n'
+    if not preview:
+        # Bind only the root emitted by build.scope_css and tokens.css, keeping :where() intact.
+        css = css.replace('.pds[data-pds-project]', f'.pds[data-pds-project="{name}"]')
     navigation=config.get('navigation')
     navigation_bytes=b''
     if navigation:
@@ -491,43 +532,53 @@ def working_files(root, expected):
 
 
 def project_status(root):
-    path = project_config(boundary(root)/CONFIG)
-    root = path.parents[1]
-    config, _ = installed_config(path)
-    source, target = config['baseline'], ensure_current()
-    _, missing, conflicts = working_files(root, config['files'])
-    same = source == target
-    changed = file_hashes(runtime_files(path, config)) != config['files'] if same else None
-    if not same:
-        action = '先在本地库或同版本缓存中查找与项目 version 和 revision 一致的工具包。确认换版才用 upgrade --project 项目目录 预演。'
+    project = Project(boundary(root)/CONFIG)
+    config = project.config
+    _, missing, conflicts = working_files(project.root, config['files'])
+    changed = None
+    mismatch = None
+    if project.same_source:
+        changed = file_hashes(runtime_files(project.path, config)) != config['files']
+    else:
+        try:
+            project.require_generation()
+            changed = False
+        except VersionMismatch as error:
+            mismatch = str(error)
+    if mismatch:
+        action = mismatch
     elif conflicts:
         action = '先核对生成文件的本地改动或同名目录。'
     elif missing or changed:
         action = 'build --project 项目目录'
     else:
         action = 'check --project 项目目录'
-    return dict(project=str(root), projectId=config['id'], **source, target=target,
-                sameSource=same, needsUpgrade=not same, changedFiles=conflicts,
-                missingFiles=missing, configChanged=changed, next=action)
+    return dict(project=str(project.root), projectId=config['id'], **config['baseline'], target=project.release,
+                sameSource=project.same_source, needsUpgrade=bool(mismatch), changedFiles=conflicts,
+                missingFiles=missing, configChanged=changed, next=action, **project.notice())
 
 
-def update_project(path, config, raw, target, *, apply):
+def update_project(project, *, apply, upgrade=False):
     """Build and upgrade use the same preflight, conflict rules and rollback."""
-    root = path.parents[1]
+    root, config = project.root, project.config
     before, missing, conflicts = working_files(root, config['files'])
-    before[CONFIG] = raw
-    candidate = dict(config, baseline=target)
-    files = runtime_files(path, candidate)
-    candidate['files'] = file_hashes(files)
-    if candidate != config:
-        files[CONFIG] = json_bytes(candidate)
+    before[CONFIG] = project.raw
+    if upgrade or project.same_source:
+        candidate = dict(config, baseline=project.release)
+        files = runtime_files(project.path, candidate)
+        candidate['files'] = file_hashes(files)
+        if candidate != config:
+            files[CONFIG] = json_bytes(candidate)
+    else:
+        verified = project.require_generation()
+        files = {key: verified[key] for key in missing}
     replace = [key for key in files if key not in conflicts and before[key] is not None
                and before[key] != files[key]]
     changed = bool(missing or replace)
     applied = apply and changed and not conflicts
     if applied:
         apply_files(root, before, files)
-    return dict(project=str(root), source=config['baseline'], target=target, create=missing,
+    return dict(project=str(root), source=config['baseline'], target=project.release, create=missing,
                 replace=replace, conflicts=conflicts, changed=changed, applied=applied)
 
 
@@ -546,8 +597,8 @@ def build(config_path, *, preview=False, project=None):
     project = project or Project(path)
     if project.path != path:
         raise ValueError('项目路径与配置不符。')
-    report = update_project(path, project.config, project.raw, project.release, apply=True)
+    report = update_project(project, apply=True)
     if report['conflicts']:
         raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts']))
-    return dict(project=str(project.root), **project.release, materials=project.config['materials'],
-                changed=report['changed'])
+    return dict(project=str(project.root), **project.config['baseline'], materials=project.config['materials'],
+                changed=report['changed'], **project.notice())

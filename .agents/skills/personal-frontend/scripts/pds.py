@@ -85,7 +85,7 @@ try:
     import pds_markup
     import project as projects
     from pds_local import boundary, inside, local_file, marked
-    from project import CONFIG, Project, load_json, project_entries
+    from project import CONFIG, Project, load_json
 except ImportError as error:
     abort('missing-dependency', str(error))
 
@@ -135,6 +135,10 @@ def describe(args, items, release, project):
     for name in args.materials:
         item = index.lookup(items, name)
         if not item:
+            if project and not project.same_source and name in project.config['materials']:
+                rows.append(dict({} if args.summary else release, id=name, selected=True, status='unknown',
+                                 query=name, message='项目已选此材料，当前库没有对应说明。'))
+                continue
             if not args.summary:
                 abort('unknown-material', '未知材料：'+name)
             rows.append(dict(query=name, status='unknown'))
@@ -182,29 +186,52 @@ def brief(query, items, system, catalog, release, project):
     config = project.config if project else {}
     guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
     rules = [s for s in marked(guide,'rules')[1].splitlines() if s.strip()]
-    rows = [summary(item, option, project) for item,option in index.search(items,catalog,query,brief=True)]
+    terms = index.keywords(query, items, catalog)
+    rows = [summary(item, option, project) for item,option in index.search(items,catalog,terms,brief=True)]
     data = dict(release, rules=rules, materials=rows, theme=config.get('theme',system['project']['theme']))
-    values = {k:v['value'] for k,v in system['tokens'].items()}
+    overrides = config.get('tokens', {})
     if project:
-        values = project_entries(project.path,project=project)['values']
         data['project'] = {k:config[k] for k in ('id','materials','density','tokens')}
-    data['parameters'] = {k:values[k] for k,t in system['tokens'].items() if t.get('common') or k in config.get('tokens',{})}
-    terms = set(index.keywords(query))
+        if not isinstance(overrides, dict):
+            raise ValueError('项目的 tokens 须为 JSON 对象。')
+        try:
+            values = projects.theme_values(system, config['theme'], config['density'], overrides)
+        except (KeyError, TypeError, ValueError):
+            if project.same_source:
+                raise
+            values = {}
+            data['parameterSource'] = '当前库无法解析项目的主题、密度或参数，仅列出项目配置中的覆盖值。'
+        else:
+            if not project.same_source:
+                data['parameterSource'] = '参数按当前库和项目配置推算，仅供参考。项目覆盖值见 project.tokens。'
+    else:
+        values = {k:v['value'] for k,v in system['tokens'].items()}
+    data['parameters'] = {k:v for k,v in values.items() if system['tokens'][k].get('common')}
+    data['parameters'].update(overrides)
     ids = {row['id'] for row in rows}
-    def relevant(name, record):
-        return not terms.isdisjoint(map(index.key, (name, *record.get('terms', ()))))
-    data['review'] = {r['id']:r['rule']+' '+r['check'] for r in system['rules'] if relevant(r['id'],r)}
-    data['business'] = {n:r['goal'] for n,r in catalog['workflows'].items() if relevant(n,r)}
-    data['pages'] = {n:r['layout'] for n,r in catalog['profiles'].items() if relevant(n,r)}
+    # Rules can also mention words outside the material catalog.
+    rule_terms = (*terms, index.key(query))
+    data['review'] = {r['id']:r['rule']+' '+r['check'] for r in system['rules'] if index.relevant(rule_terms,r['id'],r)}
+    data['pages'] = {n:r['layout'] for n,r in catalog['profiles'].items() if index.relevant(terms,n,r,exact=True)}
+    data['business'] = {n:r['goal'] for n,r in catalog['workflows'].items()
+                        if index.relevant(terms,n,r,exact=True) or any(p in data['pages'] for p in r.get('samples',()))}
+    checks = set()
     for name in data['pages']:
-        foundation = catalog['profiles'][name]['foundation']
+        profile = catalog['profiles'][name]
+        checks.update(profile['checks'])
+        foundation = profile['foundation']
         if foundation not in ids:
             rows.append(summary(require(items, foundation, explicit=True), {}, project))
             ids.add(foundation)
-    data['retest'] = {n:r['check'] for n,r in feedback.items() if relevant(n,r) or
-                      not r.get('terms') and not ids.isdisjoint(r['targets'])}
-    data['next'] = ('改 design/project.json 的 materials 后运行 build --project 项目目录。' if project else
-                    '用 describe 材料 --example 查用法。init --materials 只填写选定的编号或别名。')
+    data['retest'] = {n:r['check'] for n,r in feedback.items()
+                      if n in checks or index.relevant(rule_terms,n,r) or
+                      (not r.get('terms') and not ids.isdisjoint(r['targets']))}
+    if not project:
+        data['next'] = '用 describe 材料 --example 查用法。init --materials 只填写选定的编号或别名。'
+    elif project.same_source:
+        data['next'] = '改 design/project.json 的 materials 后运行 build --project 项目目录。'
+    else:
+        data['next'] = '用 status --project 项目目录 核对来源和生成文件。'
     return data
 
 
@@ -235,7 +262,9 @@ def inline(project, name):
     page = local_file(project.root,project.root,name)
     if page.suffix.lower() not in ('.html','.htm') or page.is_dir():
         abort('invalid-entry','请指定项目内 HTML 相对路径。')
-    entry = project_entries(project.path,project=project)
+    project.require_generation()
+    from pds_check import checked_entry
+    entry = checked_entry(project)
     parts = projects.inline_entries(entry,project.path.parent,page)
     if re.search(r'</(?:script|style)\b',parts['script']+parts['style'],re.I):
         abort('invalid-entry','内嵌内容含结束标签，请核对项目配置。')
@@ -279,18 +308,23 @@ def run(args):
         return check(args,root)
     project = Project(root/CONFIG) if root else None
     if cmd == 'inspect':
-        return inspect_project(root,project.config)
+        return dict(inspect_project(root,project.config), **project.notice())
     if cmd == 'build':
         return projects.build(project.path,project=project)
     if cmd == 'inline':
         return inline(project,args.entry)
     if cmd == 'example':
-        if not project and not args.destination:
+        if project and args.destination:
+            project.require_generation()
+        elif not project and not args.destination:
             export.ensure_current()
         from examples import example
-        return example(args.name,args.destination)
+        result = example(args.name,args.destination)
+        if project:
+            result.update(project.notice())
+        return result
     if cmd != 'init':
-        release = project.release if project else export.ensure_current()
+        release = dict(project.release, **project.notice()) if project else export.ensure_current()
     try:
         system, catalog = (load_json(inside(SOURCE,DIST/name)) for name in ('system.json','catalog.json'))
     except (ValueError, OSError):
@@ -308,14 +342,21 @@ def run(args):
     if cmd == 'search':
         matches = index.search(items,catalog,args.query)
         return dict(release,totalMatches=len(matches),results=[summary(i,c,project) for i,c in matches[:args.limit]])
+    if project:
+        project.require_generation()
     item = require(items,args.material)
     if project and item['id'] not in project.config['materials']:
-        abort('not-adopted', '请先将 '+item['id']+' 加入 materials，再运行 build --project 项目目录。')
+        abort('not-adopted', '请先将 '+item['id']+' 加入 materials，再用项目原库运行 build --project 项目目录。')
     fn = factory(index.control(item,args.material))
     try:
-        return fn(**json_object(args.props))
+        markup = fn(**json_object(args.props))
     except (TypeError, ValueError) as exc:
         abort('invalid-props',str(exc))
+    if project and not project.same_source:
+        print(f"本次 HTML 由当前库 {release['version']}（{release['revision']}）生成。"
+              f"项目固定的 revision 为 {project.config['baseline']['revision']}，五份生成文件的登记散列均可重现。",
+              file=sys.stderr)
+    return markup
 
 
 if __name__ == '__main__':

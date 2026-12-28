@@ -225,11 +225,16 @@ html[data-motion=reduced] .pds :is([data-pds-sweep],.pds-button--quiet,.d-link .
 .pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
 .pds-chip{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--pds-line);border-radius:999px;corner-shape:round;font-size:12px;line-height:1.5;color:var(--pds-muted);background:transparent}
 .pds-panel{padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper)}
-.pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto;--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
+.pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto}
+.pds-tabs,.pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 .pds-tabs button{flex:none;height:var(--pds-tabs-height);white-space:nowrap;padding:var(--pds-tabs-pad-y) var(--pds-tabs-pad-x);border:0;background:transparent;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);font-size:var(--pds-field-font);color:var(--pds-muted);cursor:pointer}
 .pds-tabs button[aria-selected=true]{color:var(--pds-ink)}
-.pds-tabs button:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
+.pds-tabs button:focus-visible{outline:none}
+.pds-tabs button:focus-visible,.pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 .pds-tabs [data-indicator]{position:absolute;bottom:0;left:0;height:2px;background:var(--pds-accent);pointer-events:none;transition:transform var(--pds-indicator) var(--pds-ease),width var(--pds-indicator) var(--pds-ease)}
+.pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
+.pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
+.pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
 .pds-segment,.pds-content-segment{
   position:relative;display:inline-flex;isolation:isolate;gap:0;
   height:var(--pds-button-height);min-height:var(--pds-button-height);

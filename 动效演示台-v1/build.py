@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 from pds_local import write
 from project import entry_dependencies, license_text
 from foundation_examples import variant_examples
+import pds_intent as index
 import pds_markup as ui
 
 # Local symbols for catalog actions. Shared glyphs still come from icons.svg.
@@ -182,14 +183,19 @@ def page_examples():
     return '<section id="page-examples" hidden><h2>在整页中查看</h2><div>'+''.join(links)+'</div></section>'
 
 
-def lab_data(catalog, fragments):
+def lab_data(catalog, fragments, foundations):
     """The inspector and the copy action use the same files as project entries."""
     adoption={}
     for case in catalog['cases']:
         key=case['id']
         css,js=entry_dependencies({key:case['portable']},[key])
         adoption[key]=dict(files=[*css,*js],variants=variant_examples(case))
-    return dict(catalog,adoptionFragments=fragments,adoption=adoption)
+    # Protect only foundation phrases that would otherwise split into action names.
+    words=index.vocabulary(catalog['cases'],catalog)
+    actions=index.phrase_pattern(words)
+    base=[f for f in foundations if not f.get('effect')]
+    protected=sorted(w for w in index.vocabulary(base,catalog)-words if actions.search(w))
+    return dict(catalog,adoptionFragments=fragments,adoption=adoption,foundationTerms=protected)
 
 
 def details(c, chapters, motion, version, files):
@@ -291,12 +297,13 @@ def sample_gallery(site, cases, version):
 def main():
     def read(name):
         return json.loads((SYSTEM/name).read_text(encoding='utf-8'))
-    data=lab_data(read('dist/catalog.json'),read('dist/portable-fragments.json'))
+    system=read('dist/system.json')
+    data=lab_data(read('dist/catalog.json'),read('dist/portable-fragments.json'),system['foundations'])
     cases=data['cases']
     release=read('dist/release.json')
     data['revision']=release['revision']
     fragments=read('dist/fragments.json')
-    motion=read('dist/system.json')['motion']
+    motion=system['motion']
     site=SITE
     chapters={s['id']:s['title'] for s in data['chapters']}
     version=release['version']

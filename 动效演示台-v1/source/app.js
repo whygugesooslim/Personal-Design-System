@@ -78,12 +78,38 @@ const normalize = text => text.trim().toLowerCase().replaceAll('_', '-');
 const terms = data.cases.map(c => ({
   c,
   names: [c.id, c.name, c.english, ...c.names].map(normalize),
-  words: c.intents.map(normalize),
+  words: [...c.intents, ...c.scenes, ...Object.keys(c.applications)].map(normalize),
   context: normalize([c.request, ...c.keywords].join(' '))
 }));
-function score({c, names, words, context}, term, contains) {
+const vocabulary = new Set([...data.foundationTerms, ...terms.flatMap(t => [...t.names, ...t.words])]);
+for (const group of [data.profiles, data.workflows]) {
+  for (const [name, record] of Object.entries(group)) {
+    for (const word of [name, ...record.terms]) vocabulary.add(normalize(word));
+  }
+}
+const escapeWord = word => word.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+const ascii = word => /^[\x00-\x7f]+$/.test(word);
+const phrases = [...vocabulary].filter(w => w.length >= 2).sort().reverse();
+const alternatives = test => phrases.filter(test).map(escapeWord).join('|');
+const phrasePattern = new RegExp('(?<![a-z0-9])(?:(?:effect[- ]?|#)[0-9]{1,2}|' + alternatives(ascii)
+  + ')(?![a-z0-9])|(?<!\\S)[0-9]{1,2}(?!\\S)|' + alternatives(w => !ascii(w)), 'g');
+function keywords(query) {
+  const found = new Set();
+  for (const part of normalize(query).split(/[,，、;；\n&]/)) {
+    const text = part.trim().replace(/\s+/g, ' ');
+    if (vocabulary.has(text)) found.add(text);
+    else {
+      const matches = text.match(phrasePattern);
+      if (matches) matches.forEach(word => found.add(word));
+      else if (text.length >= (ascii(text) ? 3 : 2)) found.add(text);
+    }
+  }
+  return found;
+}
+function score({names, words, context}, term, contains) {
   if (names.includes(term)) return 110;
-  if (words.includes(term) || c.scenes.includes(term) || Object.hasOwn(c.applications, term)) return 100;
+  if (words.includes(term)) return 100;
+  if (vocabulary.has(term)) return 0;
   if (names.some(contains)) return 85;
   if (words.some(contains)) return 80;
   return contains(context) ? 60 : 0;
@@ -91,20 +117,15 @@ function score({c, names, words, context}, term, contains) {
 function searchRanks(query) {
   const ranks = new Map();
   const add = (n, rank) => ranks.set(n, Math.max(ranks.get(n) || 0, rank));
-  const parts = normalize(query).split(/[,，、;；\n&]|(?<=[0-9])\s+(?=(?:effect[- ]?|#)?[0-9])/).map(normalize).filter(Boolean);
-  for (const term of parts) {
+  for (const term of keywords(query)) {
     const code = term.match(/^(?:effect[- ]?|#)?([0-9]{1,2})$/);
     if (code) {
       add(Number(code[1]), 120);
       continue;
     }
-    const word = term.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
-    const pattern = new RegExp(/[^\x00-\x7f]/.test(term) ? word : '(?:^|[^a-z0-9])' + word + '(?![a-z0-9])');
+    const word = escapeWord(term);
+    const pattern = new RegExp(ascii(term) ? '(?:^|[^a-z0-9])' + word + '(?![a-z0-9])' : word);
     const scores = terms.map(item => score(item, term, text => pattern.test(text)));
-    if (Math.max(...scores) < 100 && /\s+(and|or|with)\s+/.test(term)) {
-      parts.push(...term.split(/\s+(?:and|or|with)\s+/));
-      continue;
-    }
     scores.forEach((rank, i) => { if (rank) add(terms[i].c.number, rank); });
     for (const [name, page] of Object.entries(data.profiles)) {
       if ([name, ...page.terms].some(t => normalize(t) === term))

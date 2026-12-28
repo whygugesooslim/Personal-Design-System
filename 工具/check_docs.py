@@ -254,7 +254,7 @@ def check_previews(release):
     studio=run_path(str(inside(ROOT, LAB/'build.py')))
     lab=(LAB/'index.html').read_text(encoding='utf-8')
     raw=re.search(r'<script id="lab-data" type="application/json">(.*?)</script>',lab,re.S)
-    expected=studio['lab_data'](catalog,load_json(DIST/'portable-fragments.json'))
+    expected=studio['lab_data'](catalog,load_json(DIST/'portable-fragments.json'),system['foundations'])
     expected['revision']=release['revision']
     require(raw and json.loads(raw[1])==expected,
             '演示台取用资料过期，请运行 --rebuild')

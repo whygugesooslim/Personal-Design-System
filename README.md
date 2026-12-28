@@ -216,7 +216,7 @@ python3 -B 工具/check_docs.py --rebuild
 
 指定 [AGENTS.md](AGENTS.md)、[Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md) 为入口。WorkBuddy 委托 `.agents` 下的同一份 CLI。可以直接给出这样的任务。
 
-> 设计一个维修工单列表，支持单选筛选和批量分派。先读项目的 DESIGN.md 和 design/project.json，匹配本地库后再查材料。按业务决定列和操作，实测筛选、提交及返回焦点。
+> 设计一个维修工单列表，支持单选筛选和批量分派。先读项目的 DESIGN.md 和 design/project.json，用本地库查材料。按业务决定列和操作，实测筛选、提交及返回焦点。
 
 ### 新项目选材
 
@@ -246,22 +246,24 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my
 
 ### 已有项目
 
-先读项目 `DESIGN.md` 的取舍和例外，查看 `design/project.json` 的 `baseline`。在本地库运行 `status` 查看库信息，`status --project ../my-project` 查看差异。将 `baseline.version` 和 `baseline.revision` 与库内 `个人设计系统/dist/release.json` 的 `version` 和 `revision` 逐一核对。任一不符，普通项目操作会拒绝执行。
+先读 `DESIGN.md` 和 `design/project.json`。`inspect`、`brief`、`search`、`describe` 和 `check` 支持跨版本只读操作。来源不同时会列出双方信息，建议来自当前库。`check` 按项目 `files` 中的散列核对磁盘文件，检查页面和引用。来源一致时还能发现配置改后未重建。
 
-| 目的 | 在匹配的库中执行 |
+| 目的 | 库内命令 |
 | --- | --- |
 | 确认作用域和入口 | `inspect --project ../my-project` |
 | 查开关尺寸案例、导出条件 | `brief U33 --project ../my-project`、`search "导出" --project ../my-project` |
 | 对照单选与操作菜单，再查参数 | `describe select dropdown --summary --project ../my-project`、`describe select --example --project ../my-project` |
 | 生成白底搜索框 | `render --project ../my-project search --props '{}'` |
-| 增删材料或调整主题、密度、参数 | 修改 `project.json` 对应字段，运行 `build --project ../my-project` |
+| 改材料、主题、密度或参数 | 修改配置后，在原库运行 `build --project ../my-project` |
 | 取双击页的内嵌入口 | `inline --project ../my-project --entry pages/index.html`，路径相对项目根 |
 
-配置中也记录生成文件的散列。保留配置和配套文件，将业务定制写在生成文件之外。需要换版时，用**目标库**运行 `upgrade --project ../my-project` 预演，核对差异及本地修改后再运行 `upgrade --project ../my-project --apply`。
+运行 `status --project ../my-project`。只有版本和指纹都相同，`sameSource` 才为 `true`。若版本相同、指纹不同，但当前库能按现有配置复现全部五个登记文件，`needsUpgrade` 为 `false`。此时可用 `render`、`inline`，`build` 仅可恢复缺失文件。无法复现时，不能据此断定已改配置的来源。
+
+若要采用其他版本或不同的运行文件，先在目标库预演 `upgrade --project ../my-project`，核对本地改动后加 `--apply`。普通操作保留 `baseline`。
 
 ### 找回指定版本
 
-优先查本地库和缓存。缺少匹配库时，按 `baseline.version` 取 GitHub 上对应的 `vX.Y.Z`。下面演示用 GitHub CLI 获取**已发布且附有工具包**的版本。把所有 `X.Y.Z` 换成项目记录的版本号，选一个空目录，在项目根逐条执行，任一步失败即停。Windows 将 `python3` 换成 `py -3`。
+原样复现或改配置重建时，先查本地库和缓存。缺少原构建时，用 GitHub CLI 下载已发布的工具包。将 `X.Y.Z` 换成 `baseline.version`，在项目根逐条执行，使用空目录，失败即停。Windows 用 `py -3` 代替 `python3`。
 
 ```sh
 gh release download vX.Y.Z --repo whygugesooslim/Personal-Design-System --pattern Personal-Design-System-X.Y.Z.zip --dir ../pds-X.Y.Z
@@ -269,7 +271,7 @@ python3 -m zipfile -e ../pds-X.Y.Z/Personal-Design-System-X.Y.Z.zip ../pds-X.Y.Z
 python3 -B ../pds-X.Y.Z/Personal-Design-System/.agents/skills/personal-frontend/scripts/pds.py status --project .
 ```
 
-如果没有该版工具包，但有对应的源码标签，就在项目根执行以下命令，取回该标签的源码。使用新的独立目录，按取回的 README 构建设计库。
+仅有对应标签时，从项目根取回源码到新目录，按其 README 构建。
 
 ```sh
 gh repo clone whygugesooslim/Personal-Design-System ../pds-src-X.Y.Z -- --branch vX.Y.Z --depth 1
@@ -277,7 +279,7 @@ git -C ../pds-src-X.Y.Z checkout --detach refs/tags/vX.Y.Z
 ```
 
 <!-- pds:source -->
-本版源码的具体步骤如下。仍从原项目根目录开始，把 `my-project` 换成原项目的目录名。上一步成功后再执行下一步。
+本版从原项目根执行以下命令，`my-project` 换成原目录名。
 
 ```sh
 cd ../pds-src-X.Y.Z
@@ -287,7 +289,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py status --project ../m
 ```
 <!-- /pds:source -->
 
-两条路径都要核对库内 `个人设计系统/dist/release.json` 和项目 `baseline`，**版本和指纹都相同才可使用**。可把这份库留在独立缓存中。若既无工具包也无对应标签，或指纹不同，保留项目原状，找回原构建，不回退到 `main` 或 `latest`。项目运行不依赖联网，不自动换版。
+核对库内 `个人设计系统/dist/release.json` 与项目 `baseline` 的 `version` 和 `revision`。两项都相同才是原构建。找不到时不以 `main` 或 `latest` 替代。项目可离线运行，不自动换版。
 
 ### 最小页面接入示例
 

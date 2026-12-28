@@ -8,7 +8,7 @@
 <!-- 单文件样板。查 page-layout 看布局，查 tickets 看示例内容，查“工务 · 操作”看交互。 -->
 <link rel="icon" href="data:,">
 <style id="personal-frontend-2.0.0">
-/* pds:css 0b91e660fdc516c61cf2b70a */
+/* pds:css ca057aa7fef135acb2e1d27b */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -374,11 +374,16 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-chip{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--pds-line);border-radius:999px;corner-shape:round;font-size:12px;line-height:1.5;color:var(--pds-muted);background:transparent}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-panel{padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto;--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs button{flex:none;height:var(--pds-tabs-height);white-space:nowrap;padding:var(--pds-tabs-pad-y) var(--pds-tabs-pad-x);border:0;background:transparent;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);font-size:var(--pds-field-font);color:var(--pds-muted);cursor:pointer}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs button[aria-selected=true]{color:var(--pds-ink)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs button:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs button:focus-visible{outline:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-tabs [data-indicator]{position:absolute;bottom:0;left:0;height:2px;background:var(--pds-accent);pointer-events:none;transition:transform var(--pds-indicator) var(--pds-ease),width var(--pds-indicator) var(--pds-ease)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-segment,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment{
   position:relative;display:inline-flex;isolation:isolate;gap:0;
   height:var(--pds-button-height);min-height:var(--pds-button-height);
@@ -563,6 +568,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title[data-pds-reveal]{text-overflow:clip}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-title-list] .pds-title[data-pds-reveal]>span{display:inline-block;width:max-content;vertical-align:top}
 /* sidebar:end */
+
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-page-root{margin:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-page{width:100%;max-width:var(--pds-page);margin-inline:auto;padding:var(--pds-space-12) var(--pds-gutter)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-page>h1,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
@@ -655,9 +661,6 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.panes{font-size:var(--pds-choice-font);color:var(--pds-muted);line-height:1.85;position:relative}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.panes>[role=tabpanel]{margin:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.panes p{margin:0}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-choice-gap);min-width:var(--pds-button-height);min-height:var(--pds-button-height);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio{min-inline-size:0;margin:0;border:0;padding:0;font-size:var(--pds-control-font)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-radio legend{padding:0;margin-bottom:var(--pds-space-1)}
@@ -674,8 +677,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch:has(input:disabled),:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-accordion button:disabled,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs button:disabled,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment button:disabled{opacity:.5;cursor:default}
 @media(max-width:400px){:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.bar>button{padding-inline:12px}:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button{padding-inline:22px}}
 
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.bar,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.bar>button:focus-visible,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.bar{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-content-tabs>.bar>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 
 @media (forced-colors:active){
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-switch-track{outline:1px solid CanvasText;outline-offset:-1px}

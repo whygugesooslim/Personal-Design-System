@@ -13,9 +13,6 @@
 .pds-content-tabs>.panes{font-size:var(--pds-choice-font);color:var(--pds-muted);line-height:1.85;position:relative}
 .pds-content-tabs>.panes>[role=tabpanel]{margin:0}
 .pds-content-tabs>.panes p{margin:0}
-.pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
-.pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
-.pds-content-segment>button[aria-checked=true]{color:var(--pds-ink)}
 .pds-switch{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-choice-gap);min-width:var(--pds-button-height);min-height:var(--pds-button-height);max-width:100%;font-size:var(--pds-control-font);cursor:pointer}
 .pds-radio{min-inline-size:0;margin:0;border:0;padding:0;font-size:var(--pds-control-font)}
 .pds-radio legend{padding:0;margin-bottom:var(--pds-space-1)}
@@ -32,8 +29,8 @@
 .pds-switch:has(input:disabled),.pds-accordion button:disabled,.pds-content-tabs button:disabled,.pds-content-segment button:disabled{opacity:.5;cursor:default}
 @media(max-width:400px){.pds-content-tabs>.bar>button{padding-inline:12px}.pds-content-segment>button{padding-inline:22px}}
 
-.pds-content-tabs>.bar,.pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
-.pds-content-tabs>.bar>button:focus-visible,.pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+.pds-content-tabs>.bar{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
+.pds-content-tabs>.bar>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 
 @media (forced-colors:active){
   .pds-switch-track{outline:1px solid CanvasText;outline-offset:-1px}

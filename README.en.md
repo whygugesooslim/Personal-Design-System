@@ -216,7 +216,7 @@ The repository omits `个人设计系统/dist/` and the two generated previews. 
 
 Point your agent to [AGENTS.md](AGENTS.md), the [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or the [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). WorkBuddy delegates to the same CLI under `.agents`. An example request follows.
 
-> Design a maintenance ticket list with a single-select filter and bulk assignment. Read DESIGN.md and design/project.json first. Match the local library before looking up controls. Choose columns and actions for the actual workflow. Test filtering, submission and focus on return.
+> Design a maintenance ticket list with a single-select filter and bulk assignment. Read DESIGN.md and design/project.json, then look up controls locally. Choose columns and actions for the workflow. Test filtering, submission and focus on return.
 
 ### Select materials for a new project
 
@@ -246,22 +246,24 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my
 
 ### Existing projects
 
-Read the project's `DESIGN.md` and the `baseline` in `design/project.json`. Run `status` in the local library and `status --project ../my-project` for differences. Compare `baseline.version` and `baseline.revision` with `version` and `revision` in `个人设计系统/dist/release.json`. Both must match for ordinary project commands.
+Read `DESIGN.md` and `design/project.json`. Across versions, `inspect`, `brief`, `search`, `describe` and `check` remain read-only and report both sources if they differ. Advice comes from the current library. `check` verifies files on disk against the project’s `files` hashes and checks pages and references. With the original build it also detects config changes pending a rebuild.
 
-| Task | Run in the matching library |
+| Task | Library command |
 | --- | --- |
 | Find scope and entry points | `inspect --project ../my-project` |
 | Look up switch sizing or export conditions | `brief U33 --project ../my-project`, `search "导出" --project ../my-project` |
 | Compare a select and an action menu, then inspect parameters | `describe select dropdown --summary --project ../my-project`, `describe select --example --project ../my-project` |
 | Render a white search field | `render --project ../my-project search --props '{}'` |
-| Change materials, theme, density or tokens | Edit the corresponding `project.json` fields and run `build --project ../my-project` |
+| Change materials, theme, density or tokens | Edit the config and run `build --project ../my-project` with the original build |
 | Embed the runtime for offline use | `inline --project ../my-project --entry pages/index.html` with a project-relative path |
 
-The configuration records hashes of the generated files. Keep them together and put custom code outside generated files. To change versions, run `upgrade --project ../my-project` in the **target library** for a dry run. Review the differences and local edits before running `upgrade --project ../my-project --apply`.
+In `status --project ../my-project`, `sameSource` means both version and revision match. If another revision of the same version reproduces all five recorded files from the current config, `needsUpgrade` is `false`. That revision supports `render` and `inline` but can only restore missing files with `build`. A mismatch cannot establish the origin of an edited config.
+
+To adopt a different version or runtime, preview `upgrade --project ../my-project` in the target library. Review local edits before adding `--apply`. Ordinary commands preserve `baseline`.
 
 ### Retrieve a pinned version
 
-Check local libraries and caches first. If none match, fetch the exact `vX.Y.Z` from GitHub using `baseline.version`. This GitHub CLI example assumes a **published release with a toolkit attached**. Replace every `X.Y.Z` with the recorded version. Use a fresh destination. Start in the project root and stop on any failure. On Windows replace `python3` with `py -3`.
+For exact reproduction or configuration changes, look for the original build locally first. To fetch a published toolkit with GitHub CLI, replace `X.Y.Z` with `baseline.version`. Start at the project root, use a fresh destination and stop on failure. On Windows replace `python3` with `py -3`.
 
 ```sh
 gh release download vX.Y.Z --repo whygugesooslim/Personal-Design-System --pattern Personal-Design-System-X.Y.Z.zip --dir ../pds-X.Y.Z
@@ -269,7 +271,7 @@ python3 -m zipfile -e ../pds-X.Y.Z/Personal-Design-System-X.Y.Z.zip ../pds-X.Y.Z
 python3 -B ../pds-X.Y.Z/Personal-Design-System/.agents/skills/personal-frontend/scripts/pds.py status --project .
 ```
 
-If there is no toolkit but the matching tag exists, fetch that exact source revision in a separate directory. Start at the project root, use a fresh destination and follow the checkout's own build instructions.
+If only the tag exists, fetch it from the project root into a fresh directory and follow its README.
 
 ```sh
 gh repo clone whygugesooslim/Personal-Design-System ../pds-src-X.Y.Z -- --branch vX.Y.Z --depth 1
@@ -277,7 +279,7 @@ git -C ../pds-src-X.Y.Z checkout --detach refs/tags/vX.Y.Z
 ```
 
 <!-- pds:source -->
-For this source layout, run these commands from the original project root. Replace `my-project` with the project's directory name. Run each step only after the preceding one succeeds.
+For this layout, start at the original project root. Replace `my-project` with its directory name.
 
 ```sh
 cd ../pds-src-X.Y.Z
@@ -287,7 +289,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py status --project ../m
 ```
 <!-- /pds:source -->
 
-For either route, compare `个人设计系统/dist/release.json` in the library with the project's `baseline`. Use the library only if both version and revision match. You can cache it outside the project. If neither the toolkit nor the tag is available, or the revision differs, leave the project intact and recover the original build. Never substitute `main` or `latest`. Projects run offline without automatic upgrades.
+Compare `version` and `revision` in `个人设计系统/dist/release.json` with the project’s `baseline`. Both must match to identify the original build. Never substitute `main` or `latest`. Projects run offline without automatic upgrades.
 
 ### Minimal HTML Starter
 

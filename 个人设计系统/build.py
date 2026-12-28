@@ -407,7 +407,28 @@ def handbook_page():
     catalog = json.loads((ROOT/'dist/catalog.json').read_text(encoding='utf-8'))
     handbook = (ROOT/'手册.md').read_text(encoding='utf-8')
 
-    # Plain Markdown remains authoritative; rendered HTML adds current tokens and inventory.
+    # The site has a fixed reading order. Match Markdown sections by heading, not position.
+    adopt = dict(title='采用与接入', id='handbook-adopt', label='接入项目', symbol='code',
+                 related=('项目基准','design/reference.html'))
+    principles = [
+        dict(title='页面怎样延续同一种风格', id='handbook-guidance', label='页面布局', symbol='window',
+             related=('整页样板','../动效演示台-v1/comparison.html'), detail_id='handbook-guide-details',
+             summary='侧栏、行宽与信息层级',
+             graphic='<div class="guide-wire"><i></i><i></i><i></i><i></i></div>'),
+        dict(title='中文、配色与轮廓', id='guide-visual', label='文字与配色', symbol='type',
+             related=('主题与排版','design/reference.html#foundation-semantic-tokens'),
+             summary='字号、色彩与连续圆角',
+             graphic='<div class="guide-type">Aa<span>字</span></div><div class="guide-colors"><i></i><i></i><i></i><i></i></div>'),
+        dict(title='每个动作解决什么问题', id='guide-motion', label='交互动效', symbol='motion',
+             related=('动效库','../动效演示台-v1/index.html'),
+             summary='切换、反馈与减少动效',
+             graphic='<svg class="guide-curve" viewBox="0 0 180 84" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path opacity=".34" stroke-dasharray="3 4" d="M16 12v58h149M16 70l39-54M165 15H55"/><path d="M16 70C55 16 55 15 165 15" stroke-width="2.4"/><circle cx="55" cy="16" r="3"/><circle cx="16" cy="70" r="4.5" fill="currentColor"/><circle cx="165" cy="15" r="4.5" fill="currentColor"/></svg>'),
+        dict(title='容易被局部修复破坏的细节', id='guide-details', label='细节检查', symbol='list',
+             related=('经验与纠错','#lessons'),
+             summary='焦点、边界与异常状态',
+             graphic='<div class="guide-corner"><b></b><i></i><span></span></div>')]
+    chapters = [adopt, *principles]
+    by_title = {chapter['title']: chapter for chapter in chapters}
     lines=[];inlist=False;incode=False
     for line in handbook.splitlines():
         if line.startswith('```'):
@@ -415,43 +436,44 @@ def handbook_page():
         if incode:lines.append(esc.escape(line)+'\n');continue
         if inlist and not line.startswith('- '): lines.append('</ul>');inlist=False
         if line.startswith('#'):
-            level=min(len(line)-len(line.lstrip('#')),4);lines.append(f'<h{level}>{esc.escape(line[level:].strip())}</h{level}>')
+            level = min(len(line)-len(line.lstrip('#')),4)
+            title = line[level:].strip()
+            if level == 2:
+                if title not in by_title:
+                    raise ValueError('手册.md 未知章节：'+title)
+                if 'body' in by_title[title]:
+                    raise ValueError('手册.md 重复章节：'+title)
+                lines = by_title[title]['body'] = []
+            else:
+                lines.append(f'<h{level}>{esc.escape(title)}</h{level}>')
         elif line.startswith('- '):
             if not inlist:lines.append('<ul>');inlist=True
             lines.append('<li>'+handbook_inline(line[2:])+'</li>')
         elif line:lines.append('<p>'+handbook_inline(line)+'</p>')
     if inlist:lines.append('</ul>')
+    missing = [chapter['title'] for chapter in chapters if 'body' not in chapter]
+    if missing:
+        raise ValueError('手册.md 缺少章节：'+'、'.join(missing))
     # The Markdown chapters supply the full text; the overview only routes to them.
     site=json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))
     nav=site_header(site,prefix='../',current='设计手册',
                     search=studio_search('搜索手册','搜索原则、组件或参数，如「圆角」'))
-    chapters=[
-        ('handbook-adopt','接入项目','code'),('handbook-guidance','页面布局','window'),
-        ('guide-visual','文字与配色','type'),('guide-motion','交互动效','motion'),
-        ('guide-details','细节检查','list')]
-    content=''.join(lines).split('<h2>')[1:]
-    if len(chapters)!=len(content):raise ValueError("手册目录与章节数量不符")
-    chapter_text={key:part.partition('</h2>') for (key,*_),part in zip(chapters,content)}
+    def chapter_link(chapter):
+        return chapter['id'], chapter['label'], chapter['symbol'], None
     counts=[len(system['foundations']),len(catalog['cases']),len(system['tokens'])]
     resources=[('foundations','基础材料','layers',counts[0]),('materials','动效索引','motion',counts[1]),
                ('handbook-parameters','参数速查','sliders',counts[2])]
     case_index, cases = handbook_cases(system)
     rail=studio_sidebar('handbook','手册目录',[
-        ('',[('overview','手册概览','book',None),(*chapters[0],None)]),
-        ('设计原则',[(*entry,None) for entry in chapters[1:]]),('材料与参数',resources)],
+        ('',[('overview','手册概览','book',None),chapter_link(adopt)]),
+        ('设计原则',[chapter_link(ch) for ch in principles]),('材料与参数',resources)],
         extra=case_index,footer=f'<a href="#lessons">{icon("list")}经验与纠错{icon("arrow")}</a>'
         f'<a href="#overview" hidden>{icon("book")}返回手册{icon("arrow")}</a>',trusted_html=True)
     cover='<img class="guide-cover-art" src="source/handbook-cover.jpg" alt="" width="2002" height="786" fetchpriority="high">'
     version=system['version']
-    diagrams=[
-        '<div class="guide-wire"><i></i><i></i><i></i><i></i></div>',
-        '<div class="guide-type">Aa<span>字</span></div><div class="guide-colors"><i></i><i></i><i></i><i></i></div>',
-        '<svg class="guide-curve" viewBox="0 0 180 84" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path opacity=".34" stroke-dasharray="3 4" d="M16 12v58h149M16 70l39-54M165 15H55"/><path d="M16 70C55 16 55 15 165 15" stroke-width="2.4"/><circle cx="55" cy="16" r="3"/><circle cx="16" cy="70" r="4.5" fill="currentColor"/><circle cx="165" cy="15" r="4.5" fill="currentColor"/></svg>',
-        '<div class="guide-corner"><b></b><i></i><span></span></div>']
-    keys=['侧栏、行宽与信息层级','字号、色彩与连续圆角','切换、反馈与减少动效','焦点、边界与异常状态']
-    tiles=''.join(f'<a href="#{ident}"><div class="guide-sketch">{graphic}</div>'
-                  f'<h3>{title}{icon("arrow")}</h3><p>{subtitle}</p></a>'
-                  for (ident,title,_),graphic,subtitle in zip(chapters[1:],diagrams,keys))
+    tiles=''.join(f'<a href="#{ch["id"]}"><div class="guide-sketch">{ch["graphic"]}</div>'
+                  f'<h3>{ch["label"]}{icon("arrow")}</h3><p>{ch["summary"]}</p></a>'
+                  for ch in principles)
     shortcuts=''.join(f'<a href="#{loc}">{icon(symbol)}<strong>{title}</strong><small>{count} 项</small>{icon("arrow")}</a>'
                        for loc,title,symbol,count in resources)
     home=f'''<section id="overview" data-studio-view>
@@ -459,26 +481,27 @@ def handbook_page():
        <div class="guide-edition">个人设计系统 <i></i> <span>v{version}</span></div>
        <h1>设计手册</h1>
        <p>查阅布局、配色与交互规则，<br>为新项目选取合适的组件和动效。</p>
-       <div class="studio-actions"><a class="pds-button pds-button--primary" href="#handbook-adopt">接入项目{icon("arrow")}</a>
+       <div class="studio-actions"><a class="pds-button pds-button--primary" href="#{adopt["id"]}">{adopt["label"]}{icon("arrow")}</a>
        {studio_action("浏览整页样板","../动效演示台-v1/comparison.html","guide-showcase","external")}</div>
       </div></div>
       <header class="studio-section-head"><h2>设计原则</h2></header><div class="guide-tiles">{tiles}</div>
       <header class="studio-section-head"><h2>材料与参数</h2>{studio_action("查看项目基准","design/reference.html","guide-reference")}</header>
       <div class="guide-shortcuts">{shortcuts}</div></section>'''
     command='python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表与批量选择"'
-    scenes=[('design/reference.html','项目基准'),('../动效演示台-v1/comparison.html','整页样板'),
-            ('design/reference.html#foundation-semantic-tokens','主题与排版'),('../动效演示台-v1/index.html','动效库'),('#lessons','经验与纠错')]
     articles=[]
-    for i,((ident,name,symbol),(url,link_label)) in enumerate(zip(chapters,scenes)):
-        title,_,text=chapter_text[ident]
+    for i, chapter in enumerate(chapters):
+        ident, title = chapter['id'], esc.escape(chapter['title'])
+        link_label, url = chapter['related']
+        text = ''.join(chapter['body'])
         more=''
-        if i==0:
+        if chapter is adopt:
             more=f'''<div class="guide-command" id="handbook-native-adopt">
             <div class="studio-bar"><h3>在库根目录检索材料</h3><div class="studio-actions"><div data-pds-copy-group>
              <button class="pds-button" data-studio-copy="guide-brief" data-pds-copy>{icon('copy')}复制命令</button>
             </div></div></div><pre id="guide-brief">{esc.escape(command)}</pre></div>'''
-        if i==1:text='<div id="handbook-guide-details">'+text+'</div>'
-        next_id,next_label,*_=chapters[i+1] if i+1<len(chapters) else resources[0]
+        if 'detail_id' in chapter:
+            text=f'<div id="{chapter["detail_id"]}">{text}</div>'
+        next_id,next_label,*_=chapter_link(chapters[i+1]) if i+1<len(chapters) else resources[0]
         articles.append(f'''<article data-studio-view hidden id="{ident}" class="guide-article">
           <header class="studio-bar"><div class="studio-heading"><h1>{title}</h1></div>
            {studio_action(link_label,url,ident+"-related","external")}</header>

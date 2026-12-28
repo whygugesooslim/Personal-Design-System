@@ -1,7 +1,7 @@
 """Install a new design directory or explicitly preview and apply an upgrade."""
 from pds_local import apply_files, boundary, inside
-from project import (CONFIG, ROOT, ensure_current, file_hashes, installed_config, json_bytes,
-                     project_config, require_release, runtime_files, update_project)
+from project import (CONFIG, ROOT, Project, ensure_current, file_hashes, json_bytes,
+                     require_release, runtime_files, update_project)
 
 
 def install(root, config, *, purpose=''):
@@ -26,6 +26,4 @@ def install(root, config, *, purpose=''):
 
 
 def upgrade(root, *, apply=False):
-    path = project_config(boundary(root)/CONFIG)
-    config, raw = installed_config(path)
-    return update_project(path, config, raw, ensure_current(), apply=apply)
+    return update_project(Project(boundary(root)/CONFIG), apply=apply, upgrade=True)

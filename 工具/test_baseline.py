@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """从库端操作临时项目。所有 CLI 子进程都只用 Python 标准库。"""
 from hashlib import sha256
-from html import escape
+from html import escape, unescape
 import json
 from pathlib import Path
+from runpy import run_path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -21,16 +23,25 @@ OUTPUTS = {'design/'+name for name in ('index.css', 'index.js', 'index.d.ts', 'i
 sys.path.insert(0, str(SYSTEM))
 
 
-def cli(*args, library=ROOT, script=CLI, reject=None):
+def cli(*args, library=ROOT, script=CLI, reject=None, notice=None):
     result = subprocess.run([sys.executable, '-S', '-B', script, *args], cwd=library,
                             capture_output=True, text=True, encoding='utf-8')
     if reject is None and not result.returncode:
+        if notice and notice not in result.stderr:
+            raise AssertionError(f'{args} 缺少来源提示 {notice}，实际为 {result.stderr}')
         return result.stdout
     if reject and result.returncode in (1, 2) and not result.stdout:
         error = json.loads(result.stderr)
         if error['ok'] is False and (error['error'] == reject or reject in error['message']):
             return error['message']
     raise AssertionError(f'{args} 预期 {reject or "成功"}\n{result.stderr[:1200]}\n{result.stdout[:300]}')
+
+
+def query(*args):
+    """同一进程内批查只读结果。退出码、标准流和异库运行仍用 cli。"""
+    with patch.object(sys, 'argv', [CLI, *map(str, args)]), patch.object(sys, 'path', sys.path.copy()):
+        commands = run_path(str(ROOT/CLI))
+        return commands['run'](commands['arguments']())
 
 
 def read(path):
@@ -73,13 +84,17 @@ class Baseline(unittest.TestCase):
         self.assertEqual(config['files'], {name: actual[name] for name in OUTPUTS})
         self.assertEqual(read(self.app/'design/LICENSE'), read(ROOT/'LICENSE'))
 
-    def test_source_project(self):
-        # Windows CI 用 -S 运行这一项。源码缺产物时只能提示重建，不能临时编译。
+    def source_copy(self):
         src = self.root/'源码 副本'
         for name in ('.agents', '.workbuddy', SYSTEM.name):
             shutil.copytree(ROOT/name, src/name, ignore=shutil.ignore_patterns('dist', 'design', 'index.html', '__pycache__'))
         for name in ('AGENTS.md', 'LICENSE', 'README.md', 'README.en.md'):
             shutil.copyfile(ROOT/name, src/name)
+        return src
+
+    def test_source_project(self):
+        # Windows CI 用 -S 运行这一项。源码缺产物时只能提示重建，不能临时编译。
+        src = self.source_copy()
         dist = src/SYSTEM.name/'dist'
         self.init(library=src, reject='--rebuild')
         self.assertFalse(dist.exists())
@@ -138,15 +153,26 @@ class Baseline(unittest.TestCase):
         from project import entry_dependencies
 
         portable = json.loads(read(DIST/'portable.json'))
-        for ext, files in zip(('css', 'js'), entry_dependencies(portable, ['effect-07', 'effect-09', 'effect-10', 'effect-21'])):
+        selected = ['effect-07', 'effect-09', 'effect-10', 'effect-21']
+        for ext, files in zip(('css', 'js'), entry_dependencies(portable, selected)):
             self.assertEqual(len(files), len(set(files)))
-            self.assertIn('toast.'+ext, files)
-            self.assertLess(files.index('overlay.'+ext), files.index('actions.'+ext))
+            for material in selected:
+                order = [files.index(name) for name in portable[material][ext]]
+                self.assertEqual(order, sorted(order), material)
 
         self.init()
         js = self.app/'design/index.js'
         original = snapshot(self.app)
-        self.assertNotIn('@import', read(self.app/'design/index.css'))
+        css = self.app/'design/index.css'
+        minimal = read(css)
+        self.assertNotIn('@import', minimal)
+        shared = ('[data-pds-theme-picker]>.pds-content-segment', '.pds-content-segment>button{position:relative',
+                  '--pds-sidebar-width:clamp(')
+        optional = ('.pds-reading{', '.pds-content-tabs{', '.pds-accordion{', '.pds-switch-track{')
+        for rule in shared:
+            self.assertIn(rule, minimal)
+        for rule in optional:
+            self.assertNotIn(rule, minimal)
         self.assertNotRegex(read(js), r"(?m)^import |window\.PersonalDesign|check-geometry|register\('(table|anchored)'")
         for symbol in ('mount', 'destroy', 'assetURL', 'PersonalDesign'):
             self.assertIn(symbol, read(self.app/'design/index.d.ts'))
@@ -156,11 +182,17 @@ class Baseline(unittest.TestCase):
         args = ('select', '--props', json.dumps(select['props']))
         self.assertEqual(cli('render', *args).strip(), select['example'])
         self.project('render', *args, reject='not-adopted')
-        self.settings(materials=['button', 'table', 'effect-08'])
+        for material in ('selection', 'effect-04', 'effect-52'):
+            self.assertIn('choice.css', entry_dependencies(portable, [material])[0], material)
+        self.settings(materials=['button', 'table', 'effect-08', 'page-layouts', 'selection', 'effect-04', 'effect-52'])
         self.assertTrue(json.loads(self.project('status'))['configChanged'])
         self.project('check', reject='stale-project')
         self.project('build')
         self.assert_delivery()
+        expanded = read(css)
+        for rule in shared + optional:
+            self.assertIn(rule, expanded)
+        self.assertEqual(expanded.count('.pds-accordion{'), 1)
         for name in ('table', 'anchored'):
             self.assertEqual(read(js).count(f"register('{name}'"), 1)
         self.assertEqual(self.project('render', *args).strip(), select['example'])
@@ -254,34 +286,104 @@ class Baseline(unittest.TestCase):
         self.assertIn('design/index.js', self.project('upgrade', '--apply', reject='conflict'))
         self.assertEqual(snapshot(self.app), edited)
 
+    def check_other_source(self, current):
+        baseline = self.settings()['baseline']
+
+        def lookup(*args):
+            result = query(*args, '--project', self.app)
+            self.assertEqual(result['baseline'], baseline, args)
+            self.assertEqual(result['library'], current, args)
+            self.assertTrue(result['notice'], args)
+            return result
+
+        with patch('project.compile_materials', side_effect=AssertionError('只读查询重编了项目')):
+            self.assertEqual(lookup('inspect')['materials'], ['button', 'table'])
+            self.assertEqual(lookup('brief', '工单列表')['theme'], 'neutral')
+            self.assertEqual(lookup('brief', 'U33')['id'], 'U33')
+            self.assertIn('effect-09', {r['id'] for r in lookup('search', '导出')['results']})
+            self.assertIn('<select ', lookup('describe', 'select', '--example')['example'])
+            report = lookup('check', '--profile', 'offline', '--entry', 'index.html')
+            self.assertEqual(report['pages'], ['index.html'])
+            self.assertIn('U30', {w['id'] for w in report['warnings']})
+
     def test_upgrade(self):
-        self.init('button', '--theme', 'neutral')
-        current = self.settings()['baseline']
+        # 同一次构建中，预览注释不影响任何项目，表格改动只影响选用了表格的项目。
+        src = self.source_copy()
+        preview = src/SYSTEM.name/'source/stage-preview.css'
+        preview.write_text(read(preview)+'\n/* Preview only. */\n', encoding='utf-8')
+        table = src/SYSTEM.name/'source/table.js'
+        marker = 'PersonalDesign.testTableRevision = 1;'
+        table.write_text(read(table)+'\n'+marker+'\n', encoding='utf-8')
+        subprocess.run([sys.executable, '-B', SYSTEM.name+'/build.py'], cwd=src, check=True, stdout=subprocess.PIPE)
+        self.init('button', '--theme', 'neutral', library=src)
         (self.app/'DESIGN.md').write_bytes('保留自定的分栏布局。'.encode())
         (self.app/'业务.txt').write_bytes(b'project data')
+        current = json.loads(read(DIST/'release.json'))
+        baseline = self.settings()['baseline']
+        self.assertEqual(current['version'], baseline['version'])
+        self.assertNotEqual(current['revision'], baseline['revision'])
         pristine = snapshot(self.app)
-        for key, other in [('revision', '0'*len(current['revision'])), ('version', '2.0.0-rc.1')]:
-            with self.subTest(key=key):
-                # 模拟旧库实际交付的文件及其散列。只改版本号无法让入口恢复原状。
-                js = self.app/'design/index.js'
-                js.write_bytes(b'// different build')
-                self.settings(baseline={**current, key: other},
-                              files={**self.settings()['files'], 'design/index.js': sha256(js.read_bytes()).hexdigest()})
-                before = snapshot(self.app)
-                status = json.loads(self.project('status'))
-                self.assertTrue(status['needsUpgrade'])
-                self.assertEqual(status[key], other)
-                self.assertEqual(status['target'], current)
-                self.project('build', reject='version-mismatch')
-                self.project('check', reject='version-mismatch')
-                self.project('render', 'button', '--props', '{"label":"保存"}', reject='version-mismatch')
-                plan = json.loads(self.project('upgrade'))
-                self.assertFalse(plan['applied'])
-                self.assertEqual(set(plan['replace']), {'design/index.js', 'design/project.json'})
-                self.assertEqual(snapshot(self.app), before)
-                self.assertTrue(json.loads(self.project('upgrade', '--apply'))['applied'])
-                self.assert_delivery()
-                self.assertEqual(snapshot(self.app), pristine)
+        status = json.loads(self.project('status'))
+        self.assertFalse(status['sameSource'])
+        self.assertFalse(status['needsUpgrade'])
+        self.assertEqual(query('check', '--project', self.app)['baseline'], baseline)
+        self.assertFalse(json.loads(self.project('build'))['changed'])
+        render = ('render', 'button', '--props', '{"label":"保存"}')
+        inline = ('inline', '--entry', 'index.html')
+        self.assertIn('>保存</button>', self.project(*render, notice=current['revision']))
+        js = self.app/'design/index.js'
+        original = js.read_bytes()
+        self.assertIn(original.decode().strip(), self.project(*inline))
+        self.assertEqual(snapshot(self.app), pristine)
+        js.unlink()
+        self.project('check', reject='missing-project-entry')
+        self.project('build')
+        self.assertEqual(snapshot(self.app), pristine)
+        js.write_bytes(b'// local changes')
+        edited = snapshot(self.app)
+        self.project('check', reject='stale-project')
+        self.project('build', reject='design/index.js')
+        self.project(*inline, reject='design/index.js')
+        self.project('upgrade', '--apply', reject='conflict')
+        self.assertEqual(snapshot(self.app), edited)
+        js.write_bytes(original)
+
+        self.settings(materials=['button', 'table'])
+        pending = snapshot(self.app)
+        self.project('build', reject='version-mismatch')
+        self.assertEqual(snapshot(self.app), pending)
+        self.project('build', library=src)
+        self.assertIn(marker, read(js))
+
+        # 第二次仅改变版本，五份产物完全相同，仍须显式换版。
+        entry = self.app/'index.html'
+        for source, changes in [(src, {'design/index.js', 'design/project.json'}), (ROOT, {'design/project.json'})]:
+            page = self.project(*inline, library=source)
+            page = page.replace('<script type="module">', '<h2>标题<br>换行</h2><script type="module">')
+            if source == ROOT:
+                self.settings(baseline=dict(current, version='2.0.0-rc.1'))
+            else:
+                entry.write_text(page+'<img src="missing.png">', encoding='utf-8')
+                self.project('check', reject='missing.png')
+            entry.write_text(page, encoding='utf-8')
+            before = snapshot(self.app)
+            status = query('status', '--project', self.app)
+            self.assertTrue(status['needsUpgrade'])
+            self.assertFalse(status['sameSource'])
+            self.assertEqual(status['baseline'], self.settings()['baseline'])
+            self.assertEqual(status['target'], current)
+            self.check_other_source(current)
+            for args in [('build',), render, inline]:
+                self.project(*args, reject='version-mismatch')
+            plan = json.loads(self.project('upgrade'))
+            self.assertFalse(plan['applied'])
+            self.assertEqual(set(plan['replace']), changes)
+            self.assertEqual(snapshot(self.app), before)
+            self.assertTrue(json.loads(self.project('upgrade', '--apply'))['applied'])
+            self.assert_delivery()
+            after = snapshot(self.app)
+            self.assertEqual({k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}, changes)
+            self.assertNotIn(marker, read(js))
 
     def test_interrupted_write(self):
         from export import install
@@ -442,6 +544,7 @@ class Baseline(unittest.TestCase):
         self.init('button,field,effect-08')
         css = read(self.app/'design/index.css')
         self.assertIn('.pds[data-pds-project="docs"]', css)
+        self.assertNotIn('.pds[data-pds-project]', css)
         self.assertNotRegex(css, r'\.pds-(demo|studio|catalog|reference|anchor-preview|material-reference|layout-sample)\b')
 
     def test_documents(self):
@@ -473,6 +576,45 @@ class Baseline(unittest.TestCase):
         summary = cli('describe', '--summary', 'field', 'select', '--compact')
         self.assertNotIn('\n', summary.rstrip())
         self.assertEqual([row['id'] for row in json.loads(summary)['materials']], ['field', 'effect-08'])
+
+    def test_task_queries(self):
+        handbook = read(SYSTEM/'index.html')
+        command = unescape(handbook.split('<pre id="guide-brief">', 1)[1].split('</pre>', 1)[0])
+        args = shlex.split(command)
+        self.assertEqual(args, ['python3', '-B', CLI, 'brief', '工单列表与批量选择'])
+        for name in ('README.md', 'README.en.md'):
+            self.assertIn(CLI+' brief "工单列表" --compact', read(ROOT/name))
+
+        def ids(rows):
+            return {row['id'] for row in rows}
+
+        data = query(*args[3:])
+        self.assertLessEqual({'table', 'effect-53'}, ids(data['materials']))
+        self.assertLessEqual({'G02', 'C06'}, data['review'].keys())
+        self.assertLessEqual({'U37', 'U47'}, data['retest'].keys())
+        self.assertIn('高频办公', data['business'])
+        self.assertIn('工务', data['pages'])
+        for phrase in ('工单列表，批量选择', '工单列表 批量选择', '工单列表以及批量选择'):
+            variant = query('brief', phrase)
+            for key in ('materials', 'review', 'retest', 'business', 'pages'):
+                self.assertEqual(variant[key], data[key], (phrase, key))
+        for phrase, required, rule in [('工单列表', {'table'}, 'G02'),
+                                       ('做一个带筛选的后台工单页面', {'table', 'field'}, 'C05'),
+                                       ('工单列表和筛选抽屉', {'table', 'effect-01'}, 'G02')]:
+            result = query('brief', phrase, '--compact')
+            self.assertLessEqual(required, ids(result['materials']), phrase)
+            self.assertIn('工务', result['pages'])
+            self.assertIn(rule, result['review'])
+            self.assertIn('U37', result['retest'])
+        self.assertLessEqual({'table', 'effect-53'}, ids(query('search', args[-1])['results']))
+        self.assertEqual(ids(query('brief', '08')['materials']), {'effect-08'})
+        self.assertEqual(ids(query('search', 'drag and drop')['results']), {'effect-55'})
+        self.assertFalse(query('search', '工、与、an、stable research')['results'])
+        menu = query('describe', 'select', 'dropdown', '--summary')['materials']
+        self.assertEqual([r['render'] for r in menu], ['select', 'dropdown'])
+        layout, table = query('describe', 'page-layouts', 'table', '--example')
+        self.assertIn('pds-columns', layout['example'])
+        self.assertIn('data-pds-table', table['example'])
 
     def test_offline_kit(self):
         from check_docs import delivery_archive, delivery_entries, delivery_guides, inventory, package_current, target

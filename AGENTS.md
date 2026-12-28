@@ -6,7 +6,7 @@
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 ```
 
-已有项目先读 `DESIGN.md` 和 `design/project.json`。优先在本地用 `status --project ../app` 核对 `baseline.version` 和 `baseline.revision`。缺少匹配库时可[从 GitHub 取指定版](README.md#找回指定版本)到独立缓存，核对指纹。项目运行不依赖联网，不自动换版。查询加 `--project ../app`，按 `business` 补业务逻辑，优先复测 `retest`。
+已有项目先读 `DESIGN.md` 和 `design/project.json`。查询和静态检查加 `--project ../app`，可跨版本使用。来源不同时会提示，建议来自当前库，文件按项目记录核对。按 `business` 补业务逻辑，优先复测 `retest`。
 
 <!-- pds:rules -->
 ## 每次都遵守
@@ -26,7 +26,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 
 按 `inspect --project ../app` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用 `inline --project ../app --entry index.html`。
 
-用 `describe select dropdown --summary` 对照单选和操作菜单，`describe select --example` 查参数。`brief U33` 查开关尺寸案例。增删材料改 `materials`，再运行 `build --project ../app`。换版先在目标库预演 `upgrade --project ../app`，确认后加 `--apply`。
+用 `describe select dropdown --summary` 对照单选和操作菜单，`describe select --example` 查参数。`brief U33` 查开关尺寸案例。
+
+用 `status --project ../app` 查差异。同版本可复现五个登记文件时无需升级。改 `materials` 后用[版本和指纹均匹配的原库](README.md#找回指定版本)运行 `build --project ../app`。换版先在目标库预演 `upgrade --project ../app`，确认后加 `--apply`。
 
 <!-- pds:library -->
 新项目只取明确列出的材料，例如 `init ../app --id app --materials table,select,field`。交付前运行 `check --project ../app`。
