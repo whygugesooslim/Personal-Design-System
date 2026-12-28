@@ -132,10 +132,11 @@ class Review:
             manual.append(action)
         result = dict(level='static-only', ran=sorted(self.ran), warnings=self.warnings, manual=manual)
         if manual:
-            result['remaining'] = ('整页任务先在浏览器看完整画面，暂时不读文字。第一眼看到什么，接着看哪里？'
-                                   '哪些内容抢了视线，画面下沿是否自然？若主次或等权关系不合预期，'
-                                   '或有本可避免的截断，重新分组、调整空间，必要时换布局，再看出问题的地方。'
-                                   '首次按 manual 实测适用项，局部修改只复查受影响处。')
+            result['remaining'] = ('首次按 manual 实测，局部修改只查受影响处。'
+                                   '整页尚未看图或构图有变时，把完整视口截图缩到文字难辨，看第一眼落在哪里。'
+                                   '比较预期主体和全图最抢眼的其他区域，等权时看有无意外偏重。'
+                                   '若不符，调整表现或布局后再看。回到原尺寸核对下沿和操作。'
+                                   '未能看图须注明视觉效果未验证。')
         return result
 
 

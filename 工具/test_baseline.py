@@ -729,7 +729,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         good = check('[data-theme=custom] .hills{fill:currentColor}')
         self.assertLessEqual({'U41', 'U42'}, {item['id'] for item in good['manual']})
         self.assertFalse({'U24', 'U41', 'U42'} & set(good['ran']))
-        self.assertRegex(good['remaining'], '第一眼.*下沿.*局部修改')
+        for cue in ('局部修改只查受影响处', '截图', '比较预期主体', '未验证'):
+            self.assertIn(cue, good['remaining'])
         self.assertFalse(good['warnings'])
         filters = {'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
                    '[data-theme=custom] figure': 'grayscale(100%)', 'img': 'grayscale(1.0)',
