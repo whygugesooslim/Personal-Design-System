@@ -286,7 +286,7 @@ def layout_inputs(sample, n):
         sample('U51',[sorted(n.classes),[a.get(k) for k in states],stamp(a.get('style',''))],lambda _: '',True)
 
 
-def attributes(review, path, doc, navigation, business, images):
+def attributes(review, path, doc, navigation, business, images, *, require_scope=True):
     for n in doc.nodes:
         tag,a,at = n.tag,n.a,n.where()
         def sample(code,value,test,watch=False):
@@ -460,7 +460,7 @@ def attributes(review, path, doc, navigation, business, images):
                                                       '即时结果计数使用了滚动数字'))
         if tag=='main':
             sample('U24',bool(n.children or n.text),lambda v:problem(not v,'静态主区为空，请确认渲染后的内容与恢复路径'))
-        if tag=='body' and (business or n.has('pds')):
+        if require_scope and tag=='body' and (business or n.has('pds')):
             sample('U17',any(v.has('data-pds-project') and v.has('pds') for v in doc.nodes),
                    lambda v:problem(not v,'真实页面缺少共用样式作用域'))
 
@@ -1062,7 +1062,7 @@ def sample_baseline(review,path,system,runtime):
 
 
 def static_coverage(doc, project):
-    """Count declared project roots and non-hidden controls without inferring script output."""
+    """Count static controls within a project, or across a standalone page."""
     roots=controls=0
     owners,hidden={},set()
     for node in doc.nodes:
@@ -1076,13 +1076,13 @@ def static_coverage(doc, project):
                 or re.search(r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b',a.get('style',''),re.I)):
             hidden.add(node)
             continue
-        if owner!=project or tag=='input' and a.get('type','').lower()=='hidden':
+        if (project is not None and owner!=project) or tag=='input' and a.get('type','').lower()=='hidden':
             continue
         if (tag in ('button','input','textarea','select','summary') or tag=='a' and 'href' in a
                 or a.get('role') in ('button','checkbox','combobox','link','menuitem','radio','slider','switch','tab','textbox')
                 or a.get('contenteditable') in ('','true')):
             controls+=1
-    return dict(roots=roots,controls=controls)
+    return dict(controls=controls) if project is None else dict(roots=roots,controls=controls)
 
 
 def page_inputs(site, page, base):
@@ -1130,7 +1130,8 @@ def batch_recovery(review, path, doc):
 
 
 def audit(site, pages, base, system, config, *, library=False, full=False, sample_pages=(), readonly=False):
-    """Structural safety is enforced by the caller. These findings are advisory."""
+    """Advisory checks. With no config, only inspect the delivery's own pages and styles."""
+    delivery=config is None
     review=Review(site.root,system.get('feedback',{}))
     nav, motion, coverage = [], [], {}
     runtime = ''
@@ -1138,31 +1139,32 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
         runtime=script_body('runtime.js',inside(base,base/'runtime.js').read_text(encoding='utf-8')).strip()
     catalog_path = inside(base,base/'catalog.json')
     registry = json.loads(catalog_path.read_text(encoding='utf-8')) if pages else {}
-    embedded=config.get('baseline',{}).get('mode')=='runtime'
+    embedded=not delivery and config.get('baseline',{}).get('mode')=='runtime'
     if embedded:
         catalog_path=site.root/'design/project.json'
     catalog = registry.get('cases',[])
-    foundations={item['id'] for item in system['foundations']}
-    for name,profile in registry.get('profiles',{}).items():
-        review.add('U24',catalog_path,name,[profile.get('layout','').strip(),profile.get('foundation') in foundations,
-                   bool(profile.get('checks')) and set(profile['checks'])<=system['feedback'].keys()],
-                   lambda v:problem(not all(v),'整页场景缺少布局建议、基础组件或对应复查案例'))
+    if not delivery:
+        foundations={item['id'] for item in system['foundations']}
+        for name,profile in registry.get('profiles',{}).items():
+            review.add('U24',catalog_path,name,[profile.get('layout','').strip(),profile.get('foundation') in foundations,
+                       bool(profile.get('checks')) and set(profile['checks'])<=system['feedback'].keys()],
+                       lambda v:problem(not all(v),'整页场景缺少布局建议、基础组件或对应复查案例'))
     for path in sorted(pages):
         doc=Markup()
         doc.feed(site.overrides.get(path) if path in site.overrides else path.read_text(encoding='utf-8'))
         doc.close()
         label=path.relative_to(site.root).as_posix()
         if not library:
-            coverage[label]=static_coverage(doc,config['id'])
-        business = not library and path!=site.root/'design/reference.html'
-        attributes(review,path,doc,nav,business,site.docs[path].images)
+            coverage[label]=static_coverage(doc,None if delivery else config['id'])
+        business = delivery or not library and path!=site.root/'design/reference.html'
+        attributes(review,path,doc,nav,business,site.docs[path].images,require_scope=not delivery)
         if business or path in sample_pages:
             review.pages[label]=page_inputs(site,path,base)
-            if business and (site.docs[path].dynamic or site.profile=='host' and not coverage[label]['controls']):
+            if business and not delivery and (site.docs[path].dynamic or site.profile=='host' and not coverage[label]['controls']):
                 review.add('U45',path,'动态挂载',config['id'],lambda _: '',observe=True)
             batch_recovery(review,path,doc)
             motion.append(inspect_actions(review,path,doc,catalog,gallery=library and path.parent.name=='动效演示台-v1',
-                                          selected=None if library else config.get('materials',[])))
+                                          selected=None if library or delivery else config.get('materials',[])))
     for path,at,brand,links,current in nav:
         review.add('U26',path,at,[brand,links,current,nav[0][2],nav[0][3]],
                    lambda v:problem(v[2]!=1 or v[:2]!=v[3:],'顶栏品牌、入口顺序、目标或当前页标记不一致'))
@@ -1170,11 +1172,14 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
     if embedded and site.profile=='host':
         baseline=bundled_styles(inside(site.root,site.root/'design/index.css').read_text(encoding='utf-8'))
     for path,doc in sorted(site.docs.items()):
-        if not doc.css_blocks or base in path.parents or path.name=='index.css' and path.parent.name=='design':
+        if not doc.css_blocks:
             continue
-        # Preview dependencies are fingerprinted in shared(), not business CSS overrides.
-        if path.parent == site.root/'design/preview' and path.name in PREVIEW_FILES:
-            continue
+        if not delivery:
+            if base in path.parents or path.name=='index.css' and path.parent.name=='design':
+                continue
+            # Preview dependencies are fingerprinted in shared(), not business CSS overrides.
+            if path.parent == site.root/'design/preview' and path.name in PREVIEW_FILES:
+                continue
         if path.suffix.lower() in ('.html','.htm') and path not in pages:
             continue
         if library and path.parent.parent==site.root/'整页样板':
@@ -1183,12 +1188,13 @@ def audit(site, pages, base, system, config, *, library=False, full=False, sampl
             continue
         if not library or path in pages or path.name=='catalog.css':
             css(review,path,doc.css_blocks,baseline=baseline,project=config.get('id') if site.profile=='host' else None)
-    settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
+    if not delivery:
+        settings(review,system,base/'system.json' if library else site.root/'design/project.json',config)
     # Projects exercise controls found on business pages. The bundled implementation
     # and the reference gallery alone do not establish use of any of those controls.
-    if not embedded:
+    if not embedded and not delivery:
         shared(review,base,system,library=library,observe=library)
-    result=review.run(full,cache=None if embedded or readonly else 'pds-library-review.json' if library else CACHE)
+    result=review.run(full,cache=None if delivery or embedded or readonly else 'pds-library-review.json' if library else CACHE)
     if result['manual']:
         current=[item['id'] for item in result['manual'] if item['id'] in result['ran']]
         older=len(result['manual'])-len(current)

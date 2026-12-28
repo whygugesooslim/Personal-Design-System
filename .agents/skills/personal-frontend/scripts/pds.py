@@ -848,8 +848,10 @@ def checked_pages(site, root, entries, base=None):
     for page in dict.fromkeys(candidates):
         if page.suffix.lower() not in {'.html','.htm'}:
             raise Failure('invalid-entry','--entry 只接受 HTML 入口。')
-        site.inspect(page)
+        doc=site.inspect(page)
         if site.profile=='offline':
+            if entries and not doc.has_markup:
+                raise Failure('invalid-entry',page.relative_to(root).as_posix()+' 未发现 HTML 标签。')
             site.check_offline_page(page)
         pages.append(page)
     return pages
@@ -861,6 +863,23 @@ def page_dependencies(site, root, pages):
         Path(os.path.relpath(f,root)).as_posix() for f in site.reachable([page])-{page}) for page in pages}
 
 
+def check_delivery(root, entries):
+    """An explicit read-only check of real files, without assuming a project installation."""
+    site=Site(root,profile='offline')
+    paths=checked_pages(site,root,entries)
+    site.finish()
+    system=read(inside(SOURCE,DIST/'system.json'))
+    review=audit(site,paths,DIST,system,None)
+    dependencies=page_dependencies(site,root,paths)
+    remaining='仅静态检查所列成品页面的结构和本地依赖。请双击打开各页，实测离线加载、视觉与交互。'
+    if site.deferred:
+        remaining+='按 deferred 核对运行时依赖。'
+    return {'ok':True,'profile':'offline','target':'delivery','managed':False,
+            'pages':list(dependencies),'businessPages':list(dependencies),'dependencies':dependencies,
+            'status':'warning' if review['warnings'] else 'review','deferred':sorted(site.deferred),
+            **review,'remaining':remaining+review.get('remaining','')}
+
+
 def check_project(path, full=False, *, profile='project', entries=(), web_root=None):
     host = profile=='host'
     targeted = profile=='offline' and bool(entries)
@@ -868,8 +887,20 @@ def check_project(path, full=False, *, profile='project', entries=(), web_root=N
         raise Failure('missing-entry','宿主模式要用 --entry 指定项目内的 HTML 入口。')
     if not host and (web_root is not None or entries and not targeted):
         raise Failure('invalid-profile','--entry 适用于 --profile offline 或 host，--web-root 仅适用于 host。')
-    project=open_project(path,require_source=True)
-    root,config_path,config,base=project.root,project.path,project.config,project.base
+    root=boundary(path)
+    # Decide before resolving. A broken configuration, lock or fixed copy must fail as a project.
+    if not LOCAL and not inside(root,root/CONFIG).exists():
+        if not root.is_dir():
+            raise Failure('invalid-input-or-dependency','交付目录不存在或不是目录：'+str(root))
+        if (inside(root,root/LOCK).exists() or
+                inside(root,root/'system/pds_review.py').is_file() and inside(root,root/'system/release.json').is_file()):
+            raise Failure('invalid-input-or-dependency','项目缺少 design/project.json，请从项目历史恢复原配置。')
+        if not targeted:
+            command='check --project '+json.dumps(root.as_posix(),ensure_ascii=False)+' --profile offline --entry index.html'
+            raise Failure('invalid-input-or-dependency','缺少 design/project.json。仅检查成品请用 '+command+'，将 index.html 换成实际入口。')
+        return check_delivery(root,entries)
+    project=open_project(root,require_source=True)
+    config_path,config,base=project.path,project.config,project.base
     entry=checked_entry(project,targeted=targeted)
     js, css = config_path.parent/'index.js', config_path.parent/'index.css'
     public = inside(root, root/(web_root or '.'))
@@ -1030,7 +1061,7 @@ def main():
             p.description='按 scope 设置页面根，按 entry 引入项目文件。完整副本在项目内运行，轻量项目从取用源加 --project 项目目录。'
         if name=='check':
             p.add_argument('--profile',choices=('project','host','offline'),default='project')
-            p.add_argument('--entry',action='append',default=[],help='offline 或 host 的 HTML 入口，相对项目根，可重复')
+            p.add_argument('--entry',action='append',default=[],help='相对目录根的 HTML 入口，可重复。offline 只读检查指定项目页面或无配置成品，host 检查构建入口')
             p.add_argument('--web-root',help='宿主构建产物根目录，相对项目根')
             p.add_argument('--full',action='store_true',help='影响范围不明时重跑全部适用的静态检查')
         if name=='render':
@@ -1079,7 +1110,7 @@ def main():
         elif args.command=='check':
             if not LOCAL and Path(args.project).resolve()==LIBRARY:
                 if args.profile=='host' or args.entry or args.web_root:
-                    raise Failure('invalid-profile','宿主模式只检查取用后的项目，请指定 --project。')
+                    raise Failure('invalid-profile','检查指定入口时请用 --project 指定项目或成品目录。')
                 checker=inside(LIBRARY,LIBRARY/'工具/check_docs.py')
                 if checker.is_file():
                     sys.path.insert(0,str(checker.parent))

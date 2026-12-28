@@ -59,6 +59,7 @@ class Document(HTMLParser):
         self.inline = None
         self.inline_entries = inline_entries or {}
         self.embedded = set()
+        self.has_markup = False
         self.inert_depth = 0
         self.expected_entry = None
         self.dynamic = self.external_module = self.request = False
@@ -98,6 +99,7 @@ class Document(HTMLParser):
             self.dynamic=True
 
     def handle_starttag(self, tag, attrs):
+        self.has_markup = True
         a = {key: val or '' for key, val in attrs}
         # A dependency set loses load order. Keep tag order relative to inline
         # blocks too, including script flags, stylesheet media and event handlers.
@@ -261,7 +263,7 @@ class Site:
             if doc.dynamic and not self.strict(path):
                 self.deferred.add('确认动态模块或资源地址：'+path.relative_to(self.root).as_posix())
             for kind, url in doc.urls:
-                if kind=='request' and ext in SOURCE and self.profile=='offline' and self.protected:
+                if kind=='request' and ext in SOURCE and self.profile=='offline':
                     # Window.fetch resolves relative to the document, not the module importing it.
                     doc.page_requests.append(url)
                     self.pending_requests.add(path)
@@ -364,7 +366,9 @@ class Site:
                 self.link(page,url,'request')
         scripts=[self.docs[p] for p in paths]
         if any(doc.external_module for doc in scripts):
-            self.deferred.add(f'{label} 引用了外部模块。用本地服务确认挂载，双击交付需内嵌入口及业务模块并实测。')
+            hint=('用本地服务确认挂载，双击交付需内嵌入口及业务模块并实测。' if self.protected
+                  else '请双击打开页面，实测模块加载和相关操作。')
+            self.deferred.add(f'{label} 引用了外部模块。'+hint)
         if any(doc.dynamic or doc.request for doc in scripts):
             self.deferred.add(f'{label} 含动态加载或业务请求。双击打开后在浏览器确认实际资源和操作结果。')
 

@@ -2275,6 +2275,97 @@ mount(document);''')
             with self.assertRaisesRegex(ValueError,'notes.md'):
                 check_tree({tool})
 
+    def test_offline_delivery_entries(self):
+        kit=isolated_kit(self.root,'Windows',self.root/'offline.zip')
+        root=self.root/'成品 目录'
+        root.mkdir()
+        args=('check','--project',str(root))
+        chosen=(*args,'--profile','offline','--entry','index.html')
+        hint=json.loads(command(kit,*args,success=False))
+        self.assertEqual(hint['error'],'invalid-input-or-dependency')
+        self.assertIn('--profile offline --entry index.html',hint['message'])
+        self.assertIn('index.html',command(kit,*chosen,success=False))
+        self.assertFalse(list(root.iterdir()))
+        page=root/'index.html'
+        write(root,page,'<!doctype html><body><main><button>保存</button></main></body>')
+        single=json.loads(command(ROOT,*chosen))
+        self.assertEqual((single['target'],single['managed'],single['level']),('delivery',False,'static-only'))
+        self.assertEqual(single['dependencies'],{'index.html':[]})
+        self.assertEqual(single['staticCoverage'],{'index.html':{'controls':1}})
+        self.assertNotIn('projectId',single)
+        self.assertNotIn('portableMaterials',single)
+        self.assertNotIn('PersonalDesign',single['remaining'])
+        self.assertIn('实测',single['remaining'])
+        self.assertFalse(single['warnings'])
+        self.assertEqual(list(root.iterdir()),[page])
+        for folder in ('design','sub','scripts'):
+            (root/folder).mkdir()
+        write(root,root/'design/index.css','@import "theme.css";')
+        write(root,root/'design/theme.css','main{background:url(../cover.svg)}')
+        write(root,root/'cover.svg','<svg></svg>')
+        write(root,root/'scripts/data.js','fetch("./data.txt")')
+        write(root,root/'other.html','<img src="missing.png">')
+        html=('<link rel="stylesheet" href="design/index.css"><body><main><input type="search">'
+              '<button>导出</button></main><script src="scripts/data.js"></script></body>')
+        write(root,page,html)
+        write(root,root/'data.txt','甲')
+        write(root,root/'sub/detail.htm',html.replace('href="','href="../').replace('src="','src="../'))
+        write(root,root/'sub/data.txt','乙')
+        multi=(*chosen,'--entry','sub/detail.htm','--entry','index.html','--compact')
+        def snapshot():
+            return {p.relative_to(root):(p.stat().st_mtime_ns,p.read_bytes() if p.is_file() else None)
+                    for p in root.rglob('*')}
+        before=snapshot()
+        report=json.loads(command(kit,*multi,script=OTHER))
+        self.assertEqual(report,json.loads(command(ROOT,*multi,'--full')))
+        self.assertEqual(before,snapshot())
+        self.assertEqual(report['pages'],['index.html','sub/detail.htm'])
+        common={'design/index.css','design/theme.css','cover.svg','scripts/data.js'}
+        self.assertEqual(set(report['dependencies']['index.html']),common|{'data.txt'})
+        self.assertEqual(set(report['dependencies']['sub/detail.htm']),common|{'sub/data.txt'})
+        self.assertEqual({item['id'] for item in report['warnings']},{'U17','U34'})
+        self.assertTrue(all('导出' in w['reason'] for w in report['warnings'] if w['id']=='U17'))
+        self.assertEqual(report['manual'][0]['pages'],report['pages'])
+        self.assertTrue(any('业务请求' in item for item in report['deferred']))
+        self.assertFalse(any('status' in item for row in report['motion'] for item in row['suggestions']))
+        (root/'sub/data.txt').unlink()
+        self.assertIn('data.txt',command(kit,*multi,success=False))
+        self.assertEqual(json.loads(command(kit,*chosen))['pages'],['index.html'])
+        (root/'cover.svg').unlink()
+        self.assertIn('cover.svg',command(kit,*chosen,success=False))
+
+    def test_offline_delivery_rejections(self):
+        root=self.root/'成品'
+        root.mkdir()
+        args=('check','--project',str(root))
+        chosen=(*args,'--profile','offline','--entry','index.html')
+        page=root/'index.html'
+        write(root,page,'<main>目录</main>')
+        write(self.root,self.root/'outside.html','<main>页</main>')
+        write(root,root/'style.css','main{}')
+        for options in (('--profile','offline'),('--entry','index.html'),('--profile','host','--entry','index.html')):
+            command(ROOT,*args,*options,success=False)
+        for entry in ('style.css','not-found.html','../outside.html',str(page),''):
+            command(ROOT,*chosen,'--entry',entry,success=False)
+        self.assertIn('invalid-profile',command(ROOT,*chosen,'--web-root','.',success=False))
+        for html in ('','text','<img src="//cdn.invalid/asset">','<a href="https:'+'//example.invalid">说明</a>',
+                     '<link rel="stylesheet" href="missing.css">','<script>import "./missing.js"</script>',
+                     '<img src="../outside.html">','<label for="gone">名称</label>','<a href="#missing">位置</a>',
+                     '<i id="x"></i><i id="x"></i>','<style>main{background:url(/image.png)}</style>'):
+            write(root,page,html)
+            with self.subTest(html=html):
+                self.assertFalse(json.loads(command(ROOT,*chosen,success=False))['ok'])
+        write(root,page,'<main>目录</main>')
+        (root/'design').mkdir()
+        for name in ('design/project.json','design/pds.lock.json'):
+            write(root,root/name,'{')
+            command(ROOT,*chosen,success=False)
+            (root/name).unlink()
+        (root/'system').mkdir()
+        write(root,root/'system/pds_review.py','')
+        write(root,root/'system/release.json','{}')
+        self.assertIn('恢复原配置',command(ROOT,*chosen,success=False))
+
     def test_offline_project_entries(self):
         kit=isolated_kit(self.root,'Mac',self.root/'offline.zip')
         for mode in ('runtime','full'):
