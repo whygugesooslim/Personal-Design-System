@@ -156,9 +156,7 @@ body.pds-catalog{
 .lab-info .lab-meta,.lab-info .lab-english,.lab-info .lab-note{font-size:13px;color:var(--pds-muted)}
 .lab-info .lab-english{margin:2px 0 18px}
 .lab-info h2{font-size:24px;font-weight:600;line-height:1.45;margin:0}
-.lab-examples,.lab-info .pds-disclosure{border-top:1px solid var(--rule)}
-.lab-examples{padding:18px 0 4px}
-.lab-examples h3{font-size:15px;margin:0 0 12px;font-weight:600}
+.lab-info .pds-disclosure{border-top:1px solid var(--rule)}
 .lab-example{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;margin-bottom:14px}
 .lab-example>div{gap:2px;font-weight:500}
 .lab-example .pds-icon{width:14px;height:14px}

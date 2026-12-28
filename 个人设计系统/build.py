@@ -266,7 +266,8 @@ def source_stamp(files):
     """The source checkout also tracks documentation, tools and previews."""
     base = ROOT.parent
     inputs = {ROOT/name for name in ('build.py','export.py',*TOOLS,'templates/DESIGN.md','templates/project.json',
-              'materials/catalog.json','source/lessons.json','source/system.json','source/stage-preview.css')}
+              'materials/catalog.json','source/lessons.json','source/system.json','source/site-navigation.json',
+              'source/stage-preview.css')}
     inputs.update(ROOT/'source'/p.name for p in files
                   if p.parent == ROOT/'dist' and p.name != 'tokens.css' and p.suffix != '.json')
     inputs.update(p for p in inside(ROOT, ROOT/'examples').iterdir() if p.suffix in ('.py','.js'))
@@ -274,7 +275,7 @@ def source_stamp(files):
     inputs.add(base/'LICENSE')
     content = {p.relative_to(base).as_posix():inside(base,p).read_text(encoding='utf-8') for p in inputs}
     guide = inside(base, base/'AGENTS.md').read_text(encoding='utf-8')
-    content['AGENTS.md'] = [line for line in marked(guide,'rules')[1].splitlines() if line.strip()]
+    content['AGENTS.md'] = marked(guide,'brief')[1].strip()
     content.update((p.relative_to(base).as_posix(), text) for p,text in files.items())
     return stamp(content)+'\n'
 
@@ -311,6 +312,9 @@ def release_files():
     for name, value in control_geometry(system, system['tokens']['button-height']['value']).items():
         system['tokens'][name]['value'] = value
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
+    samples = json.loads((ROOT/'source/site-navigation.json').read_text(encoding='utf-8'))['samples']
+    covers = {name: f"整页样板/{page.get('folder','03_动效素材库')}/{page.get('cover','桌面.jpg')}"
+              for name,page in samples.items()}
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
     signals = channels(ROOT)
@@ -348,7 +352,7 @@ def release_files():
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
     for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases,
-                                    'profiles':catalog['profiles'], 'workflows':catalog['workflows']}),
+                                    'covers':covers, 'workflows':catalog['workflows']}),
                        ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     release = dict(version=system['version'], revision=implementation_revision(system, portable))

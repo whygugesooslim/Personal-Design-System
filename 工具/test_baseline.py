@@ -727,7 +727,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
 
         good = check('[data-theme=custom] .hills{fill:currentColor}')
         self.assertLessEqual({'U41', 'U42'}, {item['id'] for item in good['manual']})
-        self.assertFalse({'U41', 'U42'} & set(good['ran']))
+        self.assertFalse({'U24', 'U41', 'U42'} & set(good['ran']))
+        self.assertRegex(good['remaining'], '第一眼.*下沿.*局部修改')
         self.assertFalse(good['warnings'])
         filters = {'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
                    '[data-theme=custom] figure': 'grayscale(100%)', 'img': 'grayscale(1.0)',
@@ -811,26 +812,30 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertLessEqual({'G02', 'C06'}, data['review'].keys())
         self.assertLessEqual({'U37', 'U47'}, data['retest'].keys())
         self.assertIn('高频办公', data['business'])
-        self.assertIn('工务', data['pages'])
+        self.assertFalse(data['pages'])
         for phrase in ('工单列表，批量选择', '工单列表 批量选择', '工单列表以及批量选择'):
             variant = query('brief', phrase)
             for key in ('materials', 'review', 'retest', 'business', 'pages'):
                 self.assertEqual(variant[key], data[key], (phrase, key))
         for phrase, required, rule in [('工单列表', {'table'}, 'G02'),
-                                       ('做一个带筛选的后台工单页面', {'table', 'field'}, 'C05'),
+                                       ('做一个带筛选的后台工单页面', {'field'}, 'C05'),
                                        ('工单列表和筛选抽屉', {'table', 'effect-01'}, 'G02')]:
             result = query('brief', phrase, '--compact')
             self.assertLessEqual(required, ids(result['materials']), phrase)
-            self.assertIn('工务', result['pages'])
+            self.assertFalse(result['pages'])
             self.assertIn(rule, result['review'])
-            self.assertIn('U37', result['retest'])
+            if 'table' in required:
+                self.assertIn('U37', result['retest'])
         self.assertLessEqual({'table', 'effect-53'}, ids(query('search', args[-1])['results']))
         weight = query('brief', '视觉权重')
         self.assertIn('G02', weight['review'])
         self.assertIn('U50', weight['retest'])
         ledger = query('brief', '个人记账应用 月度收支汇总 支出分类 趋势图')
-        self.assertIn('刻度', ledger['pages'])
-        self.assertLessEqual({'U42', 'U50'}, ledger['retest'].keys())
+        self.assertIn('G02', ledger['review'])
+        self.assertFalse(ledger['pages'])
+        self.assertEqual(set(query('brief', '样板 刻度')['pages']), {'刻度'})
+        self.assertNotIn('effect-12', ids(query('search', '数据概览')['results']))
+        self.assertEqual(ids(query('brief', '12')['materials']), {'effect-12'})
         self.assertEqual(ids(query('brief', '08')['materials']), {'effect-08'})
         self.assertEqual(ids(query('search', 'drag and drop')['results']), {'effect-55'})
         self.assertFalse(query('search', '工、与、an、stable research')['results'])

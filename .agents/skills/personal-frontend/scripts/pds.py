@@ -166,7 +166,7 @@ def describe(args, items, release, project):
             rows.append(dict(query=name, **row))
             continue
         contract = {k:v for k,v in item.items() if k not in
-                    ('controls','sampleProps','props','example','portable','layout','marker','direct','intents')}
+                    ('controls','sampleProps','props','example','portable','layout','marker','direct','intents','applications')}
         contract.update(boundary=row['use'], renderers=index.renderers(item))
         data = dict(release, id=item['id'], status=row['status'], contract=contract)
         if project:
@@ -202,7 +202,13 @@ def brief(query, items, system, catalog, release, project):
         return dict(release, id=code, feedback=match[0].strip(), targets=record['targets'], checks=record['via'])
     config = project.config if project else {}
     guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
-    rules = [s for s in marked(guide,'rules')[1].splitlines() if s.strip()]
+    rules = [marked(guide,'brief')[1].strip()]
+    sample = re.fullmatch(r'样板\s+(\S+)', query.strip())
+    if sample and sample[1] in catalog['covers']:
+        image = catalog['covers'][sample[1]]
+        if not (LIBRARY/image).is_file():
+            image = f"https://github.com/whygugesooslim/Personal-Design-System/blob/v{release['version']}/{image}"
+        return dict(release, rules=rules, pages={sample[1]:image}, materials=[], review={}, business={}, retest={})
     terms = index.keywords(query, items, catalog)
     rows = [summary(item, option, project) for item,option in index.search(items,catalog,terms,brief=True)]
     data = dict(release, rules=rules, materials=rows, theme=config.get('theme',system['project']['theme']))
@@ -229,34 +235,11 @@ def brief(query, items, system, catalog, release, project):
     # Rules can also mention words outside the material catalog.
     rule_terms = (*terms, index.key(query))
     data['review'] = {r['id']:r['rule']+' '+r['check'] for r in system['rules'] if index.relevant(rule_terms,r['id'],r)}
-    data['pages'] = {n:r['layout'] for n,r in catalog['profiles'].items() if index.relevant(terms,n,r,exact=True)}
-    if '刻度' in data['pages'] or 'effect-12' in ids:
-        repo = 'https://github.com/whygugesooslim/Personal-Design-System'
-        tag = 'v'+release['version']
-        gallery = '动效演示台-v1/index.html'
-        demo = '多组信息可参考 12 号，用同一周的数据比较各店销量，或先看合计再看贡献。'
-        if not (LIBRARY/gallery).is_file():
-            demo += f'本地缺少演示页，可取 `{repo}/tree/{tag}` 的源码，按 README 构建。'
-        demo += f'在源码库的本机预览中打开 `{gallery}#effect-12`。'
-        if '刻度' in data['pages']:
-            image = '整页样板/05_数据分析与可视化/桌面.jpg'
-            if not (LIBRARY/image).is_file():
-                image = f'{repo}/blob/{tag}/{image}'
-            data['pages']['刻度'] += f'整页图见 `{image}`。'+demo
-        else:
-            next(row for row in rows if row['id']=='effect-12')['use'] += demo
+    data['pages'] = {}
     data['business'] = {n:r['goal'] for n,r in catalog['workflows'].items()
-                        if index.relevant(terms,n,r,exact=True) or any(p in data['pages'] for p in r.get('samples',()))}
-    checks = set()
-    for name in data['pages']:
-        profile = catalog['profiles'][name]
-        checks.update(profile['checks'])
-        foundation = profile['foundation']
-        if foundation not in ids:
-            rows.append(summary(require(items, foundation, explicit=True), {}, project))
-            ids.add(foundation)
+                        if index.relevant(terms,n,r,exact=True)}
     data['retest'] = {n:r['check'] for n,r in feedback.items()
-                      if n in checks or index.relevant(rule_terms,n,r) or
+                      if index.relevant(rule_terms,n,r) or
                       (not r.get('terms') and not ids.isdisjoint(r['targets']))}
     if not project:
         data['next'] = '用 describe 材料 --example 查用法。init --materials 只填写选定的编号或别名。'

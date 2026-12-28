@@ -98,7 +98,7 @@ def toolbar(data):
     counts=Counter(c['adoption'] for c in data['cases'])
     counts['all']=len(data['cases'])
     tabs=''.join(f'<button type="button" data-value="{mode}" aria-selected="{str(mode=="all").lower()}">{name} <span class="lab-count">{counts[mode]}</span></button>' for mode,name in ADOPTIONS.items())
-    order=ui.segment([dict(label='整页优先',value='pages'),dict(label='编号顺序',value='number')],label='浏览顺序')
+    order=ui.segment([dict(label='常用优先',value='common'),dict(label='编号顺序',value='number')],label='浏览顺序')
     settings=ui.popover('浏览顺序',f'''<div id="ordering">{order}</div>
       <div class="lab-tool-export" data-pds-copy-group><b>整库资料</b>
       <button type="button" class="pds-button pds-button--compact" id="copy-all" data-pds-copy>复制说明</button>
@@ -145,7 +145,7 @@ def card(c, fragment):
         <div class="lab-card-actions">{compare}{star}</div>
       </header>
       {fragment}
-      <div class="lab-card-caption"><span>{e(c["intents"][0])}</span>
+      <div class="lab-card-caption"><span>{e(c.get("caption",c["intents"][0]))}</span>
         <button class="pds-button pds-button--quiet" data-detail aria-controls="inspector" aria-expanded="false" aria-label="查看{title}资料"><span data-pds-sweep>资料</span>{icon('chevron')}</button>
       </div>
     </article>'''
@@ -164,11 +164,11 @@ def application_links(c):
             href+='#grid'
         row=link(name,href,c['id']+'-'+name,True)
         entries.append(f'<div class="lab-example" data-project="{e(name)}"><div>{row}{icon("external")}</div><p>{e(action)}</p></div>')
-    return '<section class="lab-examples"><h3>整页实例</h3>'+''.join(entries)+'</section>' if entries else ''
+    return ui.disclosure('整页实例',''.join(entries),trusted_html=True,ident=c['id']+'-samples') if entries else ''
 
 
 def page_examples():
-    # Only the original desktop images are offered, and only when a search narrows to one item.
+    # Only show the original desktop images when explicitly browsing examples.
     links=[]
     for name,page in SAMPLES.items():
         if 'folder' not in page:
@@ -243,18 +243,26 @@ def sample_gallery(site, cases, version):
     header=site_header(site,prefix='../',current='整页样板',
                           search=studio_search('搜索样板与动效','搜索样板、动效或操作，如「分派」'))
     samples=site['samples']
-    profiles=json.loads((SYSTEM/'dist/catalog.json').read_text(encoding='utf-8'))['profiles']
+    # Preserve the reading order within the full-page gallery only.
+    highlights={
+        '间页': (62,18,45,47,5,10,9,1),
+        '工务': (63,18,53,54,1,7,59,9),
+        '动效库': (18,5,52,53,60),
+        '光册': (10,38,68,62,5,9,47,59),
+        '刻度': (41,62,1,18,47,5,9),
+        '叠印': (55,18,52,4,62,1,2,9,47,59)
+    }
     views=json.loads((ROOT.parent/'工具/viewports.json').read_text(encoding='utf-8'))
     modes=[{'label':view['label'],'value':key} for key,view in views.items()]
     sizes=json.dumps({key:[view['width'],view['height']] for key,view in views.items()})
     pages=[];entries=[];groups=[]
     for order,(project,page) in enumerate(samples.items()):
         code,title,symbol=page['id'],page['title'],page['icon']
-        url,priority=sample_url(page),profiles[project]['priority']
+        url,first=sample_url(page),highlights.get(project,())
         actions=[item for item in cases if project in item['applications']]
         if not actions:
             raise ValueError(f'{project} 未登记实际用到的动效')
-        actions.sort(key=lambda c: priority.index(c['number']) if c['number'] in priority else 100+c['number'])
+        actions.sort(key=lambda c: first.index(c['number']) if c['number'] in first else 100+c['number'])
         entries.append((code,f'{project} · {title}',symbol,None))
         rows=[];instructions=[]
         for i,case in enumerate(actions):
@@ -310,12 +318,12 @@ def main():
     search=dict(label='搜索动效',placeholder='搜索操作、名称或编号，如「下一篇」',
                            ident='lab-search',maxlength=128,shortcut='/',keys='/',extra_class='lab-search')
     header=site_header(site,prefix='../',current='动效库',search=search)
-    # Start with representative live applications, then keep number order within each group.
+    # Keep the opening selection, then show general-purpose controls in number order.
     first=(18,41,62,47,53,63,54,10,38)
     def placement(c):
-        if c['applications'] and c['number'] in first:
+        if c['number'] in first:
             return 0,first.index(c['number'])
-        return (1 if c['applications'] else 2),c['number']
+        return (1 if c['adoption']=='default-candidate' else 2),c['number']
     cards=''.join(card(c,fragments[c['id']]) for c in sorted(cases,key=placement))
     info=''.join(details(c,chapters,motion,version,data['adoption'][c['id']]['files']) for c in cases)
     payload=json.dumps(data,

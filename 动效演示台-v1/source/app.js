@@ -37,7 +37,7 @@ let scope = valid(filters, saved.chapter, 'filter', 'all');
 let scene = valid(scenes, saved.scene, 'scene', '');
 let category = valid(tabs.querySelectorAll('button'), saved.category, 'value', 'all');
 let project = valid(sample.querySelectorAll('button'), saved.project, 'value', '全部样板');
-let sorting = saved.sorting === 'number' ? 'number' : 'pages';
+let sorting = saved.sorting === 'number' ? 'number' : 'common';
 let shown = [],
   detail = null,
   returnTo = null,
@@ -78,14 +78,12 @@ const normalize = text => text.trim().toLowerCase().replaceAll('_', '-');
 const terms = data.cases.map(c => ({
   c,
   names: [c.id, c.name, c.english, ...c.names].map(normalize),
-  words: [...c.intents, ...c.scenes, ...Object.keys(c.applications)].map(normalize),
+  words: [...c.intents, ...c.scenes].map(normalize),
   context: normalize([c.request, ...c.keywords].join(' '))
 }));
 const vocabulary = new Set([...data.foundationTerms, ...terms.flatMap(t => [...t.names, ...t.words])]);
-for (const group of [data.profiles, data.workflows]) {
-  for (const [name, record] of Object.entries(group)) {
-    for (const word of [name, ...record.terms]) vocabulary.add(normalize(word));
-  }
+for (const [name, record] of Object.entries(data.workflows)) {
+  for (const word of [name, ...record.terms]) vocabulary.add(normalize(word));
 }
 const escapeWord = word => word.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
 const ascii = word => /^[\x00-\x7f]+$/.test(word);
@@ -127,18 +125,14 @@ function searchRanks(query) {
     const pattern = new RegExp(ascii(term) ? '(?:^|[^a-z0-9])' + word + '(?![a-z0-9])' : word);
     const scores = terms.map(item => score(item, term, text => pattern.test(text)));
     scores.forEach((rank, i) => { if (rank) add(terms[i].c.number, rank); });
-    for (const [name, page] of Object.entries(data.profiles)) {
-      if ([name, ...page.terms].some(t => normalize(t) === term))
-        page.priority.forEach((n, i) => add(n, 75 - i));
-    }
   }
   return ranks;
 }
 
 // Read the curated order from the initial markup, keeping deep links and numbers stable.
-const pageOrder = new Map([...cards.children].map((el, i) => [el.id, i]));
+const defaultOrder = new Map([...cards.children].map((el, i) => [el.id, i]));
 function browseOrder(c) {
-  return sorting === 'number' ? c.number : pageOrder.get(c.id);
+  return sorting === 'number' ? c.number : defaultOrder.get(c.id);
 }
 
 function matches() {
@@ -201,8 +195,10 @@ function reset() {
 
 function pageExamples(id) {
   const section = byId('page-examples');
+  const sample = scope === 'samples';
   for (const a of section.querySelectorAll('[data-view]')) {
-    const link = id && infos.get(id).querySelector('[data-project="' + a.dataset.view + '"] a');
+    const visible = sample ? project === '全部样板' || project === a.dataset.view : applied.checked;
+    const link = id && visible && infos.get(id).querySelector('[data-project="' + a.dataset.view + '"] a');
     a.hidden = !link;
     if (link) a.href = link.href;
   }
@@ -423,7 +419,8 @@ function back() {
   byId('compare-open').focus({ preventScroll: true });
 }
 
-function markdown(entries = data.cases) {
+function markdown(material) {
+  const entries = material ? [material] : data.cases;
   const heading = '# 个人设计系统 · 动效素材 ' + data.version + '\n\n按任务取用，专题效果只用于指定区域。';
   return [
     heading,
@@ -439,7 +436,7 @@ function markdown(entries = data.cases) {
         '- 结构工厂　' + c.portable.factory,
         '- 行为契约　' + c.portable.contract,
         ...Object.entries(c.portable.variants || {}).map(([key, spec]) => '- ' + key + '（' + spec.factory + '）　' + spec.contract),
-        ...Object.entries(c.applications).map(([name, action]) => '- 《' + name + '》' + action)
+        ...Object.entries(material ? {} : c.applications).map(([name, action]) => '- 《' + name + '》' + action)
       ].join('\n')
     )
   ].join('\n\n');
@@ -456,7 +453,7 @@ function adoptionText(c) {
     .map(name => python + ' -B .agents/skills/personal-frontend/scripts/pds.py describe ' + name + ' --example')
     .join('\n');
   return [
-    markdown([c]),
+    markdown(c),
     '在基准库 ' + data.version + '（' + data.revision + '）根目录核对参数。将 ' + c.id + ' 加入项目的 materials 后运行 build --project 项目目录。',
     'macOS / Linux\n```sh\n' + commands('python3') + '\n```',
     'Windows\n```powershell\n' + commands('py -3') + '\n```',

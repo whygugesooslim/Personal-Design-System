@@ -67,10 +67,9 @@ def lookup(items, text, *, explicit=False):
 
 def vocabulary(items, catalog):
     words = {key(word) for item in items for word in
-             (*titles(item), *item['intents'], *item.get('scenes', ()), *item.get('applications', {}))}
-    for group in ('profiles', 'workflows'):
-        for name, record in catalog[group].items():
-            words.update(map(key, (name, *record['terms'])))
+             (*titles(item), *item['intents'], *item.get('scenes', ()))}
+    for name, record in catalog['workflows'].items():
+        words.update(map(key, (name, *record['terms'])))
     return {w for w in words if len(w) >= 2}
 
 
@@ -128,7 +127,7 @@ def score(item, term, exact):
     words = list(map(key, item['intents']))
     if term in names:
         return 110
-    if term in words or term in item.get('scenes', ()) or term in item.get('applications', {}):
+    if term in words or term in item.get('scenes', ()):
         return 100
     if exact:
         return 0
@@ -153,13 +152,6 @@ def search(items, catalog, text, *, brief=False):
         else:
             # A passing mention in a description is not an action (e.g. 批量选择 in 41).
             ranks = {item['id']:score(item, term, exact) for item in items}
-            for name, page in catalog['profiles'].items():
-                if relevant((term,), name, page, exact=True):
-                    ranks['page-layouts'] = ranks[page['foundation']] = 105
-                    if not brief:
-                        for i, n in enumerate(page['priority']):
-                            ident = f'effect-{n:02}'
-                            ranks[ident] = max(ranks.get(ident, 0), 75-i)
         best = max(ranks.values(), default=0)
         for item in items:
             rank = ranks.get(item['id'], 0)

@@ -1696,11 +1696,16 @@ async function galleryChecks() {
     const input = document.querySelector('#lab-search');
     input.value = '62';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    const section = document.querySelector('#page-examples');
+    const applied = document.querySelector('#only-applied');
+    if (!section.hidden) return false;
+    applied.click();
     const stage = document.querySelector('#effect-62 .stage').getBoundingClientRect();
-    const examples = document.querySelector('#page-examples').getBoundingClientRect();
+    const examples = section.getBoundingClientRect();
+    applied.click();
     return stage.width > 0 && stage.width <= 580 && examples.left > stage.right && examples.width > 0;
   });
-  assert(preview, 'U25 只有一个小控件时，预览应收窄并与整页实例并排');
+  assert(preview, 'U25 搜索单个小控件时，勾选「有整页实例」后才并排展示预览和实例');
   await viewport(hdSplit);
   const trigger = '#effect-62 [data-detail]';
   const rail = await evaluate(() => document.querySelector('.lab-side').offsetWidth);

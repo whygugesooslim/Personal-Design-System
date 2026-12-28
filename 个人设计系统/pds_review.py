@@ -132,7 +132,10 @@ class Review:
             manual.append(action)
         result = dict(level='static-only', ran=sorted(self.ran), warnings=self.warnings, manual=manual)
         if manual:
-            result['remaining'] = '首次按 manual 实测适用项，后续复测改动影响的操作，补做尚未验证的项目。'
+            result['remaining'] = ('整页任务先在浏览器看完整画面，暂时不读文字。第一眼看到什么，接着看哪里？'
+                                   '哪些内容抢了视线，画面下沿是否自然？若主次或等权关系不合预期，'
+                                   '或有本可避免的截断，重新分组、调整空间，必要时换布局，再看出问题的地方。'
+                                   '首次按 manual 实测适用项，局部修改只复查受影响处。')
         return result
 
 
