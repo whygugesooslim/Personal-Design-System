@@ -4,11 +4,13 @@ import argparse
 from pathlib import Path
 import sys
 
+sys.dont_write_bytecode = True
 ROOT=Path(__file__).resolve().parents[1]
 SYSTEM=ROOT/'个人设计系统'
 sys.path.insert(0,str(SYSTEM))
 from pds_local import inside, write
 from examples import PAGES, render
+from project import ensure_current
 
 
 def write_trials(folder):
@@ -25,6 +27,10 @@ if __name__=='__main__':
     parser.add_argument('--stdout',choices=PAGES)
     parser.add_argument('--long',action='store_true',help='仅为滚动测试扩充播出单或审批列表')
     args=parser.parse_args()
+    try:
+        ensure_current()
+    except ValueError as error:
+        parser.error(str(error))
     # Only the disposable browser fixture gets extra data. Render through the normal application.
     if args.long:
         if args.stdout=='reorder':

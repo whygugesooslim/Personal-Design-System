@@ -67,9 +67,9 @@ export async function feedbackChecks() {
     check(content.inert && content.ariaHidden === 'true' && box.ariaBusy === 'true', '等待时停用正文');
     model.cancel();
     check(!(await loading) && !content.inert && content.textContent.includes('原文'), '取消恢复原文');
-    model.setContent('<b>新内容</b>');
+    model.setText('<b>新内容</b>');
     check(content.querySelector('.real-copy').textContent === '<b>新内容</b>' && !content.querySelector('b'),
-      '旧接口按文本写入内容');
+      '骨架屏更新内容时应保留纯文本');
   });
   await test(46, ({root, api, check, key}) => {
     const mask = root.querySelector('.d-rev'), lines = [...mask.querySelectorAll('b')];

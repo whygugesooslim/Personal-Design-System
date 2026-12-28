@@ -1,12 +1,12 @@
 # 个人前端审美基准
 
-在根目录运行，Windows 用 `py -3`。下文省略前缀。
+在设计库根目录运行，Windows 用 `py -3` 代替 `python3`。WorkBuddy 委托同一入口。下文省略命令前缀。
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --action select --exclude 导出
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表"
 ```
 
-已有项目先读 `DESIGN.md` 和 `design/project.json`。用 `describe --summary` 批查，按 `business` 补业务逻辑，优先复测 `retest`。
+已有项目先读 `DESIGN.md` 和 `design/project.json`。优先在本地用 `status --project ../app` 核对 `baseline.version` 和 `baseline.revision`。缺少匹配库时可[从 GitHub 取指定版](README.md#找回指定版本)到独立缓存，核对指纹。项目运行不依赖联网，不自动换版。查询加 `--project ../app`，按 `business` 补业务逻辑，优先复测 `retest`。
 
 <!-- pds:rules -->
 ## 每次都遵守
@@ -24,14 +24,14 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" 
 
 ## 在项目里使用
 
-按 `inspect` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用轻量版内嵌入口。
+按 `inspect --project ../app` 的 `scope` 和 `entry` 设置根与入口。插入后 `mount(root)`，移除前 `destroy(root)`。双击页用 `inline --project ../app --entry index.html`。
 
-单选下拉查 `describe select --example`，改后用 `render select --props`。`indexed` 按 `next` 从同版库补齐实现。`brief U33` 查开关尺寸案例。
+用 `describe select dropdown --summary` 对照单选和操作菜单，`describe select --example` 查参数。`brief U33` 查开关尺寸案例。增删材料改 `materials`，再运行 `build --project ../app`。换版先在目标库预演 `upgrade --project ../app`，确认后加 `--apply`。
 
 <!-- pds:library -->
-`init ../my-project --id my-project --purpose "工单列表，单选下拉筛选" --materials table,select,field`
+新项目只取明确列出的材料，例如 `init ../app --id app --materials table,select,field`。交付前运行 `check --project ../app`。
 
 [取用](README.md#快速开始) · [接口](个人设计系统/材料采用.md) · [纠错](个人设计系统/经验与纠错.md)
 
 <!-- pds:source -->
-[维护](工具/维护.md) 同步案例、自检和正反例。`python3 -B 工具/check_docs.py` 加 `--rebuild` 重建。文档达九成先去重，编号注明用途。
+源码首次运行 `python3 -m pip install -r 工具/requirements-dev.txt`，再用 `python3 -B 工具/check_docs.py --rebuild` 重建。按[维护指南](工具/维护.md)同步案例、自检和正反例，编号注明用途。

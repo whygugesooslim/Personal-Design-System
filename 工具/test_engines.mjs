@@ -26,7 +26,7 @@ function fixtures() {
   files.set('/tickets.html',{type:'text/html',data:fs.readFileSync('整页样板/02_维修工单/index.html')});
   const cli=(...args)=>execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',...args]);
   const root=path.join(tmp,'layout');
-  cli('init',root,'--id','layout','--purpose','三栏阅读','--mode','runtime','--materials','page-layouts,button,55');
+  cli('init',root,'--id','layout','--materials','page-layouts,button,55');
   const {example}=JSON.parse(cli('describe','page-layouts','--example'));
   for (const [name,type] of [['index.js','text/javascript'],['index.css','text/css'],['icons.svg','image/svg+xml']])
     files.set('/layout/design/'+name,{type,data:fs.readFileSync(path.join(root,'design',name))});
@@ -67,7 +67,7 @@ async function exercise(engine,origin) {
     console.log('  CSV OK');
     await viewport();
     await page.goto(origin+'/columns.html');
-    const widths=await evaluate(measureColumns,{name:'layout',inspector:'/inspector.js'});
+    const widths=await evaluate(measureColumns,'layout');
     console.log('  U39',widths.join(' '));
     await viewChecks(evaluate,'layout');
     await page.goto(origin+'/index.html');

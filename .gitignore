@@ -1,6 +1,16 @@
 /归档/
 /tmp/
 /output/
+/个人设计系统/dist/
+/个人设计系统/index.html
+/动效演示台-v1/index.html
+/动效演示台-v1/comparison.html
+/个人设计系统/design/index.css
+/个人设计系统/design/index.js
+/个人设计系统/design/reference.html
+/动效演示台-v1/design/index.css
+/动效演示台-v1/design/index.js
+/动效演示台-v1/design/reference.html
 .DS_Store
 Thumbs.db
 __pycache__/

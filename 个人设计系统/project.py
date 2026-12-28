@@ -1,26 +1,26 @@
-#!/usr/bin/env python3
-"""Generate a scoped project entry from a fixed foundation."""
-from pathlib import Path
+"""Compile project files and the library's two development previews."""
 from graphlib import TopologicalSorter
-import argparse, json, os, re, importlib.util, html, hashlib, inspect
+from pathlib import Path
+import hashlib
+import html
+import json
+import os
+import re
 
-import sys
-sys.dont_write_bytecode = True
 from pds_local import absolute, apply_files, boundary, file_bytes, inside, local_file, local_url
-import pds_markup
 from pds_markup import theme_picker
 
 ROOT = Path(__file__).resolve().parent
-
+DIST = ROOT/'dist'
+CONFIG = 'design/project.json'
+RUNTIME_FILES = ('design/index.css', 'design/index.js', 'design/index.d.ts', 'design/icons.svg', 'design/LICENSE')
 CORE_CSS = ('tokens.css', 'primitives.css', 'layouts.css', 'choice.css')
-CORE_FILES = (*CORE_CSS, 'runtime.js', 'icons.svg', 'system.json', 'release.json', 'portable.json')
+CORE_FILES = (*CORE_CSS, 'runtime.js', 'index.d.ts', 'icons.svg', 'system.json', 'release.json', 'portable.json')
 PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 TOOLS = ('project.py', 'pds_markup.py', 'foundation_examples.py', 'pds_local.py', 'pds_links.py',
-         'pds_review.py', 'pds_check.py', 'pds_motion.py', 'pds_intent.py')
+         'pds_review.py', 'pds_check.py', 'pds_intent.py')
 
-
-# Static imports give every material its own copy's registry. Standalone HTML
-# and the one-file runtime use the same bodies in a common lexical scope.
+# Studio previews import the library modules. Projects and standalone pages embed their bodies.
 RUNTIME_IMPORT = 'import { PersonalDesign } from "./runtime.js";\n'
 RUNTIME_EXPORT = '\nexport { PersonalDesign };\n'
 
@@ -31,19 +31,8 @@ def script_body(name, text):
     return text.removeprefix(RUNTIME_IMPORT)
 
 
-def preview_dir(base, folder):
-    # The two studios use dist directly. Standalone projects keep all preview assets outside system/.
-    return base if base == ROOT/'dist' else folder/'preview'
-
-
 def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
-
-
-LOCK = 'design/pds.lock.json'
-CONFIG = 'design/project.json'
-REFERENCE = 'design/reference.html'
-RUNTIME_FILES = ('design/index.css','design/index.js','design/icons.svg','design/LICENSE')
 
 
 def digest(data):
@@ -51,71 +40,59 @@ def digest(data):
 
 
 def json_bytes(data):
-    return (json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+    return (json.dumps(data, ensure_ascii=False, indent=2)+'\n').encode('utf-8')
 
 
-def lock_bytes(config_path, config, release, files, *, previous=None, upgrade=False):
-    """Keep the provenance of an unchanged delivery. Only upgrade migrates a v1 lock."""
-    mode=project_mode(config)
-    record=dict(format=1,mode=mode,version=release['version'],revision=release['revision'],
-                files=dict(sorted(files.items())))
-    if mode=='runtime' and (not previous or previous['format']==2 or upgrade):
-        materials=list(config['materials'])
-        inputs=runtime_inputs(config_path,materials,release['version'],
-                              prior=previous['inputs'] if previous and not upgrade else None)
-        record.update(format=2,materials=materials,inputs=inputs)
-        if previous and record=={**previous,'revision':record['revision']}:
-            record['revision']=previous['revision']
-    return json_bytes(record)
+class VersionMismatch(ValueError):
+    code = 'version-mismatch'
 
 
-def project_mode(config):
-    baseline=config.get('baseline') if isinstance(config,dict) else None
-    if isinstance(baseline,dict) and isinstance(baseline.get('version'),str) and baseline['version']:
-        if set(baseline)=={'mode','version'} and baseline['mode']=='runtime':
-            return 'runtime'
-        if set(baseline)=={'path','version'} and isinstance(baseline['path'],str):
-            return 'full'
-    raise ValueError('baseline 须指定版本和固定目录或 runtime 模式。')
+def valid_release(record):
+    return (isinstance(record, dict) and set(record)=={'version', 'revision'}
+            and all(isinstance(v, str) and v.strip() for v in record.values()))
 
 
-def validate_config(config):
-    allowed = {'schemaVersion', 'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets', 'navigation'}
-    if not isinstance(config,dict) or set(config)-allowed or config.get('schemaVersion')!=1:
-        raise ValueError('项目配置字段或schemaVersion无效。')
-    if not isinstance(config.get('id'),str) or not re.fullmatch(r'[a-z][a-z0-9-]*',config['id']):
-        raise ValueError('项目id使用小写字母、数字和连字符。')
-    if not isinstance(config.get('materials'),list) or not all(isinstance(key,str) for key in config['materials']):
-        raise ValueError('materials须为材料ID列表。')
+def library_release():
+    release = load_json(inside(ROOT, DIST/'release.json'))
+    if not valid_release(release):
+        raise ValueError('dist/release.json 缺少有效的版本或构建标识。')
+    return release
 
 
-def read_lock(raw,mode):
-    if raw is None:
-        if mode=='runtime':
-            raise ValueError('轻量项目缺少 design/pds.lock.json，请从项目历史恢复原清单。')
-        return None
-    record=json.loads(raw)
-    def hashes(values):
-        return isinstance(values,dict) and values and all(
-            isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in values.values())
-    if (not isinstance(record,dict) or type(record.get('format')) is not int or record['format'] not in (1,2)
-            or record.get('mode')!=mode or not hashes(record.get('files'))
-            or not all(isinstance(record.get(k),str) and record[k] for k in ('version','revision'))):
-        raise ValueError('design/pds.lock.json 格式或交付方式不符。')
-    if mode=='full' and not {'design/index.css','design/index.js','system/release.json','system/portable.json'} <= record['files'].keys():
-        raise ValueError('完整副本清单缺少受管文件，请从项目历史恢复原清单。')
-    if mode=='runtime' and set(record['files'])!=set(RUNTIME_FILES):
-        raise ValueError('轻量交付清单的受管文件不符，请从项目历史恢复原清单。')
-    if record['format']==2 and (mode!='runtime' or not hashes(record.get('inputs'))
-            or not isinstance(record.get('materials'),list) or not all(isinstance(i,str) for i in record['materials'])):
-        raise ValueError('轻量清单缺少取用记录，请从项目历史恢复原清单。')
-    return record
+def check_toolkit(release):
+    from pds_review import stamp
+    system = load_json(DIST/'system.json')
+    if not release['version'] == system['version'] == load_json(DIST/'catalog.json')['version']:
+        raise ValueError('工具包版本不一致')
+    css, js = material_files(load_json(DIST/'portable.json'))
+    for name in (*CORE_FILES, *PREVIEW_FILES, *css, *js):
+        if name.endswith('.json'):
+            continue
+        text = inside(DIST, DIST/name).read_text(encoding='utf-8')
+        if stamp(text) != system['fingerprints'].get(name):
+            raise ValueError('工具包文件与构建指纹不符：dist/'+name)
 
 
-def baseline_root(root,folder,config):
-    if project_mode(config)=='runtime':
-        return inside(ROOT,ROOT/'dist')
-    return local_file(root,folder,config['baseline']['path'])
+def ensure_current():
+    """Source checkouts must be rebuilt explicitly. Extracted toolkits have no build.py."""
+    source = inside(ROOT, ROOT/'build.py').is_file()
+    hint = ('请在库根运行 python3 -B 工具/check_docs.py --rebuild。' if source
+            else '请重新解压完整的开发工具包。')
+    try:
+        for name in (*CORE_FILES, 'catalog.json'):
+            if not inside(ROOT, DIST/name).is_file():
+                raise ValueError('缺少 dist/'+name)
+        release = library_release()
+        if source:
+            from build import query_snapshot
+            _, stale = query_snapshot()
+            if stale:
+                raise ValueError('生成文件已过期：'+'、'.join(map(str, stale[:4])))
+        else:
+            check_toolkit(release)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError) as error:
+        raise ValueError(f'{error}。{hint}') from error
+    return release
 
 
 def effect_names(entry):
@@ -155,55 +132,59 @@ def entry_dependencies(portable, materials):
 
 
 def project_config(config_path):
-    config_path = absolute(config_path)
-    if config_path.name != 'project.json' or config_path.parent.name != 'design':
+    path = absolute(config_path)
+    if path.name != 'project.json' or path.parent.name != 'design':
         raise ValueError('只接受项目 design/project.json。')
-    root = boundary(config_path.parents[1])
-    return inside(root, root/'design/project.json')
+    root = boundary(path.parents[1])
+    return inside(root, root/CONFIG)
 
 
-def project_root(config_path):
-    root = project_config(config_path).parents[1]
-    # Only these two in-repository previews share the library directory.
-    if ROOT.name == '个人设计系统' and root in (ROOT, ROOT.parent/'动效演示台-v1'):
-        return ROOT.parent
-    return root
+def validate_config(config, *, preview=False):
+    fields = {'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets'}
+    optional = 'navigation' if preview else 'files'
+    if not isinstance(config, dict) or config.keys()-fields-{optional}:
+        raise ValueError('design/project.json 包含不支持的字段，请核对项目版本。')
+    if missing := fields - config.keys():
+        raise ValueError('design/project.json 缺少字段：'+'、'.join(sorted(missing)))
+    if not isinstance(config.get('id'), str) or not re.fullmatch(r'[a-z][a-z0-9-]*', config['id']):
+        raise ValueError('项目 id 使用小写字母、数字和连字符。')
+    if not isinstance(config.get('materials'), list) or not all(isinstance(i, str) for i in config['materials']):
+        raise ValueError('materials 须为材料 ID 列表。')
+    baseline = config.get('baseline')
+    if preview:
+        if not isinstance(baseline, dict) or set(baseline) != {'version'}:
+            raise ValueError('库内预览只需指定 baseline.version。')
+    elif not valid_release(baseline):
+        raise ValueError('项目须在 baseline 中固定 version 和 revision。')
 
 
-class VersionMismatch(ValueError):
-    pass
+def installed_config(path):
+    raw = file_bytes(path.parents[1], CONFIG)
+    if not raw:
+        raise ValueError('找不到有效的 design/project.json。')
+    config = json.loads(raw)
+    validate_config(config)
+    files = config.get('files')
+    if (not isinstance(files, dict) or set(files) != set(RUNTIME_FILES)
+            or not all(isinstance(v, str) and re.fullmatch('[0-9a-f]{64}', v) for v in files.values())):
+        raise ValueError('design/project.json 的 files 路径或摘要无效，请从项目历史核对原配置。')
+    return config, raw
+
+
+def require_release(config, release):
+    if config['baseline'] != release:
+        raise VersionMismatch('项目版本或构建标识与当前库不符。请用 status --project 项目目录 核对并查找匹配的工具包。')
 
 
 class Project:
-    """One snapshot of the installed declaration and provenance. No compilation or writes."""
-    def __init__(self,config_path):
-        self.path=project_config(config_path)
-        self.root=root=self.path.parents[1]
-        self.scope=project_root(self.path)
-        self.before={CONFIG:file_bytes(root,CONFIG)}
-        if not self.before[CONFIG]:
-            raise ValueError('找不到 design/project.json。')
-        self.config=config=json.loads(self.before[CONFIG])
-        validate_config(config)
-        self.mode=project_mode(config)
-        self.base=baseline_root(self.scope,self.path.parent,config)
-        self.before[LOCK]=file_bytes(root,LOCK)
-        self.lock=lock=read_lock(self.before[LOCK],self.mode)
-        pinned={key:lock[key] for key in ('version','revision')} if lock else None
-        if self.mode=='runtime':
-            self.release=pinned
-        elif not lock:
-            self.release=load_json(inside(self.scope,self.base/'release.json'))
-        else:
-            if self.base!=root/'system':
-                raise ValueError('受管完整副本的固定包须为项目内 system 目录。')
-            raw=self.before['system/release.json']=file_bytes(root,'system/release.json')
-            # Only upgrade can restore the missing file. A conflicting file is never replaced.
-            self.release=pinned if raw is None else json.loads(raw)
-            if not isinstance(self.release,dict) or any(self.release.get(k)!=v for k,v in pinned.items()):
-                raise VersionMismatch('项目清单与本地固定包构建不符，请从项目历史核对清单和 system/release.json。')
-        if not isinstance(self.release,dict) or config['baseline']['version']!=self.release.get('version'):
-            raise VersionMismatch('项目声明与固定包版本不符，请核对 design/project.json 和原交付版本。')
+    """An installed project bound to the exact library build."""
+    def __init__(self, config_path):
+        self.path = project_config(config_path)
+        self.root = self.scope = self.path.parents[1]
+        self.base = DIST
+        self.config, self.raw = installed_config(self.path)
+        self.release = ensure_current()
+        require_release(self.config, self.release)
 
 
 def control_geometry(system, height):
@@ -283,7 +264,7 @@ def compile_materials(base, system, portable, config, *, relative=None):
     if not re.fullmatch(r'[a-z][a-z0-9-]*', name):
         raise ValueError('项目id使用小写字母、数字和连字符。')
     density = config.get('density', 'comfortable')
-    if density not in system['project']['densities']:
+    if not isinstance(density, str) or density not in system['project']['densities']:
         raise ValueError('未知密度：' + str(density))
     overrides = config.get('tokens', {})
     if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
@@ -296,7 +277,7 @@ def compile_materials(base, system, portable, config, *, relative=None):
         raise ValueError('materials须为材料ID列表。')
     for ident in materials:
         if not isinstance(ident, str) or ident not in available:
-            raise ValueError('本项目固定包未包含材料：'+str(ident))
+            raise ValueError('当前库未包含材料：'+str(ident))
     styles, scripts = entry_dependencies(portable, materials)
     for file in (*styles, *scripts, 'icons.svg'):
         if not inside(base, base/file).is_file():
@@ -330,30 +311,37 @@ def inline_entries(entry, design, page):
     return {'style':entry['css'], 'script':js, 'original':entry['js']}
 
 
-def _compile_entries(config_path, *, candidate=None, project=None):
-    config_path = project_config(config_path)
-    root = project_root(config_path)
-    folder = config_path.parent
-    # Candidate builds read the target library without writing to the installed copy.
-    if candidate is None:
-        config,location,base = project.config,project.base,project.base
-        if project.before.get('system/release.json',True) is None:
-            raise ValueError('缺少 system/release.json，请从取用源预演 upgrade。')
-    else:
+def license_text():
+    return inside(ROOT.parent, ROOT.parent/'LICENSE').read_text(encoding='utf-8')
+
+
+def project_entries(config_path, *, candidate=None, project=None):
+    path = project_config(config_path)
+    folder = path.parent
+    root = folder.parent
+    preview = candidate is None and project is None and root in (ROOT, ROOT.parent/'动效演示台-v1')
+    if preview:
+        config = load_json(path)
+        validate_config(config, preview=True)
+        release = library_release()
+        if config['baseline']['version'] != release['version']:
+            raise VersionMismatch('库内预览版本与当前构建不符。')
+        root = ROOT.parent
+    elif candidate is not None:
         config = candidate
         validate_config(config)
-        location = baseline_root(root,folder,config)
-        base = inside(ROOT,ROOT/'dist')
-    baseline = config['baseline']
-    runtime = project_mode(config)=='runtime'
-    for file in ('system.json', 'release.json', 'portable.json', 'catalog.json'):
-        inside(base, base/file)
-    release = project.release if candidate is None and not runtime else load_json(base/'release.json')
-    system = load_json(base/'system.json')
-    if release['version'] != baseline['version']:
-        raise ValueError('固定基线版本不符；请明确选择要采用的版本。')
-    portable = load_json(base/'portable.json')
-    relative = None if runtime else Path(os.path.relpath(location, folder)).as_posix()
+        release = library_release()
+        require_release(config, release)
+    else:
+        project = project or Project(path)
+        if project.path != path:
+            raise ValueError('项目路径与配置不符。')
+        config, release = project.config, project.release
+        require_release(config, library_release())
+    base = inside(ROOT, DIST)
+    system = load_json(inside(base, base/'system.json'))
+    portable = load_json(inside(base, base/'portable.json'))
+    relative = Path(os.path.relpath(base, folder)).as_posix() if preview else None
     shared = compile_materials(base,system,portable,config,relative=relative)
     name, theme, materials = config['id'], shared['theme'], shared['materials']
     assets = config.get('assets', {})
@@ -375,17 +363,17 @@ def _compile_entries(config_path, *, candidate=None, project=None):
         for link in [site['home'], *(item['href'] for item in site['items'])]:
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
-    js = '/* Generated project entry. */\n'+'\n'.join(shared['js'])+'\n'
-    dev = preview_dir(location, folder)
+    license = '' if preview else license_text()
+    js = '/* Generated project entry. */\n'
+    if license:
+        js += '/*!\n'+license.rstrip()+'\n*/\n'
+    js += '\n'.join(shared['js']) + RUNTIME_EXPORT
     checker = None
-    if runtime:
-        js += RUNTIME_EXPORT
-    else:
-        js += 'export { PersonalDesign };\n'
+    if preview:
         # Single-page clients may still use the first installed global alias.
         js += 'if (typeof window !== "undefined") window.PersonalDesign ??= PersonalDesign;\n'
         # Keep the optional inspector outside the bundle graph. Do not hold up mount().
-        checker = Path(os.path.relpath(dev/'check-geometry.js', folder)).as_posix()
+        checker = Path(os.path.relpath(base/'check-geometry.js', folder)).as_posix()
         if not checker.startswith('.'):
             checker = './'+checker
         js += """if (typeof window !== 'undefined') {
@@ -421,105 +409,7 @@ export function destroy(root=document){
     return {'config': config, 'base': base, 'release': release, 'system': system, 'values': shared['values'],
             'portable': portable, 'css': css, 'js': js,
             'navigation': navigation, 'navigation_bytes': navigation_bytes, 'inspector': checker,
-            'preview_dir':dev, 'preview_source':base if candidate is not None else dev}
-
-
-def markup_contracts(entry, prior=None):
-    """Keep 01 and 08 stable across copy edits. Extend the v2 form probe on explicit upgrade."""
-    def sample(spec,props):
-        name=spec['factory'].rsplit('.',1)[-1]
-        fn=getattr(pds_markup,name)
-        return [name,str(inspect.signature(fn)),fn(**props)]
-    selected=set(entry['config']['materials'])
-    for item in entry['system']['foundations']:
-        if item['id'] not in selected:
-            continue
-        samples=[]
-        if 'sampleProps' in item:
-            samples.append(sample({'factory':item['id']},item['sampleProps']))
-        for control in item.get('controls',[]):
-            if 'render' in control:
-                spec={'factory':control.get('factory',control['render'])}
-                samples.append([control['render'],control.get('aliases',[]),sample(spec,control['props'])])
-        if samples:
-            yield item['id'],samples
-    base=entry['base']
-    for row in load_json(inside(base,base/'catalog.json'))['cases']:
-        key=row['id']
-        spec=entry['portable'][key]
-        if key in selected or not any(material_files(entry['portable'],[key])):
-            variants=spec.get('variants',{})
-            # Reproduce 1.0.0 calls even when the corresponding gallery examples are reworded.
-            if key=='effect-01':
-                props=dict(label='筛选资料',content='按分类和日期筛选资料。',ident='sample-01')
-                yield key,[effect_names(spec),sample(spec,props),*[sample(v,v['props']) for v in variants.values()]]
-            elif key=='effect-08' and 'select' in variants:
-                menu=dict(label='资料操作',ident='sample-08',items=[
-                    dict(value='rename',label='重命名'),dict(value='share',label='分享资料')])
-                field=dict(label='进度',name='status',options=['未发放','进行中','已收回'])
-                yield key,[effect_names(spec),sample(spec,menu),sample(variants['select'],field),
-                           *[sample(v,v['props']) for k,v in variants.items() if k!='select']]
-                if prior and 'render/effect-08' in prior and 'render/effect-08/form' not in prior:
-                    continue
-                choices=[dict(label='甲',value='a'),dict(label='乙',value='b',disabled=True),
-                         dict(label='丙',value='c')]
-                form=dict(label='进度',name='status',ident='state',selected='c',options=choices)
-                yield key+'/form',[sample(spec,dict(menu,items=choices)),sample(variants['select'],form),
-                                   sample(variants['select'],dict(form,disabled=True))]
-            else:
-                yield key,[effect_names(spec),sample(spec,row['props']),
-                           *[sample(v,v['props']) for v in variants.values()]]
-
-
-def runtime_inputs(config_path, materials, version, *, prior=None):
-    """Compare the old selection in a fixed project, independent of host edits and paths."""
-    entry=_compile_entries(config_path,candidate=dict(schemaVersion=1,id='runtime',materials=materials,
-                            baseline=dict(mode='runtime',version=version)))
-    system,base=entry['system'],entry['base']
-    css,js=material_files(entry['portable'],materials)
-    inputs={}
-    for name in (*CORE_CSS,*css,'runtime.js',*js,'icons.svg'):
-        text=inside(base,base/name).read_text(encoding='utf-8')
-        inputs[name]=digest(text.encode())
-    # Test both entry generators, plus parameters which only affect non-default choices.
-    inputs['entry']=digest(json_bytes([css,js,entry['css'],entry['js']]))
-    inputs['theme']=digest(json_bytes([system['project'],system['themes'],
-        {k:[t['kind'],t['value'],t.get('heightRatio')] for k,t in system['tokens'].items()}]))
-    for key,samples in markup_contracts(entry,prior):
-        inputs['render/'+key]=digest(json_bytes(samples))
-    return inputs
-
-
-def compatibility(config_path, lock, origin, target):
-    """Source identity, dependency compatibility and local edits are independent."""
-    same=bool(origin.get('revision')) and origin==target
-    if origin['version']!=target['version']:
-        affected=['version']
-    elif lock and lock['format']==2:
-        expected=lock['inputs']
-        actual=runtime_inputs(config_path,lock['materials'],target['version'],prior=expected)
-        changed={k for k in expected.keys()|actual.keys() if expected.get(k)!=actual.get(k)}
-        # File changes also change the compiled entry. Keep the more specific evidence.
-        if len(changed)>1:
-            changed.discard('entry')
-        affected=sorted(changed)
-    else:
-        affected=[] if same else ['revision']
-    return dict(sameSource=same,compatible=not affected,affected=affected)
-
-
-def require_compatible(state):
-    if not state['compatible']:
-        raise ValueError('取用源与项目不兼容，先预演 upgrade。变化项：'+'、'.join(state['affected']))
-
-
-def project_entries(config_path, *, candidate=None, project=None):
-    if candidate is None:
-        project=project or Project(config_path)
-        if project.mode=='runtime':
-            target=load_json(inside(project.base,project.base/'release.json'))
-            require_compatible(compatibility(project.path,project.lock,project.release,target))
-    return _compile_entries(config_path,candidate=candidate,project=project)
+            'license': license}
 
 
 def reference_page(entry, folder):
@@ -529,26 +419,22 @@ def reference_page(entry, folder):
     values, portable = entry['values'], entry['portable']
     density = config.get('density', 'comfortable')
     navigation, navigation_bytes = entry['navigation'], entry['navigation_bytes']
-    dev = entry['preview_dir']
+    dev = entry['base']
     relative = Path(os.path.relpath(dev, folder)).as_posix()
-    if not relative.startswith('.'):
-        relative = './'+relative
     for file in PREVIEW_FILES:
-        source=entry['preview_source']
-        if not inside(entry['base'] if source==entry['base'] else folder.parent,source/file).is_file():
+        if not inside(dev, dev/file).is_file():
             raise ValueError('缺少预览文件：'+file)
 
     def url(file):
         return json.dumps(relative+'/'+file, ensure_ascii=False)
-    spec=importlib.util.spec_from_file_location('pds_foundation_examples',ROOT/'foundation_examples.py')
-    preview=importlib.util.module_from_spec(spec);spec.loader.exec_module(preview)
+    import foundation_examples as preview
     effective=dict(system)
     effective['tokens']={key:{**token,'value':values[key]} for key,token in system['tokens'].items()}
     selected_effects=sum(ident in portable for ident in materials)
     links=[{'label':'基础材料','href':'#foundations'},{'label':'页面与阅读','href':'#page-baseline'}]
     if selected_effects:links.append({'label':'采用效果','href':'#project-materials'})
     links.append({'label':'版本与来源','href':'#project-source'})
-    catalog = load_json(entry['base']/'catalog.json') if selected_effects else None
+    catalog = load_json(inside(dev, dev/'catalog.json')) if selected_effects else None
     ui=preview._markup
     search=ui.studio_search('搜索项目基准','搜索颜色、尺寸或控件，如「按钮」')
     if navigation:
@@ -573,158 +459,95 @@ def reference_page(entry, folder):
 
 
 
-def project_outputs(config_path, *, preview=False, candidate=None, project=None):
-    config_path = project_config(config_path)
-    root = project_root(config_path)
-    folder = config_path.parent
-    entry = project_entries(config_path,candidate=candidate,project=project)
-    runtime = project_mode(entry['config'])=='runtime'
-    if runtime and preview:
-        raise ValueError('轻量项目只生成生产入口。请用宿主开发服务预览。')
-    # Keep a preview current once the project has opted into it.
-    reference = inside(root, folder/'reference.html')
-    markup = reference_page(entry, folder) if not runtime and (preview or reference.is_file()) else None
-    outputs = {'index.css': entry['css'], 'index.js': entry['js']}
-    if markup is not None:
-        outputs['reference.html'] = markup
-    for name in outputs:
-        inside(root, folder/name)
-    return entry, {folder/name:text for name,text in outputs.items()}
+def runtime_files(path, config):
+    """Compile all business outputs from one declaration, without touching the host."""
+    entry = project_entries(path, candidate=config)
+    return {
+        'design/index.css': entry['css'].encode(),
+        'design/index.js': entry['js'].encode(),
+        'design/index.d.ts': inside(DIST, DIST/'index.d.ts').read_bytes(),
+        'design/icons.svg': inside(DIST, DIST/'icons.svg').read_bytes(),
+        'design/LICENSE': entry['license'].encode(),
+    }
 
 
-def working_files(root,before,expected,paths=()):
-    """Read only declared paths. A missing file is repairable, an occupied path is a conflict."""
-    missing,conflicts=[],[]
-    for key in sorted(expected.keys() | set(paths)):
-        if inside(root,root/key).is_dir():
+def file_hashes(files):
+    return {key: digest(data) for key, data in files.items()}
+
+
+def working_files(root, expected):
+    """Missing files can be restored. Preserve edited files and occupied paths."""
+    before, missing, conflicts = {}, [], []
+    for key in RUNTIME_FILES:
+        if inside(root, root/key).is_dir():
             conflicts.append(key)
             continue
-        if key not in before:
-            before[key]=file_bytes(root,key)
-        data=before[key]
+        data = before[key] = file_bytes(root, key)
         if data is None:
-            if key in expected:
-                missing.append(key)
-        elif key not in expected or digest(data)!=expected[key]:
+            missing.append(key)
+        elif digest(data) != expected[key]:
             conflicts.append(key)
-    return missing,conflicts
+    return before, missing, conflicts
 
 
-def status_outputs(project,*,external):
-    """Compare only generated entry bytes, using the same compiler as build or delivery."""
-    expected=project.lock['files']
-    entry,outputs=project_outputs(project.path,candidate=project.config if external else None,project=project)
-    changed=any(digest(text.encode())!=expected[key] for path,text in outputs.items()
-                if (key:=path.relative_to(project.root).as_posix()) in expected)
-    if project.mode=='runtime':
-        return changed,set(),set()
-    selected=project.config['materials']
-    css,js=material_files(entry['portable'],selected)
-    return changed,set(selected).intersection(entry['portable']),{'system/'+name for name in (*css,*js)}
-
-
-def project_status(project,target,*,allowed=None,entries=()):
-    root,lock,mode=project.root,project.lock,project.mode
-    release=project.release
-    state=compatibility(project.path,lock,release,target)
-    result=dict(project=str(root),mode=mode,version=release['version'],revision=release.get('revision'),
-                managed=bool(lock),needsUpgrade=not state['compatible'],**state)
-    upgrade='upgrade 项目目录'
-    if not lock:
-        if not release.get('revision'):
-            result['notice']='旧副本缺少 revision，无法仅按版本号确定取用源。'
-        if project.base!=root/'system':
-            result['next']='build --project 项目目录'
-        else:
-            result['next']=upgrade if state['sameSource'] else upgrade+' --from 可信旧取用源'
-        return result
-
-    external=allowed is not None
-    expected=lock['files']
-    unknown=expected.keys()-allowed if external else set()
-    before=project.before.copy()
-    known={key:value for key,value in expected.items() if key not in unknown}
-    missing,conflicts=working_files(root,before,known,[REFERENCE] if mode=='full' else ())
-    # An omitted reference page and its development assets are optional in a stripped copy.
-    optional=[key for key in missing if key==REFERENCE or
-              (key.startswith('design/preview/') and before.get(REFERENCE) is None)]
-    required=set(missing)-set(optional)
-
-    # A different compiler can't establish whether the original project settings changed.
-    changed=None
-    install=False
-    if state['compatible'] and not unknown and (external or not (required or conflicts)):
-        changed,selected,paths=status_outputs(project,external=external)
-        if mode=='full':
-            new=paths-expected.keys()
-            if new:
-                _,occupied=working_files(root,before,{},new)
-                conflicts.extend(occupied)
-                install=True
-            if 'system/portable.json' not in required and 'system/portable.json' not in conflicts:
-                install=install or not selected.issubset(json.loads(before['system/portable.json']))
-    if 'materials' in lock and lock['materials']!=project.config['materials']:
-        changed=True
-    result.update(lockFormat=lock['format'],missingFiles=missing,changedFiles=conflicts,configChanged=changed)
-    if optional:
-        result['optionalMissing']=optional
-    if unknown:
-        result['unknownFiles']=sorted(unknown)
-    legacy=mode=='runtime' and lock['format']==1
-    if legacy:
-        result['notice']='旧轻量清单只认原构建。预演 upgrade 后用 --apply 写入兼容记录。'
-
-    if conflicts:
-        action='先核对受管文件的本地改动或同名文件。'
-    elif unknown:
-        action=upgrade+' --from 可信旧取用源'
-    elif not state['compatible'] or legacy or install:
-        action=upgrade
-    elif required and required<=set(entries):
-        action='connect 项目目录'
-    elif required-{'design/index.css','design/index.js'}:
-        action=upgrade
-    elif changed or required:
-        action='build --project 项目目录'
-    elif optional==[REFERENCE]:
-        action='preview --project 项目目录'
+def project_status(root):
+    path = project_config(boundary(root)/CONFIG)
+    root = path.parents[1]
+    config, _ = installed_config(path)
+    source, target = config['baseline'], ensure_current()
+    _, missing, conflicts = working_files(root, config['files'])
+    same = source == target
+    changed = file_hashes(runtime_files(path, config)) != config['files'] if same else None
+    if not same:
+        action = '先在本地库或同版本缓存中查找与项目 version 和 revision 一致的工具包。确认换版才用 upgrade --project 项目目录 预演。'
+    elif conflicts:
+        action = '先核对生成文件的本地改动或同名目录。'
+    elif missing or changed:
+        action = 'build --project 项目目录'
     else:
-        action='check --project 项目目录'
-    result['next']=action
-    return result
+        action = 'check --project 项目目录'
+    return dict(project=str(root), projectId=config['id'], **source, target=target,
+                sameSource=same, needsUpgrade=not same, changedFiles=conflicts,
+                missingFiles=missing, configChanged=changed, next=action)
+
+
+def update_project(path, config, raw, target, *, apply):
+    """Build and upgrade use the same preflight, conflict rules and rollback."""
+    root = path.parents[1]
+    before, missing, conflicts = working_files(root, config['files'])
+    before[CONFIG] = raw
+    candidate = dict(config, baseline=target)
+    files = runtime_files(path, candidate)
+    candidate['files'] = file_hashes(files)
+    if candidate != config:
+        files[CONFIG] = json_bytes(candidate)
+    replace = [key for key in files if key not in conflicts and before[key] is not None
+               and before[key] != files[key]]
+    changed = bool(missing or replace)
+    applied = apply and changed and not conflicts
+    if applied:
+        apply_files(root, before, files)
+    return dict(project=str(root), source=config['baseline'], target=target, create=missing,
+                replace=replace, conflicts=conflicts, changed=changed, applied=applied)
 
 
 def build(config_path, *, preview=False, project=None):
-    project=project or Project(config_path)
-    entry,outputs=project_outputs(project.path,preview=preview,project=project)
-    root,mode,lock=project.scope,project.mode,project.lock
-    release=entry['release']
-    updates={path.relative_to(root).as_posix():text.encode('utf-8') for path,text in outputs.items()}
-    # In-repository previews share one parent and never have a project lock.
-    before=project.before.copy() if root==project.root else {}
-    if lock:
-        hashes=lock['files'].copy()
-        expected={key:hashes[key] for key in updates if key in hashes}
-        _,conflicts=working_files(root,before,expected,updates)
-        if conflicts:
-            raise ValueError('已有本地改动，未覆盖：'+'、'.join(conflicts))
-        hashes.update({key:digest(data) for key,data in updates.items()})
-        updates[LOCK]=lock_bytes(project.path,project.config,release,hashes,previous=lock)
-    else:
-        before.update({key:file_bytes(root,key) for key in updates})
-    apply_files(root,before,updates)
-    return {'version':release['version'],'baselinePath':entry['config']['baseline'].get('path'),
-            'mode':mode,'materials':entry['config'].get('materials',[]),
-            'preview':any(p.name=='reference.html' for p in outputs)}
+    path = project_config(config_path)
+    if preview:
+        root = path.parents[1]
+        if root not in (ROOT, ROOT.parent/'动效演示台-v1'):
+            raise ValueError('预览仅供库内手册和演示台使用。')
+        entry = project_entries(path)
+        files = {'design/index.css': entry['css'].encode(), 'design/index.js': entry['js'].encode(),
+                 'design/reference.html': reference_page(entry, path.parent).encode()}
+        apply_files(root, {name: file_bytes(root, name) for name in files}, files)
+        return entry['release']
 
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('config')
-    parser.add_argument('--preview', action='store_true')
-    args = parser.parse_args()
-    try:
-        result = build(args.config, preview=args.preview)
-    except (ValueError, OSError, KeyError, TypeError) as error:
-        raise SystemExit(str(error))
-    print('Built project', result['version'], result['baselinePath'])
+    project = project or Project(path)
+    if project.path != path:
+        raise ValueError('项目路径与配置不符。')
+    report = update_project(path, project.config, project.raw, project.release, apply=True)
+    if report['conflicts']:
+        raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts']))
+    return dict(project=str(project.root), **project.release, materials=project.config['materials'],
+                changed=report['changed'])

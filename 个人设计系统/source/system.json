@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "2.0.0",
   "tokens": {
     "canvas": {
       "common": true,
@@ -967,7 +967,10 @@
       ],
       "intents": [
         "清空按钮",
-        "输入边框"
+        "输入边框",
+        "筛选",
+        "过滤",
+        "filter"
       ]
     },
     {
@@ -1047,7 +1050,14 @@
         "table",
         "data table",
         "ticket list",
-        "表格视图"
+        "表格视图",
+        "排序",
+        "表格排序",
+        "升序",
+        "降序",
+        "同名行",
+        "sort",
+        "sort table"
       ]
     },
     {
@@ -1419,7 +1429,6 @@
   ],
   "project": {
     "theme": "clay",
-    "schemaVersion": 1,
     "densities": {
       "comfortable": {},
       "compact": {

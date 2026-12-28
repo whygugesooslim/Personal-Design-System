@@ -1,4 +1,4 @@
-// Vite example with a local runtime project using field, select and 02.
+// Vite example with button, field, 08 and 02 from the project's ESM entry.
 // In the entry module call renderWorkbench(container, { loadTeams, onAssign }).
 import React, { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -23,8 +23,8 @@ function useControl(kind, onAction) {
     });
     controller.current = instance;
     return () => {
-      instance.destroy();
       controller.current = null;
+      instance.destroy();
     };
   }, [kind]);
   return [root, controller];

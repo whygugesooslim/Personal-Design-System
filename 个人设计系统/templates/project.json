@@ -1,21 +1,8 @@
 {
-  "schemaVersion": 1,
   "id": "my-project",
-  "baseline": {
-    "path": "../system",
-    "version": "1.1.1"
-  },
   "theme": "clay",
   "density": "comfortable",
   "tokens": {},
-  "materials": [
-    "page-layouts",
-    "button",
-    "field",
-    "selection",
-    "table",
-    "checkbox",
-    "disclosure"
-  ],
+  "materials": [],
   "assets": {}
 }

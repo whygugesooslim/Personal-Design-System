@@ -38,15 +38,7 @@ export function reactFixture(tmp,{install=false}={}) {
     <script type="module" src="./host.jsx"></script><script type="module" src="./peer/host.jsx"></script>`);
   for (const id of ['host','peer']) {
     const root=id==='host'?tmp:path.join(tmp,'peer');
-    cli('init',root,'--mode','runtime','--id',id,'--purpose','工作台','--materials','field,02');
-    cli('add',root,'--materials','select');
-    if (id==='peer') {
-      const file=path.join(root,'design/pds.lock.json');
-      const {materials,inputs,...legacy}=JSON.parse(fs.readFileSync(file));
-      fs.writeFileSync(file,JSON.stringify({...legacy,format:1},null,2)+'\n');
-      cli('build','--project',root);
-      assert.equal(JSON.parse(fs.readFileSync(file)).format,1);
-    }
+    cli('init',root,'--id',id,'--materials','button,field,08,02');
     fs.writeFileSync(path.join(root,'host.jsx'),source+harness);
   }
   fs.writeFileSync(path.join(tmp,'package.json'),JSON.stringify({private:true,type:'module'}));
@@ -62,7 +54,7 @@ export function reactFixture(tmp,{install=false}={}) {
       const type={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'}[path.extname(file)];
       if (!type) continue;
       const data=fs.readFileSync(path.join(dist,file),'utf8');
-      assert(!/check-geometry|pds-check(?=["'=])|design\/preview/.test(data),'构建产物含检查器');
+      assert(!/check-geometry|checkGeometry|installGeometry/.test(data),'构建产物含检查器');
       files.set('/'+file.replaceAll('\\','/'),{type,data});
     }
     if (!dev) {
@@ -82,8 +74,6 @@ export function reactFixture(tmp,{install=false}={}) {
       }
       console.log('Host deferred',report.deferred);
     }
-    // Inject only in the test server after inspecting the production assets.
-    files.set('/inspector.js',{type:'text/javascript',data:fs.readFileSync('个人设计系统/dist/check-geometry.js','utf8')});
   };
 }
 
@@ -120,12 +110,12 @@ export function mounted(id) {
 }
 
 export async function checkHostGeometry() {
-  const inspector='/inspector.js';
-  const {installGeometry}=await import(inspector);
+  const {installGeometry}=await import('/inspector.js');
   const reports=[];
   for (const [id,{api}] of Object.entries(window.fixtures)) {
     const root=document.querySelector('#'+id+' .pds');
-    if (!api.checkGeometry) installGeometry(api);
+    if (api.checkGeometry) throw Error('业务入口意外安装检查器');
+    installGeometry(api);
     for (const theme of ['clay','neutral']) {
       root.dataset.pdsTheme=theme;
       await document.fonts.ready;
@@ -136,8 +126,8 @@ export async function checkHostGeometry() {
         await new Promise(requestAnimationFrame);
         report=api.checkGeometry(root);
       }
-      const {issues,pending}=report;
-      reports.push({id,theme,issues,pending});
+      const {matched,issues,pending}=report;
+      reports.push({id,theme,matched,issues,pending});
     }
   }
   return reports;
@@ -163,7 +153,8 @@ export async function exerciseHost({evaluate,until,click,key,insert}, dev) {
   await until(()=>evaluate(()=>[...document.querySelectorAll('.pds-icon use')].every(use=>use.getBBox().width>0)),'SVG 资源');
   const geometry=await evaluate(checkHostGeometry);
   assert.equal(geometry.length,4);
-  assert.deepEqual(geometry.filter(r=>r.issues.length || r.pending.length),[],'双项目双主题几何检查');
+  assert.deepEqual(geometry.filter(r=>!r.matched.includes('U32') || r.issues.length || r.pending.length),[],
+    '双项目双主题应实测控件尺寸');
   await press('[data-search-clear]');
   assert.equal(await evaluate(()=>document.querySelector('#host output').textContent),'·a');
   await press('select');

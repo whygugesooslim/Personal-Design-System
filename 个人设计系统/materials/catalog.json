@@ -1,7 +1,7 @@
 {
   "profiles": {
     "间页": {"terms": ["间页", "阅读与整理", "阅读器", "文章阅读页", "阅读应用", "长文阅读", "article reader", "reading app"], "priority": [62, 18, 45, 47, 5, 10, 9, 1], "foundation": "selection", "layout": "连读几段，换行时若难找下一行，就收窄正文。横向配图可用余宽，无图时直接排文字。", "checks": ["U30", "U39"]},
-    "工务": {"terms": ["工务", "维修工单", "工单系统", "工单管理后台", "maintenance tickets", "工单管理页", "工单管理界面", "work order management"], "priority": [63, 18, 53, 54, 1, 7, 59, 9], "foundation": "table", "layout": "逐行对照的字段各自成列。频繁核对详情时与列表并排，偶尔查看时再展开。空间不足时把位置和编号并入题名下，宽度恢复后再分列。", "checks": ["U47", "U37"]},
+    "工务": {"terms": ["工务", "维修工单", "工单列表", "工单系统", "工单管理后台", "maintenance tickets", "工单管理页", "工单管理界面", "work order management"], "priority": [63, 18, 53, 54, 1, 7, 59, 9], "foundation": "table", "layout": "逐行对照的字段各自成列。频繁核对详情时与列表并排，偶尔查看时再展开。空间不足时把位置和编号并入题名下，宽度恢复后再分列。", "checks": ["U47", "U37"]},
     "动效库": {"terms": ["动效库", "素材检索", "动效素材库", "素材库", "图片素材管理", "资源库", "asset library", "asset browser"], "priority": [18, 5, 52, 53, 60], "foundation": "field", "layout": "搜索和筛选常驻上方，扣除资料栏后再排预览。单个小控件收窄，整页实例可在右侧并排。", "checks": ["U48", "U25"]},
     "光册": {"terms": ["光册", "摄影作品与图像浏览", "作品集", "摄影集", "相册浏览", "相册应用", "图像浏览", "photo portfolio", "image gallery", "photo gallery"], "priority": [10, 38, 68, 62, 5, 9, 47, 59], "foundation": "selection", "layout": "单张保留完整画幅。网格可按原比例分行，缩略图可裁切，主体要清晰。", "checks": ["U25", "U41"]},
     "刻度": {"terms": ["刻度", "数据分析与可视化", "经营分析", "数据分析", "统计报表", "分析看板", "数据看板", "经营看板", "仪表盘", "图表看板", "analytics dashboard", "data visualization"], "priority": [41, 62, 1, 18, 47, 5, 9], "foundation": "table", "layout": "先定比较范围，再排趋势、构成和明细。图表与导出共用筛选和汇总口径，缺失日期留空。", "checks": ["U38", "U44"]},
@@ -523,7 +523,14 @@
         "查看计算方式",
         "字段说明",
         "billing rules",
-        "metric help"
+        "metric help",
+        "指标定义",
+        "计费规则",
+        "指标说明",
+        "计算方式",
+        "如何计算",
+        "点击消息气泡",
+        "metric definition"
       ],
       "applications": {
         "间页": "点 Aa 调整行宽和字号，观察浮层的起点。",
@@ -698,7 +705,14 @@
         "快捷指令",
         "快速跳转",
         "find commands",
-        "command launcher"
+        "command launcher",
+        "ctrl+k",
+        "cmd+k",
+        "⌘k",
+        "搜索命令",
+        "ctrl + k",
+        "cmd + k",
+        "⌘+k"
       ],
       "applications": {
         "工务": "用快捷操作查找逾期工单。"
@@ -799,18 +813,12 @@
         "菜单选择",
         "操作列表",
         "展开菜单",
-        "下拉框",
-        "进度下拉",
         "行内状态菜单",
-        "状态下拉",
-        "下拉栏",
         "下拉箭头旋转",
         "dropdown chevron",
-        "status dropdown",
         "切换排序",
         "dropdown",
         "menu",
-        "select menu",
         "行内更多操作",
         "表格排序",
         "更多操作",
@@ -820,12 +828,12 @@
         "management console",
         "row actions",
         "sort options",
-        "下拉选择",
-        "下拉选择器",
-        "select box",
-        "单选下拉",
-        "原生下拉",
-        "下拉单选"
+        "操作菜单",
+        "行内操作菜单",
+        "下拉选单",
+        "action menu",
+        "row action",
+        "dropdowns"
       ],
       "applications": {
         "工务": "打开排序，或在新建工单时选择楼栋和负责人。",
@@ -851,7 +859,20 @@
         "下拉筛选",
         "筛选下拉",
         "下拉选项",
-        "filter dropdown"
+        "filter dropdown",
+        "单选下拉",
+        "下拉单选",
+        "下拉框",
+        "下拉栏",
+        "下拉选择",
+        "下拉选择器",
+        "状态下拉",
+        "进度下拉",
+        "原生下拉",
+        "select box",
+        "select menu",
+        "status dropdown",
+        "单选下拉筛选"
       ]
     },
     {
@@ -948,7 +969,21 @@
         "导出 CSV",
         "已加入收藏",
         "download report",
-        "export CSV"
+        "export CSV",
+        "导出",
+        "异步导出",
+        "下载",
+        "另存为",
+        "完成提示",
+        "消息气泡",
+        "export",
+        "download",
+        "save as",
+        "async export",
+        "export asynchronously",
+        "import photos",
+        "异步导出文件",
+        "asynchronous export"
       ],
       "applications": {
         "间页": "点书签收藏文章，查看页底提示。",
@@ -1775,7 +1810,10 @@
         "crm",
         "admin panel",
         "management console",
-        "switch category"
+        "switch category",
+        "页签切换",
+        "tab bar",
+        "tablist"
       ],
       "applications": {
         "间页": "在目录切换全部文章和已收藏。",
@@ -3560,7 +3598,10 @@
         "营收数字",
         "销售趋势",
         "sales metrics",
-        "kpi counter"
+        "kpi counter",
+        "汇总统计",
+        "统计指标",
+        "kpi"
       ],
       "applications": {
         "工务": "搜索或筛选工单，结果数量随列表即时更新。",
@@ -3857,7 +3898,10 @@
         "reading progress",
         "阅读到哪",
         "文章进度",
-        "article progress"
+        "article progress",
+        "阅读位置",
+        "reading progress bar",
+        "scroll progress bar"
       ],
       "applications": {
         "间页": "滚动正文，观察页首的阅读进度。"
@@ -4016,7 +4060,14 @@
         "上一章",
         "read more",
         "learn more",
-        "billing rules"
+        "billing rules",
+        "指标定义",
+        "计费规则",
+        "指标说明",
+        "计算方式",
+        "如何计算",
+        "metric definition",
+        "previous article"
       ],
       "applications": {
         "间页": "悬停文末的下一篇或回到篇首。",
@@ -4445,7 +4496,8 @@
         "设置页面",
         "settings page",
         "enable notifications",
-        "开关滑块"
+        "开关滑块",
+        "switches"
       ],
       "applications": {
         "工务": "在显示选项中开关工单摘要。",
@@ -4538,7 +4590,25 @@
         "admin panel",
         "management console",
         "select all rows",
-        "multi select records"
+        "multi select records",
+        "勾选",
+        "批量审批",
+        "批量处理",
+        "批量批准",
+        "批量提交",
+        "checkboxes",
+        "select rows",
+        "check rows",
+        "bulk actions",
+        "bulk approval",
+        "batch approval",
+        "bulk selection",
+        "批量审核",
+        "batch actions",
+        "batch selection",
+        "select several rows",
+        "select multiple rows",
+        "check several rows"
       ],
       "applications": {
         "工务": "勾选两条待分派工单，批量分派。",
@@ -4636,7 +4706,8 @@
         "文件传输进度",
         "进度圆环",
         "transfer progress",
-        "upload progress"
+        "upload progress",
+        "环形进度条"
       ],
       "applications": {
         "工务": "对待验收工单确认通过，查看今日完成率。"
@@ -4722,7 +4793,18 @@
         "拖动调整位置",
         "拖拽重排",
         "rearrange items",
-        "reorder layers"
+        "reorder layers",
+        "键盘排序",
+        "手动排序",
+        "调整顺序",
+        "重排",
+        "reorder",
+        "reorder list",
+        "keyboard sort",
+        "drag and drop reorder",
+        "拖动重排",
+        "列表重排",
+        "手动调序"
       ],
       "applications": {
         "叠印": "拖动左栏图层改变叠放顺序，或聚焦后按 Alt 加上下方向键。"
@@ -5104,7 +5186,20 @@
         "保存期间禁用",
         "busy button",
         "prevent duplicate submit",
-        "async submit"
+        "async submit",
+        "异步导出",
+        "异步保存",
+        "等待上传",
+        "上传中",
+        "提交中",
+        "异步生成",
+        "async export",
+        "export asynchronously",
+        "while saving",
+        "导出",
+        "export",
+        "异步导出文件",
+        "asynchronous export"
       ],
       "applications": {
         "光册": "选择本机照片后，读取期间“打开照片”保持原宽并防止重复操作。",
@@ -5195,7 +5290,9 @@
         "复制文本",
         "copy order number",
         "copy code",
-        "copy link"
+        "copy link",
+        "复制",
+        "clipboard"
       ],
       "applications": {
         "工务": "在详情中复制工单信息，查看反馈。",
@@ -5401,7 +5498,11 @@
         "单张和总览",
         "单张与网格",
         "切换查看方式",
-        "grid or list"
+        "grid or list",
+        "月付或年付",
+        "年付月付切换",
+        "monthly or annual",
+        "monthly or yearly"
       ],
       "applications": {
         "间页": "在页首切换查阅和专注模式。",

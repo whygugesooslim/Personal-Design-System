@@ -23,20 +23,22 @@ export async function reach({evaluate,until},selector) {
 }
 
 export function serveFiles(files) {
+  // Expose the library's checker only on this temporary test server.
+  const inspector = {type:'text/javascript',data:fs.readFileSync('个人设计系统/dist/check-geometry.js')};
   return createServer((req, res) => {
-    const item = files.get(req.url.split('?')[0]);
+    const name = req.url.split('?')[0];
+    const item = name === '/inspector.js' ? inspector : files.get(name);
     if (!item) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': item.type + ';charset=utf-8', 'Cache-Control':'no-store' });
     res.end(item.data);
   });
 }
 
-export async function measureColumns({name,inspector}) {
+export async function measureColumns(name) {
   const app=await import('/'+name+'/design/index.js');
   app.mount(document);
   const api=app.PersonalDesign;
-  if (!await api.checkReady) (await import(inspector)).installGeometry(api);
-  const issues=()=>api.checkGeometry(document,['U39']).issues;
+  (await import('/inspector.js')).installGeometry(api);
   const box=document.querySelector('.pds-columns'), main=box.querySelector('main');
   const rows=[];
   // Embed the same component in a full, two-thirds, half and one-third pane, then expand again.
@@ -46,10 +48,12 @@ export async function measureColumns({name,inspector}) {
     box.style.width=width+'px';
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const handles=[...box.querySelectorAll('.pds-splitter')].filter(el=>el.offsetWidth);
-    if (issues().length || main.offsetWidth<360 || box.scrollWidth>width+1 ||
+    const report=api.checkGeometry(box,['U39']);
+    if (!report.matched.includes('U39') || report.pending.length || report.issues.length ||
+        main.offsetWidth<360 || box.scrollWidth>width+1 ||
         handles.length!==(width>=1000?2:width>=576?1:0) ||
         handles.some(el=>Number(el.ariaValueMax)<=Number(el.ariaValueMin)))
-      throw Error('三栏布局 '+width+' '+main.offsetWidth+' '+JSON.stringify(issues()));
+      throw Error('三栏布局 '+width+' '+main.offsetWidth+' '+JSON.stringify(report));
     rows.push(main.offsetWidth);
   }
   return rows;

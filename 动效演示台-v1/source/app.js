@@ -73,115 +73,64 @@ function save() {
   }
 }
 
-// The builder supplies the same action patterns used by the offline CLI.
-const exclusion = new RegExp(data.searchPolicy.exclusion, 'gi');
-const countClause = new RegExp(data.searchPolicy.clause, 'i');
-const instantCount = new RegExp(data.searchPolicy.instant, 'i');
-const summaryCount = new RegExp(data.searchPolicy.summary, 'i');
-const actionRules = data.searchPolicy.actions.map(([pattern, ids]) => [new RegExp(pattern, 'i'), ids]);
-function impliedEffects(text) {
-  const effects = new Set(actionRules.flatMap(([pattern, ids]) => (pattern.test(text) ? ids : [])));
-  if (text.includes('消息气泡') && !effects.has('effect-05')) effects.add('effect-09');
-  return effects;
+// Rank the same catalog fields as the CLI. A registered phrase stays together.
+const normalize = text => text.trim().toLowerCase().replaceAll('_', '-');
+const terms = data.cases.map(c => ({
+  c,
+  names: [c.id, c.name, c.english, ...c.names].map(normalize),
+  words: c.intents.map(normalize),
+  context: normalize([c.request, ...c.keywords].join(' '))
+}));
+function score({c, names, words, context}, term, contains) {
+  if (names.includes(term)) return 110;
+  if (words.includes(term) || c.scenes.includes(term) || Object.hasOwn(c.applications, term)) return 100;
+  if (names.some(contains)) return 85;
+  if (words.some(contains)) return 80;
+  return contains(context) ? 60 : 0;
 }
-function searchIntent(text) {
-  const input = text.trim().toLowerCase();
-  const omissions = text => [...text.matchAll(exclusion)]
-    .map(m => m[1])
-    .join(' ')
-    .trim();
-  const omitted = omissions(input);
-  const query = input.replace(exclusion, ' ').trim();
-  const clauses = query.split(countClause);
-  const summary = clauses.some(s => !instantCount.test(s) && summaryCount.test(s));
-  const counts = omitted && summary
-    ? input.split(countClause).filter(s => !instantCount.test(s)).map(omissions).join(' ')
-    : omitted;
-  const implied = impliedEffects(query),
-    blocked = impliedEffects(omitted);
-  for (const id of implied) blocked.delete(id);
-  if (omitted)
-    for (const c of data.cases) {
-      const scope = c.number === 41 ? counts : omitted;
-      if ([c.id, c.name, c.english, ...c.intents].some(t => contains(scope, t.toLowerCase())))
-        blocked.add(c.id);
+function searchRanks(query) {
+  const ranks = new Map();
+  const add = (n, rank) => ranks.set(n, Math.max(ranks.get(n) || 0, rank));
+  const parts = normalize(query).split(/[,，、;；\n&]|(?<=[0-9])\s+(?=(?:effect[- ]?|#)?[0-9])/).map(normalize).filter(Boolean);
+  for (const term of parts) {
+    const code = term.match(/^(?:effect[- ]?|#)?([0-9]{1,2})$/);
+    if (code) {
+      add(Number(code[1]), 120);
+      continue;
     }
-  if (!summary && clauses.some(s => instantCount.test(s))) blocked.add('effect-41');
-  return { query, implied, blocked, excludedAll: !!input && !query };
-}
-
-function normalized(text) {
-  return text.toLowerCase().replace(/[a-z]{3,}/g, w => {
-    if (/(ches|shes|xes|sses)$/.test(w)) return w.slice(0, -2);
-    if (w.endsWith('ies')) return w.slice(0, -3) + 'y';
-    return w.endsWith('s') && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
-  });
-}
-function contains(text, phrase) {
-  if (!phrase || /[^\x00-\x7f]/.test(phrase)) return !!phrase && text.includes(phrase);
-  const term = normalized(phrase).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
-  return new RegExp('(?:^|[^a-z0-9])' + term + '(?![a-z0-9])').test(normalized(text));
-}
-function score(c, word, genres) {
-  const code = word.match(/^(?:effect[-_ ]?|#)?(\d{1,2})$/);
-  if (code) return c.number === Number(code[1]) ? 120 : 0;
-  const titles = [c.id, c.name, c.english, ...c.names, ...c.names.map(s => s.replaceAll('_', '-'))].map(s => s.toLowerCase());
-  const scopes = [...c.scenes, ...Object.keys(c.applications)];
-  if (titles.includes(word)) return 110;
-  if (word === c.intents[0]) return 100;
-  if (c.intents.includes(word) || scopes.includes(word)) return 95;
-  if (!/[^\x00-\x7f]/.test(word) && c.intents.some(t => normalized(t) === normalized(word))) return 94;
-  if (titles.some(t => contains(t, word))) return 85;
-  if (c.intents.some(t => contains(t, word))) return 80;
-  if (contains([c.request, ...c.keywords].join(' '), word)) return 60;
-  if (word.length < 4) return 0;
-  return Math.max(
-    0,
-    ...[titles[1], ...c.intents]
-      .filter(t => t.length >= 2 && contains(word, t))
-      .map(t => (genres && !genres.has(t) ? Math.min(94, 75 + t.length) : 10 + t.length))
-  );
+    const word = term.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+    const pattern = new RegExp(/[^\x00-\x7f]/.test(term) ? word : '(?:^|[^a-z0-9])' + word + '(?![a-z0-9])');
+    const scores = terms.map(item => score(item, term, text => pattern.test(text)));
+    if (Math.max(...scores) < 100 && /\s+(and|or|with)\s+/.test(term)) {
+      parts.push(...term.split(/\s+(?:and|or|with)\s+/));
+      continue;
+    }
+    scores.forEach((rank, i) => { if (rank) add(terms[i].c.number, rank); });
+    for (const [name, page] of Object.entries(data.profiles)) {
+      if ([name, ...page.terms].some(t => normalize(t) === term))
+        page.priority.forEach((n, i) => add(n, 75 - i));
+    }
+  }
+  return ranks;
 }
 
 // Read the curated order from the initial markup, keeping deep links and numbers stable.
 const pageOrder = new Map([...cards.children].map((el, i) => [el.id, i]));
-const profileTerms = new Set(
-  Object.values(data.profiles || {}).flatMap(p => p.terms.map(t => t.toLowerCase()))
-);
 function browseOrder(c) {
   return sorting === 'number' ? c.number : pageOrder.get(c.id);
 }
 
 function matches() {
-  const { query, implied, blocked, excludedAll } = searchIntent(search.value);
-  const groups = query
-    .split(/\s+(?:and|or|with)\s+|\s*[,，、&+]\s*/)
-    .filter(Boolean)
-    .map(part => (/^effect \d{1,2}$/.test(part) ? [part] : part.split(/\s+/)));
-  const picks = new Map();
-  if (query)
-    for (const [name, { terms, priority }] of Object.entries(data.profiles || {})) {
-      if (query !== name && !terms.some(t => t !== name && contains(query, t.toLowerCase()))) continue;
-      for (const n of priority) if (!picks.has(n)) picks.set(n, 75 - picks.size);
-    }
+  const query = search.value.trim(), ranks = searchRanks(query);
   const results = [];
   for (const c of data.cases) {
-    if (excludedAll || blocked.has(c.id)) continue;
+    if (query && !ranks.has(c.number)) continue;
     if (scope === 'stars' && !stars.has(c.id)) continue;
     if (scope === 'samples' && project !== '全部样板' && !c.applications[project]) continue;
     if ((scope === 'samples' || applied.checked) && !Object.keys(c.applications).length) continue;
     if (scope.startsWith('c') && c.chapter !== scope) continue;
     if (scene && !c.scenes.includes(scene)) continue;
-    const rank = Math.max(
-      picks.get(c.number) || 0,
-      implied.has(c.id) ? 99 : 0,
-      ...groups.map(words => {
-        const scores = words.map(w => score(c, w, picks.size ? profileTerms : null));
-        return scores.includes(0) ? 0 : scores.reduce((a, b) => a + b, 0);
-      })
-    );
-    if (groups.length && !rank) continue;
-    results.push({ c, rank: groups.length ? rank : -browseOrder(c) });
+    results.push({ c, rank: query ? ranks.get(c.number) : -browseOrder(c) });
   }
   results.sort((a, b) => b.rank - a.rank || a.c.number - b.c.number);
   for (const btn of tabs.querySelectorAll('button')) {
@@ -487,7 +436,7 @@ function adoptionText(c) {
     .join('\n');
   return [
     markdown([c]),
-    '在基准库 ' + data.version + ' 根目录按平台核对参数。按需取用 ' + c.id + '，保留项目内的独立副本。',
+    '在基准库 ' + data.version + '（' + data.revision + '）根目录核对参数。将 ' + c.id + ' 加入项目的 materials 后运行 build --project 项目目录。',
     'macOS / Linux\n```sh\n' + commands('python3') + '\n```',
     'Windows\n```powershell\n' + commands('py -3') + '\n```',
     '依赖文件　' + files.join('、'),

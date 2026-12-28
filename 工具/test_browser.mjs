@@ -37,11 +37,6 @@ assert(
 const preview = JSON.parse(execFileSync('python3', ['-B', '工具/preview.py', 'status'], { encoding: 'utf8' }));
 assert(preview.running, '请先开启本库的本机预览');
 const url = preview.origin;
-// A changed page always needs its layout and button labels checked, even if static cases were reused.
-const cases =
-  process.env.PDS_CASES === undefined
-    ? null
-    : [...new Set(['U24', 'U30', 'U43', ...process.env.PDS_CASES.split(/\s+/).filter(Boolean)])];
 const executable =
   process.env.PDS_BROWSER ||
   (process.platform === 'darwin'
@@ -459,34 +454,32 @@ async function foundationControls() {
 }
 
 
-// Two independent projects must not share a module registry, keyboard state or inspectors.
-async function columnExamples(server,files) {
+async function columnExample(server,files) {
   const cli = '.agents/skills/personal-frontend/scripts/pds.py';
   const {example}=JSON.parse(execFileSync('python3',['-B',cli,'describe','page-layouts','--example']));
-  for (const id of ['alpha','embed']) {
-    const target=new URL('/'+id+'.html',url);
-    target.port=server.address().port;
-    const href=target.href;
-    files.set('/'+id+'.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
-      '<link rel=stylesheet href="/'+id+'/design/index.css"><body style="margin:0" class="pds" data-pds-project="'+id+'">'+example});
-    await viewport();
-    await send('Page.navigate',{url:href});
-    await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'嵌入布局');
-    const metrics=await evaluate(measureColumns,{name:id,inspector:'/alpha/design/preview/check-geometry.js'});
-    await viewChecks(evaluate,id);
-    await resizeSide('aside[data-pds-side=right]',true,true);
-    await viewport(views.split);
-    await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');
-    await resizeSide('aside[data-pds-sidebar=articles]',false,true);
-    await click('main .pds-button');
-    assert(await evaluate(()=>location.hash==='#notes' && document.documentElement.scrollWidth<=innerWidth+1));
-    console.log('U39',id,metrics);
-  }
+  const id='alpha';
+  const target=new URL('/'+id+'.html',url);
+  target.port=server.address().port;
+  const href=target.href;
+  files.set('/'+id+'.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
+    '<link rel=stylesheet href="/'+id+'/design/index.css"><body style="margin:0" class="pds" data-pds-project="'+id+'">'+example});
+  await viewport();
+  await send('Page.navigate',{url:href});
+  await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'嵌入布局');
+  const metrics=await evaluate(measureColumns,id);
+  await viewChecks(evaluate,id);
+  await resizeSide('aside[data-pds-side=right]',true,true);
+  await viewport(views.split);
+  await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');
+  await resizeSide('aside[data-pds-sidebar=articles]',false,true);
+  await click('main .pds-button');
+  assert(await evaluate(()=>location.hash==='#notes' && document.documentElement.scrollWidth<=innerWidth+1));
+  console.log('U39',id,metrics);
 }
 
 async function toastChecks(server,files) {
   const markup=JSON.parse(execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',
-    'describe','toast','--example'])).example;
+    'describe','09','--example'])).example;
   files.set('/toast.html',{type:'text/html',data:'<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
     '<link rel=stylesheet href="/toast/design/index.css"><body class="pds" data-pds-project="toast">'+markup});
   const target=new URL('/toast.html',url);
@@ -547,10 +540,13 @@ from pathlib import Path
 import sys, subprocess
 sys.path.insert(0,'个人设计系统')
 import pds_markup as ui
-for name in ('alpha','beta'):
+def project(name, materials):
+    root=Path(sys.argv[1])/name
     subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
-                    str(Path(sys.argv[1])/name),'--id',name,'--purpose','搜索与操作',
-                    '--materials','field,02,07,08,62,67'],check=True,stdout=subprocess.PIPE)
+                    str(root),'--id',name,'--materials',materials],check=True,stdout=subprocess.PIPE)
+    return root
+for name in ('alpha','beta'):
+    project(name,'page-layouts,button,field,02,07,08,60,62,67')
     words='data-pds-msg-width="{width}px" data-pds-msg-unread="{count} unread · {label}" data-pds-msg-clipboard="Copied"' if name=='beta' else ''
     print(f'<section class="pds" data-pds-project="{name}" {words}>')
     print(ui.search_field())
@@ -563,16 +559,8 @@ for name in ('alpha','beta'):
     print('<div data-pds-copy-group><button data-pds-copy>Copy</button></div>')
     print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay"></div>')
     print('</section>')
-subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
-                str(Path(sys.argv[1])/'embed'),'--mode','runtime','--id','embed','--purpose','三栏阅读',
-                '--materials','page-layouts,button'],check=True,stdout=subprocess.PIPE)
-subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
-                str(Path(sys.argv[1])/'toast'),'--mode','runtime','--id','toast','--purpose','结果',
-                '--materials','09'],check=True,stdout=subprocess.PIPE)
-page=Path(sys.argv[1])/'gestures'
-subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
-                str(page),'--mode','runtime','--id','gestures','--purpose','资料整理',
-                '--materials','11,55,56'],check=True,stdout=subprocess.PIPE)
+project('toast','09')
+page=project('gestures','11,55,56')
 rows=[dict(value=v,label=v) for v in 'abcd']
 rows[1]['content']='<button id="lock" type="button">锁定</button>'
 (page/'index.html').write_text('<!doctype html><meta charset=utf-8><link rel=icon href="data:,">'+
@@ -605,12 +593,16 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
         const verify=(ok,label)=>{if (!ok) failures.push(label);};
         verify(getComputedStyle(outside).display!=='inline-flex' &&
           getComputedStyle(outside.nextElementSibling).whiteSpace==='normal','同名宿主未声明项目，保留原生样式');
+        const {installGeometry}=await import('/inspector.js');
         const load=async id=>{
           const root=document.querySelector('[data-pds-project="'+id+'"]');
           const entry=await import('/'+id+'/design/index.js');
-          entry.mount(document);
           const api=entry.PersonalDesign;
-          verify(await api.checkReady && !!api.checkGeometry,'独立检查器');
+          verify(entry.project.id===id && entry.project.version===api.version &&
+            typeof entry.assetURL==='function','原生模块入口');
+          verify(entry.mount(document)===document,'挂载返回原根节点');
+          verify(!window.PersonalDesign && !api.checkGeometry,'业务入口应独立于全局变量和检查器');
+          installGeometry(api);
           const field=root.querySelector('[data-pds-search]'), input=field.querySelector('input');
           const clear=()=>{ input.value='ABC';field.querySelector('button').click();return input.value; };
           return {root,api,entry,field,input,clear};
@@ -761,7 +753,7 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
       assert.deepEqual(errors,[]);
     }
     verified.add(67); // Badge count and accessible labels in independent projects.
-    await columnExamples(server,files);
+    await columnExample(server,files);
     await toastChecks(server,files);
     const target=new URL('/gestures/index.html',url);
     target.port=server.address().port;
@@ -1825,54 +1817,16 @@ async function interactions() {
     ),
     true
   );
-  for (const query of [
-    'effect-08',
-    'effect-02 effect-08',
-    '不要数字滚动',
-    '搜索结果数量变化',
-    '搜索后显示匹配的工单数量',
-    '统计数字滚动，筛选结果数量即时更新',
-    '统计数字滚动和筛选结果数量即时更新',
-    '营收数字滚动，搜索结果数量不要数字滚动',
-    '营收数字与搜索结果数量都不要数字滚动',
-    '显示营收数字和筛选数量，不要数字滚动',
-    'filtered ticket count and KPI counter',
-    '统计口径',
-    'tabs and drawer',
-    'skeleton',
-    'autocomplete',
-    'badge',
-    '下拉筛选',
-    'drag reorder',
-    '不要筛选、排序和批量选择，只要异步导出和完成提示',
-    'No filtering, sorting or bulk selection, but export asynchronously with a toast',
-    '点击消息气泡查看内容',
-    'export data without toast'
-  ]) {
-    const cli = JSON.parse(
-      execFileSync(
-        'python3',
-        [
-          '-B',
-          '.agents/skills/personal-frontend/scripts/pds.py',
-          'search',
-          query,
-          '--compact',
-          '--limit',
-          '20'
-        ],
-        { encoding: 'utf8' }
-      )
-    );
-    const ids = cli.results.map(r => r.id).filter(id => id.startsWith('effect-'));
-    const actual = await evaluate(q => {
-      const input = document.querySelector('#lab-search');
-      input.value = q;
+  const results = await evaluate(() => {
+    const input = document.querySelector('#lab-search');
+    return ['effect-08', '02', '下拉筛选，drag and drop', '查无此项'].map(query => {
+      input.value = query;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       return [...document.querySelectorAll('#cards > :not([hidden])')].map(n => n.id);
-    }, query);
-    assert.deepEqual(actual, ids, query);
-  }
+    });
+  });
+  assert.deepEqual(results, [['effect-08'], ['effect-02'], ['effect-08','effect-55'], []],
+    '动效编号、中英文关键词和空结果');
   await galleryChecks();
   verified.add(62);
   await actionChecks();
@@ -1990,7 +1944,7 @@ try {
     await until(() => evaluate(async () => {
       return await window.PersonalDesign.checkReady === true && typeof window.PersonalDesign.checkGeometry === 'function';
     }), name + ' 本机几何检查器');
-    if (!cases || cases.includes('U39')) await sidebarChecks(name);
+    await sidebarChecks(name);
     if (name==='handbook') await parameterChecks();
     if (name==='comparison') await sampleSizes();
     for (const theme of ['clay','neutral']) {
@@ -2007,7 +1961,7 @@ try {
       let report;
       await until(
         async () => {
-          report = await evaluate(ids => PersonalDesign.checkGeometry(document, ids), cases);
+          report = await evaluate(() => PersonalDesign.checkGeometry());
           return !report.pending.length && !report.issues.length;
         },
         name + ' ' + theme
@@ -2015,8 +1969,7 @@ try {
         console.error(report);
         throw e;
       });
-      if (!report.checked) console.log(name, theme, '当前状态未命中测量目标');
-      else if (cases) console.log(name, theme, '当前状态命中的案例', report.matched.join(' '));
+      assert(report.checked > 0, name + ' ' + theme + ' 未实际测量控件');
       for (const w of report.warnings || []) console.warn(name, theme, w.id, w.control, w.reason);
       assert(
         await evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
@@ -2029,31 +1982,28 @@ try {
     await desktopLayout(name);
     await routeChecks(name);
     await viewport();
-    if (name === '05' && (!cases || cases.includes('U27') || cases.includes('U28'))) await selectionProbes();
-    if (!cases || cases.includes('U28')) await selectChecks(name);
+    if (name === '05') await selectionProbes();
+    await selectChecks(name);
     if (name === 'gallery') {
-      if (!cases || cases.includes('U36')) await previewRows();
-      if (!cases || cases.includes('U28')) await dropdownPreview();
+      await previewRows();
+      await dropdownPreview();
       await interactions();
       await materialChecks();
     }
     if (name === 'reference') {
-      if (!cases || cases.includes('U12')) {
-        await evaluate(() => { location.hash = 'reference-material-effect-60'; });
-        await until(() => evaluate(() => {
-          const root = document.getElementById('reference-copy-feedback');
-          const report = PersonalDesign.checkGeometry(root, ['U12']);
-          return report.matched.includes('U12') && !report.pending.length && !report.issues.length;
-        }), 'U12 打开复制示例，测量默认文字位置');
-      }
-      if (!cases || cases.includes('U32') || cases.includes('U34')) await foundationControls();
+      await evaluate(() => { location.hash = 'reference-material-effect-60'; });
+      await until(() => evaluate(() => {
+        const root = document.getElementById('reference-copy-feedback');
+        const report = PersonalDesign.checkGeometry(root, ['U12']);
+        return report.matched.includes('U12') && !report.pending.length && !report.issues.length;
+      }), 'U12 打开复制示例，测量默认文字位置');
+      await foundationControls();
       await referenceChecks();
       await tableContract();
       await lifecycleChecks();
     }
     if (name === '02') {
-      const layout = ['U49','U50','U51'].filter(id => !cases || cases.includes(id));
-      if (layout.length) await layoutAdvice(layout);
+      await layoutAdvice(['U49','U50','U51']);
       await ordersChecks();
       await assignTickets();
       await ticketExportChecks({viewport,evaluate,visit:async query=>{
@@ -2077,8 +2027,10 @@ try {
     const missed = catalog.filter(c => !verified.has(c.number)).map(c => c.id);
     console.log('材料行为验证通过 ' + (catalog.length - missed.length) + '/' + catalog.length,
       missed.length ? '未运行 ' + missed.join(' ') : '');
-    if (selected.includes('gallery') && selected.includes('reference'))
+    if (selected.includes('gallery') && selected.includes('reference')) {
+      assert.equal(new Set(catalog.map(c=>c.number)).size,73,'素材目录应有 73 个独立编号');
       assert.deepEqual(missed, [], '有材料未执行行为验证');
+    }
   }
 } finally {
   const running = () => chrome.pid && chrome.exitCode === null && chrome.signalCode === null;

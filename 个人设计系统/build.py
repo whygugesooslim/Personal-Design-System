@@ -3,10 +3,10 @@
 from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
-from pds_local import inside, local_url, write
+from pds_local import inside, local_url, marked, write
 from pds_review import channels, stamp, Markup
 from project import (RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, TOOLS, control_geometry,
-                     material_files, project_entries, effect_names)
+                     material_files, effect_names, license_text)
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro, site_header, studio_sidebar, studio_search, studio_action
 from foundation_examples import (portable_examples, variant_examples, reference_media,
@@ -123,14 +123,19 @@ def stage_content(case):
     return f'<div class="{source.get("class")}" id="{prefix}-stage">{content}</div>'
 
 
-def experience_document(lessons):
+def channel_labels(via):
+    labels = {'check':'静态线索', 'checkGeometry':'页面测量', 'manual':'人工复查'}
+    return ' · '.join(labels[key] for key in via)
+
+
+def experience_document(lessons, feedback):
     """Generate the case guide from the same index consumed by brief and check."""
     rules = lessons['rules']
     lines = ['# 经验与纠错', '', '<!-- 由 source/lessons.json 生成 -->', '', lessons['priority'], '',
              '## 按影响复查', '', '| 范围 | 何时使用 | 查什么 |', '| --- | --- | --- |']
     for level in lessons['levels']:
         lines.append('| {name} | {trigger} | {checks} |'.format(**level))
-    lines += ['', '## 按问题定位', '', '用 `brief` 查任务、通用规则（如 G03）、场景规则（如 C02）或案例（如 U12）。返回的 `checks` 列出可用工具。`check` 查静态线索，`PersonalDesign.checkGeometry()` 测当前可见状态。复查时实际触发操作，画面取舍由任务决定。', '',
+    lines += ['', '## 按问题定位', '', '用 `brief` 查任务、通用规则（如 G03）、场景规则（如 C02）或案例（如 U12）。返回的 `checks` 列出复查方式。`check` 查静态线索，`PersonalDesign.checkGeometry()` 测当前可见状态，`manual` 需人工复查。实测时触发相应操作，画面取舍由任务决定。', '',
               '| 触发条件 | 规则 | 相关反馈 |', '| --- | --- | --- |']
     for r in rules:
         title = r['id']+' '+r['title']
@@ -144,7 +149,8 @@ def experience_document(lessons):
         for u in lessons['feedbackRecords']:
             if u['rule'].split(', ')[0] != r['id']:
                 continue
-            lines += ['', '#### {id} {problem}'.format(**u), '',
+            via = channel_labels(feedback[u['id']]['via'])
+            lines += ['', '#### {id} {problem}'.format(**u), '', via, '',
                       '**原因**　{cause}。'.format(**u), '', '**修法**　{fix}。'.format(**u),
                       '', f"**复查**　{u['check']}。"]
     lines += ['', '## 容易混淆的要求', '', '| 问题 | 取舍 | 理由 |', '| --- | --- | --- |']
@@ -192,122 +198,111 @@ def catalog_entries(catalog):
 
 
 def scope_css(css):
-    """Scope our flat selectors at release time, preserving specificity and nested media rules."""
-    root='.pds[data-pds-project]'
-    inside=f':where({root},{root} *)'
-    groups=('@media','@supports','@container','@layer','@scope','@starting-style','@document')
-    def qualify(selector):
-        # Keep html preference flags outside the component tree. Only a full-page project owns the page scrollbar.
-        if selector.startswith('html:has(>body.pds)'):
-            return selector.replace('body.pds','body'+root,1)
-        if selector.startswith('html[data-pds-scroll'):
-            return 'html:where(:has(>body'+root+'))'+selector[4:]
-        flag=re.match(r'html(?:\[[^\]]+\]|:not\(\[[^\]]+\](?:,\s*\[[^\]]+\])*\))\s+',selector)
-        i=flag.end() if flag else 0
-        tag=re.match(r'[\w*-]+',selector[i:])
-        if tag: i+=tag.end()
-        return selector[:i]+inside+selector[i:]
-    def rewrite_head(raw):
-        lead=re.match(r'(?:\s|/\*[\s\S]*?\*/)*',raw)[0]
-        head=raw[len(lead):]
-        clean=re.sub(r'/\*[\s\S]*?\*/','',head).strip()
-        if not clean or clean.startswith('@'):
-            return raw, ('group' if clean.lower().startswith(groups) else 'raw')
-        # Split at top-level commas only. :is(), :has(), comments and strings can contain commas.
-        parts=[]; depth=start=0
-        for token in re.finditer(r'''/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][(),]''',head):
-            char=token[0]
-            if char in '([': depth+=1
-            elif char in ')]': depth-=1
-            elif char==',' and not depth:
-                parts.append(head[start:token.start()]); start=token.end()
-        parts.append(head[start:])
-        scoped=[]
-        for part in parts:
-            sub=re.match(r'(?:\s|/\*[\s\S]*?\*/)*',part)[0]
-            scoped.append(sub+qualify(part[len(sub):].strip()))
-        return lead+','.join(scoped), 'decl'
-    out=[]; buf=[]; stack=[]; i=0; n=len(css)
-    while i<n:
-        if css.startswith('/*',i):
-            end=css.find('*/',i+2)
-            end=n if end<0 else end+2
-            (buf if not stack or stack[-1]=='group' else out).append(css[i:end])
-            i=end
-            continue
-        ch=css[i]
-        if ch in '"\'':
-            j=i+1
-            while j<n:
-                if css[j]=='\\': j+=2; continue
-                if css[j]==ch: j+=1; break
-                j+=1
-            (buf if not stack or stack[-1]=='group' else out).append(css[i:j])
-            i=j
-            continue
-        if not stack or stack[-1]=='group':
-            if ch=='{':
-                text,mode=rewrite_head(''.join(buf))
-                out.append(text+'{'); buf.clear(); stack.append(mode)
-            elif ch=='}':
-                if buf: out.append(''.join(buf)); buf.clear()
-                out.append('}')
-                if stack: stack.pop()
-            elif ch==';':
-                buf.append(';'); out.append(''.join(buf)); buf.clear()
-            else:
-                buf.append(ch)
-        else:
-            out.append(ch)
-            if ch=='{': stack.append('raw')
-            elif ch=='}': stack.pop()
-        i+=1
-    if buf: out.append(''.join(buf))
-    return ''.join(out)
+    """Qualify selector lists, leaving declarations, keyframes and at-rule preludes alone."""
+    try:
+        import tinycss2 as parser
+    except ImportError as exc:
+        raise ValueError('重建 CSS 需要 tinycss2，请运行 python3 -m pip install -r 工具/requirements-dev.txt。') from exc
+
+    root = '.pds[data-pds-project]'
+    scope = parser.parse_component_value_list(f':where({root},{root} *)')
+    page = parser.parse_component_value_list(f':where(:has(>body{root}))')
+    groups = {'media','supports','container','layer','scope','starting-style','document'}
+
+    def qualify(tokens):
+        # Keep page preferences on html. Only a project mounted on body owns the page scrollbar.
+        i = next((i for i,t in enumerate(tokens) if t.type not in ('whitespace','comment')), None)
+        if i is None:
+            raise ValueError('CSS 存在空选择器。')
+        if tokens[i].type == 'ident' and tokens[i].lower_value == 'html':
+            if parser.serialize(tokens[i:i+3]) == 'html:has(>body.pds)':
+                tokens[i+2].arguments = parser.parse_component_value_list('>body'+root)
+                return tokens
+            if i+1 < len(tokens) and tokens[i+1].type == '[] block' and tokens[i+1].serialize().startswith('[data-pds-scroll'):
+                return tokens[:i+1] + page + tokens[i+1:]
+            # Attribute and :not(...) flags precede the first descendant selector.
+            space = next((j for j in range(i+1,len(tokens)) if tokens[j].type == 'whitespace'), None)
+            if space is not None:
+                i = next((j for j in range(space,len(tokens)) if tokens[j].type not in ('whitespace','comment')
+                          and tokens[j] != '>'), i)
+        # A type or universal selector must precede pseudo-classes in its compound.
+        if tokens[i] == '|':
+            i += 1
+        elif i+1 < len(tokens) and tokens[i+1] == '|':
+            i += 2
+        if i == len(tokens):
+            raise ValueError('CSS 命名空间后缺少选择器。')
+        if tokens[i].type == 'ident' or tokens[i] == '*':
+            i += 1
+        return tokens[:i] + scope + tokens[i:]
+
+    def walk(rules):
+        for rule in rules:
+            if rule.type == 'error':
+                raise ValueError(f'CSS 第 {rule.source_line} 行第 {rule.source_column} 列：{rule.message}')
+            if rule.type == 'at-rule' and rule.lower_at_keyword in groups and rule.content is not None:
+                rule.content = walk(parser.parse_blocks_contents(rule.content))
+            if rule.type == 'qualified-rule':
+                # Functions and attribute blocks are already single tokens, including any commas.
+                head, start, result = rule.prelude, 0, []
+                for i, token in enumerate(head):
+                    if token == ',':
+                        result.extend(qualify(head[start:i]))
+                        result.append(token)
+                        start = i+1
+                rule.prelude = result + qualify(head[start:])
+        return rules
+
+    return parser.serialize(walk(parser.parse_stylesheet(css)))
+
+
+def release_assets(portable):
+    css, js = material_files(portable)
+    return sorted({*CORE_FILES, *PREVIEW_FILES, *css, *js, 'catalog.json'}), js
 
 
 def release_record(files, version):
-    """Identify the exact sources and generated text, independent of paths and line endings."""
-    sources = {ROOT/name for name in ('build.py','export.py',*TOOLS,'materials/catalog.json',
-               'source/lessons.json','source/system.json','source/stage-preview.css')}
-    sources.update(ROOT/'source'/p.name for p in files if p.suffix in ('.js','.css','.svg') and p.name!='tokens.css')
-    content = {p.relative_to(ROOT).as_posix():text for p,text in files.items()}
-    cli=ROOT.parent/'.agents/skills/personal-frontend/scripts/pds.py'
-    if inside(ROOT.parent,cli).is_file():
-        content['cli']=cli.read_text(encoding='utf-8')
-    for p in sources:
-        content[p.relative_to(ROOT).as_posix()] = inside(ROOT,p).read_text(encoding='utf-8')
+    """Fingerprint exactly what builds and serves the library, in portable UTF-8 text."""
+    base = ROOT.parent
+    inputs = {ROOT/name for name in ('build.py','export.py',*TOOLS,'templates/DESIGN.md','templates/project.json',
+              'materials/catalog.json','source/lessons.json','source/system.json','source/stage-preview.css')}
+    inputs.update(ROOT/'source'/p.name for p in files
+                  if p.parent == ROOT/'dist' and p.name != 'tokens.css' and p.suffix != '.json')
+    inputs.update(p for p in inside(ROOT, ROOT/'examples').iterdir() if p.suffix in ('.py','.js'))
+    inputs.update(base/host/'skills/personal-frontend/scripts/pds.py' for host in ('.agents','.workbuddy'))
+    inputs.add(base/'LICENSE')
+    content = {p.relative_to(base).as_posix():inside(base,p).read_text(encoding='utf-8') for p in inputs}
+    guide = inside(base, base/'AGENTS.md').read_text(encoding='utf-8')
+    content['AGENTS.md'] = [line for line in marked(guide,'rules')[1].splitlines() if line.strip()]
+    content.update((p.relative_to(base).as_posix(), text) for p,text in files.items()
+                   if p != ROOT/'dist/release.json')
     return json.dumps({'version':version,'revision':stamp(content)}, ensure_ascii=False, indent=2)+'\n'
 
 
 def query_snapshot():
-    """Reuse an intact checkout without recompiling every selector and example on every read."""
-    out = inside(ROOT,ROOT/'dist')
+    """Validate the existing build without importing development dependencies or rebuilding."""
+    out = ROOT/'dist'
+    path = out/'portable.json'
     try:
-        system = inside(ROOT,out/'system.json')
-        files = {system:system.read_text(encoding='utf-8')}
-        data = json.loads(files[system])
-        for name in (*data['fingerprints'],'catalog.json','portable.json'):
-            if not re.fullmatch(r'[\w-]+\.(?:js|css|svg|json)', name):
-                raise ValueError('无效的生成文件名')
-            p = inside(out,out/name)
-            files[p] = p.read_text(encoding='utf-8')
-        guide = inside(ROOT,ROOT/'经验与纠错.md')
-        files[guide] = guide.read_text(encoding='utf-8')
-        record = inside(out,out/'release.json')
-        raw = record.read_text(encoding='utf-8')
-        if raw == release_record(files,data['version']):
-            files[record] = raw
+        files = {path:inside(ROOT,path).read_text(encoding='utf-8')}
+        names, _ = release_assets(json.loads(files[path]))
+        for path in [ROOT/'经验与纠错.md', *(out/name for name in names)]:
+            if path not in files:
+                files[path] = inside(ROOT,path).read_text(encoding='utf-8')
+        path = out/'system.json'
+        version = json.loads(files[path])['version']
+        path = out/'release.json'
+        if files[path] == release_record(files, version):
             return files, []
-    except (FileNotFoundError, KeyError, ValueError, TypeError):
-        # A new checkout can be queried before the first build.
+    except OSError as exc:
+        path = Path(exc.filename)
+    except (ValueError, TypeError, KeyError, AttributeError):
         pass
-    files = release_files()
-    return files, stale_files(files)
+    return {}, [path.relative_to(ROOT if path.is_relative_to(ROOT) else ROOT.parent).as_posix()]
 
 
 def release_files():
-    """Render the portable files in memory, also used to detect stale sources on entry."""
+    """Compile assets and indexes only during an explicit rebuild."""
     system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
     for item in system['foundations']:
         for control in item.get('controls',[]):
@@ -322,8 +317,8 @@ def release_files():
     system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
     signals = channels(ROOT)
     system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check','terms') if k in u},
-                                    'via':signals.get(u['id'],[])} for u in lessons['feedbackRecords']}
-    files = {ROOT/'经验与纠错.md': experience_document(lessons)}
+                                    'via':signals[u['id']]} for u in lessons['feedbackRecords']}
+    files = {ROOT/'经验与纠错.md': experience_document(lessons,system['feedback'])}
     out = inside(ROOT, ROOT/'dist')
     css = ['/* Generated from source/system.json. */', ':where(.pds[data-pds-project]){']
     for name, token in system['tokens'].items():
@@ -339,8 +334,8 @@ def release_files():
             effect=next(c for c in cases if c['id']==foundation['effect'])
             effect['intents']=list(dict.fromkeys(effect['intents']+foundation['intents']))
     portable = {c['id']:c['portable'] for c in cases}
-    css_files, js_files = material_files(portable)
-    for name in sorted(set(CORE_FILES + PREVIEW_FILES) | set(css_files) | set(js_files)):
+    names, js_files = release_assets(portable)
+    for name in names:
         if name == 'tokens.css' or name.endswith('.json'):
             continue
         text = inside(ROOT, ROOT/'source'/name).read_text(encoding='utf-8')
@@ -360,13 +355,6 @@ def release_files():
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     files[out/'release.json'] = release_record(files,system['version'])
     return files
-
-
-def stale_files(files=None):
-    if files is None:
-        files = release_files()
-    return [str(path.relative_to(ROOT)) for path, text in files.items()
-            if not inside(ROOT, path).is_file() or path.read_text(encoding='utf-8') != text]
 
 
 def main(showcase=False):
@@ -400,7 +388,7 @@ def handbook_cases(system):
         for key in item['targets']:
             anchor = ('reference-material-' if key.startswith('effect-') else 'foundation-')+key
             targets.append(f'<a href="../动效演示台-v1/design/reference.html#{anchor}"><code>{key}</code>{icon("external")}</a>')
-        via = '静态线索 · 页面测量' if 'checkGeometry' in system['feedback'][ident]['via'] else '静态线索'
+        via = channel_labels(system['feedback'][ident]['via'])
         articles.append(f'''<article id="{ident}" data-find="{ident}　{title}" data-group="经验与纠错" hidden>
           <p class="guide-case-meta"><code>{ident}</code><span>{group}</span></p>
           <h2 tabindex="0" class="pds-title" data-pds-title-row><span>{title}</span></h2>
@@ -518,6 +506,8 @@ def handbook_page():
       <div class="studio-heading"><h1>{name}</h1><span>{count} 项</span></div></header>{items}</section>'''
       for (ident,name,_,count),items in zip(resources,[f'<div class="studio-inventory">{basics}</div>',f'<div class="studio-inventory">{categories}</div>',table]))
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+      <!--
+{license_text()}-->
       <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
       <title>设计手册 · 个人设计系统</title><link rel="stylesheet" href="design/index.css?v={version}">
       <link rel="stylesheet" href="dist/foundation-preview.css?v={version}"></head>

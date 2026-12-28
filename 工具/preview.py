@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A small, user-owned preview server. No build step or third-party dependency."""
+"""Serve the built previews. Local previews and Pages share one public file list."""
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from http.client import HTTPConnection, HTTPException
@@ -22,6 +22,37 @@ SAMPLE_FILES={f"整页样板/{p['folder']}/{filename}" for p in SAMPLES.values()
               for filename in ('index.html',p.get('cover','桌面.jpg'))}
 LOCAL_IMAGES={str(ROOT/'整页样板'/p['folder']/'index.html') for p in SAMPLES.values() if p.get('localImages')}
 
+def public_paths():
+    """Include generated files even when Git ignores them. Never walk the output tree."""
+    from build import release_assets
+    from project import load_json
+    assets,_ = release_assets(load_json(inside(ROOT, ROOT/'个人设计系统/dist/portable.json')))
+    names = SAMPLE_FILES | {
+        'LICENSE', '动效演示台-v1/index.html', '动效演示台-v1/comparison.html',
+        '动效演示台-v1/source/app.js', '动效演示台-v1/source/catalog.css',
+        '动效演示台-v1/source/comparison.js', '个人设计系统/index.html',
+        '个人设计系统/source/handbook-cover.jpg', '个人设计系统/dist/effects.css', '个人设计系统/手册.md',
+        '个人设计系统/经验与纠错.md', '个人设计系统/材料采用.md',
+    }
+    names.update(f'{folder}/design/{file}' for folder in ('个人设计系统','动效演示台-v1')
+                 for file in ('index.css','index.js','reference.html','project.json'))
+    names.update('个人设计系统/dist/'+name for name in assets
+                 if Path(name).name==name and name.endswith(('.js','.css','.svg')))
+    return names
+
+
+def require_preview():
+    python='py -3' if os.name=='nt' else 'python3'
+    hint=(f'请在库根目录运行 {python} -m pip install -r 工具/requirements-dev.txt，'
+          f'再运行 {python} -B 工具/check_docs.py --rebuild。')
+    if not inside(ROOT,ROOT/'个人设计系统/dist/release.json').is_file():
+        raise ValueError('尚未构建设计库。'+hint)
+    from build import query_snapshot
+    _,stale=query_snapshot()
+    if stale or any(not inside(ROOT,ROOT/name).is_file() for name in public_paths()):
+        raise ValueError('预览文件缺失或设计库有改动。'+hint)
+
+
 def inject_checker(body, checker):
     # Ignore closing-tag text inside scripts or comments, including after the document.
     class EndTag(HTMLParser):
@@ -40,23 +71,15 @@ def inject_checker(body, checker):
     return html[:offset].encode()+b'<script data-pds-inspect>'+checker+b'</script>'+html[offset:].encode()
 
 
-def public_file(url):
+def public_file(url, paths=None):
     # No directory indexes, archived documents, scratch data, source code or packages.
     name=unquote(urlsplit(url).path).lstrip('/') or '动效演示台-v1/index.html'
     if '\\' in name or any(not part or part.startswith('.') or ':' in part for part in name.split('/')):
         return None
+    if name not in (paths if paths is not None else public_paths()):
+        return None
     path=inside(ROOT, ROOT/name)
-    parent=path.parent.relative_to(ROOT).as_posix()
-    public=(
-        name in {'动效演示台-v1/index.html','动效演示台-v1/comparison.html',
-                  '动效演示台-v1/source/app.js','动效演示台-v1/source/catalog.css','动效演示台-v1/source/comparison.js',
-                  '个人设计系统/index.html','个人设计系统/source/handbook-cover.jpg'}
-        or name in SAMPLE_FILES
-        or parent in {'个人设计系统/design','动效演示台-v1/design'}
-           and path.name in {'index.css','index.js','reference.html','project.json'}
-        or parent=='个人设计系统' and path.name in {'手册.md','经验与纠错.md','材料采用.md'}
-        or parent=='个人设计系统/dist' and path.suffix in {'.js','.css','.svg'})
-    return path if public and path.is_file() else None
+    return path if path.is_file() else None
 
 @contextmanager
 def control_lock(path):
@@ -106,6 +129,7 @@ def occupied(port):
     except OSError:return False
 
 def serve(port):
+    paths=public_paths()
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
         def guess_type(self, path):
@@ -120,7 +144,7 @@ def serve(port):
             if self.headers.get('Host') not in {f'127.0.0.1:{port}',f'localhost:{port}'}:
                 self.send_error(403);return None
             try:
-                path=public_file(self.path)
+                path=public_file(self.path,paths)
             except (ValueError,OSError):
                 path=None
             if path is None:
@@ -128,7 +152,7 @@ def serve(port):
             self.target=str(path)
             # Keep the standalone samples independent. Only this local response gets a checker.
             if path.suffix=='.html' and path.relative_to(ROOT).as_posix() in SAMPLE_FILES:
-                checker=public_file('/个人设计系统/dist/check-geometry.js')
+                checker=public_file('/个人设计系统/dist/check-geometry.js',paths)
                 if checker is None:
                     self.send_error(404,'Missing local check-geometry.js');return None
                 # Standalone pages only permit inline scripts. Leave their CSP intact.
@@ -175,6 +199,7 @@ def main():
     args=parser.parse_args()
     port=args.port if args.port is not None else 8879
     if not 1<=port<=65535:parser.error('端口须在1到65535之间。')
+    if args.action in ('start','serve'):require_preview()
     if args.action=='serve':serve(port);return
     state=inside(ROOT,STATE)
     def saved_port():

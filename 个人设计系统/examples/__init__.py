@@ -2,9 +2,9 @@
 from html import escape
 from pathlib import Path
 
-from export import ensure_current, install
+from export import install
 from pds_local import boundary, creating, inside, write
-from project import load_json, project_entries
+from project import library_release, load_json, project_entries
 from . import batch, proofread, reorder
 
 SYSTEM = Path(__file__).resolve().parents[1]
@@ -18,14 +18,14 @@ def sources(module):
 
 
 def config(name):
-    version = load_json(SYSTEM/'dist/release.json')['version']
-    return dict(schemaVersion=1,id=name,baseline=dict(version=version,mode='runtime'),
-                materials=PAGES[name][1].MATERIALS)
+    defaults = load_json(inside(SYSTEM, SYSTEM/'templates/project.json'))
+    return dict(defaults, id=name, baseline=library_release(), materials=PAGES[name][1].MATERIALS)
 
 
-def render(name):
+def render(name, *, candidate=None):
     title,module = PAGES[name]
-    entry = project_entries(SYSTEM/'design/project.json',candidate=config(name))
+    # The project entry includes the full MIT notice, retained in the standalone script.
+    entry = project_entries(SYSTEM/'design/project.json',candidate=candidate or config(name))
     script = sources(module)[1].read_text(encoding='utf-8')
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,10 +47,10 @@ def example(name=None, destination=None):
     result = dict(title=title,materials=module.MATERIALS,
                   sources=[p.relative_to(SYSTEM.parent).as_posix() for p in sources(module)])
     if destination:
-        ensure_current()
+        candidate = config(name)
         target = boundary(destination)
         with creating(target) as stage:
-            install(stage,config(name))
-            write(stage,stage/'index.html',render(name))
+            install(stage,candidate)
+            write(stage,stage/'index.html',render(name,candidate=candidate))
         result['entry'] = str(target/'index.html')
     return result

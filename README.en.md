@@ -1,4 +1,4 @@
-# Personal Design System · 1.1.1
+# Personal Design System · 2.0.0
 
 <!-- pds:source -->
 **[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [Quick start](#quick-start) · [Download source ZIP (main)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
@@ -33,11 +33,11 @@ The library records design decisions and turns past mistakes into numbered check
 
 ```mermaid
 flowchart LR
-  A["Natural-Language Task"] --> B["pds.py brief<br/>Rules · Patterns · Review Checks"]
-  B --> C["pds.py init<br/>Copy Standalone Bundle"]
-  C --> D["pds.py render / build<br/>Shared Markup & Theme Build"]
-  D --> E["pds.py check + checkGeometry()<br/>Static & Runtime Geometry Audit"]
-  E --> F["Self-Contained Frontend App"]
+  A["Task keyword or case ID"] --> B["pds.py brief<br/>Rules · Materials · Review priorities"]
+  B --> C["pds.py init<br/>Generate files for selected materials"]
+  C --> D["pds.py render / build<br/>Render controls and apply project settings"]
+  D --> E["pds.py check + checkGeometry()<br/>Static checks and browser measurements"]
+  E --> F["Independent frontend"]
 ```
 
 <!-- pds:source -->
@@ -173,7 +173,7 @@ Keep photos true to their original colors. Status indicators, maps and special e
 | --- | --- | --- |
 | **Foundations** | **14 modules** | Semantic tokens & dual themes, page layouts & resizable rail, buttons, inputs & search field, tabs & segments, checkbox, switch, data tables, inline disclosure, overlay panels, context actions, notices, specimen layout, linear icons |
 | **Motion Patterns** | **73 patterns** | Shared markup factories and isolated runtime scripts: **32 default candidates**, **19 conditional**, **22 topic-specific** |
-| **Rules & Lessons** | By task | `brief "maintenance tickets"` returns task priorities in `workflows` and layout ideas in `pages`. Choose your own composition. Use `brief U33` for switch checks. |
+| **Rules & Lessons** | By task | Use `brief "工单列表"` for work order priorities and layout ideas, or `brief U33` for switch sizing. |
 | **Reference Pages** | **6 in the source repository** | Reading, work orders, motion library, photography, analytics and poster editing |
 
 <details>
@@ -195,92 +195,113 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ## Quick Start
 
-<!-- pds:source -->
-Components are prebuilt. To rebuild from source, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
-<!-- /pds:source -->
+**2.0.0 introduces breaking changes.** All tools run in the library. Applications keep the selected runtime files, configuration, types and license. Existing projects keep running as delivered. Find older library versions in the GitHub history. If a personal project needs 2.0, integrate it once per project, retaining its design decisions and application code. There is no automatic migration.
 
-Keep `.agents` and `.workbuddy` when extracting. Setup needs only Python 3.10+ and its standard library. Pages run without Python or the library.
+### Prepare the library
+
+Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.0.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
+
+<!-- pds:source -->
+2.0.0 has not been published yet. **For a GitHub source checkout**, install the development dependencies and build the library and previews at the repository root. A separate Python environment is recommended. On Windows replace `python3` with `py -3`.
+
+```sh
+python3 -m pip install -r 工具/requirements-dev.txt
+python3 -B 工具/check_docs.py --rebuild
+```
+
+The repository omits `个人设计系统/dist/` and the two generated previews. Repeat the second command if the build is missing or stale. The five standalone HTML samples open directly.
+<!-- /pds:source -->
 
 ### Start with an AI agent
 
-Point your agent to [AGENTS.md](AGENTS.md), [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
+Point your agent to [AGENTS.md](AGENTS.md), the [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or the [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). WorkBuddy delegates to the same CLI under `.agents`. An example request follows.
 
-> Read AGENTS.md and run `pds.py brief "task"`. Use `init` for new projects and `inspect` for existing copies. Implement `business` requirements, prioritize `retest` cases and run `check` before delivery.
+> Design a maintenance ticket list with a single-select filter and bulk assignment. Read DESIGN.md and design/project.json first. Match the local library before looking up controls. Choose columns and actions for the actual workflow. Test filtering, submission and focus on return.
 
-### Set up a project in the terminal
+### Select materials for a new project
 
-Start at the library root beside `AGENTS.md`. The example creates and enters a full copy at `../my-project`. If it exists, change both paths to the same new location.
+Run these commands at the **library root**. The example application lives in `../my-project`. `brief` looks up keywords or case IDs. `init` uses the explicit `--materials` list and its dependencies. `--purpose` is optional. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls.
 
 <!-- pds:Mac -->
-#### macOS Terminal
+#### macOS and Linux
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, search and bulk selection" --compact
-python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project \
-  --id my-project --purpose "Organize documents in bulk" \
-  --materials page-layouts,button,field,table,effect-53 &&
-cd ../my-project &&
-python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
-python3 -B .agents/skills/personal-frontend/scripts/pds.py check
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "Filter work orders"
+python3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
 ```
-
-Run `python3 -m http.server 8000 --bind 127.0.0.1` in the project. Open `localhost:8000/design/reference.html`. Press Ctrl+C to stop.
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
 #### Windows PowerShell
 
 ```powershell
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "sidebar, search and bulk selection" --compact
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project `
-  --id my-project --purpose "Organize documents in bulk" `
-  --materials page-layouts,button,field,table,effect-53
-if ($LASTEXITCODE -eq 0) {
-    Set-Location -LiteralPath ../my-project -ErrorAction Stop
-    py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
-    py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
-}
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "Filter work orders"
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
 ```
-
-Run `py -3 -m http.server 8000 --bind 127.0.0.1` in the project. Open `localhost:8000/design/reference.html`. Press Ctrl+C to stop.
 <!-- /pds:Windows -->
 
-**You are now in the full project.** `preview` generates CSS and JS entry files and a reference page. You create the app pages. The first `check` reports an empty `businessPages` list. After adding the HTML below, rerun `check` and look for `index.html` in that list. Examples below omit the Python command and `pds.py` path.
+`design/` contains just `project.json`, `index.js`, `index.css`, `index.d.ts`, `icons.svg` and `LICENSE`. The CLI creates a root `DESIGN.md` only if missing. Write your own app pages. Tools, previews and source builds stay in the library. Commands below omit the Python and `pds.py` prefix.
 
-#### In the full project
+### Existing projects
 
-- Use `inspect` for scope and entry points. `design/project.json` pins the version in `system/`. Run `build` after configuration changes. Use `preview` to generate the reference page.
-- Try `describe search --example` and `render search --props '{}'`. Use `input` for plain fields. Other controls include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Compare a single select and an action menu with `describe select dropdown --example`.
+Read the project's `DESIGN.md` and the `baseline` in `design/project.json`. Run `status` in the local library and `status --project ../my-project` for differences. Compare `baseline.version` and `baseline.revision` with `version` and `revision` in `个人设计系统/dist/release.json`. Both must match for ordinary project commands.
 
-#### Back at the library root
+| Task | Run in the matching library |
+| --- | --- |
+| Find scope and entry points | `inspect --project ../my-project` |
+| Look up switch sizing or export conditions | `brief U33 --project ../my-project`, `search "导出" --project ../my-project` |
+| Compare a select and an action menu, then inspect parameters | `describe select dropdown --summary --project ../my-project`, `describe select --example --project ../my-project` |
+| Render a white search field | `render --project ../my-project search --props '{}'` |
+| Change materials, theme, density or tokens | Edit the corresponding `project.json` fields and run `build --project ../my-project` |
+| Embed the runtime for offline use | `inline --project ../my-project --entry pages/index.html` with a project-relative path |
 
-Open another terminal at the library root. Use its script and resolve the following paths from there.
+The configuration records hashes of the generated files. Keep them together and put custom code outside generated files. To change versions, run `upgrade --project ../my-project` in the **target library** for a dry run. Review the differences and local edits before running `upgrade --project ../my-project --apply`.
 
-- Run `status --project ../my-project`. Review local edits or name collisions in `changedFiles`, then follow `next` to restore `missingFiles`. For compatible projects use `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
-- Run `upgrade ../my-project` from the target library for a dry run. Review additions, replacements and removals, then append `--apply`. Any `conflicts` block the entire update. For a full copy missing its lock across builds or containing retired paths, add `--from trusted-old-library` to run the old CLI for comparison.
-- To add only `design/` to an existing app, run `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Run `inspect`, `build`, `render` and `check` with `--project ../app` from a compatible library. Runtime lock v2 compares dependencies used within the same version. Restore a missing `design/pds.lock.json` from project history.
-- `inline --project ../app --entry pages/index.html` prints a standalone runtime page. `--entry` specifies where you plan to save it. The command writes no files.
-- `example` lists optional demos. `example reorder ../radio` creates an offline show planner. Other demos cover approvals, inventory and proofreading. `init` skips them.
+### Retrieve a pinned version
 
-#### Choosing materials
+Check local libraries and caches first. If none match, fetch the exact `vX.Y.Z` from GitHub using `baseline.version`. This GitHub CLI example assumes a **published release with a toolkit attached**. Replace every `X.Y.Z` with the recorded version. Use a fresh destination. Start in the project root and stop on any failure. On Windows replace `python3` with `py -3`.
 
-`init` defaults to Clay. Use `--theme neutral` for gray or `--density compact` for 36px controls. Repeat `--action select` or `--exclude export` with `brief`, `search` and `init`. An explicit `--materials` list takes priority. Try `describe --summary field table toast` or see `portable` in `describe ID --example` for motion contracts.
+```sh
+gh release download vX.Y.Z --repo whygugesooslim/Personal-Design-System --pattern Personal-Design-System-X.Y.Z.zip --dir ../pds-X.Y.Z
+python3 -m zipfile -e ../pds-X.Y.Z/Personal-Design-System-X.Y.Z.zip ../pds-X.Y.Z
+python3 -B ../pds-X.Y.Z/Personal-Design-System/.agents/skills/personal-frontend/scripts/pds.py status --project .
+```
 
-`brief` targets 6 KiB and prioritizes custom rules. Skip known rules with `--known-rules <rulesId>`. On `stale: true`, queries use the latest source. Follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
+If there is no toolkit but the matching tag exists, fetch that exact source revision in a separate directory. Start at the project root, use a fresh destination and follow the checkout's own build instructions.
+
+```sh
+gh repo clone whygugesooslim/Personal-Design-System ../pds-src-X.Y.Z -- --branch vX.Y.Z --depth 1
+git -C ../pds-src-X.Y.Z checkout --detach refs/tags/vX.Y.Z
+```
+
+<!-- pds:source -->
+For this source layout, run these commands from the original project root. Replace `my-project` with the project's directory name. Run each step only after the preceding one succeeds.
+
+```sh
+cd ../pds-src-X.Y.Z
+python3 -m pip install -r 工具/requirements-dev.txt
+python3 -B 工具/check_docs.py --rebuild
+python3 -B .agents/skills/personal-frontend/scripts/pds.py status --project ../my-project
+```
+<!-- /pds:source -->
+
+For either route, compare `个人设计系统/dist/release.json` in the library with the project's `baseline`. Use the library only if both version and revision match. You can cache it outside the project. If neither the toolkit nor the tag is available, or the revision differs, leave the project intact and recover the original build. Never substitute `main` or `latest`. Projects run offline without automatic upgrades.
 
 ### Minimal HTML Starter
 
-Save as `index.html` in the full project root. Set `data-pds-project` to your ID and visit `localhost:8000` with the server running. Call `mount(view)` after insertion and `destroy(view)` before removal.
+Save this page as `../my-project/index.html`. Match `data-pds-project` to the project ID. At the library root run `python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project` and open `127.0.0.1:8000`. Call `mount(view)` after inserting a view and `destroy(view)` before removing it.
 
 ```html
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <link rel="stylesheet" href="./design/index.css">
-<title>Project Library</title>
+<title>Work orders</title>
 <body class="pds" data-pds-project="my-project">
   <div data-pds-theme-picker></div>
-  <main class="pds-page"><h1>Project Library</h1></main>
+  <main class="pds-page"><h1>Work orders</h1></main>
   <script type="module">
     import { mount } from "./design/index.js";
     mount(document);
@@ -289,10 +310,12 @@ Save as `index.html` in the full project root. Set `data-pds-project` to your ID
 </html>
 ```
 
+TypeScript declarations ship in `design/index.d.ts`. See [React and Vue integration](个人设计系统/材料采用.md#挂载与退出) for mounting and cleanup. Use `example` to list sample workflows or `example reorder ../radio` to generate a standalone show planner.
+
 <!-- pds:source -->
 ### Local Interactive Workbench
 
-Launch the offline preview from the repository root. Compare effects or try pages in the measured Mac browser viewport, split view or simulated external displays.
+After rebuilding the source checkout, launch the offline preview from the repository root. Compare effects or try pages in the measured Mac browser viewport, split view or simulated external displays.
 
 - macOS: run [Launch Preview (`打开动效预览.command`)](打开动效预览.command) (stop with [Stop Preview](关闭设计服务.command))
 - Windows: run [Launch Preview (`打开动效预览.cmd`)](打开动效预览.cmd) (stop with [Stop Preview](关闭设计服务.cmd))
@@ -302,15 +325,13 @@ Launch the offline preview from the repository root. Compare effects or try page
 
 ## Verification
 
-`check` verifies local references and scope. Missing dependencies and remote static assets fail. Navigation and API requests are allowed by default. For frameworks, build first and run `check --profile host --entry dist/index.html --web-root dist`. Verify routes, dependencies and mounts in `deferred`.
+At the library root, select a check for the delivery. Repeat `--entry` for additional project-relative paths.
 
-Use `check --profile offline` for offline projects. For standalone files without project configuration, run `check --project ../delivery --profile offline --entry index.html` from the library root. This read-only check covers the specified pages and local dependencies. Repeat `--entry` for paths relative to the delivery folder. Open each file offline to test loading and interactions.
+- For a regular page, run `check --project ../my-project --entry index.html` to check local references and scope.
+- After a framework build, use `check --project ../my-project --profile host --entry dist/index.html --web-root dist`. Review `staticCoverage` and `deferred` and verify dynamic routes, styles and mounts in the browser.
+- For offline delivery, run `check --project ../delivery --profile offline --entry index.html`. This also checks standalone pages and local dependencies without a project configuration. Open each file offline and test it.
 
-- **Static checks**  `ran` lists cases evaluated in this run. `pageReview` lists pages with changed scripts or styles. Full copies reuse unchanged static results and retain warnings. Use `--full` if the scope is still unclear after reviewing those pages. Runtime copies always run a full check. Findings in `warnings` and suggestions in `motion` are advisory.
-- **Browser measurements**  Run `PersonalDesign.checkGeometry()` in both themes initially. Follow `remaining` for changes, e.g. `PersonalDesign.checkGeometry(document, ["U33"])` for switches. If the target is missing, trigger the state and retry once motion settles. See [inspector setup](个人设计系统/材料采用.md#复查).
-- **Interactions**  Follow `remaining` for the current changes. `manual` retains applicable actions. For unchanged cases, test only those without a valid observation. For example, retry a failed copy and verify the clipboard contents and feedback.
-
-Deployments can omit `design/preview/` and `design/reference.html`. Production runs independently of the inspector and library.
+`ran` lists only this run's static checks. Case findings in `warnings` are advisory. [Install the development inspector](个人设计系统/材料采用.md#复查) and run `PersonalDesign.checkGeometry()` once the layout settles in each theme. For subsequent changes, follow `remaining` and test outstanding actions in `manual`. For example, retry a failed copy and verify both the clipboard contents and feedback. Production pages run independently.
 
 ---
 

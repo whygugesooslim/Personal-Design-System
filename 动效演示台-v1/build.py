@@ -11,8 +11,7 @@ SYSTEM = ROOT.parent/'个人设计系统'
 sys.path.insert(0, str(SYSTEM))
 sys.dont_write_bytecode = True
 from pds_local import write
-from pds_motion import search_policy
-from project import entry_dependencies
+from project import entry_dependencies, license_text
 from foundation_examples import variant_examples
 import pds_markup as ui
 
@@ -190,7 +189,7 @@ def lab_data(catalog, fragments):
         key=case['id']
         css,js=entry_dependencies({key:case['portable']},[key])
         adoption[key]=dict(files=[*css,*js],variants=variant_examples(case))
-    return dict(catalog,searchPolicy=search_policy(),adoptionFragments=fragments,adoption=adoption)
+    return dict(catalog,adoptionFragments=fragments,adoption=adoption)
 
 
 def details(c, chapters, motion, version, files):
@@ -276,6 +275,8 @@ def sample_gallery(site, cases, version):
         </section>''')
     rail=ui.studio_sidebar('samples','整页样板',[('整页样板',entries)],extra=''.join(groups),trusted_html=True)
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!--
+{license_text()}-->
       <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 个人设计系统</title>
       <link rel="icon" href="data:,"><link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
       <link rel="stylesheet" href="../个人设计系统/dist/foundation-preview.css?v={version}">
@@ -293,6 +294,7 @@ def main():
     data=lab_data(read('dist/catalog.json'),read('dist/portable-fragments.json'))
     cases=data['cases']
     release=read('dist/release.json')
+    data['revision']=release['revision']
     fragments=read('dist/fragments.json')
     motion=read('dist/system.json')['motion']
     site=SITE
@@ -312,6 +314,8 @@ def main():
     payload=json.dumps(data,
                        separators=(',',':'),ensure_ascii=False).replace('</','<\\/')
     page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!--
+{license_text()}-->
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="design-system-version" content="{version}"><title>动效库 · 个人设计系统</title>
     <link rel="icon" href="data:,"><link rel="stylesheet" href="design/index.css?v={version}">

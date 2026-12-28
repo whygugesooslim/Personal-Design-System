@@ -1,14 +1,12 @@
 """Offline link graph. Check literal resources without requesting them."""
 from collections import Counter
-from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 from pathlib import PurePosixPath
-from bisect import bisect_right
 import base64
-import hashlib
 import re
 
 from pds_local import inside, local_url
+from pds_review import Markup
 
 # Preserve string contents while removing comments. A URL inside a quoted import
 # must not turn the rest of the line into a comment.
@@ -23,9 +21,9 @@ BARE = re.compile(r'^(?:@[\w.-]+/)?[\w$~-][\w.$~-]*(?:/[\w.$~+@-]+)*$')
 SOURCE = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte'}
 
 
-MODULE = re.compile(r"""\b(?:import\s*(?:\(\s*|[^;"'\x60]*?\bfrom\s*)?|export\s+[^;"'\x60]*?\bfrom\s*)["'\x60]([^"'\x60]+)["'\x60]""")
-CALL = re.compile(r"""\b(fetch|importScripts|new\s+(?:Worker|SharedWorker|URL))\s*\(\s*["'\x60]([^"'\x60]+)["'\x60]""")
-CSS = re.compile(r"""@import\s*["']([^"']+)["']|url\(\s*(?:(["'])(.*?)\2|([^\s)"']+))\s*\)""", re.I | re.S)
+MODULE = re.compile(r'\b(?:import\s*(?:\(\s*|[^;"]*?\bfrom\s*)?|export\s+[^;"]*?\bfrom\s*)"(\d+)"')
+CALL = re.compile(r'\b(fetch|importScripts|new\s+(?:Worker|SharedWorker|URL))\s*\(\s*"(\d+)"')
+CSS = re.compile(r"""@import\s*["']([^"']+)["']|(?:@import\s*)?url\(\s*(?:(["'])(.*?)\2|([^\s)"']+))\s*\)""", re.I | re.S)
 WEB = re.compile(r"""(?:https?|wss?|ftp|file)://[^\s"'<>]+""", re.I)
 SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -46,71 +44,62 @@ def image_data(url):
             raise ValueError('内嵌 SVG 含脚本或非片内引用')
 
 
-class Document(HTMLParser):
+class Document(Markup):
     def __init__(self, *, template=False, inline_entries=None):
         super().__init__()
         self.template = template
-        self.images = {}
         self.urls, self.ids, self.refs = [], [], []
-        self.css_blocks, self.style_links = [], []
-        self.script_hashes = []
-        self.dependencies = set()
-        self.scopes, self.styles, self.imports, self.links = set(), set(), set(), set()
-        self.inline = None
+        self.css_blocks = []
+        self.styles, self.imports, self.links = set(), set(), set()
         self.inline_entries = inline_entries or {}
         self.embedded = set()
         self.has_markup = False
         self.inert_depth = 0
-        self.expected_entry = None
+        self.inline = self.expected_entry = None
         self.dynamic = self.external_module = self.request = False
         self.page_requests = []
-        self.classic_scripts = set()
 
     def css(self, text, selector=''):
         text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
         self.css_blocks.append(selector+'{'+text+'}' if selector else text)
         for match in CSS.finditer(text):
-            self.urls.append(('css', match[1] or match[3] or match[4]))
+            self.urls.append(('style' if match[0].lower().startswith('@import') else 'css',
+                              match[1] or match[3] or match[4]))
 
     def js(self, text):
-        self.script_hashes.append(hashlib.sha256(text.encode()).hexdigest())
-        text = JS_PART.sub(lambda m: ' ' if m[1] else '0' if m['regex'] else m[0], text)
-        # Ignore code examples inside string literals. Only follow literal module and asset paths.
-        spans = [(m.start(), m.end()) for m in JS_PART.finditer(text)]
-        starts = [a for a,b in spans]
-        def literal(match):
-            i = bisect_right(starts,match.start())-1
-            return i>=0 and match.start()<spans[i][1]
-        for pattern in (MODULE,CALL):
+        # Keep literals as numbered placeholders so an example inside a string
+        # cannot manufacture an import. Resolve only literal module/asset paths.
+        literals = []
+        def mask(match):
+            if match[1] or match['regex']:
+                return ' '
+            literals.append(match[0][1:-1])
+            return f'"{len(literals)-1}"'
+        text = JS_PART.sub(mask, text)
+        for pattern in (MODULE, CALL):
             for m in pattern.finditer(text):
-                if literal(m):
+                url = literals[int(m[1] if pattern is MODULE else m[2])]
+                if '${' in url or re.match(r'\s*\+', text[m.end():]):
+                    self.dynamic = True
                     continue
-                url=m[1] if pattern is MODULE else m[2]
-                if '${' in url or re.match(r'\s*\+',text[m.end():]):
-                    self.dynamic=True
+                kind = 'module' if pattern is MODULE else 'request' if m[1] == 'fetch' else 'asset'
+                if kind == 'asset' and m[1].endswith('URL') and not re.match(r'\s*,\s*import\.meta\.url', text[m.end():]):
                     continue
-                kind='module' if pattern is MODULE else 'request' if m[1]=='fetch' else 'asset'
-                if kind=='asset' and m[1].endswith('URL') and not re.match(r'\s*,\s*import\.meta\.url',text[m.end():]):
-                    continue  # Constructing a URL is not itself a load.
-                self.urls.append((kind,url))
-        if any(not literal(m) for m in re.finditer(r'\b(?:fetch|new\s+(?:(?:Shared)?Worker|XMLHttpRequest))\s*\(',text)):
-            self.request=True
-        if any(not literal(m) for m in re.finditer(r"""\bimport\s*\((?!\s*["'\x60])""", text)):
-            self.dynamic=True
+                self.urls.append((kind, url))
+        if re.search(r'\b(?:fetch|new\s+(?:(?:Shared)?Worker|XMLHttpRequest))\s*\(', text):
+            self.request = True
+        if re.search(r'\bimport\s*\(\s*(?![\s"])', text):
+            self.dynamic = True
 
     def handle_starttag(self, tag, attrs):
+        node = super().handle_starttag(tag, attrs)
         self.has_markup = True
-        a = {key: val or '' for key, val in attrs}
-        # A dependency set loses load order. Keep tag order relative to inline
-        # blocks too, including script flags, stylesheet media and event handlers.
-        if not self.inert_depth:
-            if tag=='script' and a.get('type')!='application/json':
-                self.script_hashes.append(hashlib.sha256(str(attrs).encode()).hexdigest())
-            if tag=='style' or tag=='link' and a.get('rel')=='stylesheet':
-                self.style_links.append((len(self.css_blocks),attrs))
-            for key,value in a.items():
-                if key.startswith('on'):
-                    self.script_hashes.append(hashlib.sha256((key+'='+value).encode()).hexdigest())
+        a = node.a
+        kind = a.get('type', '').strip().lower()
+        active = not self.inert_depth
+        style = (active and kind in ('', 'text/css') and 'disabled' not in a
+                 and a.get('media', '').strip().lower() in ('', 'all'))
+        script = active and kind in ('', 'module', 'text/javascript', 'application/javascript')
         if self.template:
             for key in ('href','src','xlink:href','poster','data-src','action','formaction','srcset','data'):
                 value = a.get(key,'').strip()
@@ -121,8 +110,6 @@ class Document(HTMLParser):
                     self.dynamic = True
         if 'id' in a:
             self.ids.append(a['id'])
-        if 'data-pds-project' in a and 'pds' in a.get('class','').split():
-            self.scopes.add(a['data-pds-project'])
         for key in ('for','aria-controls','aria-labelledby','aria-describedby','aria-owns','list'):
             self.refs.extend(a.get(key,'').split())
         for key in ('href','src','xlink:href','poster','data-src','action','formaction'):
@@ -130,10 +117,19 @@ class Document(HTMLParser):
                 continue
             if tag == 'link' and a.get('rel') == 'icon' and a[key] == 'data:,':
                 continue
-            kind = ('navigation' if tag in {'a','area'} and key == 'href' and 'ping' not in a else
-                    'style' if tag == 'link' and a.get('rel') == 'stylesheet' else
-                    'script' if tag == 'script' else 'image' if tag in {'img','image','source'} or key in {'poster','data-src'} else 'link')
-            self.urls.append((kind, a[key]))
+            if tag in {'a', 'area'} and key == 'href' and 'ping' not in a:
+                link = 'navigation'
+            elif tag == 'link' and style and a.get('rel', '').lower() == 'stylesheet':
+                link = 'style'
+            elif tag == 'script' and script and key == 'src':
+                link = 'script' if kind == 'module' else 'classic'
+                if kind == 'module':
+                    self.external_module = True
+            elif tag in {'img', 'image', 'source'} or key in {'poster', 'data-src'}:
+                link = 'image'
+            else:
+                link = 'link'
+            self.urls.append((link, a[key]))
         if tag == 'object' and 'data' in a:
             self.urls.append(('asset', a['data']))
         if 'srcset' in a:
@@ -146,20 +142,13 @@ class Document(HTMLParser):
             self.css(a['style'], selector+('[data-indicator]' if 'data-indicator' in a else ''))
         if tag in {'template', 'noscript'}:
             self.inert_depth += 1
-        if tag in {'script', 'style'} and a.get('type') != 'application/json':
+        if tag == 'script' and script and 'src' not in a or tag == 'style' and active:
             self.inline = tag
-            kind = a.get('type','').strip().lower()
-            active = not self.inert_depth and (
-                tag == 'script' and kind == 'module' and 'src' not in a or
-                tag == 'style' and kind in ('','text/css') and a.get('media','').strip().lower() in ('','all'))
-            if tag=='script' and a.get('src') and not self.inert_depth:
-                if kind=='module':
-                    self.external_module=True
-                else:
-                    self.classic_scripts.add(a['src'])
-            self.expected_entry = self.inline_entries.get(tag) if active else None
+            if (tag == 'script' and kind == 'module') or (tag == 'style' and style):
+                self.expected_entry = self.inline_entries.get(tag)
 
     def handle_endtag(self, tag):
+        super().handle_endtag(tag)
         if tag in {'template', 'noscript'}:
             self.inert_depth = max(0, self.inert_depth - 1)
         if tag == self.inline:
@@ -209,10 +198,10 @@ class Document(HTMLParser):
 
 class Site:
     def __init__(self, root, allowed=None, overrides=None, *, profile='offline', web_root=None,
-                 protected=(), public_links=None, inline_entries=None):
+                 protected=(), inline_entries=None):
         self.root, self.allowed, self.overrides = root, allowed, overrides or {}
         self.profile, self.web_root = profile, web_root or root
-        self.protected, self.public_links = protected, public_links or {}
+        self.protected = protected
         self.inline_entries = inline_entries
         self.deferred = set()
         self.pending_requests = set()
@@ -239,10 +228,7 @@ class Site:
             text = path.read_text(encoding='utf-8')
         try:
             if self.strict(path) or ext == '.svg':
-                raw = text
-                for address in self.public_links.get(path, ()):
-                    raw = raw.replace(']('+address+')', '](approved)')
-                match = external(raw)
+                match = external(text)
                 if match:
                     raise ValueError('外链：'+match[0][:100])
             if ext == '.md':
@@ -279,8 +265,6 @@ class Site:
             return
         parsed = urlsplit(url)
         # A user click or a business request does not add a runtime dependency to PDS.
-        if kind == 'navigation' and url in self.public_links.get(owner, ()):
-            return
         project = not self.strict(owner)
         host = self.profile == 'host' and project
         if project:
@@ -318,17 +302,11 @@ class Site:
             path = inside(self.root, path/'index.html')
         doc = self.docs[owner]
         doc.links.add(path)
-        # Follow local implementation dependencies, including CSS imports, but
-        # never cross a navigation link into an unrelated page.
-        if kind in {'script','module','style','css','asset'}:
-            doc.dependencies.add(path)
-        if kind == 'image':
-            doc.images[url] = path
-        if kind=='module':
-            doc.external_module=True
-        if kind=='script' and self.profile=='offline' and url in doc.classic_scripts and path in self.protected:
-            self.deferred.add(f'{owner.relative_to(self.root)} 直接加载项目入口需用 type="module"，请在浏览器确认挂载。')
-        if kind in {'script','module'}:
+        if kind == 'module':
+            doc.external_module = True
+        if kind == 'classic' and path in self.protected:
+            raise ValueError(f'{url} 为模块入口，须用 type="module" 加载。')
+        if kind in {'script', 'module', 'classic'}:
             doc.imports.add(path)
         if kind == 'style':
             doc.styles.add(path)

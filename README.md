@@ -1,4 +1,4 @@
-# 个人前端审美基准库 · 1.1.1
+# 个人前端审美基准库 · 2.0.0
 
 <!-- pds:source -->
 **[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · [快速开始](#快速开始) · [下载源码 ZIP（main）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
@@ -33,10 +33,10 @@
 
 ```mermaid
 flowchart LR
-  A["自然语言任务"] --> B["pds.py brief<br/>匹配规则 · 推荐材料 · 复查重点"]
-  B --> C["pds.py init<br/>按需复制到独立项目"]
-  C --> D["pds.py render / build<br/>同源组件与主题编译"]
-  D --> E["pds.py check + checkGeometry()<br/>静态入口与浏览器几何自检"]
+  A["任务关键词或案例编号"] --> B["pds.py brief<br/>规则 · 推荐材料 · 复查重点"]
+  B --> C["pds.py init<br/>显式选材，生成项目文件"]
+  C --> D["pds.py render / build<br/>生成控件，应用项目配置"]
+  D --> E["pds.py check + checkGeometry()<br/>静态检查与浏览器测量"]
   E --> F["脱离原库独立运行的前端"]
 ```
 
@@ -173,7 +173,7 @@ flowchart LR
 | --- | --- | --- |
 | **基础材料（Foundations）** | **14 项** | 语义参数与双主题、页面排版与可调侧栏、按钮、输入与白底搜索框、标签与分段、复选框、开关、数据表格、行内展开、功能浮层、情境动作、提示面板、预览版式、线性图标 |
 | **动效与交互（Motion）** | **73 项** | 全部提供同源结构工厂与独立运行脚本，分为 **32 项通用**、**19 项按需**、**22 项专题** |
-| **复查与纠错** | 按任务定位 | `brief "工单系统"` 用 `workflows` 提示任务重点，`pages` 提供布局参考。具体构图自定。`brief U33` 查看开关案例 |
+| **复查与纠错** | 按任务定位 | `brief "工单列表"` 查任务重点和布局参考，`brief U33` 查看开关尺寸案例 |
 | **整页样板（Archetypes）** | **源码库 6 套** | 阅读、工单、动效、摄影、数据分析和海报编辑 |
 
 <details>
@@ -195,92 +195,113 @@ flowchart LR
 
 ## 快速开始
 
-<!-- pds:source -->
-源码已编译。如需重建，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
-<!-- /pds:source -->
+**2.0.0 是破坏性改版。** 所有工具都在设计库中运行，业务项目只保留所选材料的运行文件、配置、类型声明和许可。旧项目保持原状，旧版库可从 GitHub 历史查找。个人项目按需逐个重新接入一次，保留原有设计决策和业务代码。工具不自动迁移旧项目。
 
-解压时保留 `.agents` 和 `.workbuddy`。搭建只需 Python 3.10+ 标准库，页面可脱离 Python 和原库运行。
+### 准备设计库
+
+请准备 Python 3.10 或更高版本。使用已构建的本地库或跨平台工具包 `Personal-Design-System-2.0.0.zip`，只需 Python 标准库。解压保留 `.agents` 和 `.workbuddy`，进入 `Personal-Design-System/`。工具包已含编译结果，不含源码构建工具。运行页面无需 Python。
+
+<!-- pds:source -->
+2.0.0 尚未发布。**使用 GitHub 源码时**，首次在仓库根目录安装开发依赖并生成库文件和预览页。建议使用独立 Python 环境。Windows 将 `python3` 换成 `py -3`。
+
+```sh
+python3 -m pip install -r 工具/requirements-dev.txt
+python3 -B 工具/check_docs.py --rebuild
+```
+
+源码仓库不跟踪 `个人设计系统/dist/` 和两套库内生成预览。缺少构建或构建过期时按提示重新运行第二条命令。五套独立 HTML 样板可直接打开。
+<!-- /pds:source -->
 
 ### 交给 AI Agent
 
-在 Claude Code、Cursor 等工具中指定 [AGENTS.md](AGENTS.md) 为入口。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
+指定 [AGENTS.md](AGENTS.md)、[Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md) 为入口。WorkBuddy 委托 `.agents` 下的同一份 CLI。可以直接给出这样的任务。
 
-> 先读 AGENTS.md，运行 `pds.py brief "任务"`。新项目用 `init`，已有副本用 `inspect` 查入口。按 `business` 补业务逻辑，优先复测 `retest`，交付前运行 `check`。
+> 设计一个维修工单列表，支持单选筛选和批量分派。先读项目的 DESIGN.md 和 design/project.json，匹配本地库后再查材料。按业务决定列和操作，实测筛选、提交及返回焦点。
 
-### 在终端搭建
+### 新项目选材
 
-在库根目录（含 `AGENTS.md`）运行。示例会新建并进入完整项目 `../my-project`。路径已占用时，两处都换成同一新路径。
+在**设计库根目录**运行以下命令，示例业务目录为 `../my-project`。`brief` 按关键词或编号查材料，`init` 只采用 `--materials` 明列的材料及其依赖。`--purpose` 可省略。默认陶土主题，可用 `--theme neutral` 切换中性灰，用 `--density compact` 选择 36px 控件。
 
 <!-- pds:Mac -->
-#### Mac 终端
+#### macOS 与 Linux
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏、搜索和批量选择" --compact
-python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project \
-  --id my-project --purpose "批量整理资料" \
-  --materials page-layouts,button,field,table,effect-53 &&
-cd ../my-project &&
-python3 -B .agents/skills/personal-frontend/scripts/pds.py preview &&
-python3 -B .agents/skills/personal-frontend/scripts/pds.py check
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "筛选工单"
+python3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
 ```
-
-在项目里运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止。
 <!-- /pds:Mac -->
 
 <!-- pds:Windows -->
 #### Windows PowerShell
 
 ```powershell
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "侧栏、搜索和批量选择" --compact
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project `
-  --id my-project --purpose "批量整理资料" `
-  --materials page-layouts,button,field,table,effect-53
-if ($LASTEXITCODE -eq 0) {
-    Set-Location -LiteralPath ../my-project -ErrorAction Stop
-    py -3 -B .agents/skills/personal-frontend/scripts/pds.py preview
-    py -3 -B .agents/skills/personal-frontend/scripts/pds.py check
-}
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "筛选工单"
+py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
 ```
-
-在项目里运行 `py -3 -m http.server 8000 --bind 127.0.0.1`，打开 `localhost:8000/design/reference.html`。按 Ctrl+C 停止。
 <!-- /pds:Windows -->
 
-**此时终端在完整项目根目录。** `preview` 生成 CSS、JS 入口和参考页，业务页需要自己创建。首次 `check` 的 `businessPages` 为空，尚未检查业务页。按下方示例建页后再运行 `check`，确认列表中有 `index.html`。下文省略 Python 命令和 `pds.py` 路径。
+`design/` 只有 `project.json`、`index.js`、`index.css`、`index.d.ts`、`icons.svg` 和 `LICENSE`。根目录缺少 `DESIGN.md` 才会创建。业务页面自行编写，工具、预览和源码构建留在库里。下文省略 Python 和 `pds.py` 路径。
 
-#### 在完整项目里
+### 已有项目
 
-- 用 `inspect` 查入口和作用域。`design/project.json` 记录配置与版本，`system/` 存放实现。改配置后用 `build` 重建。如需生成参考页，用 `preview`。
-- 用 `describe search --example` 查参数，`render search --props '{}'` 生成白底搜索框。`describe select dropdown --example` 可对照单选下拉和操作菜单。普通输入用 `input`，另有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb` 和 `pagination`。
+先读项目 `DESIGN.md` 的取舍和例外，查看 `design/project.json` 的 `baseline`。在本地库运行 `status` 查看库信息，`status --project ../my-project` 查看差异。将 `baseline.version` 和 `baseline.revision` 与库内 `个人设计系统/dist/release.json` 的 `version` 和 `revision` 逐一核对。任一不符，普通项目操作会拒绝执行。
 
-#### 切回库根目录
+| 目的 | 在匹配的库中执行 |
+| --- | --- |
+| 确认作用域和入口 | `inspect --project ../my-project` |
+| 查开关尺寸案例、导出条件 | `brief U33 --project ../my-project`、`search "导出" --project ../my-project` |
+| 对照单选与操作菜单，再查参数 | `describe select dropdown --summary --project ../my-project`、`describe select --example --project ../my-project` |
+| 生成白底搜索框 | `render --project ../my-project search --props '{}'` |
+| 增删材料或调整主题、密度、参数 | 修改 `project.json` 对应字段，运行 `build --project ../my-project` |
+| 取双击页的内嵌入口 | `inline --project ../my-project --entry pages/index.html`，路径相对项目根 |
 
-另开终端进入原库，使用库里的脚本。下列相对路径都从库根目录算起。
+配置中也记录生成文件的散列。保留配置和配套文件，将业务定制写在生成文件之外。需要换版时，用**目标库**运行 `upgrade --project ../my-project` 预演，核对差异及本地修改后再运行 `upgrade --project ../my-project --apply`。
 
-- `status --project ../my-project` 列出缺失文件（`missingFiles`）和本地改动（`changedFiles`）。先核对本地改动和同名文件，再按 `next` 补齐缺失项。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`，保留共用依赖。
-- 用目标版本的库运行 `upgrade ../my-project`，预演不写文件。核对新增、替换和删除清单后加 `--apply` 写入。`conflicts` 非空时整批停止。完整副本跨构建升级时若缺少清单，或旧文件已改名，加 `--from 可信旧库目录` 调用旧库脚本复建比对。
-- 已有工程可用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。轻量项目从兼容库运行 `inspect`、`build`、`render`、`check`，加 `--project ../app`。格式 2 清单按同版所用依赖判断兼容性。缺少 `design/pds.lock.json` 时从项目历史恢复。
-- `inline --project ../app --entry pages/index.html` 输出轻量单页 HTML。`--entry` 指定计划保存的位置，命令本身不写文件。
-- `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对，均不随 `init` 复制。
+### 找回指定版本
 
-#### 选材与查询
+优先查本地库和缓存。缺少匹配库时，按 `baseline.version` 取 GitHub 上对应的 `vX.Y.Z`。下面演示用 GitHub CLI 获取**已发布且附有工具包**的版本。把所有 `X.Y.Z` 换成项目记录的版本号，选一个空目录，在项目根逐条执行，任一步失败即停。Windows 将 `python3` 换成 `py -3`。
 
-`init` 默认陶土，`--theme neutral` 切换中性灰，`--density compact` 选用 36px 控件。`brief`、`search`、`init` 可重复传 `--action select` 和 `--exclude 导出`。指定 `--materials` 时以清单为准。用 `describe --summary field table toast` 批查，`describe ID --example` 的 `portable` 提供动效契约。
+```sh
+gh release download vX.Y.Z --repo whygugesooslim/Personal-Design-System --pattern Personal-Design-System-X.Y.Z.zip --dir ../pds-X.Y.Z
+python3 -m zipfile -e ../pds-X.Y.Z/Personal-Design-System-X.Y.Z.zip ../pds-X.Y.Z
+python3 -B ../pds-X.Y.Z/Personal-Design-System/.agents/skills/personal-frontend/scripts/pds.py status --project .
+```
 
-`brief` 目标 6 KiB，优先保留自定义规则。读过规则可传 `--known-rules <rulesId>`。`stale: true` 表示查询采用最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。
+如果没有该版工具包，但有对应的源码标签，就在项目根执行以下命令，取回该标签的源码。使用新的独立目录，按取回的 README 构建设计库。
+
+```sh
+gh repo clone whygugesooslim/Personal-Design-System ../pds-src-X.Y.Z -- --branch vX.Y.Z --depth 1
+git -C ../pds-src-X.Y.Z checkout --detach refs/tags/vX.Y.Z
+```
+
+<!-- pds:source -->
+本版源码的具体步骤如下。仍从原项目根目录开始，把 `my-project` 换成原项目的目录名。上一步成功后再执行下一步。
+
+```sh
+cd ../pds-src-X.Y.Z
+python3 -m pip install -r 工具/requirements-dev.txt
+python3 -B 工具/check_docs.py --rebuild
+python3 -B .agents/skills/personal-frontend/scripts/pds.py status --project ../my-project
+```
+<!-- /pds:source -->
+
+两条路径都要核对库内 `个人设计系统/dist/release.json` 和项目 `baseline`，**版本和指纹都相同才可使用**。可把这份库留在独立缓存中。若既无工具包也无对应标签，或指纹不同，保留项目原状，找回原构建，不回退到 `main` 或 `latest`。项目运行不依赖联网，不自动换版。
 
 ### 最小页面接入示例
 
-将以下内容保存为完整项目根目录的 `index.html`，按项目 ID 设置 `data-pds-project`。启动上面的服务后打开 `localhost:8000`。动态插入视图后调用 `mount(view)`，移除前调用 `destroy(view)`。
+把以下内容保存为 `../my-project/index.html`，`data-pds-project` 与项目 ID 一致。在库根运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project`，打开 `127.0.0.1:8000`。动态视图插入后调用 `mount(view)`，移除前调用 `destroy(view)`。
 
 ```html
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <link rel="stylesheet" href="./design/index.css">
-<title>项目资料</title>
+<title>维修工单</title>
 <body class="pds" data-pds-project="my-project">
   <div data-pds-theme-picker></div>
-  <main class="pds-page"><h1>项目资料</h1></main>
+  <main class="pds-page"><h1>维修工单</h1></main>
   <script type="module">
     import { mount } from "./design/index.js";
     mount(document);
@@ -289,10 +310,12 @@ if ($LASTEXITCODE -eq 0) {
 </html>
 ```
 
+`design/index.d.ts` 随模块提供类型声明。[React 与 Vue 接入](个人设计系统/材料采用.md#挂载与退出)说明如何挂载和销毁控件。用 `example` 查看组合范例，`example reorder ../radio` 可生成独立的播出单。
+
 <!-- pds:source -->
 ### 本地打开交互式预览台
 
-双击源仓库根目录的启动脚本，离线浏览**设计手册、动效库、项目基准和整页样板**。动效库可并排比较。整页样板默认采用 Mac 内屏实测的网页内容区，可切换分屏和外接屏预览。
+完成源码重建后，双击仓库根目录的启动脚本，离线浏览**设计手册、动效库、项目基准和整页样板**。动效库可并排比较。整页样板默认采用 Mac 内屏实测的网页内容区，可切换分屏和外接屏预览。
 
 - Mac：运行 [打开动效预览.command](打开动效预览.command)（结束预览请运行 [关闭设计服务.command](关闭设计服务.command)）
 - Windows：运行 [打开动效预览.cmd](打开动效预览.cmd)（结束预览请运行 [关闭设计服务.cmd](关闭设计服务.cmd)）
@@ -302,15 +325,13 @@ if ($LASTEXITCODE -eq 0) {
 
 ## 交付前自检
 
-`check` 核对本地引用和作用域。缺失依赖和外部静态资源会报错，默认允许业务导航和 API。框架项目构建后用 `check --profile host --entry dist/index.html --web-root dist`，按 `deferred` 核对路由、依赖和挂载。
+在库根目录选择与交付内容相符的检查，`--entry` 相对项目根，可重复指定。
 
-纯离线项目用 `check --profile offline`。没有项目配置的离线成品，在库根运行 `check --project ../成品 --profile offline --entry index.html`，只读检查指定页面及本地依赖。入口相对交付目录，可重复传 `--entry`。逐页双击实测加载与交互。
+- 普通页面用 `check --project ../my-project --entry index.html` 核对本地引用和作用域。
+- 框架构建后用 `check --project ../my-project --profile host --entry dist/index.html --web-root dist`。对照 `staticCoverage` 和 `deferred` 在浏览器中核实动态路由、样式与挂载。
+- 纯离线成品用 `check --project ../delivery --profile offline --entry index.html`。无项目配置也可只读检查指定页面和本地依赖。逐页双击实测。
 
-- **静态检查**　`ran` 列出本轮检查的案例，`pageReview` 列出脚本或样式变动的页面。完整副本复用未变的结果，保留警告。影响范围不明时先复查相关页面，仍无法定位再用 `--full`。轻量项目每次全查。`warnings` 和 `motion` 只提醒。
-- **页面测量**　首次在双主题下运行 `PersonalDesign.checkGeometry()`，以后按 `remaining` 检查受影响处，如 `PersonalDesign.checkGeometry(document, ["U33"])`。未命中目标时先触发对应状态，布局停稳后复查。加载方式见[材料采用](个人设计系统/材料采用.md#复查)。
-- **操作实测**　先看 `remaining` 指出的本次重点。`manual` 保留适用操作，未变项只补测缺少实测结果的部分。例如复制失败后重试，要核对剪贴板内容和提示。
-
-发布时可排除 `design/preview/` 和 `design/reference.html`。生产入口无需加载检查器或访问原库。
+`ran` 仅列本轮静态检查，`warnings` 中的案例只作提醒。首次在两套主题下[安装开发检查器](个人设计系统/材料采用.md#复查)，待布局停稳后调用 `PersonalDesign.checkGeometry()`。后续按 `remaining` 复测受影响的状态，补测 `manual` 中尚未验证的操作。例如复制失败后重试，核对剪贴板和反馈。生产页面独立运行。
 
 ---
 

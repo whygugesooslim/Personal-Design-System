@@ -17,62 +17,29 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      full: ${{ steps.checks.outputs.full }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          fetch-depth: 0
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Restore incremental case review
-        id: review
-        uses: actions/cache/restore@v6
-        with:
-          path: tmp/check/pds-library-review.json
-          key: pds-review-v1-${{ github.sha }}
-          restore-keys: pds-review-v1-
-
-      - name: Select checks for changed files
-        id: checks
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          REVIEW_KEY: ${{ steps.review.outputs.cache-matched-key }}
-        run: python3 -B 工具/review_changes.py --ci
-
-      - name: Check documentation and source setup
-        if: steps.checks.outputs.full == 'false'
-        run: |
-          python3 -B 工具/check_docs.py --report tmp/check/ci.json
-          python3 -B 工具/test_baseline.py Baseline.test_source_project Baseline.test_documents
-
-      - name: Rebuild and run the complete regression suite
-        if: steps.checks.outputs.full == 'true'
+          python-version: '3.12'
+      - name: Build from source and check generated references
         run: |
           python3 -m pip install -r 工具/requirements-dev.txt
-          python3 -B 工具/check_docs.py --rebuild --report tmp/check/ci.json
+          python3 -B 工具/check_docs.py --rebuild
           git diff --exit-code --stat
-          python3 -B 工具/test_baseline.py
-
-      - name: Check previews and complete workflows in Chrome
-        if: steps.checks.outputs.full == 'true'
+      - name: Run Python tests
+        run: python3 -B 工具/test_baseline.py
+      - name: Run all browser workflows in Chrome
         run: |
           python3 -B 工具/preview.py start --no-browser
           trap 'python3 -B 工具/preview.py stop' EXIT
-          cases=$(python3 -B -c 'import json; print(*json.load(open("tmp/check/ci.json",encoding="utf8"))["caseReview"]["ran"])')
-          PDS_CASES="$cases" dbus-run-session -- node 工具/test_browser.mjs all
+          dbus-run-session -- node 工具/test_browser.mjs all
 
       - name: Build static site from preview whitelist and check links
         run: |
           python3 -B - <<'PY'
           import pathlib
           import shutil
-          import subprocess
           import sys
 
           root = pathlib.Path.cwd()
@@ -82,7 +49,6 @@ jobs:
           site.mkdir()
 
           sys.path.insert(0, str(root / "工具"))
-          sys.path.insert(0, str(root / "个人设计系统"))
           import preview
           from html import escape
 
@@ -91,28 +57,14 @@ jobs:
               for name, p in preview.SAMPLES.items() if "folder" in p
           )
 
-          tracked = [
-              p
-              for p in subprocess.check_output(["git", "ls-files", "-z"])
-              .decode("utf-8")
-              .split("\0")
-              if p
-          ]
-
-          copied = set()
-          total_bytes = 0
-          for rel in tracked:
-              target = preview.public_file("/" + rel)
+          copied = preview.public_paths()
+          for rel in sorted(copied):
+              target = preview.public_file("/" + rel, copied)
               if target is None:
-                  continue
+                  raise SystemExit("缺少公开文件：" + rel)
               dst = site / rel
               dst.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copy2(target, dst)
-              copied.add(rel)
-              total_bytes += dst.stat().st_size
-
-          if "动效演示台-v1/index.html" not in copied:
-              raise SystemExit("缺少默认入口页：动效演示台-v1/index.html")
+              shutil.copyfile(target, dst)
 
           (site / ".nojekyll").touch()
           (site / "index.html").write_text(
@@ -139,6 +91,7 @@ jobs:
                 <li><a href="./动效演示台-v1/index.html">动效演示台（73 项交互与检索）</a></li>
                 <li><a href="./动效演示台-v1/comparison.html">整页样板与动效实例</a></li>
                 """ + sample_links + """
+                <li><a href="./LICENSE">MIT License</a></li>
                 <li><a href="./个人设计系统/index.html">设计手册与规范</a></li>
               </ul>
             </body>
@@ -165,7 +118,7 @@ jobs:
                   graph.inspect(site / rel)
           graph.finish()
 
-          print(f"Prepared {len(copied)} static files ({total_bytes:,} bytes) + index.html + .nojekyll")
+          print(f"Prepared {len(copied)} static files + index.html + .nojekyll")
           PY
 
       - name: Upload artifact
@@ -174,15 +127,7 @@ jobs:
         with:
           path: ./_site
 
-      - name: Save completed case review
-        if: steps.review.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: tmp/check/pds-library-review.json
-          key: ${{ steps.review.outputs.cache-primary-key }}
-
   windows:
-    needs: build
     runs-on: windows-latest
     env:
       PYTHONIOENCODING: utf-8
@@ -192,20 +137,19 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Check source setup with the Python standard library
-        run: python -S -B 工具/test_baseline.py Baseline.test_source_project
-      - name: Verify preview generation without UTF-8 mode
-        if: needs.build.outputs.full == 'true'
+      - name: Install build dependencies
+        run: python -m pip install -r 工具/requirements-dev.txt
+      - name: Rebuild with the Windows default encoding
+        run: python -B 工具/check_docs.py --rebuild
+      - name: Verify tracked files and offline project setup
         run: |
-          python -m pip install -r 工具/requirements-dev.txt
-          python -X utf8=0 -B -c "import sys; sys.path.insert(0,'工具'); from check_docs import rebuild; rebuild()"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git diff --exit-code --stat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -S -B 工具/test_baseline.py Baseline.test_source_project
 
   deploy:
     if: >-
-      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.build.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pages: write

@@ -1,2 +1,3 @@
-# Only for rebuilding the in-repository previews.
+# Used only when rebuilding the library and its previews.
 lxml>=5,<7
+tinycss2==1.4.0
