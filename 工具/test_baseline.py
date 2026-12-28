@@ -2179,6 +2179,60 @@ fetch('{url}/api/tickets'); fetch('/api/tickets'); fetch('/api/report.json'); fe
         write(dest,out/'main.tsx',"import './gone.tsx'")
         command(dest,*args,'--entry','dist/app.html',success=False)
 
+    def test_review_changes(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import os
+        import review_changes as review
+        def report(*args):
+            with patch.object(sys,'argv',['review_changes.py',*args]), redirect_stdout(StringIO()) as out:
+                review.main()
+                return out.getvalue()
+        with patch.object(review,'ROOT',self.root):
+            git=review.git
+            git('init','-q')
+            def commit():
+                git('add','.')
+                git('-c','user.name=Codex','-c','user.email=codex@users.noreply.github.com','commit','-qm','fixture')
+            shutil.copy(ROOT/'.gitignore',self.root)
+            commit()
+            base=git('rev-parse','HEAD').strip()
+            write(self.root,self.root/'README.md','committed\n')
+            commit()
+            write(self.root,self.root/'README.md','local edit\n')
+            write(self.root,self.root/'新 模块.py','untracked body')
+            for name in ('tmp/a','output/b','归档/c','.env'):
+                (self.root/name).parent.mkdir(exist_ok=True)
+                write(self.root,self.root/name,'ignored')
+            index=self.root/'.git/index'
+            before=index.read_bytes()
+            for flags in ((),('--patch',)):
+                local=report('HEAD',*flags)
+                self.assertIn('README.md',local)
+                self.assertIn('未跟踪',local)
+                self.assertIn('`新 模块.py`',local)
+                self.assertEqual('local edit' in local, bool(flags))
+                for text in ('untracked body','tmp/a','output/b','归档/c','.env',str(self.root)):
+                    self.assertNotIn(text,local)
+            log,out=self.root/'summary',self.root/'output.txt'
+            with patch.dict(os.environ,BASE=base,GITHUB_EVENT_NAME='pull_request',
+                            GITHUB_STEP_SUMMARY=str(log),GITHUB_OUTPUT=str(out)):
+                ci=report('--ci','--patch')
+            self.assertTrue(ci.endswith(log.read_text(encoding='utf-8')))
+            self.assertIn('committed',ci)
+            self.assertNotIn('local edit',ci)
+            self.assertNotIn('新 模块',ci)
+            self.assertEqual(out.read_text().strip(),'full=false')
+            self.assertEqual(index.read_bytes(),before)
+            self.assertEqual(review.committed(base,'README.md'),b'')
+            run=subprocess.run
+            def unreadable(args,**kwargs):
+                if args[:2]==['git','show']:
+                    return subprocess.CompletedProcess(args,128,b'',b'read failed')
+                return run(args,**kwargs)
+            with patch.object(subprocess,'run',unreadable), self.assertRaises(subprocess.CalledProcessError):
+                review.committed('HEAD','README.md')
+
     def test_documents(self):
         from check_docs import embedded_sample, shorthand_lines
         from batch_trial import write_trials
