@@ -196,9 +196,7 @@ flowchart LR
 ## 快速开始
 
 <!-- pds:source -->
-下载页首的源码 ZIP 或克隆仓库。Mac 和 Windows 共用同一份源码。解压后，在含 `AGENTS.md` 的根目录打开终端。
-
-下方的 `init` 会在本机搭建独立项目。源码里已包含编译好的组件。若要先自行编译组件，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
+解压源码 ZIP 或克隆仓库后，在含 `AGENTS.md` 的根目录打开终端。组件已编译。自行重建时，Mac 运行 `python3 -B 个人设计系统/build.py`，Windows 运行 `py -3 -B 个人设计系统/build.py`。
 <!-- /pds:source -->
 
 解压时保留隐藏目录 `.agents` 和 `.workbuddy`。搭建只用 Python 3.10 及以上版本的标准库。生成后的页面运行时无需 Python 和原库。
@@ -207,7 +205,9 @@ flowchart LR
 
 在 Claude Code、Cursor 等工具中指定 [AGENTS.md](AGENTS.md) 为入口。支持技能的工具也可用 [Agent Skill](.agents/skills/personal-frontend/SKILL.md) 或 [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md)。
 
-> 先读 AGENTS.md，针对〈项目需求〉用本地 `pds.py brief` 选材，再用 `init` 把所需实现复制到〈新目录〉。进入新项目后只使用项目副本，确认移走原库后仍可独立运行，交付前用 `check` 和 `PersonalDesign.checkGeometry()` 自检。
+> 先读 AGENTS.md，运行 `pds.py brief "任务"`。新项目采用实现时先用 `init`，已有副本用 `inspect` 查入口。在项目内用 `check` 和 `PersonalDesign.checkGeometry()` 自检，确认能脱离原库运行。
+>
+> 只参考设计的普通离线页，直接在库中用 `check --project ../成品 --profile offline --entry index.html` 只读检查实际交付目录。入口相对该目录，可重复传 `--entry`。
 
 ### 在终端搭建
 
@@ -252,7 +252,7 @@ if ($LASTEXITCODE -eq 0) {
 - `brief`、`search`、`init` 可重复传 `--action select` 和 `--exclude 导出`。用 `describe --summary field table toast` 批查。若传 `init --materials`，以清单为准。
 - 在库中用 `example` 列出组合范例。`example reorder ../radio` 生成可双击的播出单。另有合同审批、设备台账和长文校对。范例不随 `init` 复制。
 - 在项目里用 `describe search --example` 查参数，用 `render search --props '{}'` 生成白底搜索框。普通输入用 `input`，其余常用入口有 `textarea`、`radio`、`slider`、`progress`、`empty`、`breadcrumb`、`pagination`。用 `describe select dropdown --example` 一次查询单选下拉和操作菜单，按输入顺序返回。
-- 已有工程用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
+- 已有工程首次接入时用 `init ../app --mode runtime --id app --purpose "工单" --materials button,select`，只新建 `design/`。从兼容库调用 `build`、`render`、`check`，加 `--project ../app`。
 - 在取用源运行 `status --project ../my-project`。兼容时用 `add ../my-project --materials skeleton,autocomplete` 或 `remove ../my-project --materials skeleton`。共用依赖保留。
 - `upgrade ../my-project` 预演，核对后加 `--apply`。冲突时整批停止。轻量清单格式 2 只按同版所用依赖判断。轻量项目缺少 `design/pds.lock.json` 时从历史恢复。完整副本跨构建缺清单或涉及旧文件改名时，用 `--from 可信旧库目录` 调用该库 CLI 复建。
 - `brief` 以 6 KiB 的 UTF-8 输出为目标，先省略通用参数，保留自定义规则。按 `business` 补业务逻辑，优先复测 `retest`。读过规则可传 `--known-rules <rulesId>`。动效契约见 `describe ID --example` 的 `portable`。`stale: true` 表示查询采用了最新源码，按 `rebuild` 提示重建后再取用。错误以 JSON 写入标准错误，执行失败返回 1，参数错误返回 2。

@@ -669,6 +669,32 @@ class Baseline(unittest.TestCase):
                                     '--mode','runtime','--materials','button'))
         self.assertEqual(explicit['materials'],['button','page-layouts'])
 
+    def test_brief_next(self):
+        cli=run_path(str(ROOT/CLI))
+        snapshot=cli['inventory']()
+        offline='check --project 交付目录 --profile offline --entry index.html'
+        with patch.dict(cli['brief'].__globals__,inventory=lambda:snapshot):
+            brief=cli['brief']
+            data=brief('工单列表',actions=['select'],exclusions=['导出'])
+            self.assertLess(list(data).index('next'),list(data).index('rules'))
+            self.assertIn('init 新目录 --id app --purpose',data['next'])
+            self.assertIn(offline,data['next'])
+            self.assertIn('describe select --example',data['next'])
+            self.assertIn('排除',data['next'])
+            self.assertEqual(data['excluded'],['导出'])
+            for text in ('摄影集只展示静态图','工单列表，只参考设计','纯静态页面','只参考设计，做普通离线页'):
+                hint=brief(text)['next']
+                self.assertIn(offline,hint)
+                self.assertNotRegex(hint,'init|render|describe')
+            self.assertNotIn('next',brief('U33'))
+            self.assertIn('brief',brief('')['next'])
+            self.assertIn('排除',brief('',exclusions=['导出'])['next'])
+            self.assertIn('composition',brief('日期区间 文件上传')['next'])
+            self.assertNotIn('init',brief('effect-99')['next'])
+            dense=brief('工单列表，侧栏、批量选择和状态切换')
+            self.assertIn('parameters',dense)
+            self.assertIn(offline,dense['next'])
+
     def test_task_boundaries(self):
         cli=run_path(str(ROOT/CLI))
         snapshot=cli['inventory']()

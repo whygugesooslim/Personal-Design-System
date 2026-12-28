@@ -232,6 +232,15 @@ def search(query, limit):
     return {**release, 'totalMatches':len(results), 'results':[item for _,item in results[:limit]]}
 
 
+OFFLINE_CHECK = 'check --project 交付目录 --profile offline --entry index.html'
+BRIEF_LIMIT = 6*1024
+
+
+def brief_size(data):
+    raw=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+    return len(raw.replace('\n','\r\n').encode('utf-8'))
+
+
 def fit_brief(data, overrides=()):
     """Prefer a small handoff, but never replace a decision with an opaque code.
 
@@ -239,8 +248,7 @@ def fit_brief(data, overrides=()):
     needs the same meaning even when a query combines several different controls.
     """
     def fits():
-        raw=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
-        return len(raw.replace('\n','\r\n').encode('utf-8')) < 6*1024
+        return brief_size(data) < BRIEF_LIMIT
 
     if fits():
         return data
@@ -299,7 +307,7 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
     guide = inside(LIBRARY, LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
     core = marked(guide,'rules')[1].strip()
     rule_id = hashlib.sha256(core.encode('utf-8')).hexdigest()[:16]
-    result = {'mode':'project-copy' if LOCAL else 'library', **release, 'rulesId':rule_id}
+    result = {'mode':'project-copy' if LOCAL else 'library', **release, 'rulesId':rule_id, 'next':''}
     if known_rules != rule_id:
         result['rules'] = [line for line in core.splitlines() if line.strip()]
     values = {k:v['value'] for k,v in system['tokens'].items()}
@@ -487,7 +495,10 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
         result['review'] = {'G04':feedback['U41']['check']}
     elif task.recovery:
         result['review'].pop('C06',None)
+    reference_only = task.static or re.search(
+        r'(?:只|仅)参考(?:设计|风格|样式|(?=[，。；,;]|$))|纯静态|静态(?:网?页|\s*html)|design reference only', request)
     if case_id:
+        del result['next']
         key = case_id[0].upper()
         reference = system.get('_reference') or inside(SOURCE, SOURCE/'经验与纠错.md').read_text(encoding='utf-8')
         hit = re.search(r'^#{3,4} '+key+r' .*?(?=^#{2,4} |\Z)', reference, re.M|re.S)
@@ -501,6 +512,11 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
             result['targets']=info['targets']
     elif not query.strip():
         result['next']='brief 后附本次操作或已有编号可查看适用材料与复查要点。'
+    elif task.omitted and not request.strip(' ，、。；,;'):
+        result['next']='已排除指定项。用 brief 补充要保留的操作。'
+    elif reference_only or not materials and '离线页' in request:
+        result['next']=('核对本项目的离线页用 check --profile offline --entry index.html。' if LOCAL else
+                        f'直接检查离线成品，用 {OFFLINE_CHECK}。入口填写相对交付目录的路径。')
     elif not materials and instant:
         result['next']='更新列表时读出实际条数，连续操作后核对显示值。'
     elif LOCAL and not materials:
@@ -514,15 +530,15 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
             result['next']=f'indexed 表示缺少实现。按需在同版基准库运行 add 项目目录 --materials {indexed[0]}，多项用逗号分隔。'
         elif any(not m['selected'] and m.get('status')!='available' for m in materials):
             result['next']='未启用的材料（selected 为 false）要先加入 design/project.json 的 materials，再运行 build。'
-        else:
+        elif any('render' in m for m in materials):
             result['next']='用 render 生成已启用或基础包自带的组件。'
+        else:
+            result['next']='按 inspect 的 scope 和 entry 接入本项目。'
     else:
-        result['next']='按用途选择材料，用 init 将所选实现复制到新项目。'
-    example=next((m.get('render',m['id']) for m in materials if m.get('status') not in ('composition','indexed')),None)
-    if example:
-        result['next']+=f'例如用 describe {example} --example 查用法。'
-    if any(m.get('status')=='composition' for m in materials):
-        result['next']='标记为 composition 的需求没有单独的生成命令，按 use 所述组合已有控件。'+result['next']
+        keep='，沿用操作和排除项' if actions or exclusions else ''
+        result['next']=f'新项目先用 init 新目录 --id app --purpose "任务" 取用实现{keep}。只参考设计的离线页用 {OFFLINE_CHECK}。'
+    if not reference_only and any(m.get('status')=='composition' for m in materials):
+        result['next']+='composition 按 use 组合控件，没有单独的生成命令。'
     if len(items)>len(shown) or len(relevant)>limit:
         result['more']='已列最相关项。用单一操作或具体编号再次查询可缩小范围。'
     if not case_id and request:
@@ -531,7 +547,14 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
             result['cases'] = cases
     overrides = [k for k in ('ui-body','button-height','rail','rail-cap')
                  if LOCAL and k in params and values[k] != system['tokens'][k]['value']]
-    return fit_brief(result, overrides)
+    result=fit_brief(result, overrides)
+    # A lookup example is optional. Never let it displace rules, actions or review cases.
+    example=next((m.get('render',m['id']) for m in materials if m.get('status') not in ('composition','indexed')),None)
+    if example and not reference_only and not case_id:
+        hint=result['next']+f'用 describe {example} --example 查用法。'
+        if brief_size({**result,'next':hint}) < BRIEF_LIMIT:
+            result['next']=hint
+    return result
 
 
 def describe(requested, example=False, snapshot=None):
@@ -934,7 +957,9 @@ def render(args):
         raise Failure('invalid-props',str(exc)) from exc
 
 def main():
-    parser=Parser(description=__doc__)
+    usage=('本项目用 inspect 查入口，改配置后用 build，交付前用 check。' if LOCAL else
+           f'新项目采用实现先用 init。已有项目用 inspect --project 项目目录 查入口。只参考设计的离线页用 {OFFLINE_CHECK}。')
+    parser=Parser(description=usage)
     parser.add_argument('--compact',action='store_true',help='紧凑 JSON')
     commands=parser.add_subparsers(dest='command',required=True)
     p=commands.add_parser('status')
@@ -961,11 +986,14 @@ def main():
         p.add_argument('project')
         p.add_argument('--from',dest='old_source',help='缺清单或旧文件已改名时指定可信旧库根目录，将运行其 CLI 复建比对')
         p.add_argument('--apply',action='store_true',help='无冲突才写入')
-        p=commands.add_parser('init');p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
+        p=commands.add_parser('init',help='把所选实现复制到新项目，已有工程首次接入可用 --mode runtime')
+        p.add_argument('destination');p.add_argument('--id',required=True);p.add_argument('--materials',help='指定取用清单，省略时按用途带入基础控件与明确的操作反馈');p.add_argument('--purpose',required=True);p.add_argument('--tokens',help='内联 JSON 对象或 JSON 文件路径');p.add_argument('--density',default='comfortable')
         p.add_argument('--mode',choices=('full','runtime'),default='full',help='完整独立副本或只有 design/ 的轻量交付')
         p.add_argument('--theme',help='覆盖新项目的初始配色。默认值与可选标识见 brief 配色。')
     for name in ['inspect','build','preview','check','render']:
         p=commands.add_parser(name);p.add_argument('--project',required=not LOCAL and name!='check',default=str(LIBRARY))
+        if name=='inspect':
+            p.description='按 scope 设置页面根，按 entry 引入项目文件。完整副本在项目内运行，轻量项目从取用源加 --project 项目目录。'
         if name=='check':
             p.add_argument('--profile',choices=('project','host','offline'),default='project')
             p.add_argument('--entry',action='append',default=[],help='宿主 HTML 入口，相对项目根，可重复')

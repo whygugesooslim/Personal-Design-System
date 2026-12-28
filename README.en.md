@@ -196,22 +196,22 @@ Start with **Clay** or switch to **Neutral** with `--theme neutral` or the built
 ## Quick Start
 
 <!-- pds:source -->
-Use the source ZIP above or clone the repository. macOS and Windows use the same source tree. Extract it and open a terminal in the directory containing `AGENTS.md`.
-
-The `init` command below builds your project locally. The source archive includes compiled components. To rebuild those first, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
+Extract the ZIP or clone the repository. Open a terminal beside `AGENTS.md`. Components are prebuilt. To rebuild, run `python3 -B 个人设计系统/build.py` on macOS or `py -3 -B 个人设计系统/build.py` on Windows.
 <!-- /pds:source -->
 
 Keep `.agents` and `.workbuddy` when extracting. Setup uses only Python 3.10+ and its standard library. The generated frontend runs without Python or the original repository.
 
 ### Start with an AI agent
 
-In Claude Code, Cursor or another agent, point to [AGENTS.md](AGENTS.md). Tools with skill support can also use [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
+Point your agent to [AGENTS.md](AGENTS.md), [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
 
-> Read AGENTS.md. Run `pds.py brief` for `<task>`. Copy selected components with `init` and use the new project’s copy. Verify with `check` and `PersonalDesign.checkGeometry()` after moving the source folder away.
+> Read AGENTS.md and run `pds.py brief "task"`. To use components in a new project, start with `init`. In an existing copy, use `inspect`. Verify independent operation with `check` and `PersonalDesign.checkGeometry()`.
+>
+> Using only the design? Run `check --project ../delivery --profile offline --entry index.html` from the library to check the actual offline files read-only. Repeat `--entry` for other pages relative to the delivery folder.
 
 ### Set up a project in the terminal
 
-Run the commands for your system from the library root. `init` creates a sibling directory named `my-project`. If it already exists, replace both occurrences of `../my-project` with the same new path. The commands switch into the project, generate its reference page and check the local files.
+Run from the library root. If `../my-project` exists, replace both occurrences with the same new path. These commands create the project, enter it, generate a reference page and check local files.
 
 <!-- pds:Mac -->
 #### macOS Terminal
@@ -252,7 +252,7 @@ To view your project reference, run `py -3 -m http.server 8000 --bind 127.0.0.1`
 - Repeat `--action select` or `--exclude export` with `brief`, `search` and `init`. Review with `describe --summary field table toast`. An explicit `init --materials` list takes priority.
 - Run `example` in the library to list optional examples. `example reorder ../radio` creates an offline show planner. Other examples cover approvals, inventory and proofreading. `init` skips them.
 - Try `describe search --example` and `render search --props '{}'`. Plain fields use `input`. Other built-ins include `textarea`, `radio`, `slider`, `progress`, `empty`, `breadcrumb` and `pagination`. Run `describe select dropdown --example` for a single choice and an action menu, in that order.
-- Add only `design/` to an existing app with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. Use `--project ../app` with `build`, `render` and `check` in a compatible library.
+- For first use in an existing app, create just `design/` with `init ../app --mode runtime --id app --purpose "Orders" --materials button,select`. In a compatible library, pass `--project ../app` to `build`, `render` and `check`.
 - Run `status --project ../my-project` before `add ../my-project --materials skeleton,autocomplete` or `remove ../my-project --materials skeleton`. Shared dependencies stay installed.
 - Preview `upgrade ../my-project`, then add `--apply`. Conflicts stop the update. Runtime lock v2 checks same-version dependencies. Restore a missing `design/pds.lock.json` from history. For a full copy with a missing lock or retired paths, use `--from trusted-old-library` to run its CLI.
 - `brief` targets 6 KiB in UTF-8, omitting generic parameters first. Follow `business` and prioritize `retest`. Skip known rules with `--known-rules <rulesId>`. For motion contracts see `portable` in `describe ID --example`. On `stale: true`, follow `rebuild` before copying. Errors use JSON on stderr. Exit 1 means failure, 2 means invalid arguments.
