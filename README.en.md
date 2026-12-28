@@ -1,7 +1,7 @@
-# Personal Design System · 2.0.0
+# Personal Design System · 2.0.1
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.0 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.0/Personal-Design-System-2.0.0.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.1 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.1/Personal-Design-System-2.0.1.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -195,11 +195,13 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ## Quick Start
 
-**2.0.0 introduces breaking changes.** All tools run in the library. Applications keep the selected runtime files, configuration, types and license. Existing projects keep running as delivered. Find older library versions in the GitHub history. If a personal project needs 2.0, integrate it once per project, retaining its design decisions and application code. There is no automatic migration.
+**2.0.1 can query and check 2.0.0 projects without upgrading them.** To generate files or code with `build`, `render --project` or `inline`, use the original library build or explicitly upgrade as described below.
+
+**2.0.0 introduced breaking changes.** Tools run in the library. Applications keep the selected runtime files, configuration, types and license. Earlier projects can stay as delivered. Reintegrate them individually as needed, preserving design decisions and application code. Older libraries are available in GitHub history. Migration is manual.
 
 ### Prepare the library
 
-Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.0.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
+Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.1.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
 
 <!-- pds:source -->
 **For a GitHub source checkout**, install the development dependencies and build the library and previews at the repository root. A separate Python environment is recommended. On Windows replace `python3` with `py -3`.
@@ -259,7 +261,7 @@ Read `DESIGN.md` and `design/project.json`. Across versions, `inspect`, `brief`,
 
 In `status --project ../my-project`, `sameSource` means both version and revision match. If another revision of the same version reproduces all five recorded files from the current config, `needsUpgrade` is `false`. That revision supports `render` and `inline` but can only restore missing files with `build`. A mismatch cannot establish the origin of an edited config.
 
-To adopt a different version or runtime, preview `upgrade --project ../my-project` in the target library. Review local edits before adding `--apply`. Ordinary commands preserve `baseline`.
+To upgrade, preview `upgrade --project ../my-project` in the target library. Review differences and preserve local edits before adding `--apply`. Ordinary commands preserve `baseline`. To adopt updates in existing standalone pages, regenerate and recheck their embedded code.
 
 ### Retrieve a pinned version
 

@@ -1,7 +1,7 @@
-# 个人前端审美基准库 · 2.0.0
+# 个人前端审美基准库 · 2.0.1
 
 <!-- pds:source -->
-**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[下载跨平台工具包 2.0.0（解压即用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.0/Personal-Design-System-2.0.0.zip)** · [快速开始](#快速开始) · [源码 ZIP（main，需构建）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[下载跨平台工具包 2.0.1（解压即用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.1/Personal-Design-System-2.0.1.zip)** · [快速开始](#快速开始) · [源码 ZIP（main，需构建）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -195,11 +195,13 @@ flowchart LR
 
 ## 快速开始
 
-**2.0.0 是破坏性改版。** 所有工具都在设计库中运行，业务项目只保留所选材料的运行文件、配置、类型声明和许可。旧项目保持原状，旧版库可从 GitHub 历史查找。个人项目按需逐个重新接入一次，保留原有设计决策和业务代码。工具不自动迁移旧项目。
+**2.0.1 可直接查询和检查 2.0.0 项目，无需升级。** 要用 `build`、`render --project` 或 `inline` 生成文件或代码，请用项目原库，或按下方步骤明确换版。
+
+**2.0.0 是破坏性改版。** 工具在设计库中运行，项目只保留所选材料的运行文件、配置、类型声明和许可。更早的项目可保持原状，按需逐个重新接入一次，保留设计决策和业务代码。旧库可从 GitHub 历史查找，不自动迁移。
 
 ### 准备设计库
 
-请准备 Python 3.10 或更高版本。使用已构建的本地库或跨平台工具包 `Personal-Design-System-2.0.0.zip`，只需 Python 标准库。解压保留 `.agents` 和 `.workbuddy`，进入 `Personal-Design-System/`。工具包已含编译结果，不含源码构建工具。运行页面无需 Python。
+请准备 Python 3.10 或更高版本。使用已构建的本地库或跨平台工具包 `Personal-Design-System-2.0.1.zip`，只需 Python 标准库。解压保留 `.agents` 和 `.workbuddy`，进入 `Personal-Design-System/`。工具包已含编译结果，不含源码构建工具。运行页面无需 Python。
 
 <!-- pds:source -->
 **使用 GitHub 源码时**，首次在仓库根目录安装开发依赖并生成库文件和预览页。建议使用独立 Python 环境。Windows 将 `python3` 换成 `py -3`。
@@ -259,7 +261,7 @@ py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my
 
 运行 `status --project ../my-project`。只有版本和指纹都相同，`sameSource` 才为 `true`。若版本相同、指纹不同，但当前库能按现有配置复现全部五个登记文件，`needsUpgrade` 为 `false`。此时可用 `render`、`inline`，`build` 仅可恢复缺失文件。无法复现时，不能据此断定已改配置的来源。
 
-若要采用其他版本或不同的运行文件，先在目标库预演 `upgrade --project ../my-project`，核对本地改动后加 `--apply`。普通操作保留 `baseline`。
+若要换版，先在目标库预演 `upgrade --project ../my-project`，核对差异、保留本地修改后再加 `--apply`。普通操作保留 `baseline`。已有内嵌页面若要采用更新，需重新生成内嵌内容并复查。
 
 ### 找回指定版本
 
