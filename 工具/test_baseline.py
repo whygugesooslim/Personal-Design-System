@@ -682,6 +682,7 @@ class Baseline(unittest.TestCase):
             self.assertIn('describe select --example',data['next'])
             self.assertIn('排除',data['next'])
             self.assertEqual(data['excluded'],['导出'])
+            self.assertIn('init 新目录',brief('静态页面，取用按钮')['next'])
             for text in ('摄影集只展示静态图','工单列表，只参考设计','纯静态页面','只参考设计，做普通离线页'):
                 hint=brief(text)['next']
                 self.assertIn(offline,hint)
@@ -2380,6 +2381,8 @@ mount(document);''')
                 runner,args=app,('check',)
                 shutil.rmtree(app/'design/preview')
                 shutil.rmtree(kit)
+            self.assertEqual(json.loads(command(runner,'inspect',*args[1:]))['mode'],mode)
+            self.assertIn('保存',command(runner,'render','button',*args[1:],'--props','{"label":"保存"}'))
             (app/'pages').mkdir()
             sub=app/'pages/detail.html'
             write(app,app/'index.html',first)

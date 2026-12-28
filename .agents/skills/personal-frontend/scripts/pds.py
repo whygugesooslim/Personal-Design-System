@@ -55,7 +55,7 @@ try:
     from pds_links import Site
     from pds_review import audit
     from project import (CONFIG, LOCK, CORE_FILES, Project, VersionMismatch, RUNTIME_FILES, build,
-                         project_status as status_report, digest, project_mode, project_entries,
+                         project_status as status_report, digest, project_entries,
                          material_files, effect_names, inline_entries, entry_dependencies)
     from pds_motion import actions, availability
     from pds_intent import (MENU_USES, analyze, business_work, contains, control_matches, operation_text, purpose, recommend,
@@ -496,8 +496,7 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
         result['review'] = {'G04':feedback['U41']['check']}
     elif task.recovery:
         result['review'].pop('C06',None)
-    reference_only = task.static or re.search(
-        r'(?:只|仅)参考(?:设计|风格|样式|(?=[，。；,;]|$))|纯静态|静态(?:网?页|\s*html)|design reference only', request)
+    reference_only = task.static or any(term in request for term in ('只参考','仅参考','design reference only'))
     if case_id:
         del result['next']
         key = case_id[0].upper()
@@ -515,7 +514,7 @@ def brief(query, known_rules=None, *, actions=(), exclusions=()):
         result['next']='brief 后附本次操作或已有编号可查看适用材料与复查要点。'
     elif task.omitted and not request.strip(' ，、。；,;'):
         result['next']='已排除指定项。用 brief 补充要保留的操作。'
-    elif reference_only or not materials and '离线页' in request:
+    elif reference_only or (not materials and ('离线页' in request or '纯静态' in request)):
         result['next']=('核对本项目的离线页用 check --profile offline --entry index.html。' if LOCAL else
                         f'直接检查离线成品，用 {OFFLINE_CHECK}。入口填写相对交付目录的路径。')
     elif not materials and instant:
@@ -653,15 +652,11 @@ def open_project(path, *, require_source=False):
     return project
 
 
-def resolve_project(path, *, require_source=False):
-    project=open_project(path,require_source=require_source)
-    return project.root,project.path,project.config,project.base,project.release
-
-
 def inspect_project(path):
-    root, config_path, config, base, release = resolve_project(path)
+    project=open_project(path)
+    root,config_path,config=project.root,project.path,project.config
+    base,release,mode=project.base,project.release,project.mode
     theme = config.get('theme')
-    mode=project_mode(config)
     if theme is None:
         theme = read(inside(base,base/'system.json'))['project'].get('theme')
     return {'project':str(root), 'config':str(config_path), 'projectId':config['id'],
@@ -799,13 +794,14 @@ def html_pages(root, base):
 
 
 def inline_page(path, name):
-    root, config_path, config, _, _ = resolve_project(path, require_source=True)
-    if project_mode(config) != 'runtime':
+    project=open_project(path,require_source=True)
+    root,config_path,config=project.root,project.path,project.config
+    if project.mode != 'runtime':
         raise Failure('invalid-mode', '单页内嵌请用轻量项目。')
     page = local_file(root,root,name)
     if page.suffix.lower() not in {'.html','.htm'} or page.is_dir():
         raise Failure('invalid-entry', '请指定项目内 HTML 相对路径。')
-    entry = project_entries(config_path)
+    entry = project_entries(config_path,project=project)
     parts = inline_entries(entry,config_path.parent,page)
     if re.search(r'</(?:script|style)\b',parts['script']+parts['style'],re.I):
         raise Failure('invalid-entry', '内嵌内容含结束标签，请核对项目配置。')
@@ -987,8 +983,9 @@ def project_review(review,site,root,system,runtime,business):
             **review,'remaining':remaining}
 
 def render(args):
-    _, config_path, config, base, _ = resolve_project(args.project,require_source=True)
-    entry = module(SOURCE/'project.py').project_entries(config_path)
+    project=open_project(args.project,require_source=True)
+    config,base=project.config,project.base
+    entry=project_entries(project.path,project=project)
     portable = entry['portable']
     cases = read(inside(base,base/'catalog.json'))['cases']
     ident = aliases(entry['system'],cases).get(args.material,args.material)
