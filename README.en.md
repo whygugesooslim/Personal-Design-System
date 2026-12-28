@@ -1,7 +1,7 @@
-# Personal Design System · 2.0.2
+# Personal Design System · 2.0.3
 
 <!-- pds:source -->
-**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.2 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.2/Personal-Design-System-2.0.2.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+**[Live preview ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[Download cross-platform toolkit 2.0.3 (prebuilt)](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.3/Personal-Design-System-2.0.3.zip)** · [Quick start](#quick-start) · [Source ZIP (main, build required)](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 [简体中文](README.md) · **English** · [MIT License](LICENSE)
@@ -194,7 +194,7 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ## Quick Start
 
-Use Python 3.10+ with a built library or the prebuilt `Personal-Design-System-2.0.2.zip` toolkit. Extract the toolkit with `.agents` and `.workbuddy` intact and enter `Personal-Design-System/`. Run the commands below at the library root. On Windows, replace `python3` with `py -3`.
+Use Python 3.10+ with a built library or the prebuilt `Personal-Design-System-2.0.3.zip` toolkit. Extract the toolkit with `.agents` and `.workbuddy` intact and enter `Personal-Design-System/`. Run the commands below at the library root. On Windows, replace `python3` with `py -3`.
 
 <!-- pds:source -->
 Using a GitHub checkout or source ZIP? [Build the library first](#build-from-source).

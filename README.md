@@ -1,7 +1,7 @@
-# 个人前端审美基准库 · 2.0.2
+# 个人前端审美基准库 · 2.0.3
 
 <!-- pds:source -->
-**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[下载跨平台工具包 2.0.2（解压即用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.2/Personal-Design-System-2.0.2.zip)** · [快速开始](#快速开始) · [源码 ZIP（main，需构建）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
+**[在线预览 ↗](https://whygugesooslim.github.io/Personal-Design-System/)** · **[下载跨平台工具包 2.0.3（解压即用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.0.3/Personal-Design-System-2.0.3.zip)** · [快速开始](#快速开始) · [源码 ZIP（main，需构建）](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)
 
 <!-- /pds:source -->
 **简体中文** · [English](README.en.md) · [MIT 许可](LICENSE)
@@ -194,7 +194,7 @@ flowchart LR
 
 ## 快速开始
 
-准备 Python 3.10 或更高版本，使用已构建的本地库或跨平台工具包 `Personal-Design-System-2.0.2.zip`。解压时保留 `.agents` 和 `.workbuddy`，进入 `Personal-Design-System/`。以下命令都在库根目录运行，Windows 将 `python3` 换成 `py -3`。
+准备 Python 3.10 或更高版本，使用已构建的本地库或跨平台工具包 `Personal-Design-System-2.0.3.zip`。解压时保留 `.agents` 和 `.workbuddy`，进入 `Personal-Design-System/`。以下命令都在库根目录运行，Windows 将 `python3` 换成 `py -3`。
 
 <!-- pds:source -->
 如果使用 GitHub 仓库或源码 ZIP，请先[从源码构建](#从源码构建)。
