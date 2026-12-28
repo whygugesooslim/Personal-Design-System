@@ -1433,7 +1433,7 @@
         "叠印": "图层与属性"
       },
       "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation。",
-      "boundary": "按任务突出主要信息和操作，平等比较可并列。独立信息组需要不同展示面积时，可参考便当盒网格（12）。侧栏和标题区按内容留空间，复杂目录可参考 tokens.rail，短导航可横排。嵌入三栏用 pds-columns，按容器宽度下移批注。两侧栏用 data-pds-sidebar，右侧加 data-pds-side=right。分别拖边调宽，不加标识。开合右栏保留左宽和阅读位置。",
+      "boundary": "按任务决定哪里突出主次，哪里等权比较。内容独立成组时，可参考便当盒网格（12）的两种排法。侧栏和标题区按内容留空间，复杂目录可参考 tokens.rail，短导航可横排。嵌入三栏用 pds-columns，按容器宽度下移批注。两侧栏用 data-pds-sidebar，右侧加 data-pds-side=right。分别拖边调宽，不加标识。开合右栏保留左宽和阅读位置。",
       "example": "<div class=\"pds-columns\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\"><article class=\"pds-reading\"><h1>退潮以后，路从海里露出来</h1><p>潮水退到堤岸外，沿着石阶就能走到灯塔。</p><a class=\"pds-button\" href=\"#notes\">查看批注</a></article></main><aside id=\"notes\" data-pds-sidebar=\"notes\" data-pds-side=\"right\" aria-label=\"批注\">批注</aside></div>",
       "verification": "分别看两套主题下最先注意到的内容是否符合任务。空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
     },
