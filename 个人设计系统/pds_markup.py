@@ -276,7 +276,7 @@ def _anchor(kind, label, content, *, trigger, ident=None, local=False, placement
     key=_key(ident,'pds-anchor')
     tip=kind=='tooltip';menu=kind in {'dropdown','press'}
     semantics=(' aria-describedby="'+key+'-panel"') if tip else (' aria-haspopup="'+('menu' if menu else 'dialog')+'" aria-expanded="false" aria-controls="'+key+'-panel"')
-    classes = 'pds-press-target' if kind=='press' else 'pds-button'
+    classes = {'press': 'pds-press-target', 'dropdown': 'pds-select'}.get(kind, 'pds-button')
     if quiet:
         classes += ' pds-button--quiet'
         trigger_content = icon('info')+'<span data-pds-sweep>'+escape(trigger)+'</span>'

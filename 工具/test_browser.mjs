@@ -1656,20 +1656,20 @@ async function dropdownPreview() {
     const layers = el.matches('select') ? [text, getComputedStyle(el.parentElement)] : [text];
     const clear = 'rgba(0, 0, 0, 0)';
     const face = layers.find(s => s.backgroundColor !== clear || s.backgroundImage !== 'none');
-    const border = layers.some(s => ['Top','Right','Bottom','Left'].some(side =>
-      parseFloat(s['border' + side + 'Width']) && s['border' + side + 'Color'] !== clear));
+    const border = layers.find(s => s.borderWidth === '1px' && s.borderStyle === 'solid' && s.borderColor !== clear)?.borderColor;
     return { font:text.fontSize, height:el.getBoundingClientRect().height, border,
       fill:face?.backgroundColor, image:face?.backgroundImage, radius:face?.borderRadius, shape:face?.cornerShape,
       shadows:layers.map(s => s.boxShadow).filter(shadow => shadow !== 'none') };
   }), trigger, field);
-  assert.deepEqual(select, button, '08 单选与常规按钮的可见表面应一致');
-  assert(button.font === '14px' && button.height === 42 && !button.border &&
-    button.fill && parseFloat(button.radius) > 0 && button.shadows.length, '08 默认 14px、42px，圆角、无描边、有投影');
+  assert.deepEqual(select, button, '08 单选与操作菜单触发器的可见表面应一致');
+  assert(button.font === '14px' && button.height === 42 && button.border &&
+    button.fill && button.image === 'none' && parseFloat(button.radius) > 0 && !button.shadows.length,
+    '08 默认 14px、42px，表单细描边，常态无按钮式渐变和投影');
   await click(trigger);
   await until(() => evaluate(() => {
     const demo = document.getElementById('effect-08'), menu = demo.querySelector('[role=menu]');
     const icon = demo.querySelector('.pds-select-chevron');
-    const { issues, pending } = PersonalDesign.checkGeometry(demo, ['U02','U28']);
+    const { issues, pending } = PersonalDesign.checkGeometry(demo, ['U02','U28','U40']);
     return icon && !menu.hidden && menu.scrollHeight <= menu.clientHeight + 1 &&
       !issues.length && !pending.length && new DOMMatrixReadOnly(getComputedStyle(icon).transform).a < -.999;
   }), 'U28 菜单应能完整展开，箭头朝上');

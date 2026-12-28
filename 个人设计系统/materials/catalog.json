@@ -758,7 +758,7 @@
         "return-or-replay",
         "reduced-motion"
       ],
-      "boundary": "单选字段用 select 保留原生表单值，即时操作用 dropdown。两者的触发控件共用常规按钮外观和按压反馈，字号 14px，高度随项目配置，默认 42px。危险项常态中性，在确认时说明后果。",
+      "boundary": "单选字段用 select 保留原生表单值，即时操作用 dropdown。两者的触发控件沿用输入框的细描边，常态无投影，字号 14px，高度随项目配置，默认 42px。危险项常态中性，在确认时说明后果。",
       "stageHTML": "<div class=\"stage d-dd\" id=\"d-dd\">\n          <div class=\"page\"><i class=\"ln w80\"></i><i class=\"ln w60\"></i><i class=\"ln w90\"></i><i class=\"ln w40\"></i></div>\n          <button class=\"btn trig js-dd\">更多操作</button>\n          <div class=\"menu\">\n            <button type=\"button\" data-close>重命名</button><button type=\"button\" data-close>复制链接</button><button type=\"button\" data-close>移动到…</button><button class=\"danger\" type=\"button\" data-close>删除</button>\n          </div>\n        </div>",
       "parameters": {
         "motionTokens": [
