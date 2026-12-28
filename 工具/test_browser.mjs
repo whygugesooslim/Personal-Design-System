@@ -289,7 +289,8 @@ async function selectionProbes() {
       icon.style.insetInlineEnd = '0px';
       const flush = issues('U28');
       icon.style.removeProperty('inset-inline-end');
-      field.style.cssText = 'transition:none;border:0;background:#f8f5f1';
+      for (const node of [wrap, field])
+        node.style.cssText = 'transition:none;border:0;box-shadow:none;background:#f8f5f1';
       row.style.background = '#f8f5f1';
       const merged = issues('U28');
       field.style.border = '1px solid #947b6b';
@@ -1587,8 +1588,23 @@ async function previewRows() {
 }
 
 async function dropdownPreview() {
-  const trigger = '#effect-08 [data-anchor-trigger]';
+  const trigger = '#effect-08 [data-anchor-trigger]', field = '#effect-08 select';
+  await send('Input.dispatchMouseEvent', { type:'mouseMoved', x:0, y:0 });
   await evaluate(() => document.getElementById('effect-08').scrollIntoView({ block:'center', behavior:'instant' }));
+  const [button, select] = await evaluate((...selectors) => selectors.map(selector => {
+    const el = document.querySelector(selector), text = getComputedStyle(el);
+    const layers = el.matches('select') ? [text, getComputedStyle(el.parentElement)] : [text];
+    const clear = 'rgba(0, 0, 0, 0)';
+    const face = layers.find(s => s.backgroundColor !== clear || s.backgroundImage !== 'none');
+    const border = layers.some(s => ['Top','Right','Bottom','Left'].some(side =>
+      parseFloat(s['border' + side + 'Width']) && s['border' + side + 'Color'] !== clear));
+    return { font:text.fontSize, height:el.getBoundingClientRect().height, border,
+      fill:face?.backgroundColor, image:face?.backgroundImage, radius:face?.borderRadius, shape:face?.cornerShape,
+      shadows:layers.map(s => s.boxShadow).filter(shadow => shadow !== 'none') };
+  }), trigger, field);
+  assert.deepEqual(select, button, '08 单选与常规按钮的可见表面应一致');
+  assert(button.font === '14px' && button.height === 42 && !button.border &&
+    button.fill && parseFloat(button.radius) > 0 && button.shadows.length, '08 默认 14px、42px，圆角、无描边、有投影');
   await click(trigger);
   await until(() => evaluate(() => {
     const demo = document.getElementById('effect-08'), menu = demo.querySelector('[role=menu]');
@@ -1603,7 +1619,6 @@ async function dropdownPreview() {
     return !icon.getAnimations().length && getComputedStyle(icon).transform === 'none' &&
       document.activeElement === icon.parentElement;
   }), 'U28 关闭时箭头复位并归还焦点');
-  const field = '#effect-08 select';
   await click(field);
   await until(() => evaluate(s => document.querySelector(s).getAttribute('aria-expanded') === 'true', field), '08 单选展开');
   await key('End', 35);

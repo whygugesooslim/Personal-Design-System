@@ -7,7 +7,7 @@
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
 <style id="personal-frontend-2.0.1">
-/* pds:css 5e794f2a715353364e4c3965 */
+/* pds:css aad52170fe674e94197078bd */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project]){
   --pds-canvas:#f8f4ef;
@@ -203,12 +203,16 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 /* button-surface:start — 同一套按钮用于页面和演示控件。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button{
   display:inline-flex;justify-content:center;align-items:center;gap:8px;
-  height:var(--pds-button-height);min-height:var(--pds-button-height);white-space:nowrap;
+  height:var(--pds-button-height);min-height:var(--pds-button-height);white-space:nowrap;text-decoration:none;
   padding:calc(var(--pds-button-pad-y) + var(--pds-button-shift,0px)) var(--pds-button-pad-x) calc(var(--pds-button-pad-y) - var(--pds-button-shift,0px));
-  border:1px solid var(--pds-button-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);
+  border:1px solid var(--pds-button-line);
+}
+/* 单选由外层绘制按钮表面，原生 select 保留完整点击区。 */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-button,.pds-select-wrap){
+  border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);
   background:var(--pds-button-face) var(--pds-button-fill) border-box no-repeat;
   color:var(--pds-ink);font:inherit;font-size:var(--pds-control-font);font-weight:500;line-height:1.5;
-  text-decoration:none;cursor:pointer;box-shadow:var(--pds-button-shadow);
+  cursor:pointer;box-shadow:var(--pds-button-shadow);
   --pds-button-time:var(--pds-feedback);
   transition-property:box-shadow,background-color,padding-top,padding-bottom;
   transition-duration:var(--pds-button-time);
@@ -224,35 +228,42 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
   --pds-button-shadow-hover:var(--pds-button-primary-shadow-hover);
   --pds-button-shadow-press:var(--pds-button-primary-shadow-press);
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:where([aria-expanded=true]:not(.pds-button--quiet,.pds-button--primary,[aria-pressed=true])){--pds-button-fill:var(--pds-button-fill-open)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:where([aria-expanded=true]:not(.pds-button--quiet,.pds-button--primary,[aria-pressed=true])),
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap:has(>select[aria-expanded=true]){--pds-button-fill:var(--pds-button-fill-open)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds [data-pds-danger-confirm] :is(.pds-button--danger,.btn--danger){
   color:var(--pds-paper);--pds-button-fill:var(--pds-danger);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:linear-gradient(rgb(0 0 0 / .26),transparent 82%) var(--pds-danger);
 }
 /* 24 的近远投影与 31 的光向反转。内凹面独立渐显，外阴影同时收回。 */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:not(.pds-button--quiet)::before{
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:not(.pds-button--quiet)::before,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap::before{
   content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;border-radius:inherit;corner-shape:inherit;
   background:var(--pds-button-face-press);box-shadow:var(--pds-button-shadow-press);
   opacity:var(--pds-button-depth,0);transition:opacity var(--pds-button-time) var(--pds-ease);
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:hover:not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
+/* 内凹层先于 select 绘制，外层不建层叠上下文，以免挡住回退菜单。 */
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap::before{inset:0;z-index:auto}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:hover:not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]),
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap:has(>select:enabled:hover){
   box-shadow:var(--pds-button-shadow-hover);
 }
 /* 按住才下沉。移出、松手或展开菜单后恢复；上下内边距等量增减，命中区不动。 */
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:active:is(:hover,:focus-visible):not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]){
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:active:is(:hover,:focus-visible):not(.pds-button--quiet,:disabled,[aria-disabled=true],[aria-busy=true]),
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap:active:has(>select:enabled:hover:not([multiple],[size]:not([size="0"],[size="1"]))){
   --pds-button-shadow:0 0 0 transparent;
   --pds-button-shadow-hover:var(--pds-button-shadow);
   --pds-button-time:var(--pds-press);
   --pds-button-depth:1;
   --pds-button-shift:var(--pds-button-press-offset);
 }
-html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button{--pds-button-press-offset:0px}
+html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-button,.pds-select-wrap){--pds-button-press-offset:0px}
 @media(prefers-reduced-motion:reduce){
-  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button{--pds-button-press-offset:0px}
+  :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-button,.pds-select-wrap){--pds-button-press-offset:0px}
 }
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:focus-visible:not(:disabled,[aria-disabled=true]){outline:none;box-shadow:var(--pds-focus-ring),var(--pds-button-shadow)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default;box-shadow:none}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:focus-visible:not(:disabled,[aria-disabled=true]),
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap:has(>select:enabled:focus-visible){outline:none;box-shadow:var(--pds-focus-ring),var(--pds-button-shadow)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button:is(:disabled,[aria-disabled=true]),
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-select-wrap:has(>select:disabled){opacity:.5;cursor:default;box-shadow:none}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button--quiet{border-color:transparent;background:transparent;box-shadow:none;--pds-button-shadow:0 0 0 transparent;transition-property:box-shadow}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button--quiet.pds-button--danger{color:var(--pds-muted);border-color:transparent}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-button--quiet:hover:not(:disabled):not([aria-disabled=true]){border-color:transparent;text-decoration:none}
@@ -327,11 +338,11 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-caption{font-size:12px;color:var(--pds-muted);line-height:1.7}
 /* choice-disclosure:end */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field{display:flex;align-items:center;gap:10px;height:var(--pds-field-shell-height);min-height:var(--pds-field-shell-height);padding:0 var(--pds-field-pad-x);background:var(--pds-paper);border:1px solid var(--pds-control-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);transition:box-shadow var(--pds-focus) var(--pds-ease),border-color var(--pds-focus) var(--pds-ease)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field:focus-within,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-input,.pds-select):focus{border-color:var(--pds-accent);box-shadow:var(--pds-shadow-focus)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field:focus-within,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds .pds-input:focus{border-color:var(--pds-accent);box-shadow:var(--pds-shadow-focus)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field input{min-width:0;width:100%;height:100%;border:0;outline:0;background:transparent;font-size:var(--pds-field-font)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field>.pds-button{height:var(--pds-segment-height);min-height:0;width:var(--pds-segment-height);flex:none;padding:0;border-radius:var(--pds-corner-inner);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field input:focus-visible{box-shadow:none}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) :is(.pds-input,.pds-select):focus-visible,
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) .pds-input:focus-visible,
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds:not([data-pds-focus=pointer],[data-pds-focus=quiet]) .pds-field:has(input:focus-visible){box-shadow:var(--pds-focus-ring)}
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
@@ -365,8 +376,8 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-progress::-moz-progress-bar{background:var(--pds-accent);border-radius:999px}
 }
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-label :is(.pds-input,.pds-slider):disabled{cursor:default;opacity:.55}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input,:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select{font-size:var(--pds-field-font);line-height:var(--pds-field-leading);min-height:var(--pds-field-height);width:100%;padding:var(--pds-field-pad-y) var(--pds-field-pad-x);background:var(--pds-paper);border:1px solid var(--pds-control-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input:not(textarea),:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select{height:var(--pds-field-height);padding-block:0}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input{font-size:var(--pds-field-font);line-height:var(--pds-field-leading);min-height:var(--pds-field-height);width:100%;padding:var(--pds-field-pad-y) var(--pds-field-pad-x);background:var(--pds-paper);border:1px solid var(--pds-control-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-input:not(textarea){height:var(--pds-field-height);padding-block:0}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds textarea.pds-input{line-height:var(--pds-ui-leading);resize:vertical}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-muted{color:var(--pds-muted)}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-eyebrow{font-size:13px;color:var(--pds-muted);letter-spacing:.02em}
@@ -461,12 +472,22 @@ html[data-motion=reduced] :where(.pds[data-pds-project],.pds[data-pds-project] *
 
 /* Native choice keeps its behavior; chevron shares the icon source and field inset. */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap{position:relative;display:inline-grid;align-items:center;min-width:0;max-width:100%}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>select.pds-select{appearance:none;-webkit-appearance:none;grid-area:1/1;min-width:0;width:100%;padding-inline-end:calc(var(--pds-field-pad-x) * 2 + 20px)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>select.pds-select:where(:not([multiple],[size]:not([size="0"],[size="1"]))){
+  position:relative;appearance:none;-webkit-appearance:none;grid-area:1/1;min-width:0;width:100%;
+  height:var(--pds-button-height);min-height:var(--pds-button-height);
+  padding:calc(2 * var(--pds-button-shift,0px)) var(--pds-field-pad-x) 0;
+  padding-inline-end:calc(var(--pds-field-pad-x) * 2 + 20px);
+  background:transparent;border:1px solid var(--pds-button-line);border-radius:inherit;corner-shape:inherit;
+  font:inherit;color:inherit;cursor:inherit;box-shadow:none;transition:padding-top var(--pds-button-time) var(--pds-ease)
+}
 /* 08 复用 04 的转向节奏。定位与旋转分开，菜单向上翻转也只看真实开合状态。 */
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-chevron{pointer-events:none;transform-origin:center;transition:transform var(--pds-disclosure) var(--pds-ease)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-chevron{position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;translate:0 -50%;width:20px;height:20px;color:var(--pds-muted)}
+:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>.pds-select-chevron{
+  position:absolute;inset-inline-end:var(--pds-field-pad-x);top:50%;width:20px;height:20px;
+  translate:0 calc(-50% + var(--pds-button-shift,0px));
+  transition-property:transform,translate;transition-duration:var(--pds-disclosure),var(--pds-button-time)
+}
 :where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap>select[aria-expanded=true]~.pds-select-chevron,:where(.pds[data-pds-project],.pds[data-pds-project] *)[data-pds-anchor=dropdown]>[data-anchor-trigger][aria-expanded=true]>.pds-select-chevron{transform:rotate(180deg)}
-:where(.pds[data-pds-project],.pds[data-pds-project] *).pds-select-wrap:has(select:disabled)>.pds-select-chevron{opacity:.5}
 
 @media (prefers-contrast:more){
   :where(.pds[data-pds-project],.pds[data-pds-project] *).pds :is(.pds-segment,.pds-content-segment,.pds-switch-track),
@@ -970,7 +991,6 @@ body.pds :is(.row,.actions,.brand,.brand-lockup,.tools) {display:flex;align-item
 body.pds .pds-button{white-space:nowrap}
 body.pds .pds-button .pds-icon{width:calc(var(--pds-button-height) * .405);height:auto;flex:none}
 body.pds .pds-content-segment>button{font-weight:500}
-body.pds .pds-select{font-size:14px}
 body.pds .pds-anchor--popover [data-anchor-panel]{font-size:14px;line-height:1.7}
 body.pds .pds-anchor--popover [data-anchor-panel] p{margin-top:9px}
 body.pds .pds-overlay-surface{padding:26px;gap:20px}
@@ -1009,8 +1029,7 @@ body.pds[data-pds-theme=neutral] {
 .overview h1{font-size:28px;font-weight:640;line-height:1.35;letter-spacing:.02em}
 .overview #period{font-size:13px}
 .overview .actions{gap:12px}
-.overview .pds-select{min-width:136px;padding-right:36px;background-color:var(--paper);border-color:var(--rule)}
-.overview .pds-select:hover{border-color:var(--pds-control-line)}
+.overview .pds-select{min-width:136px}
 #month{min-width:153px}
 #metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:var(--hairline)}
 .measure{position:relative;padding:21px var(--g);isolation:isolate;display:flex;flex-direction:column;align-items:flex-start}
