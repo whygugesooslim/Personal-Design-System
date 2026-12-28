@@ -22,6 +22,7 @@ def package():
     data=buf.getvalue()
     apply_files(ROOT,before,{key:data})
     print(f'{path.name} · {len(files)} 项 · {len(data)} 字节')
+    return path
 
 
 if __name__ == '__main__':

@@ -195,7 +195,7 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ## Quick Start
 
-**2.0.1 can query and check 2.0.0 projects without upgrading them.** To generate files or code with `build`, `render --project` or `inline`, use the original library build or explicitly upgrade as described below.
+**You can query and check projects in the 2.0 format across versions without upgrading them.** Before generating files or code with `build`, `render --project` or `inline`, verify the library build as described in [Existing projects](#existing-projects).
 
 **2.0.0 introduced breaking changes.** Tools run in the library. Applications keep the selected runtime files, configuration, types and license. Earlier projects can stay as delivered. Reintegrate them individually as needed, preserving design decisions and application code. Older libraries are available in GitHub history. Migration is manual.
 

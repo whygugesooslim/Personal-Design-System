@@ -164,22 +164,33 @@ def refresh_samples(*, apply=False):
     return list(updates)
 
 
-def rebuild():
+def rebuild(version=None):
     from build import main as build_library
     from project import build as build_project
     try:
         import lxml.html
     except ImportError as exc:
         raise ValueError('请先运行 python3 -m pip install -r 工具/requirements-dev.txt') from exc
-    system=load_json(inside(ROOT,SYSTEM/'source/system.json'))
-    version=system['version']
-    require(re.fullmatch(r'\d+\.\d+\.\d+',version),'源版本号格式无效')
+    source=inside(ROOT,SYSTEM/'source/system.json')
+    system=load_json(source)
+    if version is None:
+        version=system['version']
+    number=r'[0-9]+\.[0-9]+\.[0-9]+'
+    require(re.fullmatch(number,version),'源版本号格式无效')
+    if version!=system['version']:
+        system['version']=version
+        write(ROOT,source,json.dumps(system,indent=2,ensure_ascii=False)+'\n')
+    # Keep historical recordings and release notes pinned to their original versions.
+    toolkit=rf'Personal-Design-System-{number}\.zip'
+    download=rf'\[[^\]\n]+\]\([^)\n]+/releases/download/v{number}/{toolkit}\)'
     for name in READMES:
         path=inside(ROOT,ROOT/name)
         title,body=path.read_text(encoding='utf-8').split('\n',1)
-        title,count=re.subn(r'\b\d+\.\d+\.\d+\b',version,title)
+        title,count=re.subn(number,version,title)
         require(count==1,f'{name} 首行须有且只有一个版本号')
-        body=re.sub(r'Personal-Design-System-\d+\.\d+\.\d+\.zip',f'Personal-Design-System-{version}.zip',body)
+        body,count=re.subn(download,lambda link: re.sub(number,version,link[0]),body,count=1)
+        require(count==1,f'{name} 缺少工具包下载链接')
+        body=re.sub(rf'`{toolkit}`',f'`Personal-Design-System-{version}.zip`',body,count=1)
         write(ROOT,path,title+'\n'+body)
     template=SYSTEM/'templates/project.json'
     for path in (template, SYSTEM/'design/project.json', LAB/'design/project.json'):
