@@ -186,18 +186,20 @@ def compile_materials(base, system, portable, config, *, relative=None):
     return dict(css='\n'.join(css), js=js, values=values, theme=theme, materials=list(selected.values()))
 
 
-def asset_helper(base='import.meta.url'):
-    return ('export function assetURL(role){const asset=project.assets[role];'
-            'if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,'+base+').href;}\n')
+PROJECT_DATA = re.compile(r'^export const project = Object\.freeze\((\{[^\r\n]*\})\);\r?$', re.M)
 
 
 def inline_entries(entry, design, page):
-    """Keep the linked module's asset base when import.meta.url becomes the HTML URL."""
+    """The embedded module resolves asset paths relative to the page itself."""
     js = entry['js']
     if entry['config'].get('assets') and page.parent != design:
-        module = Path(os.path.relpath(design/'index.js',page.parent)).as_posix()
-        helper = asset_helper('new URL('+json.dumps(module)+',import.meta.url)')
-        js = js.replace('\n'+asset_helper(), '\n'+helper)
+        match = PROJECT_DATA.search(js)
+        if not match:
+            raise ValueError('未找到项目入口的素材配置。')
+        data = json.loads(match[1])
+        for asset in data['assets'].values():
+            asset['path'] = Path(os.path.relpath(design/asset['path'], page.parent)).as_posix()
+        js = js[:match.start(1)] + json.dumps(data, ensure_ascii=False) + js[match.end(1):]
     return {'id':entry['config']['id'], 'style':entry['css'], 'script':js, 'original':entry['js']}
 
 
@@ -231,7 +233,8 @@ def entry_sources(shared, config, system, license, extra_js=''):
     js += 'export const project = Object.freeze(' + json.dumps(
         {'id': name, 'version': config['baseline']['version'], 'release': config['baseline']['version'],
          'theme': theme, 'themes': list(system['themes']), 'materials': materials, 'assets': config['assets']}, ensure_ascii=False) + ');\n'
-    js += asset_helper()
+    js += ('export function assetURL(role){const asset=project.assets[role];'
+           'if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}\n')
     js += 'const picker = ' + json.dumps(theme_picker(system, theme), ensure_ascii=False) + ';\n'
     js += """const owns = el => el.closest('.pds[data-pds-project]')?.dataset.pdsProject === project.id;
 export function mount(root=document){

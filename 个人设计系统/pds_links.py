@@ -3,9 +3,10 @@ from collections import Counter
 from urllib.parse import unquote, urlsplit
 from pathlib import PurePosixPath
 import base64
+import json
 import re
 
-from pds_compile import inline_body, inline_header
+from pds_compile import PROJECT_DATA, inline_body, inline_header
 from pds_local import inside, local_url
 from pds_review import Markup
 
@@ -22,17 +23,23 @@ BARE = re.compile(r'^(?:@[\w.-]+/)?[\w$~-][\w.$~-]*(?:/[\w.$~+@-]+)*$')
 SOURCE = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte'}
 
 
-MODULE = re.compile(r'\b(?:import\s*(?:\(\s*|[^;"]*?\bfrom\s*)?|export\s+[^;"]*?\bfrom\s*)"(\d+)"')
-CALL = re.compile(r'\b(fetch|importScripts|new\s+(?:Worker|SharedWorker|URL))\s*\(\s*"(\d+)"')
+LOAD = re.compile(r"""
+    (?:\b(?P<module>import\s*(?:[^;"]*?\bfrom)?|export\s+[^;"]*?\bfrom)
+      |\b(?P<call>import|fetch|importScripts|new\s+(?:Worker|SharedWorker))\s*\(
+      |(?P<src>\.src)\s*=)
+    \s*(?P<url>new\s+URL\s*\(\s*)?"(?P<index>\d+)"
+""", re.X)
+ROLE = re.compile(r'(?<!function )\bassetURL\s*\(\s*(?:"(\d+)"\s*\))?')
 CSS = re.compile(r"""@import\s*["']([^"']+)["']|(?:@import\s*)?url\(\s*(?:(["'])(.*?)\2|([^\s)"']+))\s*\)""", re.I | re.S)
 WEB = re.compile(r"""(?:https?|wss?|ftp|file)://[^\s"'<>]+""", re.I)
-SVG_NS = 'http://www.w3.org/2000/svg'
 
 
-def external(text):
-    # XML namespace declarations name a vocabulary, never a resource.
-    text = re.sub(r"""xmlns\s*=\s*["']""" + re.escape(SVG_NS) + r"""["']""", '', text)
-    return WEB.search(text)
+def reference(kind, url):
+    if kind != 'navigation':
+        return False
+    parsed = urlsplit(url)
+    return parsed.scheme in ('mailto','tel') or (parsed.scheme in ('http','https') and
+            bool(parsed.netloc) and not re.search(r'[\s\\\x00-\x1f]', url))
 
 
 def image_data(url):
@@ -41,8 +48,18 @@ def image_data(url):
     if 'svg+xml' in header.lower():
         svg = (base64.b64decode(data, validate=True).decode('utf-8')
                if ';base64' in header.lower() else unquote(data))
-        if external(svg) or re.search(r"""<script\b|(?:href|src)\s*=\s*["'](?!#)|url\(\s*["']?(?![#'"])""", svg, re.I):
-            raise ValueError('内嵌 SVG 含脚本或非片内引用')
+        doc = Document()
+        doc.feed(svg)
+        doc.close()
+        if doc.has_script:
+            raise ValueError('内嵌 SVG 含脚本')
+        for kind, target in doc.urls:
+            if reference(kind, target):
+                continue
+            if not target.startswith('#'):
+                raise ValueError('内嵌 SVG 含外链或非片内引用')
+            if unquote(target[1:]) not in doc.ids:
+                raise ValueError('内嵌 SVG 无此锚点：'+target)
 
 
 class InlineError(ValueError):
@@ -64,10 +81,11 @@ class Document(Markup):
         self.urls, self.ids, self.refs = [], [], []
         self.css_blocks = []
         self.styles, self.imports, self.links = set(), set(), set()
+        self.assets, self.roles = None, set()
         self.inline_entries = inline_entries or {}
         self.embedded = set()
         self.sections, self.stale = {}, {}
-        self.has_markup = False
+        self.has_markup = self.has_script = False
         self.inert_depth = 0
         self.inline = self.expected_entry = None
         self.dynamic = self.external_module = self.request = False
@@ -81,6 +99,13 @@ class Document(Markup):
                               match[1] or match[3] or match[4]))
 
     def js(self, text):
+        if record := PROJECT_DATA.search(text):
+            try:
+                self.assets = json.loads(record[1]).get('assets')
+            except ValueError:
+                self.assets = None
+        if self.expected_entry:
+            text = self.application_code(text)
         # Keep literals as numbered placeholders so an example inside a string
         # cannot manufacture an import. Resolve only literal module/asset paths.
         literals = []
@@ -90,16 +115,28 @@ class Document(Markup):
             literals.append(match[0][1:-1])
             return f'"{len(literals)-1}"'
         text = JS_PART.sub(mask, text)
-        for pattern in (MODULE, CALL):
-            for m in pattern.finditer(text):
-                url = literals[int(m[1] if pattern is MODULE else m[2])]
-                if '${' in url or re.match(r'\s*\+', text[m.end():]):
-                    self.dynamic = True
-                    continue
-                kind = 'module' if pattern is MODULE else 'request' if m[1] == 'fetch' else 'asset'
-                if kind == 'asset' and m[1].endswith('URL') and not re.match(r'\s*,\s*import\.meta\.url', text[m.end():]):
-                    continue
-                self.urls.append((kind, url))
+        for m in ROLE.finditer(text):
+            role = literals[int(m[1])] if m[1] else None
+            self.roles.add(None if role and '${' in role else role)
+        for m in LOAD.finditer(text):
+            url = literals[int(m['index'])]
+            if m['src'] and not url:  # Clear a previous image.
+                continue
+            tail = text[m.end():]
+            module_base = m['url'] and re.match(r'\s*,\s*import\.meta\.url\b', tail)
+            if ('${' in url or re.match(r'\s*\+', tail) or
+                    m['url'] and not module_base and not urlsplit(url).scheme and not url.startswith('//')):
+                self.dynamic = True
+                continue
+            if m['module'] or m['call'] == 'import':
+                kind = 'module'
+            elif module_base:
+                kind = 'asset'
+            elif m['src']:
+                kind = 'image'
+            else:
+                kind = 'request' if m['call'] == 'fetch' else 'asset'
+            self.urls.append((kind, url))
         if re.search(r'\b(?:fetch|new\s+(?:(?:Shared)?Worker|XMLHttpRequest))\s*\(', text):
             self.request = True
         if re.search(r'\bimport\s*\(\s*(?![\s"])', text):
@@ -108,6 +145,8 @@ class Document(Markup):
     def handle_starttag(self, tag, attrs):
         node = super().handle_starttag(tag, attrs)
         self.has_markup = True
+        if tag == 'script':
+            self.has_script = True
         a = node.a
         kind = a.get('type', '').strip().lower()
         active = not self.inert_depth
@@ -131,7 +170,7 @@ class Document(Markup):
                 continue
             if tag == 'link' and a.get('rel') == 'icon' and a[key] == 'data:,':
                 continue
-            if tag in {'a', 'area'} and key == 'href' and 'ping' not in a:
+            if tag in {'a', 'area'} and key in {'href', 'xlink:href'} and 'ping' not in a:
                 link = 'navigation'
             elif (tag == 'form' and key == 'action') or (tag in {'button', 'input'} and key == 'formaction'):
                 link = 'form'
@@ -156,6 +195,9 @@ class Document(Markup):
         if 'style' in a:
             selector = tag+('#'+a['id'] if a.get('id') else '')+''.join('.'+c for c in a.get('class','').split())
             self.css(a['style'], selector+('[data-indicator]' if 'data-indicator' in a else ''))
+        for key in ('fill','stroke','filter','clip-path','mask','cursor','marker-start','marker-mid','marker-end'):
+            if key in a and 'url(' in a[key].lower():
+                self.css(a[key])
         if tag in {'template', 'noscript'}:
             self.inert_depth += 1
         if tag == 'script' and script and 'src' not in a or tag == 'style' and active:
@@ -223,12 +265,10 @@ class Document(Markup):
             raise InlineError('未找到当前项目的 .pds 根，请核对项目标识。')
 
     def handle_data(self, data):
-        if self.expected_entry:
-            data = self.application_code(data)
         if self.inline == 'script':
             self.js(data)
         if self.inline == 'style':
-            self.css(data)
+            self.css(self.application_code(data) if self.expected_entry else data)
 
     def markdown(self, text):
         text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
@@ -308,9 +348,6 @@ class Site:
             text = path.read_text(encoding='utf-8')
         label = path.relative_to(self.root).as_posix()
         try:
-            if self.strict(path) or ext == '.svg':
-                if external(text):
-                    raise ValueError('外链：请改用本地资源。')
             if ext == '.md':
                 doc.markdown(text)
             elif ext in {'.vue','.svelte'}:
@@ -324,6 +361,9 @@ class Site:
             doc.close()
             if doc.stale:
                 doc.require_sections(text)
+            if self.strict(path) or ext == '.svg':
+                if any(WEB.match(url.strip()) and not reference(kind, url) for kind, url in doc.urls):
+                    raise ValueError('外链：请改用本地资源。')
             duplicates = [k for k,n in Counter(doc.ids).items() if n > 1 or not k]
             missing = set(doc.refs) - set(doc.ids)
             if duplicates or missing:
@@ -334,28 +374,41 @@ class Site:
             raise exc.at(self.root, path) from exc
         except ValueError as exc:
             raise ValueError(f'{label} → {exc}') from exc
+        if doc.stale:
+            kinds = '、'.join(doc.stale.values())
+            raise InlineError(f'{label} → {kinds} 生成区已过期。运行 inline --project "{self.root}" '
+                              f'--entry "{label}" --apply，只替换已核对的生成区。')
         try:
             for kind, url in doc.urls:
-                if kind=='request' and ext in SOURCE and self.profile=='offline':
-                    # Window.fetch resolves relative to the document, not the module importing it.
-                    doc.page_requests.append(url)
+                if kind in {'request','image'} and ext in SOURCE and self.profile=='offline':
+                    # Plain fetch and image.src paths use the document's base.
+                    doc.page_requests.append((kind, url))
                     self.pending_requests.add(path)
                 else:
                     self.link(path, url, kind)
+            if doc.roles:
+                sources = [p for p in self.scripts(path) if isinstance(self.docs[p].assets, dict)]
+                if len(sources) != 1 or None in doc.roles:
+                    self.deferred.add(f'{label} 请在浏览器核对 assetURL 的素材角色和路径。')
+                if len(sources) == 1:
+                    source = sources[0]
+                    for role in sorted(doc.roles - {None}):
+                        asset = self.docs[source].assets.get(role)
+                        if not isinstance(asset, dict) or not isinstance(asset.get('path'), str):
+                            raise ValueError('未登记素材角色：'+role)
+                        self.link(path, asset['path'], 'asset', base=source.parent)
         except InlineError:
             # The linked page has already supplied its own update command.
             raise
         except ValueError as exc:
             raise ValueError(f'{label} → {exc}') from exc
-        if doc.stale:
-            kinds = '、'.join(doc.stale.values())
-            raise InlineError(f'{label} → {kinds} 生成区已过期。运行 inline --project "{self.root}" '
-                              f'--entry "{label}" --apply，只替换已核对的生成区。')
         return doc
 
-    def link(self, owner, url, kind='link'):
+    def link(self, owner, url, kind='link', *, base=None):
         if kind in {'css','image'} and url.lower().startswith('data:image/'):
             image_data(url)
+            return
+        if reference(kind, url):
             return
         parsed = urlsplit(url)
         project = not self.strict(owner)
@@ -369,8 +422,6 @@ class Site:
             decoded = unquote(parsed.path)
             local = (not parsed.scheme and not parsed.netloc and not decoded.startswith('//') and
                      '\\' not in decoded and '..' not in decoded.split('/'))
-            if kind == 'navigation' and (web or parsed.scheme in ('mailto','tel')):
-                return
             if business and (web or (kind == 'form' and url in ('', '#'))):
                 action = {'form': '表单提交', 'request': '网络请求'}.get(kind, '网络资源加载')
                 self.deferred.add(f'{label} 确认{action}。')
@@ -387,7 +438,7 @@ class Site:
             path = inside(self.web_root, self.web_root/unquote(parsed.path))
         else:
             parsed = urlsplit(local_url(url))
-            path = owner.parent/unquote(parsed.path) if parsed.path else owner
+            path = (base or owner.parent)/unquote(parsed.path) if parsed.path else owner
         if not parsed.path and not parsed.fragment and not parsed.query:
             raise ValueError('空链接')
         path = inside(self.root, path)
@@ -446,8 +497,8 @@ class Site:
         paths=[p for p in self.scripts(page) if not any(p.is_relative_to(d) for d in self.protected)]
         for path in paths:
             self.pending_requests.discard(path)
-            for url in self.docs[path].page_requests:
-                self.link(page,url,'request')
+            for kind,url in self.docs[path].page_requests:
+                self.link(page,url,kind)
         scripts=[self.docs[p] for p in paths]
         if any(doc.external_module for doc in scripts):
             hint=('用本地服务确认挂载，双击交付需内嵌入口及业务模块并实测。' if self.protected
@@ -460,8 +511,8 @@ class Site:
         # Scripts outside the page import graph (e.g. Workers) keep their own base.
         while self.pending_requests:
             path = self.pending_requests.pop()
-            for url in self.docs[path].page_requests:
-                self.link(path,url,'request')
+            for kind,url in self.docs[path].page_requests:
+                self.link(path,url,kind)
         for owner, target, fragment in self.anchors:
             if fragment not in self.docs[target].ids:
                 raise ValueError(f'{owner.relative_to(self.root)} → {target.relative_to(self.root)}#{fragment} 无此锚点')

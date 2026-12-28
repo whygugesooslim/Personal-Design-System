@@ -262,7 +262,7 @@ def styles(review, site, pages, system, config):
     # An older project's density may no longer exist in the checking library.
     density = system['project']['densities'].get(config.get('density', 'comfortable'))
     height = config.get('tokens', {}).get('button-height')
-    if height is None:
+    if config and height is None:
         if density is None:
             site.deferred.add('当前库未收录项目密度，已跳过 U32 的控件高度比较。请在项目页面实测同排外高。')
         else:

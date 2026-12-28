@@ -556,11 +556,6 @@ class Baseline(unittest.TestCase):
         entry.write_text(legacy, encoding='utf-8')
         self.project(*refresh, entry.name, reject='invalid-inline-entry')
         self.assertEqual(read(entry), legacy)
-        entry.write_text(html, encoding='utf-8')
-        standalone = self.root/'独立成品'
-        standalone.mkdir()
-        shutil.copyfile(entry, standalone/entry.name)
-        self.assertFalse(json.loads(cli('check', '--project', standalone, *args[1:]))['managed'])
 
         example = self.app/'index.html'
         custom = read(example).replace('<title>', '<title>定制校对 · ', 1)
@@ -581,17 +576,40 @@ class Baseline(unittest.TestCase):
         self.assertEqual(updated.count(read(ROOT/'LICENSE').strip()), 1)
         self.project('check', '--profile', 'offline', '--entry', example.name)
 
+        standalone = self.root/'独立成品'
+        (standalone/'资料').mkdir(parents=True)
         (self.app/'资料').mkdir()
-        (self.app/'标题.txt').write_bytes(b'local')
         sub = '资料/详情.html'
         (self.app/sub).write_text(self.project('inline', '--entry', sub), encoding='utf-8')
-        self.settings(assets={'title': {'path': '../标题.txt'}})
+        (self.app/'cover.svg').write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg"><circle r="8"/></svg>')
+        shutil.copyfile(self.app/'cover.svg', self.app/'unused.svg')
+        self.settings(tokens={'button-height': '46px'},
+                      assets={'cover': {'path': '../cover.svg'}, 'unused': {'path': '../unused.svg'}})
         self.project('build')
         self.project(*refresh, sub)
-        self.assertIn('new URL("../design/index.js",import.meta.url)', read(self.app/sub))
-        self.project('check', '--profile', 'offline', '--entry', sub)
+        root_page = self.project('inline', '--entry', entry.name)
+        self.assertIn('--pds-button-height:46px', root_page)
+        entry.write_text(root_page.replace('</body>', '<button class="pds-button">保存</button></body>'), encoding='utf-8')
+        image = "const cover = new Image(); cover.src = assetURL('cover'); document.body.append(cover);"
+        for page in (entry, self.app/sub):
+            page.write_text(read(page).replace('</script>', image+'</script>'), encoding='utf-8')
+            shutil.copyfile(page, standalone/page.relative_to(self.app))
+        shutil.copyfile(self.app/'cover.svg', standalone/'cover.svg')
+        pages = (*args, '--entry', sub)
+        for root in (self.app, standalone):
+            result = json.loads(cli(*pages, '--project', root))
+            self.assertEqual(result['managed'], root == self.app)
+            self.assertEqual(result['dependencies'], {entry.name: ['cover.svg'], sub: ['cover.svg']})
+            self.assertNotIn('U32', {item['id'] for item in result['warnings']})
+            self.assertIn('U32', {item['id'] for item in result['manual']})
+            if root == standalone:
+                self.assertNotIn('U32', result['ran'])
+        entry.write_text(read(entry).replace('</style>', '.pds-button{height:42px}</style>'), encoding='utf-8')
+        self.assertIn('U32', {item['id'] for item in json.loads(self.project(*args))['warnings']})
+        (standalone/'cover.svg').unlink()
+        cli('check', '--project', standalone, '--profile', 'offline', '--entry', sub, reject='cover.svg')
         self.assert_delivery()
-        self.settings(assets={'title': {'path': '../标题.txt', 'description': '</ScRiPt><script>'}})
+        self.settings(assets={'cover': {'path': '../cover.svg', 'description': '</ScRiPt><script>'}})
         self.project('build')
         before = snapshot(self.app)
         self.project('inline', '--entry', sub, reject='结束标签')
@@ -602,10 +620,13 @@ class Baseline(unittest.TestCase):
         (self.app/'子页').mkdir()
         (self.app/'main.css').write_bytes(b'@import "palette.css";')
         (self.app/'palette.css').write_bytes(b'main{background:url(cover.svg)}')
-        (self.app/'cover.svg').write_bytes(b'<svg></svg>')
+        (self.app/'cover.svg').write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>')
         (self.app/'草稿.html').write_bytes(b'<img src="missing.jpg">')
         page = self.app/'子页/详情.html'
-        page.write_bytes(b'<link rel="stylesheet" href="../main.css"><main><button>OK</button></main>')
+        page.write_text('''<link rel="stylesheet" href="../main.css"><main><button>OK</button>
+<p>出处 https://example.invalid</p><a href="https://example.invalid/docs">参考资料</a></main>
+<script type="module">// https://example.invalid/notes
+const base = new URL("../design/index.js", import.meta.url);</script>''', encoding='utf-8')
         args = ('check', '--profile', 'offline', '--entry', '子页/详情.html')
         before = snapshot(self.app)
         data = json.loads(self.project(*args))
@@ -616,6 +637,9 @@ class Baseline(unittest.TestCase):
         (self.root/'outside.svg').write_bytes(b'<svg></svg>')
         for bad, reason in (('<a href="#gone">跳转</a>', '无此锚点'), ('<label for="gone">名称</label>', '失效控件引用'),
                             ('<img src="https://cdn.invalid/pic.jpg">', '外链'),
+                            ('<style>body{background:url(https://cdn.invalid/pic.jpg)}</style>', '外链'),
+                            ('<script>fetch("https://cdn.invalid/api")</script>', '外链'),
+                            ('<script>new Image().src = new URL("https://cdn.invalid/pic.jpg")</script>', '外链'),
                             ('<img src="//cdn.invalid/pic.jpg">', '相对地址'),
                             ('<img src="../../outside.svg">', '越过项目边界'),
                             ('<script type="module">import "./missing.js"</script>', 'missing.js')):
@@ -648,7 +672,7 @@ class Baseline(unittest.TestCase):
         project.write_text(read(project)+'<a href="#gone">详情</a>', encoding='utf-8')
         self.project('check', reject='无此锚点')
         script = dist/'main.js'
-        script.write_bytes(b'import {render} from "react-dom/client"; import(chunk);')
+        script.write_bytes(b'import {render} from "react-dom/client"; import(chunk); new URL("./base.js", import.meta.url);')
         args = ('check', '--profile', 'host', '--web-root', 'dist', '--entry', 'dist/index.html')
         self.project(*args, reject='favicon.ico')
         (dist/'favicon.ico').write_bytes(b'icon')
