@@ -26,4 +26,12 @@ def install(root, config, *, purpose=''):
 
 
 def upgrade(root, *, apply=False):
-    return update_project(Project(boundary(root)/CONFIG), apply=apply, upgrade=True)
+    project = Project(boundary(root)/CONFIG)
+    plan = update_project(project, dict(project.config, baseline=project.release), apply=apply)
+    if plan['conflicts']:
+        plan['next'] = '先核对生成文件的本地改动或同名目录，再重新预演。'
+    elif plan['changed'] and not plan['applied']:
+        plan['next'] = f'确认变更后运行 upgrade --project "{project.root}" --apply。'
+    else:
+        plan['next'] = f'check --project "{project.root}"'
+    return plan

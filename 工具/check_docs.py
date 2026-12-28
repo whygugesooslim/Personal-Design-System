@@ -51,7 +51,7 @@ def inventory():
 
 
 def delivery_guides():
-    """Keep both command examples and omit the source gallery and build instructions."""
+    """Omit source-only sections from the toolkit guides."""
     overrides = {}
     for name in (*READMES,'AGENTS.md'):
         path = inside(ROOT, ROOT/name)
@@ -61,7 +61,6 @@ def delivery_guides():
         else:
             text = re.sub(r'<!-- pds:source -->.*?<!-- /pds:source -->', '', text, flags=re.S)
             require('pds:source' not in text, f'{name} 源码区段不完整')
-            text = re.sub(r'<!-- /?pds:(Mac|Windows) -->', '', text)
         overrides[path] = re.sub(r'\n{3,}', '\n\n', text).rstrip()+'\n'
     return overrides
 

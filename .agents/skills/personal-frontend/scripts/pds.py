@@ -45,6 +45,8 @@ def arguments():
             p.add_argument('--theme')
             p.add_argument('--density')
             p.add_argument('--tokens', help='JSON 对象或文件路径')
+        elif name == 'build':
+            p.add_argument('--add', metavar='MATERIALS', help='用项目原库添加材料并构建。多个 ID、编号或别名用逗号分隔')
         elif name == 'upgrade':
             p.add_argument('--apply', action='store_true', help='写入预演的变更')
         elif name == 'inline':
@@ -102,6 +104,20 @@ def require(items, name, *, explicit=False):
     if not item:
         abort('unknown-material', '未找到明确的材料名称或编号：'+name)
     return item
+
+
+def material_ids(items, text):
+    ids = list(dict.fromkeys(require(items, name.strip(), explicit=True)['id']
+                             for name in text.split(',') if name.strip()))
+    if not ids:
+        abort('empty-materials', '请至少指定一项材料。')
+    return ids
+
+
+def add_hint(project, material):
+    if not project.same_source:
+        return '添加材料请使用项目原库，见 个人设计系统/材料采用.md#找回原构建。'
+    return f'如需添加，运行 build --project "{project.root}" --add {material}。'
 
 
 def summary(item, option, project):
@@ -228,10 +244,10 @@ def brief(query, items, system, catalog, release, project):
                       (not r.get('terms') and not ids.isdisjoint(r['targets']))}
     if not project:
         data['next'] = '用 describe 材料 --example 查用法。init --materials 只填写选定的编号或别名。'
-    elif project.same_source:
-        data['next'] = '改 design/project.json 的 materials 后运行 build --project 项目目录。'
     else:
-        data['next'] = '用 status --project 项目目录 核对来源和生成文件。'
+        missing = next((row for row in rows if not row['selected']), None)
+        data['next'] = (add_hint(project, missing.get('render', missing['id'])) if missing else
+                        '用 describe 材料 --example 查看用法。')
     return data
 
 
@@ -244,12 +260,8 @@ def inspect_project(root, config):
 
 def init(args, items):
     root = boundary(args.destination)
-    ids = list(dict.fromkeys(require(items, name.strip(), explicit=True)['id']
-                             for name in args.materials.split(',') if name.strip()))
-    if not ids:
-        abort('empty-materials', '请至少指定一项材料。')
     config = load_json(SOURCE/'templates/project.json')
-    config.update(id=args.id, materials=ids)
+    config.update(id=args.id, materials=material_ids(items,args.materials))
     for key in ('theme','density'):
         if getattr(args,key) is not None:
             config[key] = getattr(args,key)
@@ -309,7 +321,7 @@ def run(args):
     project = Project(root/CONFIG) if root else None
     if cmd == 'inspect':
         return dict(inspect_project(root,project.config), **project.notice())
-    if cmd == 'build':
+    if cmd == 'build' and args.add is None:
         return projects.build(project.path,project=project)
     if cmd == 'inline':
         return inline(project,args.entry)
@@ -323,7 +335,7 @@ def run(args):
         if project:
             result.update(project.notice())
         return result
-    if cmd != 'init':
+    if cmd not in ('init','build'):
         release = dict(project.release, **project.notice()) if project else export.ensure_current()
     try:
         system, catalog = (load_json(inside(SOURCE,DIST/name)) for name in ('system.json','catalog.json'))
@@ -333,6 +345,8 @@ def run(args):
     items = index.materials(system,catalog)
     if cmd == 'init':
         return init(args,items)
+    if cmd == 'build':
+        return projects.build(project.path,project=project,add=material_ids(items,args.add))
     if cmd == 'status':
         return dict(release, library=str(LIBRARY), effects=len(catalog['cases']), foundations=len(system['foundations']))
     if cmd == 'describe':
@@ -345,9 +359,10 @@ def run(args):
     if project:
         project.require_generation()
     item = require(items,args.material)
+    option = index.control(item,args.material)
     if project and item['id'] not in project.config['materials']:
-        abort('not-adopted', '请先将 '+item['id']+' 加入 materials，再用项目原库运行 build --project 项目目录。')
-    fn = factory(index.control(item,args.material))
+        abort('not-adopted', '项目尚未选用 '+item['id']+'。'+add_hint(project, option.get('render', item['id'])))
+    fn = factory(option)
     try:
         markup = fn(**json_object(args.props))
     except (TypeError, ValueError) as exc:

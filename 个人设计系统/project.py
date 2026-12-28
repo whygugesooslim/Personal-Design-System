@@ -46,6 +46,15 @@ def json_bytes(data):
 class VersionMismatch(ValueError):
     code = 'version-mismatch'
 
+    def __init__(self, reason, baseline=None, library=None):
+        self.next = reason
+        if valid_release(baseline):
+            self.next += ('可继续查询和检查。要生成文件，请按 个人设计系统/材料采用.md#找回原构建 取回原库，'
+                          '或用 upgrade --project 项目目录 预演换版。')
+            reason = (f"项目 {baseline['version']}（{baseline['revision']}），"
+                      f"当前库 {library['version']}（{library['revision']}）。"+self.next)
+        super().__init__(reason)
+
 
 def valid_release(record):
     return (isinstance(record, dict) and set(record)=={'version', 'revision'}
@@ -182,7 +191,7 @@ def installed_config(path):
 
 def require_release(config, release):
     if config['baseline'] != release:
-        raise VersionMismatch('项目版本或构建标识与当前库不符。请用 status --project 项目目录 核对并查找匹配的工具包。')
+        raise VersionMismatch('此操作要求版本和构建标识都匹配。', config['baseline'], release)
 
 
 class Project:
@@ -208,17 +217,17 @@ class Project:
         """Only a different build needs proof. Return its verified bytes for missing-file repairs."""
         if self.same_source:
             return
-        hint = '请先找版本和构建标识都匹配的本地库或缓存。若要换版，请用 upgrade --project 项目目录 预演。'
-        if self.config['baseline']['version'] != self.release['version']:
-            raise VersionMismatch('项目与当前库的版本不同。'+hint)
+        baseline = self.config['baseline']
+        if baseline['version'] != self.release['version']:
+            raise VersionMismatch('项目与当前库的版本不同。', baseline, self.release)
         # Compare against the recorded delivery, independently of missing or locally edited files.
-        hint = '无法区分项目配置改动和库差异。'+hint
+        reason = '无法区分项目配置改动和库差异。'
         try:
             files = runtime_files(self.path, dict(self.config, baseline=self.release))
         except (OSError, ValueError, KeyError, TypeError) as error:
-            raise VersionMismatch(f'当前库无法按配置重现项目文件（{error}）。'+hint) from error
+            raise VersionMismatch(f'当前库无法重现项目文件（{error}）。'+reason, baseline, self.release) from error
         if file_hashes(files) != self.config['files']:
-            raise VersionMismatch('版本相同，但生成的文件与项目登记的散列不符。'+hint)
+            raise VersionMismatch('生成的文件与项目登记的散列不符。'+reason, baseline, self.release)
         return files
 
 
@@ -531,58 +540,54 @@ def working_files(root, expected):
     return before, missing, conflicts
 
 
+def project_files(project, candidate):
+    """Only an unchanged declaration can use another build's verified outputs."""
+    if candidate == project.config and not project.same_source:
+        return project.require_generation()
+    files = runtime_files(project.path, candidate)
+    config = dict(candidate, files=file_hashes(files))
+    if config != project.config:
+        files[CONFIG] = json_bytes(config)
+    return files
+
+
 def project_status(root):
     project = Project(boundary(root)/CONFIG)
     config = project.config
     _, missing, conflicts = working_files(project.root, config['files'])
-    changed = None
-    mismatch = None
-    if project.same_source:
-        changed = file_hashes(runtime_files(project.path, config)) != config['files']
+    if conflicts:
+        action = '先核对生成文件的本地改动或同名目录。'
     else:
         try:
-            project.require_generation()
-            changed = False
+            files = project_files(project, config)
+            command = 'build' if missing or CONFIG in files else 'check'
+            action = f'{command} --project "{project.root}"'
         except VersionMismatch as error:
-            mismatch = str(error)
-    if mismatch:
-        action = mismatch
-    elif conflicts:
-        action = '先核对生成文件的本地改动或同名目录。'
-    elif missing or changed:
-        action = 'build --project 项目目录'
-    else:
-        action = 'check --project 项目目录'
-    return dict(project=str(project.root), projectId=config['id'], **config['baseline'], target=project.release,
-                sameSource=project.same_source, needsUpgrade=bool(mismatch), changedFiles=conflicts,
-                missingFiles=missing, configChanged=changed, next=action, **project.notice())
+            action = error.next
+    return dict(project=str(project.root), projectId=config['id'], baseline=config['baseline'],
+                library=project.release, changedFiles=conflicts, missingFiles=missing, next=action)
 
 
-def update_project(project, *, apply, upgrade=False):
+def update_project(project, candidate, *, apply):
     """Build and upgrade use the same preflight, conflict rules and rollback."""
     root, config = project.root, project.config
     before, missing, conflicts = working_files(root, config['files'])
     before[CONFIG] = project.raw
-    if upgrade or project.same_source:
-        candidate = dict(config, baseline=project.release)
-        files = runtime_files(project.path, candidate)
-        candidate['files'] = file_hashes(files)
-        if candidate != config:
-            files[CONFIG] = json_bytes(candidate)
-    else:
-        verified = project.require_generation()
-        files = {key: verified[key] for key in missing}
+    files = project_files(project, candidate)
     replace = [key for key in files if key not in conflicts and before[key] is not None
                and before[key] != files[key]]
     changed = bool(missing or replace)
     applied = apply and changed and not conflicts
     if applied:
         apply_files(root, before, files)
+        if CONFIG in files:
+            project.raw = files[CONFIG]
+            project.config = json.loads(project.raw)
     return dict(project=str(root), source=config['baseline'], target=project.release, create=missing,
                 replace=replace, conflicts=conflicts, changed=changed, applied=applied)
 
 
-def build(config_path, *, preview=False, project=None):
+def build(config_path, *, preview=False, project=None, add=()):
     path = project_config(config_path)
     if preview:
         root = path.parents[1]
@@ -597,8 +602,14 @@ def build(config_path, *, preview=False, project=None):
     project = project or Project(path)
     if project.path != path:
         raise ValueError('项目路径与配置不符。')
-    report = update_project(project, apply=True)
+    candidate = project.config
+    if add:
+        materials = list(dict.fromkeys([*candidate['materials'], *add]))
+        if materials != candidate['materials']:
+            require_release(candidate, project.release)
+            candidate = dict(candidate, materials=materials)
+    report = update_project(project, candidate, apply=True)
     if report['conflicts']:
         raise ValueError('已有本地改动，未覆盖：'+'、'.join(report['conflicts']))
-    return dict(project=str(project.root), **project.config['baseline'], materials=project.config['materials'],
+    return dict(project=str(project.root), **candidate['baseline'], materials=candidate['materials'],
                 changed=report['changed'], **project.notice())

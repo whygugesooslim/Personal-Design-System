@@ -67,6 +67,17 @@ class Baseline(unittest.TestCase):
     def project(self, action, *args, **kwargs):
         return cli(action, '--project', self.app, *args, **kwargs)
 
+    def status(self, library=ROOT):
+        data = json.loads(self.project('status', library=library))
+        config = self.settings()
+        self.assertEqual(set(data), {'project', 'projectId', 'baseline', 'library', 'changedFiles', 'missingFiles', 'next'})
+        self.assertEqual(Path(data['project']), self.app)
+        self.assertEqual(data['projectId'], config['id'])
+        self.assertEqual(data['baseline'], config['baseline'])
+        self.assertEqual(data['library'], json.loads(read(library/SYSTEM.name/'dist/release.json')))
+        self.assertTrue(data['next'].strip())
+        return data
+
     def settings(self, **changes):
         data = json.loads(read(self.config))
         if changes:
@@ -121,7 +132,10 @@ class Baseline(unittest.TestCase):
         self.assertEqual(info['scope'], '.pds[data-pds-project="docs"]')
         self.assertEqual(info['entry']['types'], 'design/index.d.ts')
         self.assertFalse(json.loads(self.project('build', library=src))['changed'])
-        self.assertTrue(json.loads(self.project('status', library=src))['sameSource'])
+        status = self.status(src)
+        self.assertEqual(status['baseline'], status['library'])
+        self.assertFalse(status['changedFiles'] or status['missingFiles'])
+        self.assertNotIn('upgrade --project', status['next'])
         self.assertEqual(cli('brief', '按钮', library=src),
                          cli('brief', '按钮', library=src, script=WORKBUDDY))
         (dist/'runtime.js').write_bytes(b'// stale')
@@ -148,6 +162,23 @@ class Baseline(unittest.TestCase):
         before = snapshot(self.app)
         self.init('table', reject='已有 design')
         self.assertEqual(snapshot(self.app), before)
+
+        config = self.settings()
+        self.assertTrue(json.loads(self.project('build', '--add', 'select'))['changed'])
+        added = self.settings()
+        self.assertEqual(added, dict(config, materials=['button', 'effect-08'], files=added['files']))
+        self.assert_delivery()
+        after = snapshot(self.app)
+        self.assertEqual({key: after[key] for key in host}, host)
+
+        def files():
+            return {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.app.rglob('*') if p.is_file()}
+
+        unchanged = files()
+        self.assertFalse(json.loads(self.project('build', '--add', '08,select,dropdown'))['changed'])
+        self.assertEqual(files(), unchanged)
+        self.project('build', '--add', 'table,not-a-material', reject='unknown-material')
+        self.assertEqual(files(), unchanged)
 
     def test_materials(self):
         from project import entry_dependencies
@@ -181,13 +212,15 @@ class Baseline(unittest.TestCase):
         self.assertIn('<select ', select['example'])
         args = ('select', '--props', json.dumps(select['props']))
         self.assertEqual(cli('render', *args).strip(), select['example'])
-        self.project('render', *args, reject='not-adopted')
+        self.assertIn('--add select', self.project('render', *args, reject='not-adopted'))
         for material in ('selection', 'effect-04', 'effect-52'):
             self.assertIn('choice.css', entry_dependencies(portable, [material])[0], material)
-        self.settings(materials=['button', 'table', 'effect-08', 'page-layouts', 'selection', 'effect-04', 'effect-52'])
-        self.assertTrue(json.loads(self.project('status'))['configChanged'])
+        selected = ['button', 'table', 'page-layouts', 'selection']
+        self.settings(materials=selected)
+        self.assertIn('build', self.status()['next'])
         self.project('check', reject='stale-project')
-        self.project('build')
+        self.project('build', '--add', 'select,04,08,52,table')
+        self.assertEqual(self.settings()['materials'], selected + ['effect-08', 'effect-04', 'effect-52'])
         self.assert_delivery()
         expanded = read(css)
         for rule in shared + optional:
@@ -271,15 +304,22 @@ class Baseline(unittest.TestCase):
         target = self.app/'design/index.js'
         original = snapshot(self.app)
         target.unlink()
-        self.assertEqual(json.loads(self.project('status'))['missingFiles'], ['design/index.js'])
+        status = self.status()
+        self.assertEqual(status['missingFiles'], ['design/index.js'])
+        self.assertIn('build', status['next'])
         self.project('build')
         self.assertEqual(snapshot(self.app), original)
         target.write_bytes(b'// local changes')
-        self.assertEqual(json.loads(self.project('status'))['changedFiles'], ['design/index.js'])
         self.assertIn('design/index.js', self.project('check', reject='stale-project'))
         self.settings(tokens={'button-height': '40px'})
         edited = snapshot(self.app)
+        status = self.status()
+        self.assertEqual(status['changedFiles'], ['design/index.js'])
+        self.assertRegex(status['next'], '本地|改动|冲突')
+        self.assertNotIn('build --project', status['next'])
         self.assertIn('design/index.js', self.project('build', reject='本地改动'))
+        self.project('build', '--add', 'select', reject='design/index.js')
+        self.assertEqual(snapshot(self.app), edited)
         report = upgrade(self.app, apply=True)
         self.assertEqual(report['conflicts'], ['design/index.js'])
         self.assertFalse(report['applied'])
@@ -323,11 +363,12 @@ class Baseline(unittest.TestCase):
         self.assertEqual(current['version'], baseline['version'])
         self.assertNotEqual(current['revision'], baseline['revision'])
         pristine = snapshot(self.app)
-        status = json.loads(self.project('status'))
-        self.assertFalse(status['sameSource'])
-        self.assertFalse(status['needsUpgrade'])
+        self.assertNotIn('upgrade --project', self.status()['next'])
         self.assertEqual(query('check', '--project', self.app)['baseline'], baseline)
         self.assertFalse(json.loads(self.project('build'))['changed'])
+        # 同版本可重现已有产物，新增材料仍须使用原构建。
+        self.project('build', '--add', 'select', reject='version-mismatch')
+        self.assertEqual(snapshot(self.app), pristine)
         render = ('render', 'button', '--props', '{"label":"保存"}')
         inline = ('inline', '--entry', 'index.html')
         self.assertIn('>保存</button>', self.project(*render, notice=current['revision']))
@@ -367,13 +408,9 @@ class Baseline(unittest.TestCase):
                 self.project('check', reject='missing.png')
             entry.write_text(page, encoding='utf-8')
             before = snapshot(self.app)
-            status = query('status', '--project', self.app)
-            self.assertTrue(status['needsUpgrade'])
-            self.assertFalse(status['sameSource'])
-            self.assertEqual(status['baseline'], self.settings()['baseline'])
-            self.assertEqual(status['target'], current)
+            self.assertRegex(self.status()['next'], '原构建|原库|upgrade')
             self.check_other_source(current)
-            for args in [('build',), render, inline]:
+            for args in [('build',), ('build', '--add', 'select'), render, inline]:
                 self.project(*args, reject='version-mismatch')
             plan = json.loads(self.project('upgrade'))
             self.assertFalse(plan['applied'])
@@ -583,7 +620,10 @@ class Baseline(unittest.TestCase):
         args = shlex.split(command)
         self.assertEqual(args, ['python3', '-B', CLI, 'brief', '工单列表与批量选择'])
         for name in ('README.md', 'README.en.md'):
-            self.assertIn(CLI+' brief "工单列表" --compact', read(ROOT/name))
+            doc = read(ROOT/name)
+            self.assertIn(CLI+' brief "工单列表" --compact', doc)
+            self.assertIn(CLI+' build --project ../my-project --add select', doc)
+            self.assertIn('个人设计系统/材料采用.md#找回原构建', doc)
 
         def ids(rows):
             return {row['id'] for row in rows}

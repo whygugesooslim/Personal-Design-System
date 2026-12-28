@@ -33,11 +33,10 @@ The library records design decisions and turns past mistakes into numbered check
 
 ```mermaid
 flowchart LR
-  A["Task keyword or case ID"] --> B["pds.py brief<br/>Rules · Materials · Review priorities"]
-  B --> C["pds.py init<br/>Generate files for selected materials"]
-  C --> D["pds.py render / build<br/>Render controls and apply project settings"]
-  D --> E["pds.py check + checkGeometry()<br/>Static checks and browser measurements"]
-  E --> F["Independent frontend"]
+  A["Choose materials"] --> B["pds.py init"]
+  C["Optional lookup · pds.py brief"] -.-> A
+  B --> D["Build the page with local files"]
+  D --> E["pds.py check + browser review"]
 ```
 
 <!-- pds:source -->
@@ -195,160 +194,106 @@ Keep photos true to their original colors. Status indicators, maps and special e
 
 ## Quick Start
 
-**You can query and check projects in the 2.0 format across versions without upgrading them.** Before generating files or code with `build`, `render --project` or `inline`, verify the library build as described in [Existing projects](#existing-projects).
-
-**2.0.0 introduced breaking changes.** Tools run in the library. Applications keep the selected runtime files, configuration, types and license. Earlier projects can stay as delivered. Reintegrate them individually as needed, preserving design decisions and application code. Older libraries are available in GitHub history. Migration is manual.
-
-### Prepare the library
-
-Use Python 3.10 or later. An existing build or the cross-platform `Personal-Design-System-2.0.2.zip` toolkit needs only the standard library. Keep `.agents` and `.workbuddy` when extracting and enter `Personal-Design-System/`. The toolkit includes the compiled library and omits source build tools. The browser runs the application without Python.
+Use Python 3.10+ with a built library or the prebuilt `Personal-Design-System-2.0.2.zip` toolkit. Extract the toolkit with `.agents` and `.workbuddy` intact and enter `Personal-Design-System/`. Run the commands below at the library root. On Windows, replace `python3` with `py -3`.
 
 <!-- pds:source -->
-**For a GitHub source checkout**, install the development dependencies and build the library and previews at the repository root. A separate Python environment is recommended. On Windows replace `python3` with `py -3`.
-
-```sh
-python3 -m pip install -r 工具/requirements-dev.txt
-python3 -B 工具/check_docs.py --rebuild
-```
-
-The repository omits `个人设计系统/dist/` and the two generated previews. Repeat the second command if the build is missing or stale. The five standalone HTML samples open directly.
+Using a GitHub checkout or source ZIP? [Build the library first](#build-from-source).
 <!-- /pds:source -->
 
-### Start with an AI agent
-
-Point your agent to [AGENTS.md](AGENTS.md), the [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or the [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md). WorkBuddy delegates to the same CLI under `.agents`. An example request follows.
-
-> Design a maintenance ticket list with a single-select filter and bulk assignment. Read DESIGN.md and design/project.json, then look up controls locally. Choose columns and actions for the workflow. Test filtering, submission and focus on return.
-
-### Select materials for a new project
-
-Run these commands at the **library root**. The example application lives in `../my-project`. `brief` looks up keywords or case IDs. `init` uses the explicit `--materials` list and its dependencies. `--purpose` is optional. Clay is the default. Use `--theme neutral` for gray or `--density compact` for 36px controls.
-
-<!-- pds:Mac -->
-#### macOS and Linux
+Run `init` once to add the page layout and button to `../my-project/design/`.
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
-python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "Filter work orders"
-python3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
-```
-<!-- /pds:Mac -->
-
-<!-- pds:Windows -->
-#### Windows PowerShell
-
-```powershell
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,table,select,field,selection --purpose "Filter work orders"
-py -3 -B .agents/skills/personal-frontend/scripts/pds.py inspect --project ../my-project
-```
-<!-- /pds:Windows -->
-
-`design/` contains just `project.json`, `index.js`, `index.css`, `index.d.ts`, `icons.svg` and `LICENSE`. The CLI creates a root `DESIGN.md` only if missing. Write your own app pages. Tools, previews and source builds stay in the library. Commands below omit the Python and `pds.py` prefix.
-
-### Existing projects
-
-Read `DESIGN.md` and `design/project.json`. Across versions, `inspect`, `brief`, `search`, `describe` and `check` remain read-only and report both sources if they differ. Advice comes from the current library. `check` verifies files on disk against the project’s `files` hashes and checks pages and references. With the original build it also detects config changes pending a rebuild.
-
-| Task | Library command |
-| --- | --- |
-| Find scope and entry points | `inspect --project ../my-project` |
-| Look up switch sizing or export conditions | `brief U33 --project ../my-project`, `search "导出" --project ../my-project` |
-| Compare a select and an action menu, then inspect parameters | `describe select dropdown --summary --project ../my-project`, `describe select --example --project ../my-project` |
-| Render a white search field | `render --project ../my-project search --props '{}'` |
-| Change materials, theme, density or tokens | Edit the config and run `build --project ../my-project` with the original build |
-| Embed the runtime for offline use | `inline --project ../my-project --entry pages/index.html` with a project-relative path |
-
-In `status --project ../my-project`, `sameSource` means both version and revision match. If another revision of the same version reproduces all five recorded files from the current config, `needsUpgrade` is `false`. That revision supports `render` and `inline` but can only restore missing files with `build`. A mismatch cannot establish the origin of an edited config.
-
-To upgrade, preview `upgrade --project ../my-project` in the target library. Review differences and preserve local edits before adding `--apply`. Ordinary commands preserve `baseline`. To adopt updates in existing standalone pages, regenerate and recheck their embedded code.
-
-### Retrieve a pinned version
-
-For exact reproduction or configuration changes, look for the original build locally first. To fetch a published toolkit with GitHub CLI, replace `X.Y.Z` with `baseline.version`. Start at the project root, use a fresh destination and stop on failure. On Windows replace `python3` with `py -3`.
-
-```sh
-gh release download vX.Y.Z --repo whygugesooslim/Personal-Design-System --pattern Personal-Design-System-X.Y.Z.zip --dir ../pds-X.Y.Z
-python3 -m zipfile -e ../pds-X.Y.Z/Personal-Design-System-X.Y.Z.zip ../pds-X.Y.Z
-python3 -B ../pds-X.Y.Z/Personal-Design-System/.agents/skills/personal-frontend/scripts/pds.py status --project .
+python3 -B .agents/skills/personal-frontend/scripts/pds.py init ../my-project --id my-project --materials page-layouts,button
 ```
 
-If only the tag exists, fetch it from the project root into a fresh directory and follow its README.
-
-```sh
-gh repo clone whygugesooslim/Personal-Design-System ../pds-src-X.Y.Z -- --branch vX.Y.Z --depth 1
-git -C ../pds-src-X.Y.Z checkout --detach refs/tags/vX.Y.Z
-```
-
-<!-- pds:source -->
-For this layout, start at the original project root. Replace `my-project` with its directory name.
-
-```sh
-cd ../pds-src-X.Y.Z
-python3 -m pip install -r 工具/requirements-dev.txt
-python3 -B 工具/check_docs.py --rebuild
-python3 -B .agents/skills/personal-frontend/scripts/pds.py status --project ../my-project
-```
-<!-- /pds:source -->
-
-Compare `version` and `revision` in `个人设计系统/dist/release.json` with the project’s `baseline`. Both must match to identify the original build. Never substitute `main` or `latest`. Projects run offline without automatic upgrades.
-
-### Minimal HTML Starter
-
-Save this page as `../my-project/index.html`. Match `data-pds-project` to the project ID. At the library root run `python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project` and open `127.0.0.1:8000`. Call `mount(view)` after inserting a view and `destroy(view)` before removing it.
+Save the following as `../my-project/index.html`. The value of `data-pds-project` must match `--id`.
 
 ```html
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<link rel="stylesheet" href="./design/index.css">
-<title>Work orders</title>
-<body class="pds" data-pds-project="my-project">
-  <div data-pds-theme-picker></div>
-  <main class="pds-page"><h1>Work orders</h1></main>
+<head>
+  <meta charset="utf-8">
+  <title>Equipment checks</title>
+  <link rel="stylesheet" href="./design/index.css">
+</head>
+<body class="pds pds-page-root" data-pds-project="my-project">
+  <main class="pds-page">
+    <h1>Equipment checks</h1>
+    <p>Units checked <output id="count">0</output></p>
+    <button type="button" class="pds-button" id="record">Record a check</button>
+  </main>
   <script type="module">
     import { mount } from "./design/index.js";
     mount(document);
+    const count = document.querySelector("#count");
+    document.querySelector("#record").addEventListener("click", () => {
+      count.value = Number(count.value) + 1;
+    });
   </script>
 </body>
 </html>
 ```
 
-TypeScript declarations ship in `design/index.d.ts`. See [React and Vue integration](个人设计系统/材料采用.md#挂载与退出) for mounting and cleanup. Use `example` to list sample workflows or `example reorder ../radio` to generate a standalone show planner.
+Start a local server and open `127.0.0.1:8000`. Each click on **Record a check** adds one to the count. Press Ctrl+C in the terminal to stop the server.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
+```
+
+### Existing projects
+
+To add a single-select control, run this command in the library build that created the project. It adds the material once and rebuilds the project files. Then use `render` to generate the control markup and insert it into your page.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select
+```
+
+If the original toolkit lacks `--add`, see [Continue development](个人设计系统/材料采用.md#继续开发). If the library is missing, see [Recover the original build](个人设计系统/材料采用.md#找回原构建).
+
+Projects in the 2.0 format support read-only queries and checks across versions. To change versions, preview the upgrade in the target library. Review the differences and preserve local edits before repeating the command with `--apply`.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
+```
+
+### Offline pages and checks
+
+For a single file, print an HTML starter with embedded styles and scripts.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py inline --project ../my-project --entry offline.html
+```
+
+Add the page content and event handlers, then save it as `../my-project/offline.html`. Run the following check and open the file directly to test it.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --profile offline --entry offline.html
+```
+
+For the original example, run `python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --entry index.html`. See [Verification](个人设计系统/材料采用.md#复查) for framework builds and browser checks.
+
+### Find materials and guides
+
+Optionally look up a task such as a work order list.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
+```
+
+- For AI agents, start with [AGENTS.md](AGENTS.md), the [Agent Skill](.agents/skills/personal-frontend/SKILL.md) or the [WorkBuddy Skill](.workbuddy/skills/personal-frontend/SKILL.md).
+- [Handbook](个人设计系统/手册.md) · [Material integration](个人设计系统/材料采用.md) · [React and Vue](个人设计系统/材料采用.md#挂载与退出) · [Lessons](个人设计系统/经验与纠错.md)
 
 <!-- pds:source -->
-### Local Interactive Workbench
+### Build from source
 
-After rebuilding the source checkout, launch the offline preview from the repository root. Compare effects or try pages in the measured Mac browser viewport, split view or simulated external displays.
+Install the development dependencies at the repository root and build the library and previews. Repeat the second command if the build becomes stale.
 
-- macOS: run [Launch Preview (`打开动效预览.command`)](打开动效预览.command) (stop with [Stop Preview](关闭设计服务.command))
-- Windows: run [Launch Preview (`打开动效预览.cmd`)](打开动效预览.cmd) (stop with [Stop Preview](关闭设计服务.cmd))
-<!-- /pds:source -->
+```sh
+python3 -m pip install -r 工具/requirements-dev.txt
+python3 -B 工具/check_docs.py --rebuild
+```
 
----
+[Back to Quick Start](#quick-start) · [Maintenance guide](工具/维护.md)
 
-## Verification
-
-At the library root, select a check for the delivery. Repeat `--entry` for additional project-relative paths.
-
-- For a regular page, run `check --project ../my-project --entry index.html` to check local references and scope.
-- After a framework build, use `check --project ../my-project --profile host --entry dist/index.html --web-root dist`. Review `staticCoverage` and `deferred` and verify dynamic routes, styles and mounts in the browser.
-- For offline delivery, run `check --project ../delivery --profile offline --entry index.html`. This also checks standalone pages and local dependencies without a project configuration. Open each file offline and test it.
-
-`ran` lists only this run's static checks. Case findings in `warnings` are advisory. [Install the development inspector](个人设计系统/材料采用.md#复查) and run `PersonalDesign.checkGeometry()` once the layout settles in each theme. For subsequent changes, follow `remaining` and test outstanding actions in `manual`. For example, retry a failed copy and verify both the clipboard contents and feedback. Production pages run independently.
-
----
-
-## Documentation Map
-
-| Document | Purpose |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Primary agent entrypoint and cross-task non-negotiable rules (ZH) |
-| [Design Handbook](个人设计系统/手册.md) | Design rationale, layout trade-offs, color logic, and anti-patterns (ZH) |
-| [Material Contracts](个人设计系统/材料采用.md) | Shared integration protocol (ZH). Use `describe ID` for each pattern. |
-| [Rules & Lessons](个人设计系统/经验与纠错.md) | Generated examples, checks and verification steps (ZH) |
-| [LICENSE](LICENSE) | MIT License |
-
-<!-- pds:source -->
-> See the [Maintenance Guide (ZH)](工具/维护.md) for library development.
+Open the local preview on [macOS](打开动效预览.command) or [Windows](打开动效预览.cmd). Stop it on [macOS](关闭设计服务.command) or [Windows](关闭设计服务.cmd).
 <!-- /pds:source -->
