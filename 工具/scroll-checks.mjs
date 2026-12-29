@@ -13,21 +13,38 @@ export async function scrollChecks() {
     try {
       const grid = host.querySelector('.d-bento,.d-mas'), cards = [...grid.children];
       const height = grid.offsetHeight, last = cards.at(-1), summary = document.createElement('p');
-      // A short paragraph can fit in the space already reserved by the lead item.
-      summary.textContent = '《城市里的河流》作者访谈，附沿岸步行路线和街区照片。' +
-        '作者沿着旧河道走了三年，从码头边的早市一路走到城南的铁路桥，记录下两岸街巷的变化。' +
-        '访谈结束后，读者可以跟随作者重走书中的一段路，带上老照片，看看当年的渡口如今在哪里。';
+      // Explicit lines must outgrow the original grid even when no words wrap.
+      const excerpt = [
+        '《城市里的河流》作者访谈，', '附沿岸步行路线和街区照片。',
+        '作者沿着旧河道走了三年，', '从码头边的早市一路走到城南的铁路桥，', '记录下两岸街巷的变化。',
+        '访谈结束后，读者可以跟随作者重走书中的一段路，', '带上老照片，看看当年的渡口如今在哪里。'
+      ];
+      summary.style.whiteSpace = 'pre-line';
       last.append(summary);
-      check(grid.offsetHeight > height && cards.every(el =>
-        el.getClientRects().length === 1 && rect(el).bottom <= rect(grid).bottom + 1), '长文本应撑开布局且卡片不跨栏');
+      const lineHeight = parseFloat(getComputedStyle(summary).lineHeight);
+      const copies = Math.floor(height / (lineHeight * excerpt.length)) + 1;
+      summary.textContent = (excerpt.join('\n') + '\n').repeat(copies);
+      check(grid.offsetHeight > height,
+        `长文本未撑开网格 ${height}→${grid.offsetHeight}px，段落 ${summary.offsetHeight}px，行高 ${lineHeight}px`);
+      cards.forEach((card, i) => {
+        const parts = card.getClientRects().length;
+        check(parts === 1, `第 ${i + 1} 张卡片分成了 ${parts} 块`);
+        check(rect(card).bottom <= rect(grid).bottom + 1,
+          `第 ${i + 1} 张卡片下沿 ${rect(card).bottom} 超出网格下沿 ${rect(grid).bottom}`);
+      });
       const text = document.createRange(), box = rect(last);
       text.selectNodeContents(summary);
-      const lines = [...text.getClientRects()];
-      check(summary.checkVisibility({visibilityProperty:true, opacityProperty:true}) && lines.length > 1 &&
-        lines.every(r => r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1) &&
-        summary.scrollHeight <= summary.clientHeight + 1, '追加的文字应完整显示在末卡内');
-      check(id === 12 ? cards[0].offsetWidth > cards[1].offsetWidth : cards.some(el => el.offsetLeft !== cards[0].offsetLeft),
-        '主卡未宽于分项或瀑布流分栏失效');
+      const lines = [...text.getClientRects()].filter(r => r.width > 0);
+      check(summary.checkVisibility({visibilityProperty:true, opacityProperty:true}) && lines.length >= copies * excerpt.length,
+        `段落未完整显示，预期至少 ${copies * excerpt.length} 行，实测 ${lines.length} 个文字片段`);
+      const outside = lines.find(r => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1);
+      check(!outside, `文字越出末卡，文字 ${JSON.stringify(outside)}，末卡 ${JSON.stringify(box)}`);
+      check(summary.scrollHeight <= summary.clientHeight + 1,
+        `段落内容高 ${summary.scrollHeight}px，显示高度 ${summary.clientHeight}px`);
+      if (id === 12) check(cards[0].offsetWidth > cards[1].offsetWidth,
+        `主卡宽 ${cards[0].offsetWidth}px，分项宽 ${cards[1].offsetWidth}px`);
+      else check(cards.some(el => el.offsetLeft !== cards[0].offsetLeft),
+        `瀑布流未分栏，所有卡片左边距均为 ${cards[0].offsetLeft}px`);
     } finally { host.remove(); }
   });
   await test(13, async ({root, check, frame}) => {
