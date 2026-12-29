@@ -1,27 +1,7 @@
 /* Local preview helper. Load after the project's own runtime. */
 export function installGeometry(PersonalDesign) {
   const { get, reduced } = PersonalDesign;
-  const matches = (root, selector) => [
-    ...(root.matches?.(selector) ? [root] : []),
-    ...root.querySelectorAll(selector)
-  ];
-  // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
   /* check-geometry:start */
-  // Sample the centre and the four edge midpoints. A bounding box alone ignores
-  // sticky bars, overlapping siblings and clipping by a scrollable ancestor.
-  function exposure(el, r = el.getBoundingClientRect()) {
-    if (!r.width || !r.height || el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false)
-      return { state: 'hidden', centerHit: false };
-    if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight)
-      return { state: 'outside', centerHit: false };
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const dx = Math.min(1, r.width / 2), dy = Math.min(1, r.height / 2);
-    const hit = (x, y) => el.contains(document.elementFromPoint(x, y));
-    const centerHit = hit(x, y);
-    const points = [centerHit, hit(x, r.top + dy), hit(x, r.bottom - dy), hit(r.left + dx, y), hit(r.right - dx, y)];
-    return { state: points.every(Boolean) ? 'full' : points.some(Boolean) ? 'partial' : 'blocked', centerHit };
-  }
-
   function checkGeometry(root = document, cases = null) {
     const filter = cases == null ? null : new Set(typeof cases === 'string' ? [cases] : cases);
     const wanted = id => !filter || filter.has(id);
@@ -927,39 +907,131 @@ export function installGeometry(PersonalDesign) {
     return { checked, matched: [...matched], continuousCorners: profiles, pending, issues, warnings };
   }
   /* check-geometry:end */
+
+  /* measure-view:start */
+  const matches = (root, selector) => [
+    ...(root.matches?.(selector) ? [root] : []),
+    ...root.querySelectorAll(selector)
+  ];
+  // 只在调用时读取实际页面。不注入节点，不改变选择或播放状态。
+  // Sample the centre and the four edge midpoints. A bounding box alone ignores
+  // sticky bars, overlapping siblings and clipping by a scrollable ancestor.
+  function exposure(el, r = el.getBoundingClientRect()) {
+    if (!r.width || !r.height || el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false)
+      return { state: 'hidden', centerHit: false };
+    if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight)
+      return { state: 'outside', centerHit: false };
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const dx = Math.min(1, r.width / 2), dy = Math.min(1, r.height / 2);
+    const hit = (x, y) => el.contains(document.elementFromPoint(x, y));
+    const centerHit = hit(x, y);
+    const points = [centerHit, hit(x, r.top + dy), hit(x, r.bottom - dy), hit(r.left + dx, y), hit(r.right - dx, y)];
+    return { state: points.every(Boolean) ? 'full' : points.some(Boolean) ? 'partial' : 'blocked', centerHit };
+  }
+
   // Opt in with selectors from the actual page. Report observations, never a density target.
   function measureView({ items, actions, text } = {}, root = document) {
-    const inspect = el => ({
-      ...exposure(el), enabled: !el.closest(':disabled,[inert],[aria-disabled=true]')
-    });
+    const viewport = document.compatMode === 'CSS1Compat' ? document.documentElement : document.body;
+    const screen = { top: 0, bottom: viewport.clientHeight || innerHeight, left: 0, right: viewport.clientWidth || innerWidth };
+    const result = { width: innerWidth, height: innerHeight, cuts: [] };
+    // Geometry tells us where an edge falls. A failed hit test (e.g. a sticky
+    // bar) cannot tell us how many pixels were covered.
+    const limits = new Map([[null, screen], [document.documentElement, screen]]);
+    function bounds(el) {
+      if (limits.has(el)) return limits.get(el);
+      let area = bounds(el.parentElement);
+      const s = getComputedStyle(el);
+      if (!area || s.clipPath !== 'none' || s.clip !== 'auto' ||
+          (area !== screen && ['fixed', 'absolute'].includes(s.position))) {
+        area = null;
+      } else if (s.overflowY !== 'visible' && s.display !== 'inline' && s.display !== 'contents' &&
+                 !(el === document.body && getComputedStyle(document.documentElement).overflowY === 'visible')) {
+        const box = el.getBoundingClientRect();
+        const top = Math.round(box.top) + el.clientTop, left = Math.round(box.left) + el.clientLeft;
+        // Client sizes are in local units, so don't combine scaled bounds
+        // with viewport pixels. A clip margin can also extend the padding box.
+        if (Math.abs(box.height - el.offsetHeight) > 1 || Math.abs(box.width - el.offsetWidth) > 1 ||
+            (s.overflowY === 'clip' && s.overflowClipMargin && s.overflowClipMargin !== '0px')) {
+          area = null;
+        } else {
+          area = { top: Math.max(area.top, top), bottom: Math.min(area.bottom, top + el.clientHeight),
+                   left: Math.max(area.left, left), right: Math.min(area.right, left + el.clientWidth) };
+        }
+      }
+      limits.set(el, area);
+      return area;
+    }
+    function cut(el, box, kind, index, line) {
+      if (box.bottom <= 0 || box.top >= screen.bottom || box.right <= 0 || box.left >= screen.right) return;
+      const area = bounds(line ? el : el.parentElement);
+      if (!area || (!line && area !== screen && ['fixed', 'absolute'].includes(getComputedStyle(el).position))) {
+        result.uncertain = true;
+        return;
+      }
+      if (box.right <= area.left || box.left >= area.right) return;
+      const top = Math.round(box.top), bottom = Math.round(box.bottom);
+      const inside = Math.min(area.bottom, bottom) - Math.max(area.top, top);
+      if (inside <= 0 || inside === bottom - top) return;
+      const entry = { kind, index, top, height: bottom - top, inside };
+      if (line) entry.line = line;
+      if (top < area.top) entry.topCut = { by: area.top ? 'container' : 'viewport', px: area.top - top };
+      if (bottom > area.bottom)
+        entry.bottomCut = { by: area.bottom < screen.bottom ? 'container' : 'viewport', px: bottom - area.bottom };
+      result.cuts.push(entry);
+    }
+    function inspect(el, kind, index) {
+      const box = el.getBoundingClientRect(), hit = exposure(el, box);
+      if (kind && hit.state !== 'hidden' && hit.state !== 'outside') cut(el, box, kind, index);
+      return { ...hit, enabled: !el.closest(':disabled,[inert],[aria-disabled=true]') };
+    }
     const active = document.activeElement;
-    const result = {
-      width: innerWidth, height: innerHeight,
-      focus: active && active !== document.body && root.contains(active) ? inspect(active) : null
-    };
+    result.focus = active && active !== document.body && root.contains(active) ? inspect(active) : null;
     if (items) {
       const rows = matches(root, items);
       const counts = { total: rows.length, full: 0, partial: 0, outside: 0, blocked: 0, hidden: 0 };
-      for (const row of rows) counts[exposure(row).state]++;
+      rows.forEach((row, i) => counts[inspect(row, 'items', i+1).state]++);
       result.items = counts;
     }
-    if (actions) result.actions = matches(root, actions).map(inspect);
+    if (actions) result.actions = matches(root, actions).map((el, i) => inspect(el, 'actions', i+1));
     if (text) {
       // A narrow measure can fit the same number of lines but far fewer characters.
       // Read horizontal paragraphs in visual order, keeping inline edits and joined glyphs intact.
       const range = document.createRange(), graphemes = new Intl.Segmenter();
       const blocks = matches(root, text);
       result.text = { blocks: blocks.length, lines: 0, characters: 0 };
-      for (const block of blocks) {
-        const bounds = block.getBoundingClientRect();
-        if (bounds.bottom <= 0 || bounds.top >= innerHeight) continue;
+      for (const [i, block] of blocks.entries()) {
+        const rect = block.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= innerHeight || block.checkVisibility?.({opacityProperty:true, visibilityProperty:true}) === false) continue;
         const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-        let bottom = -Infinity, complete = false;
+        let band, line = 0, complete = false;
+        function finish() {
+          if (complete) result.text.lines++;
+          if (band) cut(block, band, 'text', i+1, line);
+        }
+        function add(r, full) {
+          if (!band || r.top + r.height / 2 >= band.bottom) {
+            finish();
+            line++;
+            band = { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+            complete = full;
+          } else {
+            band.top = Math.min(band.top, r.top);
+            band.bottom = Math.max(band.bottom, r.bottom);
+            band.left = Math.min(band.left, r.left);
+            band.right = Math.max(band.right, r.right);
+            complete = complete && full;
+          }
+        }
         for (let node; (node = walker.nextNode()); ) {
           if (!node.data.trim() || node.parentElement.closest('script,style')) continue;
           range.selectNodeContents(node);
           const box = range.getBoundingClientRect();
-          if (box.bottom <= 0 || box.top >= innerHeight) continue;
+          if (box.top >= innerHeight) continue;
+          if (box.bottom <= 0) {
+            // Preserve line numbers when earlier inline runs have scrolled out.
+            for (const r of range.getClientRects()) if (r.width && r.height) add(r, false);
+            continue;
+          }
           for (const { index, segment } of graphemes.segment(node.data)) {
             if (!segment.trim()) continue;
             range.setStart(node, index);
@@ -969,18 +1041,15 @@ export function installGeometry(PersonalDesign) {
             if (!r.width || !r.height) continue;
             const full = exposure(node.parentElement, r).state === 'full';
             if (full) result.text.characters++;
-            if (r.top + r.height / 2 >= bottom) {
-              if (complete) result.text.lines++;
-              complete = full;
-            } else complete = complete && full;
-            bottom = Math.max(bottom, r.bottom);
+            add(r, full);
           }
         }
-        if (complete) result.text.lines++;
+        finish();
       }
     }
     return result;
   }
+  /* measure-view:end */
   PersonalDesign.checkGeometry = checkGeometry;
   PersonalDesign.measureView = measureView;
   // Standalone sample previews receive this script inline, without the module entry.

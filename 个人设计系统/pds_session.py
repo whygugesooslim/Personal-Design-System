@@ -17,13 +17,22 @@ import time
 
 from pds_local import boundary, inside, local_file, write_bytes
 
-WATCH = ('按正常尺寸看完整视口，比较预期主体本身与全页最抢眼的其他内容。'
-         '同组并看的几项有没有谁意外突出？接着用一步，看哪里顺手、哪里受阻。')
-REVIEW = ('先看画面，沿着用户要做的事看下去。只说最影响体验的一件事。'
-          '给出通过、提醒、调整或重构，指出具体位置、影响和值得保留的部分。'
-          '需要改时说方向和复看重点，重构须说明局部修补为何无效。证据不足就说缺什么。')
-FOLLOW_UP = ('对照两份观察，按同稿事实、实际操作或用户要求判断。'
-             '有分歧就复看受影响处，必要时调整，不再派第二次。')
+EDGES = ('首次打开、翻页、切换或程序定位停稳后，看下沿最后一组内容与必要操作是否完整，'
+         '也看上沿有无截字。长文可跨屏，核对行字。自由滚动途中不判。')
+WATCH = ('按正常尺寸看完整视口。预期主体本身和全页最抢眼的其他内容，哪个先抓住视线？'
+         '等权时有没有谁意外突出？位置靠前、容器醒目或局部改色都不能代替比较。'
+         '顺着画面用一步。' + EDGES + '有偏差就调整，必要时重新构图，改后复看。')
+HANDOFF = '自改复看后私留一句对当前稿的观察。细化前请独立助手只看同稿一次，勿转交私评。'
+REVIEW = ('先独立看图，说出第一眼看到的具体内容。是主体本身抓住视线，还是它所在的区域醒目？'
+          '把主体本身和全页最抢眼的其他内容作比较。'
+          '需并看时，有没有一项意外突出？围绕最影响体验的一处给出通过、提醒、调整或重构，'
+          '说明位置、影响和值得保留之处。另有明确截断的行字、条目或必要操作，简述位置，'
+          '不从单图推断滚动过程。需要改时说方向和复看重点，重构须说明局部修补为何无效。'
+          '证据不足就说缺什么。')
+FOLLOW_UP = ('对照两份观察，尤其看第一眼落点的分歧。按同稿画面、实际操作或用户要求取舍。'
+             '即使通过，也要核实明确的截断。改后复看受影响的主次和收尾，不再派第二次。')
+MEASURE = ('如需量出裁切，把 review measure --items "tbody tr" 的标准输出直接传给现有浏览器的 '
+           'page.evaluate，查看 cuts。换用实际选择器，操作用 --actions，横排正文用 --text。')
 ROUTES = {
     'codex': '复用可转交的图，只有路径时用 view_image 看图。用 spawn_agent，显式 fork_turns="none"。等待被唤醒时核对原任务的最终回复。',
     'antigravity': '浏览器代理返回完整视口的会话图片及可读引用。主创自行读图。用临时独立子代理复核，勿复用浏览器代理。',
@@ -45,7 +54,7 @@ def _environment():
 
 
 def page_guidance():
-    return '分别看全页和组内主次，自改复看后私留一句观察，细化前请独立任务看同一稿一次。'
+    return '画面成形后，看主体本身和最抢眼的其他内容哪个先入眼。几项并重时，看有没有一项意外突出。'
 
 
 def add_check_options(parser):
@@ -63,17 +72,39 @@ def add_parser(commands):
         'result 从标准输入读取 draft、verdict、observation，重构另给 conflict。转述不能核实独立来源。'
         'status 查原任务，changed 标记已改稿，cancel 或 close 清理本次临时材料。')
     parser.add_argument('action', nargs='?', default='guide',
-                        choices=('guide', 'prepare', 'result', 'status', 'changed', 'cancel', 'close'))
+                        choices=('guide', 'measure', 'prepare', 'result', 'status', 'changed', 'cancel', 'close'))
+    group = parser.add_argument_group('measure', MEASURE + '仅测当前几何边界，不写入成品，不判断视觉主次。')
+    for key, label in (('items', '条目'), ('actions', '操作'), ('text', '横排正文段落')):
+        group.add_argument('--'+key, metavar='CSS', help=label+'选择器')
     parser.add_argument('--task', help='本次整页任务的唯一标识，恢复时沿用原值')
     parser.add_argument('--via', choices=tuple(ROUTES), help='只选本次可用的隔离委派通道，不授予权限')
     parser.add_argument('--project', type=Path, help='关联交付检查时指定同一项目目录')
 
 
+def _measure(selectors):
+    """Return one local expression, for an existing browser to evaluate in place."""
+    from project import DIST, ensure_current
+    if not selectors or any(not s.strip() for s in selectors.values()):
+        raise ValueError('measure 请用 --items、--actions 或 --text 指定实际页面的 CSS 选择器。')
+    ensure_current()
+    script = inside(DIST, DIST/'check-geometry.js').read_text(encoding='utf-8')
+    _, start, body = script.partition('/* measure-view:start */')
+    body, end, _ = body.partition('/* measure-view:end */')
+    if not start or not end:
+        raise ValueError('当前构建缺少独立的视口测量工具。')
+    return '(() => {' + body + 'return measureView(' + json.dumps(selectors) + ');})()'
+
+
 def run(args):
+    selectors = {k: vars(args)[k] for k in ('items', 'actions', 'text') if vars(args).get(k) is not None}
+    if args.action == 'measure':
+        return _measure(selectors)
+    if selectors:
+        raise ValueError('选择器只用于 review measure。')
     hint, owner = _environment()
     if args.action == 'guide':
-        return dict(route=ROUTES[args.via or hint], watch=WATCH, handoff=page_guidance(),
-                    instruction=REVIEW, compare=FOLLOW_UP)
+        return dict(route=ROUTES[args.via or hint], watch=WATCH, handoff=HANDOFF,
+                    instruction=REVIEW, compare=FOLLOW_UP, measure=MEASURE)
     task = ReviewTask(args.task, owner, hint, args.project)
     if args.action == 'prepare':
         if not args.via:
@@ -101,6 +132,8 @@ def _stdin(*, raw=False):
 
 def attach_check(result, args, root):
     if not (args.review or args.page):
+        if root and result.get('remaining'):
+            result['remaining'] += '整页任务加 --page。'
         return result
     from pds_review import VISUAL_NOTE
     visual = dict(image='unknown', author='unknown', independent='unverified')
@@ -111,9 +144,9 @@ def attach_check(result, args, root):
         except (ValueError, OSError, ImportError) as error:
             visual['reason'] = str(error)
     result['visual'] = visual
-    if VISUAL_NOTE not in result.get('remaining', ''):
-        result['remaining'] = VISUAL_NOTE + result.get('remaining', '')
-    result['remaining'] += '独立复核按同稿实际回传说明，缺少意见时注明原因。'
+    result['remaining'] = (VISUAL_NOTE + EDGES + '只补查遗漏和改动处。'
+                           '独立复核按同稿实际回传说明，缺少意见时注明原因。'
+                           + result.get('remaining', '') + '需量出裁切时见 review measure --help。')
     return result
 
 
@@ -564,7 +597,7 @@ class NativeReview(ReviewTask):
                 if intent != 'delivery' or can_resume is not True or state.get('continued'):
                     return {}
                 state['continued'] = True
-                reason = ('本页交付前补看完整画面，自改复看后对同一稿独立复核一次。' if state['status'] == 'open'
+                reason = (WATCH + HANDOFF if state['status'] == 'open'
                           else '本页交付前核对已有请求与原任务回传，已受理或无法确认时不要重派。')
                 if self.host == 'dsh':
                     return dict(steer=reason)

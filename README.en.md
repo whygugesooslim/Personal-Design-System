@@ -1,13 +1,13 @@
-# Common Tone 同调 · 3.0.0
+# Common Tone 同调 · 3.0.1
 
 Common Tone is an open-source design system for building desktop web apps in Chinese. It pairs working examples with a toolkit your coding agent can search by task. The code you choose lives in your project, so the finished app runs without the toolkit.
 
-**Local build, pending public release.** Use the supplied `Personal-Design-System-3.0.0.zip`. Online examples and the latest GitHub release may still reflect an older version.
+**Unpublished local build.** Use the supplied `Personal-Design-System-3.0.1.zip`. Online examples and downloads may still be for an earlier version.
 
 <!-- pds:source -->
 In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html), watch the line in quotation marks when the scrolling stops. As the sidebar closes, the text reflows but that sentence stays at the top of the page.
 
-[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
+[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
 
 [![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -161,14 +161,14 @@ Use the layer list on the left to change the stacking order. The tools on the ri
 
 **For design guidance alone**, you can read the [handbook](个人设计系统/手册.md) and [design notes](个人设计系统/经验与纠错.md) or ask your agent to use the catalog. Neither requires initializing a project.
 
-Suppose a bookstore manager needs monthly sales and each category’s share. Look at the figures first and decide what should stand out. By default, `brief --list` expands only five composition options. Use `--pick` to read just `总量与构成` (a total and its parts), pass IDs from several groups, or skip the catalog entirely.
+Suppose a bookstore manager wants to see monthly sales first, then each category’s share. Decide how to make the total easy to spot. If you want ideas, `brief --list` shows five composition options. Use `--pick` for just `总量与构成` (a total and its parts) or select entries across groups.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
 ```
 
-While the layout is still open, `brief --list 空间动效` shows which interactions may affect it. For example, `brief --list 对照` distinguishes a quick look at another layer from a sustained comparison of two versions. For specific actions, browse the eight scenarios with `brief --list 动效` or jump to one, such as `brief --list 浏览图片` (browsing images).
+Before settling on a layout, use `brief --list 空间动效` to explore interactions that affect it. For example, `brief --list 对照` covers both a quick peek and a sustained comparison. Browse eight scenarios with `brief --list 动效` or go straight to `brief --list 浏览图片` (browsing images).
 
 **For an existing project**, start with its `DESIGN.md` and `design/project.json`, if present. Use `inspect --project ../my-project` to look for component definitions and call sites. Before adding a search field, see if a similar list already has one you can reuse, including custom controls built in earlier sessions.
 
@@ -180,7 +180,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" 
 
 Try `brief U33` to see how we size a switch, or `describe select dropdown --summary` to compare a single-choice field with an action menu.
 
-**For a full page**, have your agent view the entire screen at normal size, compare what catches the eye with the intended focus, and check again after edits. Before refining the details, the agent records its observations privately. If the host supports an independent review, share the same screenshot and task requirements with a fresh agent once, then compare notes. The toolkit cannot launch a review on its own. Report any missing review at handoff.
+**For a full page**, check the whole viewport at normal size. Which figure do you read first? Where does the boldest graphic draw your eye? If stores should have equal weight, does one stand out? Check the bottom edge on opening, paging and switching views. Keep short results together when possible and let longer content scroll.
+
+The agent checks its edits and records its own observations privately. Before refining details, ask a fresh agent to review the same screenshot once, sharing only the task requirements. Compare notes. The toolkit cannot delegate on its own. Mention any missing review at handoff.
 
 <details>
 <summary>Build a small page from scratch</summary>
@@ -230,15 +232,15 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
 <details>
 <summary>Add a component or upgrade the toolkit</summary>
 
-Suppose you want to add a dropdown to that page. First [check which build the project uses](个人设计系统/材料采用.md#来源与文件核对). From the matching toolkit directory, run the command below.
+To add a dropdown, [check the project build](个人设计系统/材料采用.md#来源与文件核对), then run this from the matching toolkit.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select
 ```
 
-This keeps the existing components and adds the dropdown to `design/`. Use `render` to generate the markup for the page. Older builds without `--add` support [manual updates](个人设计系统/材料采用.md#继续开发). If you no longer have the matching toolkit, you can [recover the original build](个人设计系统/材料采用.md#找回原构建).
+This adds the dropdown to `design/` and keeps existing components. Use `render` for markup. Older builds without `--add` support [manual updates](个人设计系统/材料采用.md#继续开发). Missing the toolkit? [Recover the original build](个人设计系统/材料采用.md#找回原构建).
 
-Projects in the 2.0 format can use a newer toolkit for queries and checks while keeping the original build. An explicit upgrade preserves an existing `neutral` project’s gray palette in light mode. A saved preference for gray won’t activate dark mode. Preview changes from the target toolkit directory.
+Projects in the 2.0 format can query and check with a newer toolkit while keeping their build. An upgrade preserves `neutral` as a custom light palette. Saved gray preferences still open in light mode. Preview changes from the new toolkit.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
@@ -255,7 +257,7 @@ Review the proposed changes and back up any local edits before running the comma
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --entry index.html
 ```
 
-Along with the static checks, you’ll get a list of things to [verify in a browser](个人设计系统/材料采用.md#复查). For the counter, try narrowing the window to half your screen. Can you see where focus lands when you press Tab? Does Enter still add one to the total?
+`check` lists [browser checks](个人设计系统/材料采用.md#复查) alongside static results. Add `--page` for a full page. Use `review measure` to locate clipping when needed. At half screen width, does Tab show a clear focus indicator on the counter button? Does Enter add one?
 
 If you need a single file that opens offline, `inline` prints an HTML template with the styles and scripts embedded.
 

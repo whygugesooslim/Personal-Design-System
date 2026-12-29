@@ -163,6 +163,11 @@ type Scope = {
 };
 type Finding = { id: string; control: string; reason: string };
 type Exposure = { state: 'full' | 'partial' | 'outside' | 'blocked' | 'hidden'; centerHit: boolean; enabled: boolean };
+type EdgeCut = { by: 'viewport' | 'container'; px: number };
+type ViewCut = {
+  kind: 'items' | 'actions' | 'text'; index: number; line?: number;
+  top: number; height: number; inside: number; topCut?: EdgeCut; bottomCut?: EdgeCut;
+};
 type Accepts = (element: Element) => boolean;
 
 export const PersonalDesign: {
@@ -188,6 +193,8 @@ export const PersonalDesign: {
   };
   measureView?(selectors?: { items?: string; actions?: string; text?: string }, root?: Root): {
     width: number; height: number; focus: Exposure | null; actions?: Exposure[];
+    /** One-based match/line numbers. Rounded CSS pixels inside vertical bounds, not occlusion. */
+    cuts: ViewCut[]; uncertain?: boolean;
     items?: Record<'total' | Exposure['state'], number>;
     text?: { blocks: number; lines: number; characters: number };
   };

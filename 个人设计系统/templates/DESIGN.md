@@ -8,7 +8,7 @@
 
 项目可独立运行。在设计库根目录运行 `python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project 项目目录` 检查交付。Windows 用 `py -3` 代替 `python3`。
 
-整页按库根 `AGENTS.md` 构思、取材和看稿，检查时加 `--page`。局部修改只复查受影响处。框架构建后给检查命令加 `--profile host --entry dist/index.html --web-root dist`，离线页加 `--profile offline --entry index.html`，路径按实际入口调整。
+整页按库根 `AGENTS.md` 构思和看稿，检查时加 `--page`。看完整视口中的主体或等权关系，首屏、翻页、切换和程序定位后要看全一组内容与必要操作。局部修改只复查受影响处。框架构建后加 `--profile host --entry dist/index.html --web-root dist`，离线页加 `--profile offline --entry index.html`，路径按实际入口调整。
 
 已有本地库可用 `inspect --project 项目目录` 查共用入口，用 `brief --list --project 项目目录` 选取经验。工具自动核对来源。查询和检查可跨来源。修改配置后运行 `build --project 项目目录`，增加单选下拉可加 `--add select`。
 

@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "tokens": {
     "canvas": {
       "common": true,
@@ -1473,7 +1473,7 @@
         "叠印": "图层与属性"
       },
       "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation。",
-      "boundary": "成组内容可用 describe 12 --example 取用。突出首项用 layout=lead，并列比较用 layout=equal。侧栏和标题区按内容留空间，短导航可横排。",
+      "boundary": "按阅读和操作的先后分配空间，把需要一起看的内容放在一处。有主次时让人先认出重点，等权比较时让各项的视觉分量相近。侧栏和标题区按内容留空间，短导航可横排。",
       "example": "<div class=\"pds-columns\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\"><article class=\"pds-reading\"><h1>退潮以后，路从海里露出来</h1><p>潮水退到堤岸外，沿着石阶就能走到灯塔。</p><a class=\"pds-button\" href=\"#notes\">查看批注</a></article></main><aside id=\"notes\" data-pds-sidebar=\"notes\" data-pds-side=\"right\" aria-label=\"批注\">批注</aside></div>",
       "verification": "分别看两套主题下最先注意到的内容是否符合任务。空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
     },

@@ -121,6 +121,8 @@ class Baseline(unittest.TestCase):
         self.assert_delivery()
         notes = read(self.app/'DESIGN.md')
         self.assertIn('资料搜索和导出', notes)
+        self.assertIn('AGENTS.md', notes)
+        self.assertIn('--page', notes)
         self.assertIn('revision', notes)
         self.assertIn('baseline.version', notes)
         self.assertIn('releases/tag/v', notes)
@@ -165,6 +167,9 @@ class Baseline(unittest.TestCase):
         self.assertIn('--pds-button-height:40px', css)
         self.assertEqual(self.settings()['theme'], 'dark')
         self.assertEqual(self.settings()['palette'], palette)
+        direct = query('brief', '--pick', 'button', '--project', self.app)
+        self.assertTrue(direct['picks'][0]['materialConfigured'])
+        self.assertNotIn('visual', direct)
         brief = query('brief', '--list', '--project', self.app)
         self.assertEqual(brief['theme'], 'dark')
         self.assertEqual(brief['colors']['accent'], palette['accent']['dark'])
@@ -200,6 +205,10 @@ class Baseline(unittest.TestCase):
         source = 'import {EntryRow as Row} from "./ui";\nRow(item);\n// Row(other);'
         page.write_text(source, encoding='utf-8')
         before = snapshot(self.app)
+        direct = query('brief', '--pick', '连续阅读', '--project', self.app)
+        self.assertNotIn('reuse', direct)
+        self.assertNotIn('visual', direct)
+        self.assertIn('src/ui/index.js', self.project('brief', '--pick', 'button'))
         self.assertIn('src/ui/index.js', self.project('brief', '--list'))
         result = json.loads(self.project('inspect'))
         self.assertFalse(result['managed'])
@@ -273,6 +282,10 @@ class Baseline(unittest.TestCase):
         self.project('build', '--add', 'switch,52,53,checkbox,table')
         self.assertEqual([aliases.get(m, m) for m in self.settings()['materials']],
                          ['button', 'effect-52', 'effect-53', 'table'])
+        self.project('build', '--add', '12')
+        for layout in ('lead', 'equal'):
+            props = json.dumps(dict(items=['甲', '乙'], layout=layout))
+            self.assertIn(f'data-layout="{layout}"', self.project('render', '12', '--props', props))
         self.settings(materials=['button'])
         self.project('build')
         self.assertEqual(snapshot(self.app), original)
@@ -402,6 +415,8 @@ class Baseline(unittest.TestCase):
 
         with patch('project.compile_materials', side_effect=AssertionError('只读查询重编了项目')):
             self.assertEqual(lookup('inspect')['materials'], ['button', 'table'])
+            self.assertEqual(lookup('brief', '整页')['rules'], query('brief')['rules'])
+            self.assertEqual(lookup('brief', '--list')['visual'], query('brief', '--list')['visual'])
             self.assertEqual(lookup('brief', '工单列表')['theme'], 'dark')
             self.assertEqual(lookup('brief', 'U33')['id'], 'U33')
             self.assertIn('effect-09', {r['id'] for r in lookup('search', '导出')['results']})
@@ -786,6 +801,9 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertFalse(check('@media(forced-colors:active){'+overrides+'}', controls)['warnings'])
 
     def test_theme_images(self):
+        from pds_review import VISUAL_NOTE
+        from pds_session import EDGES
+
         self.app.mkdir()
         page = self.app/'index.html'
         chart = '<figure><svg class="hills" role="img" aria-label="收支趋势"><path d="M0 5L8 2"/></svg></figure>'
@@ -799,8 +817,17 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertFalse({'U24', 'U41', 'U42'} & set(good['ran']))
         self.assertEqual(good['level'], 'static-only')
         self.assertLess(list(good).index('remaining'), list(good).index('manual'))
-        for cue in ('局部修改', '交付', '最抢眼', '比较结果', '视觉主次未验证'):
-            self.assertIn(cue, good['remaining'])
+        # 有手测项不等于本轮在做整页。同一份页面不因加 --page 改写静态检查结果。
+        self.assertNotIn('visual', good)
+        self.assertEqual(good['remaining'].count('--page'), 1)
+        self.assertIn('局部修改', good['remaining'])
+        full = query('check', '--project', self.app, '--profile', 'offline', '--entry', page.name, '--page')
+        for cue in (VISUAL_NOTE, EDGES):
+            self.assertNotIn(cue, good['remaining'])
+            self.assertEqual(full['remaining'].count(cue), 1)
+        self.assertEqual(full['visual']['independent'], 'unverified')
+        for key in ('ran', 'manual', 'warnings'):
+            self.assertEqual(full[key], good[key])
         self.assertFalse(good['warnings'])
         filters = {'body[data-pds-theme="dark"] .hills': 'grayscale(1)',
                    'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
@@ -902,14 +929,27 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             if 'table' in required:
                 self.assertIn('U37', result['retest'])
         self.assertLessEqual({'table', 'effect-53'}, ids(query('search', args[-1])['results']))
-        weight = query('brief', '视觉权重')
-        self.assertIn('G02', weight['review'])
-        self.assertIn('U50', weight['retest'])
+        for term in ('主次按钮', '只替换主次按钮'):
+            local = query('brief', term)
+            self.assertIn('button', ids(local['materials']), term)
+            self.assertIn('G03', local['review'], term)
+            self.assertNotIn('G02', local['review'], term)
+            self.assertNotIn('U50', local['retest'], term)
+        self.assertIn('U24', query('brief', '首屏')['retest'])
         ledger = query('brief', '个人记账应用 月度收支汇总 支出分类 趋势图')
         self.assertIn('G02', ledger['review'])
         self.assertFalse(ledger['pages'])
         self.assertEqual(set(query('brief', '样板 刻度')['pages']), {'刻度'})
-        self.assertNotIn('effect-12', ids(query('search', '数据概览')['results']))
+        # 强调与并看都不预选版式。只有明确取用网格时才给出它的实现。
+        emphasis = ('突出主要结果', '并列比较', '主次引导', '视觉权重')
+        for term in (*emphasis, '概览', '数据概览'):
+            result = query('brief', term)
+            if term in emphasis:
+                self.assertIn('G02', result['review'], term)
+                self.assertIn('U50', result['retest'], term)
+            self.assertNotIn('effect-12', ids(query('search', term)['results']), term)
+            self.assertNotIn('effect-12', ids(result['materials']), term)
+        self.assertIn('effect-12', ids(query('brief', '网格')['materials']))
         self.assertEqual(ids(query('brief', '12')['materials']), {'effect-12'})
         self.assertEqual(ids(query('brief', '08')['materials']), {'effect-08'})
         self.assertEqual(ids(query('search', 'drag and drop')['results']), {'effect-55'})
@@ -917,15 +957,28 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         menu = query('describe', 'select', 'dropdown', '--summary')['materials']
         self.assertEqual([r['render'] for r in menu], ['select', 'dropdown'])
         layout, table = query('describe', 'page-layouts', 'table', '--example')
-        self.assertIn('describe 12 --example', layout['contract']['boundary'])
+        self.assertNotIn('describe 12', layout['contract']['boundary'])
         self.assertIn('data-pds-sidebar', query('describe', '侧栏')['contract']['boundary'])
         self.assertIn('pds-columns', layout['example'])
         self.assertIn('data-pds-table', table['example'])
 
     def test_knowledge_queries(self):
         from pds_knowledge import validate
+        from pds_local import marked
+        from pds_session import page_guidance
+
+        # 旧整页入口共用根指引。普通检索和分组取材不能触发整页复核。
+        note = marked(read(ROOT/'AGENTS.md'), 'brief')[1].strip()
+        for args in [(), ('整页',), ('样板 刻度',)]:
+            self.assertEqual(query('brief', *args)['rules'], [note])
+        for term in ('按钮', '工单列表', '整页中的按钮'):
+            self.assertEqual(query('brief', term)['rules'], [])
 
         menu = query('brief', '--list')
+        self.assertEqual(menu['visual'], page_guidance())
+        self.assertEqual(query('brief', '--list', '整页'), menu)
+        for group in ('构图', '创作', '控件'):
+            self.assertNotIn('visual', query('brief', '--list', group))
         self.assertCountEqual(menu['groups'], ['创作', '任务', '空间动效', '细节', '控件', '组合', '动效'])
         self.assertEqual(menu['options'], query('brief', '--list', '构图')['options'])
         self.assertCountEqual([item['id'] for item in menu['options']],
@@ -940,6 +993,9 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertTrue(row['text'].strip())
             self.assertNotIn(row['text'], str(menu))
         self.assertNotIn('visual', picked)
+        comparison, grid = query('brief', '--pick', '并列比较', '便当盒网格', '12')['picks']
+        self.assertNotEqual(comparison.get('material'), 'effect-12')
+        self.assertEqual(grid['material'], 'effect-12')
         variants = query('brief', '--pick', 'select', 'dropdown')['picks']
         self.assertEqual([row['render'] for row in variants], ['select', 'dropdown'])
         field, named = query('describe', 'field', '输入与搜索')
@@ -979,7 +1035,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertTrue(row['text'].strip())
         self.assertEqual([row['id'] for row in picked], all_uses)
         early_uses = uses(early['groups'])
-        self.assertEqual(len(early_uses), 14)
+        self.assertNotIn('12', early_uses)
+        self.assertIn('12', uses(['组织内容']))
         self.assertLess(set(early_uses), set(all_uses))
 
     def test_offline_kit(self):
@@ -1000,7 +1057,7 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         guide = read(kit/'README.md')
         self.assertIn('py -3', guide)
         self.assertIn('python3 -B', guide)
-        for args in [('U33',), ('--list', '构图'), ('--pick', '总量与构成', 'select', '批量选择')]:
+        for args in [('U33',), ('整页',), ('--list',), ('--list', '构图'), ('--pick', '总量与构成', 'select', '批量选择')]:
             self.assertEqual(cli('brief', *args, library=kit, script=WORKBUDDY), cli('brief', *args))
         self.init('button', library=kit)
         self.assert_delivery()

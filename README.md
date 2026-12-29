@@ -1,13 +1,13 @@
-# 同调 Common Tone · 3.0.0
+# 同调 Common Tone · 3.0.1
 
 同调是一套面向中文桌面应用的开源设计系统。我们把常用的控件和动效连同设计时的取舍一起整理出来，方便你和 AI 编程助手在不同项目中沿用熟悉的排版和操作方式。
 
 有些细节要放回具体的页面里才看得出用意。譬如读到一半收起目录，正文会随着栏宽的变化重新排版。我们希望读者能接着刚才那一段往下读，不必停下来重新找位置。
 
-**本地交付版，尚未公开发布。** 请使用随附的 `Personal-Design-System-3.0.0.zip`。线上示例和 GitHub 最新发布页可能仍是旧版。
+**本地交付版，尚未公开发布。** 请用随附的 `Personal-Design-System-3.0.1.zip`。线上示例和下载可能仍是旧版。
 
 <!-- pds:source -->
-[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
+[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
 
 [![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -38,7 +38,7 @@
 
 解压工具包时请保留 `.agents` 和 `.workbuddy` 两个隐藏目录。以下命令都在 `Personal-Design-System` 目录中运行，Windows 用户请将 `python3` 换成 `py -3`。
 
-命令末尾的 `../demo` 是准备新建的目录。如果上一级目录里已有 `demo` 文件夹，请先改用别的名字，例如 `../demo-2`。
+命令会新建 `../demo`。若已存在，请换个名字，例如 `../demo-2`。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo
@@ -177,14 +177,14 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 **只借鉴设计**，可以读[设计手册](个人设计系统/手册.md)和[经验与纠错](个人设计系统/经验与纠错.md)，也可以让助手从目录里挑出适用的经验，无须初始化项目。
 
-例如做书店月报，店长想看这个月卖了多少钱，各类书又占多少。先看账目，想好画面要让人一眼看清什么。`brief --list` 默认只展开五个构图选项。用 `--pick` 读“总量与构成”这一条，也可以跨组直接选多条，或沿用自己的构思。
+做书店月报时，店长想先知道本月卖了多少钱，再看各类书占多少。想好怎样让人一眼认出销售额，再按需取材。`brief --list` 默认列出五个构图选项。`--pick` 可只取“总量与构成”，也可跨组多选。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
 ```
 
-布局还可以调整时，用 `brief --list 空间动效` 查看分组。例如，临时查看另一层内容和停在某处比较两个版本，适合的交互就不同，用 `brief --list 对照` 可以查看这两种情境。具体操作可从 `brief --list 动效` 的八个场景中选，也可直接查 `brief --list 浏览图片`。
+定布局前用 `brief --list 空间动效` 看分组。例如，`brief --list 对照` 区分临时查看另一层内容和停下来比较两个版本。具体操作可从 `brief --list 动效` 的八个场景中选，也可直接查 `brief --list 浏览图片`。
 
 **接手已有项目**时，先读项目里的 `DESIGN.md` 和 `design/project.json`（如果有）。用 `inspect --project ../my-project` 查找组件定义和调用处。例如给列表补搜索框时，可以沿用助手上次为同类列表写的搜索框。
 
@@ -196,7 +196,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" 
 
 用 `brief U33` 可以查到开关尺寸的来由。要区分单选下拉框和操作菜单，用 `describe select dropdown --summary` 对照两者的用途。
 
-**看整页效果**时，让助手按正常尺寸看完整画面，比较预期重心和实际最抢眼的内容，调整后再看。细化前，助手先记下自己的观察。若当前工具能把同一张截图交给独立助手复核，就只附上任务和必要要求，等对方看过一次再对照意见。工具包本身不会自动发起委派，未能独立复核时应在交付中注明。
+**看整页效果**时，让助手按正常尺寸看完整视口。月报里，第一眼读到哪个数？最醒目的图形把视线引向哪里？若几家门店同等重要，有没有一家意外突出？首次打开、翻页和切换视图后，看看窗口下沿是否截断了一组数据。短结果尽量看全，长内容自然滚动。
+
+助手调整后复看，细化前记下自己的观察。若支持独立复核，只把同一张截图和任务要求交给另一位助手看一次，再对照意见。工具包不会自行委派。未做独立复核时，请在交付时说明。
 
 <details>
 <summary>新建设备点检页面</summary>
@@ -246,19 +248,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../my-project
 <details>
 <summary>给已有项目添加控件或升级版本</summary>
 
-给刚才的点检页面添加单选下拉框之前，请先[核对项目使用的版本和文件](个人设计系统/材料采用.md#来源与文件核对)，再到与项目匹配的工具包根目录运行以下命令。
+给点检页加单选下拉框，先[核对项目版本和文件](个人设计系统/材料采用.md#来源与文件核对)，再到匹配的工具包根目录运行以下命令。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my-project --add select
 ```
 
-`build` 会把下拉框加入原有的控件清单，合并重复项后更新 `design/` 目录下的文件。要把下拉框放到页面上，还需用 `render` 生成相应的代码。
+`build` 将下拉框加入控件清单，去重后更新 `design/`。再用 `render` 生成页面代码。
 
-旧版工具若没有 `--add` 选项，请按[继续开发](个人设计系统/材料采用.md#继续开发)一节的说明手动添加。需要重新获取原来的工具包时，可参阅[找回原构建](个人设计系统/材料采用.md#找回原构建)。
+旧版没有 `--add` 时可[手动添加](个人设计系统/材料采用.md#继续开发)。缺包时先[找回原构建](个人设计系统/材料采用.md#找回原构建)。
 
-采用 2.0 格式的项目无须升级也能跨版本查询和检查。旧项目继续使用原构建。主动升级时，原中性灰（`neutral`）项目的浅色外观会保留在项目色板中。旧偏好不会触发深色模式。
+2.0 格式的项目可沿用原构建，用新包查询和检查。主动升级会将旧中性灰（`neutral`）保留为项目浅色，旧偏好不会触发深色模式。
 
-在目标工具包根目录运行下面的命令预览差异。核对差异并备份本地修改后，加上 `--apply` 重新运行才会正式升级。
+在目标工具包根目录预览差异。核对并备份本地修改后，加 `--apply` 重跑即可升级。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
@@ -269,23 +271,21 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../
 <details>
 <summary>检查页面并制作离线 HTML 文件</summary>
 
-在工具包根目录运行以下命令，检查刚才的点检页面。
-
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --entry index.html
 ```
 
-`check` 会检查代码和配置，并列出[需要在浏览器里复查的内容](个人设计系统/材料采用.md#复查)。试用刚才的页面时，不妨将窗口缩到半屏，按 Tab 键把焦点移到“记录一台”上。按钮四周的焦点标记应当清晰可见，按下回车键后计数也应随之增加。
+`check` 核对代码和配置，整页加 `--page`。按[复查说明](个人设计系统/材料采用.md#复查)在浏览器里试用，必要时用 `review measure` 定位被截断的内容。将窗口缩到半屏，按 Tab 移到“记录一台”。焦点标记应清晰可见，按回车后计数应增加。
 
-要让人双击一个文件就能离线使用这个页面，可以用 `inline` 把所需的样式和脚本写进同一份 HTML 模板。命令默认将模板输出到终端，请将输出内容保存为 `../my-project/offline.html`。
+`inline` 将样式和脚本嵌入 HTML 模板。将终端输出保存为 `../my-project/offline.html`，即可双击离线使用。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py inline --project ../my-project --entry offline.html
 ```
 
-编辑模板时，把自己写的内容放在自动生成的区域之外。以后在命令末尾加上 `--apply` 就能单独[更新生成区域](个人设计系统/材料采用.md#单文件交付)，保留其余内容。
+把自写内容放在生成区外，之后加 `--apply` 即可单独[更新生成区](个人设计系统/材料采用.md#单文件交付)。
 
-用下面的命令检查文件后，还要双击打开它，确认离线时页面也能正常使用。
+检查后再双击文件，实测离线操作。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my-project --profile offline --entry offline.html

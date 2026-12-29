@@ -66,7 +66,7 @@ def arguments():
             p.add_argument('destination', nargs='?')
         elif name == 'brief':
             mode = p.add_mutually_exclusive_group()
-            mode.add_argument('query', nargs='?', help='沿用原关键词、编号和样板查询')
+            mode.add_argument('query', nargs='?', help='查关键词、编号或样板。留空或填“整页”可看整页要求')
             mode.add_argument('--list', nargs='?', const='', metavar='组',
                               help='按组列出适用情境，默认整页。另可查工程、规则、案例、全部、动效全部')
             mode.add_argument('--pick', nargs='+', metavar='标识', help='只取选中的正文，按空格分隔多个标识')
@@ -218,10 +218,9 @@ def brief(query, items, system, catalog, release, project):
         return dict(release, id=code, feedback=match[0].strip(), targets=record['targets'], checks=record['via'])
     config = project.config if project else {}
     sample = re.fullmatch(r'样板\s+(\S+)', query.strip())
-    # Keep the old response shape. A material or keyword lookup does not imply
-    # a whole-page task, so it must not request an independent visual review.
+    # A keyword inside a task description does not establish whole-page scope.
     rules = []
-    if not code or sample:
+    if code in ('', '整页') or sample:
         guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
         rules.append(marked(guide,'brief')[1].strip())
     if sample and sample[1] in catalog['covers']:

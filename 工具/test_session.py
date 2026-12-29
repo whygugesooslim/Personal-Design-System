@@ -51,13 +51,13 @@ class SessionTests(unittest.TestCase):
         temp.start()
         self.addCleanup(temp.stop)
 
-    def cli(self, *args, data=None):
+    def cli(self, *args, data=None, raw=False):
         env = dict(os.environ, TMPDIR=str(self.temp), TEMP=str(self.temp), TMP=str(self.temp),
                    CODEX_THREAD_ID=PARENT, TERM_PROGRAM='test', DSH_SHELL='', DSH_SESSION_ID='')
         proc = subprocess.run([sys.executable, '-S', '-B', CLI, *args], env=env,
                               input=json.dumps(data), encoding='utf-8', capture_output=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        return json.loads(proc.stdout)
+        return proc.stdout if raw else json.loads(proc.stdout)
 
     def check(self, *args):
         return self.cli('check', '--project', self.app, '--profile', 'offline',
@@ -74,11 +74,33 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(result['level'], 'static-only')
         self.assertEqual(result['visual']['independent'], 'unverified')
         self.assertIn('视觉主次未验证', result['remaining'])
-        self.assertNotIn('visual', self.check())
+        local = self.check()
+        self.assertNotIn('visual', local)
+        self.assertNotIn(VISUAL_NOTE, local['remaining'])
+        self.assertIn('局部修改', local['remaining'])
         page = self.check('--page')
         self.assertEqual(page['remaining'].count(VISUAL_NOTE), 1)
         self.assertEqual(page['visual']['author'], 'unknown')
-        self.assertEqual(self.check('--review', 'not-found')['visual']['image'], 'unknown')
+        missing = self.check('--review', 'not-found')
+        self.assertEqual(missing['visual']['image'], 'unknown')
+        for result in (page, missing):
+            self.assertNotIn('U24', result['ran'])
+            self.assertIn('U24', {entry['id'] for entry in result['manual']})
+            for cue in ('主体本身', '等权', '翻页', '切换', '程序定位', '自由滚动', 'review measure'):
+                self.assertIn(cue, result['remaining'])
+
+    def test_measure_is_only_an_optional_browser_expression(self):
+        guide = self.cli('review')
+        self.assertIn('page.evaluate', guide['measure'])
+        self.assertNotIn('querySelectorAll', str(guide))
+        self.assertIn('复看', guide['watch'])
+        self.assertIn('截断', guide['compare'])
+        selectors = dict(items='tbody tr[data-id="中文"]', actions="button[name='save']", text='article p')
+        script = self.cli('review', 'measure', '--items', selectors['items'], '--actions', selectors['actions'],
+                          '--text', selectors['text'], raw=True)
+        self.assertIn(json.dumps(selectors), script)
+        self.assertNotRegex(script, r'installGeometry|checkGeometry|\bPersonalDesign\b|\bfetch\(')
+        self.assertFalse(list(self.temp.iterdir()), '只查测量方式不建立复核任务或临时稿件')
 
     def test_palette_roles_and_business_colors_are_distinct(self):
         from pds_links import Site
@@ -107,6 +129,10 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(self.cli('review', 'prepare', *args, data=DATA)['status'], 'unavailable')
         request = self.cli('review', 'prepare', *args, '--via', 'codex', data=DATA)
         self.assertNotIn(PRIVATE, json.dumps(request, ensure_ascii=False))
+        prompt = request['request']['args']['message']
+        self.assertNotIn('只说最影响', prompt)
+        for cue in ('第一眼', '主体本身', '所在的区域', '截断', '必要操作'):
+            self.assertIn(cue, prompt)
         self.assertEqual(request['request']['args']['fork_turns'], 'none')
         self.assertEqual(request['status'], 'prepared')
         self.assertNotIn('request', self.cli('review', 'prepare', *args, '--via', 'codex', data=DATA))

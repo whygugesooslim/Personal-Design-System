@@ -80,9 +80,26 @@ export async function viewChecks(evaluate,name) {
       host.lastElementChild.remove();
       const after=api.measureView({},host);
       const clear=warn();
+      const box=host.firstElementChild, para=host.querySelector('p');
+      const read=()=>api.measureView({items:'.pds-reorder-item',text:'p'},host);
+      box.scrollTop=25;
+      para.style.cssText+=';overflow:hidden;height:48px';
+      const crossed=read();
+      box.style.height='100px';
+      box.scrollTop=50;
+      para.style.height='32px';
+      const aligned=read();
+      box.style.transform='scale(.8)';
+      box.scrollTop=25;
+      const scaled=read();
+      box.style.transform='';
       rows[1].style.position='fixed';
       rows[1].style.top='110vh';
-      return {before,covered,after,clear,outside:api.measureView({},host).focus.state};
+      const outside=api.measureView({},host).focus.state;
+      host.append(rows[1]);
+      rows[1].style.top=(document.documentElement.clientHeight-29)+'px';
+      const edge=api.measureView({actions:'button'},rows[1]);
+      return {before,covered,after,clear,outside,crossed,aligned,scaled,edge};
     } finally { host.remove(); }
   },name);
   const {before,after}=result;
@@ -92,6 +109,18 @@ export async function viewChecks(evaluate,name) {
   assert.deepEqual([before.focus.state,before.focus.centerHit,after.focus.state,result.outside],
     ['blocked',false,'full','outside']);
   assert.deepEqual([result.covered,result.clear],[1,0],'U46 覆盖焦点行时提示，移开后消失');
+  const {crossed,aligned,scaled,edge}=result;
+  assert.deepEqual(before.cuts.map(c=>[c.kind,c.index,c.inside,c.bottomCut.by,c.bottomCut.px]),
+    [['items',3,20,'container',30],['actions',3,20,'container',30]],'遮挡与完全屏外均不报裁切量');
+  assert.deepEqual(crossed.cuts.map(c=>[c.kind,c.index,c.line,c.topCut?.by,c.bottomCut?.by]),
+    [['items',1,undefined,'container',undefined],['items',3,undefined,undefined,'container'],
+     ['text',1,2,undefined,'container']]);
+  assert.equal(crossed.cuts[0].topCut.px,25);
+  assert.deepEqual(aligned.cuts,[],'完整行后还有下一行，不等于截字');
+  assert.equal(scaled.uncertain,true);
+  assert.deepEqual(scaled.cuts,[],'缩放容器不混用局部坐标与视口像素');
+  assert.equal(edge.actions[0].state,'partial');
+  assert.deepEqual(edge.cuts[0]?.bottomCut,{by:'viewport',px:21});
 }
 
 async function ticketExportAfterDetail({action,filter=''}) {

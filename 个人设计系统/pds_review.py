@@ -107,7 +107,7 @@ class Markup(HTMLParser):
 
 
 VISUAL_NOTE = ('整页交付时简述预期、第一眼看到的具体内容和比较结果，说明据此保留或调整了什么。'
-               '在完整视口中比较预期主体与全页最抢眼的其他内容，同组内再看主次或等权。'
+               '在正常尺寸的完整视口比较主体本身和全页最抢眼的其他内容，等权时看有无一项意外突出。'
                '仅打开截图不算比较。未比较须注明“视觉主次未验证”。')
 
 
@@ -137,7 +137,7 @@ class Review:
             manual.append(action)
         result = dict(level='static-only')
         if manual:
-            result['remaining'] = VISUAL_NOTE + '首次按 manual 实测，局部修改只查受影响处。'
+            result['remaining'] = '静态检查未验证外观和操作。首次按 manual 实测，局部修改只查受影响处。'
         result.update(ran=sorted(self.ran), warnings=self.warnings, manual=manual)
         return result
 
