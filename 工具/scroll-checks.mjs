@@ -12,13 +12,22 @@ export async function scrollChecks() {
     document.body.append(host);
     try {
       const grid = host.querySelector('.d-bento,.d-mas'), cards = [...grid.children];
-      const height = grid.offsetHeight, summary = document.createElement('p');
-      summary.textContent = '《城市里的河流》作者访谈，附沿岸步行路线和街区照片。';
-      cards.at(-1).append(summary);
+      const height = grid.offsetHeight, last = cards.at(-1), summary = document.createElement('p');
+      // A short paragraph can fit in the space already reserved by the lead item.
+      summary.textContent = '《城市里的河流》作者访谈，附沿岸步行路线和街区照片。' +
+        '作者沿着旧河道走了三年，从码头边的早市一路走到城南的铁路桥，记录下两岸街巷的变化。' +
+        '访谈结束后，读者可以跟随作者重走书中的一段路，带上老照片，看看当年的渡口如今在哪里。';
+      last.append(summary);
       check(grid.offsetHeight > height && cards.every(el =>
         el.getClientRects().length === 1 && rect(el).bottom <= rect(grid).bottom + 1), '长文本应撑开布局且卡片不跨栏');
+      const text = document.createRange(), box = rect(last);
+      text.selectNodeContents(summary);
+      const lines = [...text.getClientRects()];
+      check(summary.checkVisibility({visibilityProperty:true, opacityProperty:true}) && lines.length > 1 &&
+        lines.every(r => r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1) &&
+        summary.scrollHeight <= summary.clientHeight + 1, '追加的文字应完整显示在末卡内');
       check(id === 12 ? cards[0].offsetWidth > cards[1].offsetWidth : cards.some(el => el.offsetLeft !== cards[0].offsetLeft),
-        '主卡跨列或瀑布流分栏失效');
+        '主卡未宽于分项或瀑布流分栏失效');
     } finally { host.remove(); }
   });
   await test(13, async ({root, check, frame}) => {
