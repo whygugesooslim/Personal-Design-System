@@ -31,8 +31,12 @@ def stage_content(case):
     demo_prefix='pds-'+case['id']+'-'
     if case['number'] in [12,13,15,36,37,38,39,42,44,46,47,73]:
         node=html.fromstring(sequence_examples(demo=True,prefix=demo_prefix)[case['id']])
-        for frame in node.xpath('.//*[@class="pds-sequence"]'):frame.set('class','pds-sequence stage')
-        for controls in node.xpath('.//*[@class="pds-sequence-controls"]'):controls.set('class','pds-demo-controls')
+        if 'data-pds-sequence' in node.attrib:
+            for frame in node.xpath('./*[@class="pds-sequence"]'):frame.classes.add('stage')
+            for controls in node.xpath('./*[@class="pds-sequence-controls"]'):controls.set('class','pds-demo-controls')
+        else:
+            # A composite example includes its view switch and panels in a single stage.
+            node.classes.add('stage')
         return etree.tostring(node,encoding='unicode',method='html')
     if case['number'] in [41,43,48,54,58,59,60,63,64,65,66,67]:
         markup=feedback_examples(demo=True,prefix=demo_prefix)[case['id']]

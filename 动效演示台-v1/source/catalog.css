@@ -97,6 +97,10 @@ body.pds-catalog{
 .lab-scroll:focus-visible,.lab-rail:focus-visible,.lab-info-body:focus-visible{outline:1px solid var(--pds-muted);outline-offset:-2px;box-shadow:none}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--tile),100%),1fr));gap:0 var(--column-gap);align-items:start}
 .lab-card{min-width:0;position:relative;padding:18px 0 16px}
+.pds-demo>.book-sales.stage{height:auto;overflow:visible;border:0;background:none}
+.pds-catalog:not(.is-comparing) #cards>.lab-card:has(.book-sales){
+  grid-column:1/-1;justify-self:center;width:100%;max-width:var(--pds-page)
+}
 /* 同排共享标题、预览、操作、反馈和说明五行。反馈不参与按钮定位。 */
 @supports(grid-template-rows:subgrid){
   .pds-catalog:not(.is-comparing) #cards>.lab-card{
@@ -221,7 +225,8 @@ body.pds-catalog{
 #page-examples b{font-size:14px;color:var(--pds-ink);font-weight:600}
 #page-examples .pds-icon{margin-left:auto;width:16px;height:16px}
 #cards[data-single]{max-width:920px;margin-inline:auto}
-#cards[data-single]:has(> :not([hidden]) :is(.d-tabs,.d-seg,.d-count,.d-link,.d-cb,.book-sales)){max-width:580px}
+#cards[data-single]:has(> :not([hidden]) :is(.d-tabs,.d-seg,.d-count,.d-link,.d-cb)){max-width:580px}
+#cards[data-single]:has(> :not([hidden]) .book-sales){max-width:var(--pds-page)}
 @container previews (min-width:960px){
   .lab-results:has(#page-examples:not([hidden])){
     display:grid;grid-template-columns:clamp(380px,24%,580px) minmax(0,1fr);align-items:start;gap:var(--column-gap)
