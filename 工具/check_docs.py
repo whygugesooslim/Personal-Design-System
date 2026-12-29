@@ -18,7 +18,6 @@ READMES = ('README.md', 'README.en.md')
 SOURCE_KIB, PACKAGE_KIB = 152, 120
 ENTRIES = tuple(f'{host}/skills/personal-frontend/{file}' for host in ('.agents','.workbuddy')
                 for file in ('SKILL.md','scripts/pds.py','agents/openai.yaml'))
-GUIDES = ('手册.md','材料采用.md','经验与纠错.md')
 
 sys.path.insert(0, str(SYSTEM))
 from project import (TOOLS, compile_materials, ensure_current, license_text, load_json,
@@ -27,7 +26,7 @@ from pds_local import apply_files, inside, marked, write
 from pds_compile import PROJECT_DATA, entry_sources, inline_blocks
 from pds_links import Site, refresh_inline
 from pds_review import audit, stamp
-from preview import HOME_PAGES, SAMPLES, public_file, public_paths
+from preview import GUIDES, HOME_PAGES, SAMPLES, public_file, public_paths
 
 SAMPLE_DIRS = tuple(ROOT/'整页样板'/p['folder'] for p in SAMPLES.values() if 'folder' in p)
 

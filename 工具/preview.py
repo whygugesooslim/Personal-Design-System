@@ -25,6 +25,8 @@ SAMPLE_FILES={f"整页样板/{p['folder']}/{filename}" for p in SAMPLES.values()
 LOCAL_IMAGES={str(ROOT/'整页样板'/p['folder']/'index.html') for p in SAMPLES.values() if p.get('localImages')}
 
 HOME_PAGES = ('index.html', 'index.en.html')
+# The offline toolkit and the preview publish only these library guides.
+GUIDES = ('手册.md', '材料采用.md', '选材与项目维护.md', '页面接入与交互.md', '交付与复查.md', '经验与纠错.md')
 THEMES = json.loads(inside(ROOT, SOURCE/'system.json').read_text(encoding='utf-8'))['themes']
 HOME_IMAGES = {f'首页/{name}-{theme}.jpg'
                for name in ('reader','tickets','photos','poster','sales','motion')
@@ -42,9 +44,9 @@ def public_paths():
         'LICENSE', '动效演示台-v1/index.html', '动效演示台-v1/comparison.html',
         '动效演示台-v1/source/app.js', '动效演示台-v1/source/catalog.css',
         '动效演示台-v1/source/comparison.js', '个人设计系统/index.html',
-        '个人设计系统/source/handbook-cover.jpg', '个人设计系统/dist/effects.css', '个人设计系统/手册.md',
-        '个人设计系统/经验与纠错.md', '个人设计系统/材料采用.md',
+        '个人设计系统/source/handbook-cover.jpg', '个人设计系统/dist/effects.css',
     }
+    names.update('个人设计系统/'+name for name in GUIDES)
     names.update(f'{folder}/design/{file}' for folder in ('个人设计系统','动效演示台-v1')
                  for file in ('index.css','index.js','reference.html','project.json'))
     names.update('个人设计系统/dist/'+name for name in assets
