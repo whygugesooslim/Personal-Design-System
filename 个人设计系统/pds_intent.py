@@ -46,6 +46,41 @@ def control(item, text):
     return {}
 
 
+def uses(item):
+    """Yield one exact query and its contract per purpose, before merging implementations."""
+    if 'portable' in item:
+        for name in renderers(item):
+            yield name, control(item, name)
+        return
+    # 'field' already describes search. Other foundation IDs can also describe
+    # a surface without choosing one of its controls.
+    default = control(item, item['id'])
+    yield item['id'], default
+    for option in item.get('controls', ()):
+        if option is default:
+            continue
+        name = option.get('render')
+        # E-mail, date and password are different uses of the same input factory.
+        if not name or control(item, name) is not option:
+            name = option['terms'][0]
+        yield name, option
+
+
+def use_aliases(item, query, option):
+    """Literal names only. A search intent can describe several unrelated purposes."""
+    if 'portable' in item:
+        labels = [n for n in titles(item) if n and control(item, n) == option]
+        if query in item['portable'].get('variants', {}):
+            labels.extend(item.get('direct', ()))
+        return labels
+    labels = [item['name']] if query == item['id'] else []
+    labels.extend(option.get('aliases', ()))
+    labels.extend(option.get('terms', ()))
+    if option.get('factory') and control(item, option['factory']) is option:
+        labels.append(option['factory'])
+    return labels
+
+
 def lookup(items, text, *, explicit=False):
     """Installation accepts IDs, material names and renderer aliases only."""
     term = key(text)

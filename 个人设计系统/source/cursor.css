@@ -1,7 +1,10 @@
-.pds-material .d-cursor{position:relative;cursor:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4nGNgGAWjYBSMAggAAAQQAAFVN1rQAAAAAElFTkSuQmCC") 0 0, none;overflow:hidden;isolation:isolate;background:var(--stage);user-select:none;-webkit-user-select:none}
-.pds-material:has(.d-cursor){cursor:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4nGNgGAWjYBSMAggAAAQQAAFVN1rQAAAAAElFTkSuQmCC") 0 0, none;user-select:none;-webkit-user-select:none}
+.pds-material .d-cursor{position:relative;overflow:hidden;isolation:isolate;background:var(--stage);user-select:none;-webkit-user-select:none}
+/* 圆点实际接管后再隐藏原生指针；未挂载、取消或销毁时恢复默认。 */
+.pds-material .d-cursor:where(.pointer-inside),.pds-material:has(.d-cursor:where(.pointer-inside)){cursor:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4nGNgGAWjYBSMAggAAAQQAAFVN1rQAAAAAElFTkSuQmCC") 0 0, none;user-select:none;-webkit-user-select:none}
 .pds-material .d-cursor.pointer-inside .cur{opacity:1;visibility:visible;z-index:2}
 .pds-material .d-cursor .cur{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;corner-shape:round;background:var(--pds-cursor-blend-source);
+    /* Keep the original difference source. Give the edge contrast on dark backgrounds. */
+    box-shadow:inset 0 0 0 1.5px light-dark(transparent,var(--pds-muted));
     mix-blend-mode:difference;pointer-events:none;will-change:transform;opacity:0;visibility:hidden;transform:translate(-50%,-50%);
     transition:width .2s var(--ease),height .2s var(--ease)}
 .pds-material .d-cursor.press .cur{width:30px;height:30px}
@@ -10,11 +13,11 @@
 .pds-material .d-cursor *{cursor:inherit}
 html[data-motion=reduced] .pds-material .d-cursor{cursor:auto}
 html[data-motion=reduced] .pds-material .d-cursor .cur{display:none}
-@media(prefers-reduced-motion:reduce){.pds-material .d-cursor{cursor:auto}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.pds-material .d-cursor{cursor:auto}
 .pds-material .d-cursor .cur{display:none}
 }
 html[data-motion=reduced] .pds-material:has(.d-cursor){cursor:auto}
-@media(prefers-reduced-motion:reduce){.pds-material:has(.d-cursor){cursor:auto}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.pds-material:has(.d-cursor){cursor:auto}
 }
 
 .pds-material-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.pds-material [data-material-content]{position:relative;z-index:1;max-width:100%;overflow-wrap:anywhere}

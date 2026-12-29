@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
-<style id="personal-frontend-2.2.0">
-/* pds:css 7ea3a81f54533d6165e95305 */
+<style id="personal-frontend-3.0.0">
+/* pds:css f5e6d5259eeac44586ea2090 */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="kedu"]){
   --pds-canvas:#f8f4ef;
@@ -15,15 +15,20 @@
   --pds-ink:#362a25;
   --pds-muted:#735f55;
   --pds-accent:#94492e;
+  --pds-on-accent:#fffdf9;
   --pds-primary:#91492f;
+  --pds-on-primary:#fffdf9;
   --pds-soft:#f1dfd3;
   --pds-stage:#f8f7f4;
   --pds-stage-line:#e8e4de;
   --pds-hover:rgb(70 50 34 / .035);
   --pds-checked:#f5efe9;
-  --pds-switch-off:#cabdb3;
+  --pds-switch-off:#97887d;
+  --pds-switch-thumb:#ffffff;
+  --pds-switch-thumb-on:#ffffff;
   --pds-line:#e2d4ca;
   --pds-search-line:#9d887a;
+  --pds-search-fill:#ffffff;
   --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -62,23 +67,25 @@
   --pds-shadow-rest:0 1px 2px rgba(41,41,41,.04), 0 3px 8px rgba(41,41,41,.025);
   --pds-shadow-focus:0 1px 3px rgba(41,41,41,.04), 0 5px 14px rgba(41,41,41,.045);
   --pds-danger:#9e443b;
+  --pds-on-danger:#fffdf9;
   --pds-danger-soft:#f5e9e5;
   --pds-success:#484848;
-  --pds-warning:#846322;
+  --pds-warning:#805f20;
   --pds-celebration-coral:#D33A1E;
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
   --pds-control-track:#eadfd7;
+  --pds-segment-fill:#ffffff;
   --pds-button-line:#00000000;
   --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
-  --pds-button-face-press:linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb);
+  --pds-button-face-press:linear-gradient(180deg, rgb(71 33 0 / .11), rgb(71 33 0 / .04) 70%, rgb(71 33 0 / .015));
   --pds-button-shadow:0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03);
   --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035);
   --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85);
   --pds-button-primary-face:linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%);
-  --pds-button-primary-face-press:linear-gradient(180deg, #69311f, #823f28 60%, #9d5539);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .27), rgb(0 0 0 / .1) 60%, rgb(255 255 255 / .065));
   --pds-button-primary-shadow:0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17);
   --pds-button-primary-shadow-hover:0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20);
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
@@ -147,7 +154,8 @@
 }
 
 /* Shared language. Prefix keeps adoption from restyling unrelated host UI. */
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds{font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds{color-scheme:light;font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds[data-pds-theme="dark"]{color-scheme:dark}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds *,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds *::before,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds *::after{box-sizing:border-box}
 /* 连续圆角。基准半径表示圆弧段半径，CSS 的超椭圆半轴另算。
    按试样的曲率渐变段 43% 拟合。内外用同一曲线，内层的两条半轴同步扣除留白。 */
@@ -168,6 +176,7 @@
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(h1,h2,h3,h4,h5,h6){letter-spacing:0;animation:none;transform:none}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(h1,h2,h3,h4,h5,h6,.pds-title){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(button,input,select,textarea){font:inherit;color:inherit}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(input,textarea)::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible{outline:none;box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds [hidden]{display:none!important}
@@ -188,7 +197,7 @@
 }
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds [data-pds-theme-picker] button::before{width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--pds-swatch)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds [data-pds-theme-picker] button::after{
-  width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;
+  width:5px;height:9px;border:solid var(--pds-on-accent);border-width:0 1.6px 1.6px 0;
   transform:translateY(-1px) rotate(45deg);opacity:0;transition:opacity var(--pds-feedback) var(--pds-ease)
 }
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds [data-pds-theme-picker] button[aria-checked=true]::after{opacity:1}
@@ -217,7 +226,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):where(.pds .pds-button):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds :is(.pds-button--primary,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
+  color:var(--pds-on-primary);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
   --pds-button-shadow:var(--pds-button-primary-shadow);
@@ -226,9 +235,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 }
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds .pds-button:where([aria-expanded=true]:not(.pds-button--quiet,.pds-button--primary,[aria-pressed=true])){--pds-button-fill:var(--pds-button-fill-open)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds [data-pds-danger-confirm] :is(.pds-button--danger,.btn--danger){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-danger);
+  color:var(--pds-on-danger);--pds-button-fill:var(--pds-danger);
   --pds-button-face:var(--pds-button-primary-face);
-  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .26),transparent 82%) var(--pds-danger);
+  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .15),transparent 82%);
 }
 /* 24 的近远投影与 31 的光向反转。内凹面独立渐显，外阴影同时收回。 */
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds .pds-button:not(.pds-button--quiet)::before{
@@ -295,7 +304,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 /* choice-disclosure:start */
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkbox{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);min-height:var(--pds-choice-height);max-width:100%;cursor:pointer;font-size:var(--pds-control-font);line-height:1.6}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkbox input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--pds-choice-size);height:var(--pds-choice-size);margin:0;opacity:0;cursor:inherit}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-paper);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-on-accent);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkmark .pds-check-frame{fill:var(--pds-paper);stroke:var(--pds-control-line);stroke-width:1.3;rx:calc(var(--pds-radius-control) / 3);transition:fill var(--pds-feedback) var(--pds-ease),stroke var(--pds-feedback) var(--pds-ease)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-checkmark path{stroke-width:1.8;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--pds-indicator) var(--pds-ease)}
 @keyframes pds-check-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -337,13 +346,12 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-field:has(>input[type=search]){
-  background:#fff;gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
+  background:var(--pds-search-fill);gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
 }
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-field:has(>input[type=search]):hover{border-color:var(--pds-muted)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-field:has(>input[type=search]):focus-within{border-color:var(--pds-accent)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds[data-pds-focus=keyboard] .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>input[type=search]{appearance:none;flex:1;padding:0;border-radius:0;color:var(--pds-ink);font-size:var(--pds-control-font)}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>input::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>input::-webkit-search-cancel-button,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>input::-webkit-search-decoration{appearance:none;display:none}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>.pds-icon{width:17px;height:17px;flex:none}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-search>kbd{font:500 12px/1.5 var(--pds-font);white-space:nowrap;color:var(--pds-muted)}
@@ -374,12 +382,13 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-chip{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--pds-line);border-radius:999px;corner-shape:round;font-size:12px;line-height:1.5;color:var(--pds-muted);background:transparent}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-panel{padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper)}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):where(.pds-panel) .pds-panel{border-radius:var(--pds-corner-nested)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs button{flex:none;height:var(--pds-tabs-height);white-space:nowrap;padding:var(--pds-tabs-pad-y) var(--pds-tabs-pad-x);border:0;background:transparent;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);font-size:var(--pds-field-font);color:var(--pds-muted);cursor:pointer}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs button[aria-selected=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs button:focus-visible{outline:none}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-segment button:focus-visible,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-tabs [data-indicator]{position:absolute;bottom:0;left:0;height:2px;background:var(--pds-accent);pointer-events:none;transition:transform var(--pds-indicator) var(--pds-ease),width var(--pds-indicator) var(--pds-ease)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
@@ -399,7 +408,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):is(.pds-segment,.pds-content-segment)>[data-indicator]{
   position:absolute;left:0;top:0;
   translate:var(--pds-selection-inset) var(--pds-selection-inset);
-  background:#fff;box-shadow:var(--pds-shadow-rest);pointer-events:none
+  background:var(--pds-segment-fill);box-shadow:var(--pds-shadow-rest);pointer-events:none
 }
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-notice{padding:12px 16px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--pds-stage);font-size:14px}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
@@ -585,6 +594,7 @@ button:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page>h1,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-nav a[aria-current]{color:var(--pds-ink);text-decoration:none}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-nav.pds-tabs>a:focus-visible{box-shadow:var(--pds-focus-inset);outline-offset:-2px}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page code{font-family:var(--pds-mono);font-size:var(--pds-caption);overflow-wrap:anywhere}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-reading{max-width:var(--pds-measure)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-reading>h2{margin-top:var(--pds-space-12);font-size:var(--pds-heading)}
@@ -621,7 +631,10 @@ button:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-breadcrumb [aria-current],:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
-@media(forced-colors:active){:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
+@media(forced-colors:active){
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds .pds-page-nav.pds-tabs>a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+}
 @media(max-width:800px){
   :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page{padding:var(--pds-space-6) var(--pds-gutter-small)}
   :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-task-grid{grid-template-columns:minmax(0,1fr)}
@@ -681,9 +694,9 @@ button:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-radio label:has(:disabled){opacity:.55;cursor:default}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:var(--pds-switch-thumb);box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch>input:checked+.pds-switch-track{background:var(--pds-accent)}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch>input:checked+.pds-switch-track>i{transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch>input:checked+.pds-switch-track>i{background:var(--pds-switch-thumb-on);transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch>input:focus-visible+.pds-switch-track{box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-switch:has(input:disabled),:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-accordion button:disabled,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-tabs button:disabled,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment button:disabled{opacity:.5;cursor:default}
 @media(max-width:400px){:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-tabs>.bar>button{padding-inline:12px}:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-content-segment>button{padding-inline:22px}}
@@ -704,7 +717,7 @@ button:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-layer[popover]::backdrop{background:transparent;pointer-events:none}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-layer[hidden],:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-status[hidden]{display:none!important}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer{pointer-events:auto}
-:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-scrim{position:absolute;inset:0;background:rgba(41,41,41,.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-scrim{position:absolute;inset:0;background:rgba(var(--pds-shadow-rgb),.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-scrim{opacity:1}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay-surface{position:absolute;z-index:1;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:100%;overflow:hidden;overscroll-behavior:contain;font-size:15px;line-height:1.6;pointer-events:none}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{pointer-events:auto}
@@ -842,7 +855,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk .shim{background:var(--pds-line);position:relative;overflow:hidden}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk .shim::after{content:"";position:absolute;inset:0;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+    opacity:.65;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--pds-paper) 65%,white),transparent);
     transform:translateX(-100%);animation:pds-effect-sh 1.4s infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-sh{to{transform:translateX(100%)}}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk.done .shim::after{animation:none;opacity:0}
@@ -893,7 +906,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-badge .bell{position:relative;color:var(--pds-ink);width:var(--pds-button-height);height:var(--pds-button-height);border-radius:50%;corner-shape:round;border:1px solid var(--line);
     background:var(--card);display:grid;place-items:center;cursor:pointer}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;corner-shape:round;
-    background:var(--red);color:#fff;font-style:normal;font-family:var(--mono);font-size:9px;
+    background:var(--red);color:var(--pds-on-accent);font-style:normal;font-family:var(--mono);font-size:9px;
     display:grid;place-items:center;padding:0 4px;transition:transform .18s var(--ease)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-badge .bd.bump{transform:scale(1.28)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk .av{border-radius:12px;corner-shape:var(--pds-corner-profile)}
@@ -921,35 +934,80 @@ html[data-motion=reduced] :where(.pds[data-pds-project="kedu"],.pds[data-pds-pro
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-ring svg{max-width:100%;height:auto}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-feedback .d-sk[data-simple]>.av{display:none}
 
-.pds[data-pds-project="kedu"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
-.pds[data-pds-project="kedu"][data-pds-theme="neutral"]{
-  --pds-canvas:#f7f7f7;
-  --pds-paper:#fefefe;
-  --pds-ink:#292929;
-  --pds-muted:#636363;
-  --pds-accent:#484848;
-  --pds-primary:var(--pds-ink);
-  --pds-soft:#ececec;
-  --pds-stage:#f7f7f7;
-  --pds-stage-line:#e6e6e6;
-  --pds-hover:rgb(30 30 30 / .035);
-  --pds-checked:#f1f1f1;
-  --pds-switch-off:#c2c2c2;
-  --pds-line:#dadada;
-  --pds-search-line:#8d8d8d;
-  --pds-control-line:#858585;
-  --pds-control-track:#e2e2e2;
-  --pds-button-fill:#f9f9f9;
-  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
-  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
-  --pds-button-fill-open:#ededed;
+.pds[data-pds-project="kedu"]{
+  --pds-trend-sales:#a64d2d;
+  --pds-trend-orders:#466889;
+  --pds-trend-price:#926024;
+  --pds-trend-books:#795a7c;
+  --pds-change-up:#a64d2d;
+  --pds-change-down:#466889;
+  --pds-mix-1:#ad5b39;
+  --pds-mix-2:#5b7894;
+  --pds-mix-3:#c38e47;
+  --pds-mix-4:#8b6b83;
+  --pds-mix-5:#ad9886;
 }
-.pds[data-pds-project="kedu"] [data-pds-theme-picker] [data-value="neutral"]{--pds-swatch:#535257;}
+.pds[data-pds-project="kedu"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#94492e;}
+.pds[data-pds-project="kedu"][data-pds-theme="dark"]{
+  --pds-canvas:#191715;
+  --pds-paper:#24211f;
+  --pds-ink:#f3ece4;
+  --pds-muted:#bdb0a6;
+  --pds-accent:#efa982;
+  --pds-on-accent:#2b1912;
+  --pds-primary:#db9069;
+  --pds-on-primary:#2b1912;
+  --pds-soft:#513429;
+  --pds-stage:#201d1b;
+  --pds-stage-line:#403933;
+  --pds-hover:rgb(255 232 211 / .055);
+  --pds-checked:#392d27;
+  --pds-switch-off:#796e67;
+  --pds-switch-thumb:#f3ece4;
+  --pds-switch-thumb-on:#2b1912;
+  --pds-line:#423b36;
+  --pds-search-line:#8e7c70;
+  --pds-search-fill:#302b27;
+  --pds-control-line:#88796f;
+  --pds-shadow-rgb:0,0,0;
+  --pds-shadow-rest:0 1px 2px rgb(0 0 0 / .16), 0 3px 8px rgb(0 0 0 / .105);
+  --pds-shadow-focus:0 1px 3px rgb(0 0 0 / .19), 0 5px 14px rgb(0 0 0 / .16);
+  --pds-danger:#f19b90;
+  --pds-on-danger:#301713;
+  --pds-danger-soft:#482825;
+  --pds-success:#d5c8be;
+  --pds-warning:#dfba7c;
+  --pds-control-track:#37312d;
+  --pds-segment-fill:#49413b;
+  --pds-button-fill:#36312e;
+  --pds-button-face:linear-gradient(180deg, rgb(255 248 240 / .075), transparent 95%);
+  --pds-button-face-press:linear-gradient(180deg, rgb(0 0 0 / .22), rgb(0 0 0 / .07) 70%, rgb(255 248 240 / .03));
+  --pds-button-shadow:0 1px 2px rgb(0 0 0 / .21), 0 2px 6px -2px rgb(0 0 0 / .19);
+  --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .25), 0 3px 7px -2px rgb(0 0 0 / .26);
+  --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .28), inset 0 4px 7px -3px rgb(0 0 0 / .20), inset 0 -2px 4px rgb(255 244 235 / .055);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .16), rgb(0 0 0 / .06) 60%, rgb(255 255 255 / .08));
+  --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .27), inset 0 6px 9px -4px rgb(0 0 0 / .17), inset 0 -3px 5px -2px rgb(255 255 255 / .17);
+  --pds-button-fill-open:#463932;
+  --pds-neumorphic-rest:8px 8px 18px rgb(0 0 0 / .34), -8px -8px 18px rgb(255 241 228 / .055);
+  --pds-neumorphic-pressed:inset 6px 6px 14px rgb(0 0 0 / .34), inset -6px -6px 14px rgb(255 241 228 / .055);
+  --pds-trend-sales:#e8a17b;
+  --pds-trend-orders:#98b8d7;
+  --pds-trend-price:#dcba7b;
+  --pds-trend-books:#c7a5c4;
+  --pds-change-up:#e8a17b;
+  --pds-change-down:#98b8d7;
+  --pds-mix-1:#ce8866;
+  --pds-mix-2:#7995b2;
+  --pds-mix-3:#c9a369;
+  --pds-mix-4:#aa88a4;
+  --pds-mix-5:#98816f;
+}
+.pds[data-pds-project="kedu"] [data-pds-theme-picker] [data-value="dark"]{--pds-swatch:#efa982;}
 /* /pds:css */
 </style>
 <style id="page-layout">
 html,body,h1,h2,h3,h4,p,figure,dl,dd,ul {margin:0}
-html {color-scheme:light}
+html:has(>body[data-pds-theme=dark]){color-scheme:dark}
 body.pds {
   --serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
   --hairline:1px solid var(--pds-line);
@@ -994,18 +1052,12 @@ body.pds .pds-overlay-actions{margin:0;padding-top:15px;border-top:var(--hairlin
 @media(prefers-reduced-motion:reduce){
   body.pds *:not(.pds-overlay-surface),body.pds *::before,body.pds *::after {scroll-behavior:auto!important}
 }
-/* 指标颜色贯穿数字、趋势和日序列。品类与渠道在两套主题下都保留色差。 */
+/* 图表、构成与环比的颜色按用途定义在 project.palette。 */
 body.pds {
-  --series-0:#ae4c27;--series-1:#486c92;--series-2:#a66822;--series-3:#795a7c;
-  --part-0:#b8532d;--part-1:#56779a;--part-2:#d99949;--part-3:#886a8a;--part-4:#baa795;
   --g:clamp(26px,3.4vw,92px);
   --mast:82px;
   --seam:clamp(26px,4vh,74px);
   --foot:clamp(66px,8.5vh,110px);
-}
-body.pds[data-pds-theme=neutral] {
-  --series-0:#344e70;--series-1:#ab593c;--series-2:#956028;--series-3:#73597e;
-  --part-0:#415e83;--part-1:#ba674a;--part-2:#d9a557;--part-3:#93799b;--part-4:#adaab5;
 }
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .frame{width:90%;margin-inline:auto}
@@ -1031,7 +1083,7 @@ body.pds[data-pds-theme=neutral] {
 }
 #trend{grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;min-width:0;
   border-bottom:var(--hairline);padding:clamp(12px,2.5vh,36px) 0 clamp(18px,3.5vh,62px);
-  --prior:color-mix(in srgb,var(--ink) 52%,var(--paper))
+  --prior:color-mix(in srgb,var(--ink) 63%,var(--paper))
 }
 #visuals header{gap:11px}
 #visuals h2{font-size:19px;font-weight:610;white-space:nowrap}
@@ -1060,8 +1112,8 @@ body.pds[data-pds-theme=neutral] {
 .delta,.change{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
 .delta{color:var(--dim)}
 .change{gap:3px;font-weight:550;color:var(--ink)}
-.change[data-dir=up]{color:var(--series-0)}
-.change[data-dir=down]{color:var(--series-1)}
+.change[data-dir=up]{color:var(--pds-change-up)}
+.change[data-dir=down]{color:var(--pds-change-down)}
 .change svg{width:1em;height:1em;stroke-width:2}
 .change[data-dir=down] svg{transform:scaleY(-1)}
 .spark{grid-area:2/2/4/3;place-self:center end;min-width:0;width:min(100%,7.5vw);height:clamp(42px,6.5vh,94px);color:var(--tone)}
@@ -1084,11 +1136,16 @@ body.pds[data-pds-theme=neutral] {
 .measure:has([aria-pressed=true]) .change{font-size:clamp(23px,2.1vw,42px);line-height:1.1;letter-spacing:-.03em}
 .measure:has([aria-pressed=true]) .spark{display:none}
 #probe{cursor:crosshair;position:absolute;touch-action:pan-y}
-#probe:focus-visible{outline-offset:5px}
+#probe:focus-visible{box-shadow:none}
+/* 取点范围只到坐标轴，焦点框给峰值与轴外日期留出空间。 */
+.plot:has(#probe:focus-visible)::after{
+  content:'';position:absolute;inset:8px -8px -8px;pointer-events:none;
+  box-shadow:var(--pds-focus-ring);border-radius:var(--radius)
+}
 .guide{pointer-events:none;position:absolute;width:1px;height:100%;background:color-mix(in srgb,var(--ink) 24%,transparent)}
 .guide i{position:absolute;left:50%;width:11px;height:11px;border-radius:50%;border:2px solid var(--paper);background:var(--tone);transform:translate(-50%,-50%);box-shadow:var(--pds-shadow-rest)}
 .guide i+i{background:var(--prior)}
-.tip{position:absolute;pointer-events:none;top:6px;min-width:184px;line-height:1.85;padding:13px 16px;background:var(--paper);border:var(--hairline);box-shadow:0 7px 26px rgb(46 35 25/.095);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);font-size:13px}
+.tip{position:absolute;pointer-events:none;bottom:40px;min-width:184px;line-height:1.85;padding:13px 16px;background:var(--paper);border:var(--hairline);box-shadow:var(--pds-shadow-focus);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);font-size:13px}
 .tip>b{display:block;margin-bottom:4px;font-size:14px}
 .tip strong{margin-left:auto;padding-left:15px;font-weight:570}
 #mix{
@@ -1138,7 +1195,7 @@ body.pds .pds-table-wrap{border:0;border-radius:0}
 #records tbody td:first-child{font-weight:530}
 #records .share{display:flex;align-items:center;gap:15px;justify-content:end}
 #records .share>i{flex:none;background:var(--pds-control-track);width:clamp(70px,8.7vw,210px);height:6px;border-radius:99px}
-#records .share i b{display:block;height:100%;border-radius:inherit;background:var(--series-0)}
+#records .share i b{display:block;height:100%;border-radius:inherit;background:var(--pds-trend-sales)}
 #records .share span{width:4.1em}
 #records .more{width:38px;padding-inline:0 16px}
 .more svg{width:15px;height:15px;vertical-align:middle;color:var(--dim);transform:rotate(-90deg)}
@@ -1147,6 +1204,7 @@ body.pds .pds-table-wrap{border:0;border-radius:0}
 footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 32px}
 #detail{--pds-overlay-drawer-width:clamp(424px,33vw,560px);--pds-drawer-min:332px}
 #detail .pds-overlay-surface{padding:30px;gap:22px}
+#detail .pds-overlay-content{margin:-10px;padding:10px}
 .detail-body>p{margin-bottom:20px;color:var(--dim)}
 .detail-stats{display:grid;grid-template-columns:1fr 1fr;gap:23px 16px;border-block:var(--hairline);padding:22px 0;margin-bottom:25px}
 .detail-stats dt{color:var(--dim);font-size:13px}
@@ -1188,7 +1246,15 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   #records th button{gap:2px}
 }
 @media(prefers-reduced-motion:reduce){.ring path,.key-row{transition:none!important}}
-@media(forced-colors:active){.ring path{stroke:CanvasText}.dot{outline:1px solid CanvasText}#chart .line{stroke:CanvasText}#chart text{fill:CanvasText}}
+@media(forced-colors:active){
+  #probe:focus-visible{outline:none!important}
+  .plot:has(#probe:focus-visible)::after{outline:2px solid Highlight}
+  .ring path,#chart .line,#chart .line.prior{stroke:CanvasText}
+  .dot{outline:1px solid CanvasText}
+  #chart text,#chart text.peak,.spark rect{fill:CanvasText}
+  #chart text.peak{stroke:Canvas}
+  #chart use{display:none}
+}
 
 #records .lk{height:42px}
 </style>
@@ -1201,7 +1267,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
       <span class="vbar"></span><span>折页书店</span>
     </div>
     <div class="actions"><span class="pds-select-wrap"><select class="pds-select" aria-label="门店" id="store"><option value="all">全部门店</option><option value="0">湖滨店</option><option value="1">文昌路店</option><option value="2">南山店</option><option value="3">东街店</option><option value="4">艺文中心店</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span><span class="pds-select-wrap"><select class="pds-select" aria-label="分析月份" id="month"><option value="11">2026 年 11 月</option><option value="10">2026 年 10 月</option><option value="9">2026 年 9 月</option><option value="8">2026 年 8 月</option><option value="7">2026 年 7 月</option><option value="6">2026 年 6 月</option><option value="5">2026 年 5 月</option><option value="4">2026 年 4 月</option><option value="3">2026 年 3 月</option><option value="2">2026 年 2 月</option><option value="1">2026 年 1 月</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon pds-select-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></div>
-    <div class="tools"><div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div><span class="vbar"></span><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="rules"><button class="pds-button pds-button--quiet" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="rules-panel" aria-label="统计口径"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.3" /></svg><span data-pds-sweep>统计口径</span></button><div class="pds-anchor-panel" id="rules-panel" data-anchor-panel popover="manual" role="dialog" aria-label="统计口径" hidden aria-hidden="true" tabindex="-1"><b>统计口径</b><p>每笔演示订单只计入一个门店、品类和渠道，销售额按实收金额汇总。客单价为销售额除以订单数。</p>
+    <div class="tools"><div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="clay" aria-checked="true" tabindex="0">陶土浅色</button><button type="button" role="radio" data-value="dark" aria-checked="false" tabindex="-1">陶土深色</button></div></div><span class="vbar"></span><div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="rules"><button class="pds-button pds-button--quiet" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="rules-panel" aria-label="统计口径"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.3" /></svg><span data-pds-sweep>统计口径</span></button><div class="pds-anchor-panel" id="rules-panel" data-anchor-panel popover="manual" role="dialog" aria-label="统计口径" hidden aria-hidden="true" tabindex="-1"><b>统计口径</b><p>每笔演示订单只计入一个门店、品类和渠道，销售额按实收金额汇总。客单价为销售额除以订单数。</p>
 <p>环比按完整自然月计算。趋势图以本月的日期为准，上月没有的日期留空。从每月 1 日起每 7 天算一周，月底不足 7 天也算一周。</p>
 <p>导出的文件按天列出所选月份和门店的分类明细。给下方表格重新排序不会改变导出顺序。</p><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
       <button class="pds-button pds-button--primary" id="export" data-pds-result="notice"><svg class="pds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出数据</button>
@@ -1212,28 +1278,28 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
   <h1 class="sr">折页书店经营概览</h1>
   <section id="visuals" aria-label="经营图表">
     <section id="metrics" aria-label="核心指标，选择指标查看趋势">
-      <div class="measure" data-metric="sales" style="--tone:var(--series-0)">
+      <div class="measure" data-metric="sales" style="--tone:var(--pds-trend-sales)">
         <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="true" aria-label="查看销售额趋势"></button>
         <span class="metric-name">销售额<span>（元）</span></span>
         <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-sales" aria-label="销售额" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>销售额</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
         <div class="delta"></div>
         <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
       </div>
-      <div class="measure" data-metric="orders" style="--tone:var(--series-1)">
+      <div class="measure" data-metric="orders" style="--tone:var(--pds-trend-orders)">
         <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看订单数趋势"></button>
         <span class="metric-name">订单数<span>（单）</span></span>
         <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-orders" aria-label="订单数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>订单数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
         <div class="delta"></div>
         <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
       </div>
-      <div class="measure" data-metric="price" style="--tone:var(--series-2)">
+      <div class="measure" data-metric="price" style="--tone:var(--pds-trend-price)">
         <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看客单价趋势"></button>
         <span class="metric-name">客单价<span>（元）</span></span>
         <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-price" aria-label="客单价" data-value="0" data-from="0" data-decimals="2" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0.00</b><span>客单价</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
         <div class="delta"></div>
         <svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
       </div>
-      <div class="measure" data-metric="books" style="--tone:var(--series-3)">
+      <div class="measure" data-metric="books" style="--tone:var(--pds-trend-books)">
         <button class="measure-pick" type="button" aria-controls="trend" aria-pressed="false" aria-label="查看售出册数趋势"></button>
         <span class="metric-name">售出册数<span>（册）</span></span>
         <div class="pds-feedback-block" data-pds-feedback="count-up" role="region" tabindex="-1" id="num-books" aria-label="售出册数" data-value="0" data-from="0" data-decimals="0" data-auto="false"><div class="pds-feedback"><div class="d-count"><div><b data-count-value>0</b><span>售出册数</span></div></div></div><p class="pds-copy-status pds-feedback-status" data-feedback-status role="status" hidden></p></div>
@@ -1245,7 +1311,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
           <div class="key">
             <span><i></i><b id="now">本月</b></span><span><i></i><b id="prev">上月</b></span>
           </div>
-          <div id="resolution" class="pds-content-segment" data-pds-selection="segment" aria-label="趋势粒度"><input type="hidden" data-selection-value data-default-value="day" value="day"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="day" aria-checked="true">按日</button><button type="button" data-value="week" aria-checked="false">按周</button></div>
+          <div id="resolution" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="趋势粒度"><input type="hidden" data-selection-value data-default-value="day" value="day"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="day" aria-checked="true" tabindex="0">按日</button><button type="button" role="radio" data-value="week" aria-checked="false" tabindex="-1">按周</button></div>
         </header>
         <div class="plot">
           <svg id="chart" role="img" aria-labelledby="trend-title summary"></svg>
@@ -1258,7 +1324,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
       </article>
     </section>
     <article id="mix">
-      <header class="row"><h2>销售额构成</h2><div id="composition" class="pds-content-segment" data-pds-selection="segment" aria-label="销售额构成"><input type="hidden" data-selection-value data-default-value="genre" value="genre"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="genre" aria-checked="true">品类</button><button type="button" data-value="channel" aria-checked="false">渠道</button></div></header>
+      <header class="row"><h2>销售额构成</h2><div id="composition" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="销售额构成"><input type="hidden" data-selection-value data-default-value="genre" value="genre"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="genre" aria-checked="true" tabindex="0">品类</button><button type="button" role="radio" data-value="channel" aria-checked="false" tabindex="-1">渠道</button></div></header>
       <div class="mix-body">
         <div class="ring">
           <svg aria-label="销售额占比" role="img" viewBox="0 0 320 160" id="donut"></svg>
@@ -1273,7 +1339,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
     <a href="#table-area"><span data-pds-sweep>查看销售明细</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
   </div>
   <section id="table-area">
-    <header class="row"><div class="pds-tabs" data-pds-selection="tabs" id="breakdown" aria-label="数据明细"><i data-indicator></i><button type="button" data-value="store" aria-selected="true">门店表现</button><button type="button" data-value="genre" aria-selected="false">品类表现</button><button type="button" data-value="day" aria-selected="false">每日销售</button></div><span class="muted" id="total"></span></header>
+    <header class="row"><div class="pds-tabs" data-pds-selection="tabs" role="tablist" id="breakdown" aria-label="数据明细"><i data-indicator></i><button type="button" role="tab" data-value="store" aria-selected="true" tabindex="0">门店表现</button><button type="button" role="tab" data-value="genre" aria-selected="false" tabindex="-1">品类表现</button><button type="button" role="tab" data-value="day" aria-selected="false" tabindex="-1">每日销售</button></div><span class="muted" id="total"></span></header>
     <div class="pds-table-wrap">
       <table id="records" class="pds-table" data-pds-table><caption class="sr">各项经营指标与上月对比</caption>
         <thead></thead><tbody></tbody>
@@ -1288,7 +1354,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js bf0e9752341e2adc33f81d55 */
+/* pds:js 21cbf7f8bd0294f93ad1159a */
 /*!
 MIT License
 
@@ -1315,7 +1381,7 @@ SOFTWARE.
 
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '2.2.0';
+  const release = '3.0.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -2099,17 +2165,20 @@ const PersonalDesign = (() => {
       }
       return true;
     }
+    // The old neutral palette was light. A migrated project keeps those colors in clay.
+    // Reading a shared preference must not rewrite a 2.x page's stored choice.
+    const storedTheme = value => value === 'neutral' ? 'clay' : value;
     function restore() {
       try {
         const saved = localStorage.getItem(key);
         if (saved !== null) {
-          if (apply(saved)) return;
+          if (apply(storedTheme(saved))) return;
           localStorage.removeItem(key);
         }
       } catch {
         /* Storage is optional. */
       }
-      if (!apply(root.dataset.pdsTheme)) apply(initial);
+      if (!apply(storedTheme(root.dataset.pdsTheme))) apply(initial);
     }
     ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
     ctx.on(root, 'pds:theme', e => {
@@ -2119,7 +2188,7 @@ const PersonalDesign = (() => {
       if (e.persisted) restore();
     });
     ctx.on(window, 'storage', e => {
-      if (e.key === key && !apply(e.newValue)) apply(initial);
+      if (e.key === key && !apply(storedTheme(e.newValue))) apply(initial);
     });
     const form = group.closest('form');
     if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));
@@ -4280,7 +4349,7 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "kedu", "version": "2.2.0", "release": "2.2.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}});
+const project = Object.freeze({"id": "kedu", "version": "3.0.0", "release": "3.0.0", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}, "palette": {"trend-sales": {"clay": "#a64d2d", "dark": "#e8a17b"}, "trend-orders": {"clay": "#466889", "dark": "#98b8d7"}, "trend-price": {"clay": "#926024", "dark": "#dcba7b"}, "trend-books": {"clay": "#795a7c", "dark": "#c7a5c4"}, "change-up": {"clay": "#a64d2d", "dark": "#e8a17b"}, "change-down": {"clay": "#466889", "dark": "#98b8d7"}, "mix-1": {"clay": "#ad5b39", "dark": "#ce8866"}, "mix-2": {"clay": "#5b7894", "dark": "#7995b2"}, "mix-3": {"clay": "#c38e47", "dark": "#c9a369"}, "mix-4": {"clay": "#8b6b83", "dark": "#aa88a4"}, "mix-5": {"clay": "#ad9886", "dark": "#98816f"}}});
 </script>
 <script id="page-behavior">
 (() => {
@@ -4413,7 +4482,7 @@ function drawChanges(){
 }
 function drawTrend(){
   const [key,label,unit]=measures[metric];
-  $('#trend').style.setProperty('--tone','var(--series-'+metric+')');
+  $('#trend').style.setProperty('--tone','var(--pds-trend-'+key+')');
   $('#trend-title').textContent=label+'趋势';
   $('#unit').textContent=unit;
   $('#now').textContent=month+' 月';$('#prev').textContent=(month===1?12:month-1)+' 月';
@@ -4428,7 +4497,7 @@ function spanOf(group,m){
   const start=group.items[0].day,end=group.items[group.items.length-1].day;
   return date(m,start)+(end!==start?' – '+pad(end)+' 日':'');
 }
-function plotTrend(){
+function plotTrend(index=0){
   const width=plot.clientWidth,height=plot.clientHeight;
   if(width<=1)return;
   const key=measures[metric][0];
@@ -4442,9 +4511,9 @@ function plotTrend(){
   const x=i=>left+i*w/(length-1),y=n=>t+(1-n/max)*h;
   const coords=entries=>entries.map((b,i)=>[x(i),y(val(b))]);
   const a=coords(buckets),b=coords(priorBuckets);
-  series={a,b,length,left,w,t,h,index:0};
+  series={a,b,length,left,w,t,h,index};
   Object.assign(probe.style,{top:t+'px',left:left+'px',width:w+'px',height:h+'px'});
-  probe.setAttribute('aria-valuemax',String(length));probe.setAttribute('aria-valuenow','1');
+  probe.setAttribute('aria-valuemax',String(length));probe.setAttribute('aria-valuenow',String(index+1));
   let axis='';
   for(let i=0;i<=4;i++){
     const py=y(step*i);
@@ -4471,7 +4540,7 @@ function plotTrend(){
     '<circle cx="'+px+'" cy="'+py+'" r="6" fill="var(--tone)" stroke="var(--paper)" stroke-width="2"/>'+
     '<text class="peak" text-anchor="'+anchor+'" x="'+px+'" y="'+(py-17)+'">'+label+'</text>';
   hideGuide();probe.removeAttribute('aria-valuetext');
-  if(document.activeElement===probe)inspect(0);
+  if(document.activeElement===probe)inspect(index);
 }
 function inspect(i){
   i=Math.max(0,Math.min(series.length-1,i));
@@ -4527,7 +4596,7 @@ function drawMix(){
     arcs+='<path d="M'+point(v,148)+'L'+point(v,i%5?152:157)+'" stroke="var(--dim)" opacity="'+(i%5 ? .35 : .8)+'"/>';
   }
   parts.forEach(({key,sales},i)=>{
-    const color='var(--part-'+i+')',share=sales/current.sales,name=labels[dimension][key];
+    const color='var(--pds-mix-'+(key+1)+')',share=sales/current.sales,name=labels[dimension][key];
     const start=angle+(i ? .013 : 0),end=angle+share*Math.PI-(i===parts.length-1?0:.013);
     const d='M'+point(start)+'A124 124 0 0 1 '+point(end);
     angle+=share*Math.PI;
@@ -4636,7 +4705,7 @@ $('#breakdown').addEventListener('pds:select',e=>{
 });
 P.mount(document);
 makeReport();
-new ResizeObserver(plotTrend).observe(plot);
+new ResizeObserver(()=>plotTrend(series?.index)).observe(plot);
 })();
 </script>
 </body>

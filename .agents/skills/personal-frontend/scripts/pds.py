@@ -45,6 +45,7 @@ def arguments():
             p.add_argument('--theme')
             p.add_argument('--density')
             p.add_argument('--tokens', help='JSON 对象或文件路径')
+            p.add_argument('--palette', help='按用途指定 clay、dark 颜色的 JSON 对象或文件路径')
         elif name == 'build':
             p.add_argument('--add', metavar='MATERIALS', help='用项目原库添加材料并构建。多个 ID、编号或别名用逗号分隔')
         elif name == 'upgrade':
@@ -56,6 +57,7 @@ def arguments():
             p.add_argument('--profile', choices=('project','host','offline'), default='project')
             p.add_argument('--entry', action='append', default=[], help='HTML 相对路径，可重复')
             p.add_argument('--web-root')
+            pds_session.add_check_options(p)
         elif name == 'render':
             p.add_argument('material')
             p.add_argument('--props', required=True, help='JSON 对象或文件路径')
@@ -63,7 +65,11 @@ def arguments():
             p.add_argument('name', nargs='?')
             p.add_argument('destination', nargs='?')
         elif name == 'brief':
-            p.add_argument('query', nargs='?', default='')
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument('query', nargs='?', help='沿用原关键词、编号和样板查询')
+            mode.add_argument('--list', nargs='?', const='', metavar='组',
+                              help='按组列出适用情境，默认整页。另可查工程、规则、案例、全部、动效全部')
+            mode.add_argument('--pick', nargs='+', metavar='标识', help='只取选中的正文，按空格分隔多个标识')
         elif name == 'search':
             p.add_argument('query', help='编号、名称、别名或操作词，多项用逗号分隔')
             p.add_argument('--limit', type=int, default=8)
@@ -72,9 +78,12 @@ def arguments():
             detail = p.add_mutually_exclusive_group()
             detail.add_argument('--summary', action='store_true')
             detail.add_argument('--example', action='store_true')
+    pds_session.add_parser(commands)
     for parser in (cli, *commands.choices.values()):
         parser.add_argument('--compact', action='store_true', default=argparse.SUPPRESS)
     args = cli.parse_args()
+    if args.command == 'brief' and (args.list is not None or args.pick is not None):
+        args.compact = True
     if args.command == 'describe' and not args.materials and not args.summary:
         cli.error('describe 需要材料名称或 --summary')
     if args.command == 'search' and (args.limit < 1 or not args.query.strip()):
@@ -85,8 +94,11 @@ def arguments():
 try:
     import export
     import pds_intent as index
+    import pds_knowledge as knowledge
     import pds_markup
+    import pds_session
     import project as projects
+    from pds_discovery import discover
     from pds_local import boundary, inside, local_file, marked
     from project import CONFIG, Project, load_json
 except ImportError as error:
@@ -144,7 +156,7 @@ def factory(option):
     return getattr(pds_markup, option.get('factory', option['render']).split('.')[-1])
 
 
-def describe(args, items, release, project):
+def describe(args, items, release, project, system, catalog):
     if not args.materials:
         return {**release, 'materials':[
             ' '.join((i['id'], i['name'], ','.join(index.renderers(i)) or '—')) for i in items]}
@@ -169,12 +181,16 @@ def describe(args, items, release, project):
                     ('controls','sampleProps','props','example','portable','layout','marker','direct','intents','applications')}
         contract.update(boundary=row['use'], renderers=index.renderers(item))
         data = dict(release, id=item['id'], status=row['status'], contract=contract)
+        data.update(knowledge.checks(system, catalog, name))
         if project:
             data['selected'] = row['selected']
         if 'portable' in item:
             css, js = projects.entry_dependencies({item['id']:item['portable']}, [item['id']])
             data['portable'] = dict(factory=option['factory'], contract=option['contract'], css=list(css), js=list(js),
                                     states=item['portable'].get('states',item['states']))
+        else:
+            css, js = projects.entry_dependencies({}, [item['id']])
+            data['dependencies'] = dict(css=list(css), js=list(js))
         if 'render' in option:
             fn = factory(option)
             data.update(render=option['render'], signature=fn.__name__+str(inspect.signature(fn)), props=option['props'])
@@ -201,24 +217,30 @@ def brief(query, items, system, catalog, release, project):
         match = re.search(r'^#{3,4} '+code+r' .*?(?=^#{2,4} |\Z)', text, re.M|re.S)
         return dict(release, id=code, feedback=match[0].strip(), targets=record['targets'], checks=record['via'])
     config = project.config if project else {}
-    guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
-    rules = [marked(guide,'brief')[1].strip()]
     sample = re.fullmatch(r'样板\s+(\S+)', query.strip())
+    # Keep the old response shape. A material or keyword lookup does not imply
+    # a whole-page task, so it must not request an independent visual review.
+    rules = []
+    if not code or sample:
+        guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
+        rules.append(marked(guide,'brief')[1].strip())
     if sample and sample[1] in catalog['covers']:
         image = catalog['covers'][sample[1]]
+        data = dict(release, rules=rules, materials=[], review={}, business={}, retest={})
         if not (LIBRARY/image).is_file():
             image = f"https://github.com/whygugesooslim/Personal-Design-System/blob/v{release['version']}/{image}"
-        return dict(release, rules=rules, pages={sample[1]:image}, materials=[], review={}, business={}, retest={})
+            data['pageSource'] = '本地未包含样板封面。可在同版源码查看，远程链接在该版本正式发布后可用。'
+        data['pages'] = {sample[1]:image}
+        return data
     terms = index.keywords(query, items, catalog)
     rows = [summary(item, option, project) for item,option in index.search(items,catalog,terms,brief=True)]
     data = dict(release, rules=rules, materials=rows, theme=config.get('theme',system['project']['theme']))
     overrides = config.get('tokens', {})
+    palette = config.get('palette', {})
     if project:
-        data['project'] = {k:config[k] for k in ('id','materials','density','tokens')}
-        if not isinstance(overrides, dict):
-            raise ValueError('项目的 tokens 须为 JSON 对象。')
+        data['project'] = {k:config[k] for k in ('id','materials','density','tokens','palette') if k in config}
         try:
-            values = projects.theme_values(system, config['theme'], config['density'], overrides)
+            values = projects.theme_values(system, config['theme'], config['density'], overrides, palette)
         except (KeyError, TypeError, ValueError):
             if project.same_source:
                 raise
@@ -229,8 +251,8 @@ def brief(query, items, system, catalog, release, project):
                 data['parameterSource'] = '参数按当前库和项目配置推算，仅供参考。项目覆盖值见 project.tokens。'
     else:
         values = {k:v['value'] for k,v in system['tokens'].items()}
-    data['parameters'] = {k:v for k,v in values.items() if system['tokens'][k].get('common')}
-    data['parameters'].update(overrides)
+    data['parameters'] = dict(overrides)
+    data['parameters'].update({k:v for k,v in values.items() if k in palette or system['tokens'].get(k, {}).get('common')})
     ids = {row['id'] for row in rows}
     # Rules can also mention words outside the material catalog.
     rule_terms = (*terms, index.key(query))
@@ -254,7 +276,65 @@ def inspect_project(root, config):
     return dict(config['baseline'], project=str(root), config=str(root/CONFIG), projectId=config['id'],
                 scope=f'.pds[data-pds-project="{config["id"]}"]', materials=config['materials'],
                 theme=config['theme'], density=config['density'], tokens=config['tokens'], assets=config['assets'],
+                palette=config.get('palette', {}),
                 entry=dict(css='design/index.css', js='design/index.js', types='design/index.d.ts', icons='design/icons.svg'))
+
+
+def project_hints(root, result, *, full=False):
+    """Lead with shared definitions once, without changing list or HTML outputs."""
+    if not root:
+        return result
+    hints = discover(root)
+    if not hints:
+        return result
+    if not full:
+        if 'entries' in hints:
+            hints['entries'] = hints['entries'][:2]
+        if 'components' in hints:
+            called = [row for row in hints['components'] if row['calls']]
+            rows = called[:3] or hints['components'][:1]
+            hints['components'] = [dict(row, calls=row['calls'][:1]) for row in rows]
+    if isinstance(result, list):
+        if result:
+            result[0] = dict(reuse=hints, **result[0])
+        return result
+    return dict(reuse=hints, **result)
+
+
+def selected_brief(args, system, catalog, release, project, root):
+    if args.pick is not None:
+        data = dict(release, **knowledge.pick(system, catalog, args.pick))
+        implementations = [item for item in data['picks'] if 'material' in item or 'materials' in item]
+        if project:
+            # Selection of 08 in project.json does not show which of its two
+            # controls is used, or whether the current page mounts it at all.
+            selected = project.selected
+            for item in implementations:
+                if 'material' in item:
+                    item['materialConfigured'] = item['material'] in selected
+        return project_hints(root, data) if implementations else data
+    data = dict(release, **knowledge.list_options(system, catalog, args.list))
+    groups = {s.strip() for s in re.split('[,，]', args.list)}
+    if not groups.intersection(('', '整页')):
+        return data
+    if project:
+        config = project.config
+        data['projectId'] = config['id']
+        data['theme'] = config['theme']
+        # Only surface the project's defining tones, not every control or series.
+        colors = {}
+        for role in ('canvas', 'paper', 'ink', 'accent'):
+            value = config.get('palette', {}).get(role, {}).get(config['theme'], config['tokens'].get(role))
+            if value:
+                colors[role] = value
+        if colors:
+            data['colors'] = colors
+    elif root:
+        data['managed'] = False
+    else:
+        data['theme'] = system['project']['theme']
+    data['visual'] = pds_session.page_guidance()
+    return project_hints(root, data)
 
 
 def init(args, items):
@@ -266,7 +346,12 @@ def init(args, items):
             config[key] = getattr(args,key)
     if args.tokens is not None:
         config['tokens'] = json_object(args.tokens)
-    return inspect_project(root, export.install(root,config,purpose=args.purpose))
+    if args.palette is not None:
+        config['palette'] = json_object(args.palette)
+    hints = discover(root) if root.is_dir() else {}
+    installed = export.install(root,config,purpose=args.purpose,entries=hints.get('entries', ()))
+    info = inspect_project(root, installed)
+    return dict(reuse=hints, **info) if hints else info
 
 
 def inline(project, name, *, apply=False):
@@ -340,6 +425,8 @@ def check(args, root):
 
 def run(args):
     cmd = args.command
+    if cmd == 'review':
+        return pds_session.run(args)
     root = boundary(args.project) if getattr(args,'project',None) else None
     if cmd == 'status' and root:
         return projects.project_status(root)
@@ -349,12 +436,21 @@ def run(args):
             abort('conflict','存在本地改动，未覆盖：'+'、'.join(plan['conflicts'])+'。'+plan['next'])
         return plan
     if cmd == 'check':
-        return check(args,root)
-    project = Project(root/CONFIG) if root else None
+        return pds_session.attach_check(check(args,root), args, root)
+    # A directory alone grants only read-only lookup. An invalid existing config
+    # is never ignored, nor can a lookup loosen source checks on a later write.
+    unmanaged = root and cmd in ('inspect','brief','describe','search') and not inside(root, root/CONFIG).exists()
+    if unmanaged and not root.is_dir():
+        raise ValueError('找不到项目目录：'+str(root))
+    project = Project(root/CONFIG) if root and not unmanaged else None
     if project and (cmd in ('build', 'render', 'inline') or cmd == 'example' and args.destination):
         projects.require_release(project.config, project.release)
     if cmd == 'inspect':
-        return dict(inspect_project(root,project.config), **project.notice())
+        if project:
+            data = dict(inspect_project(root,project.config), **project.notice())
+        else:
+            data = dict(project=str(root), managed=False, library=export.ensure_current())
+        return project_hints(root, data, full=True)
     if cmd == 'build' and args.add is None:
         return projects.build(project.path,project=project)
     if cmd == 'inline':
@@ -383,13 +479,19 @@ def run(args):
     if cmd == 'status':
         return dict(release, library=str(LIBRARY), effects=len(catalog['cases']), foundations=len(system['foundations']))
     if cmd == 'describe':
-        return describe(args,items,release,project)
-    if cmd == 'brief':
-        return brief(args.query,items,system,catalog,release,project)
-    if cmd == 'search':
+        data = describe(args,items,release,project,system,catalog)
+    elif cmd == 'brief':
+        if args.list is not None or args.pick is not None:
+            return selected_brief(args,system,catalog,release,project,root)
+        data = brief(args.query or '',items,system,catalog,release,project)
+        if not data.get('materials'):
+            return data
+    elif cmd == 'search':
         matches = index.search(items,catalog,args.query)
-        return dict(release,totalMatches=len(matches),results=[summary(i,c,project) for i,c in matches[:args.limit]])
-    return render(args,items,project)
+        data = dict(release,totalMatches=len(matches),results=[summary(i,c,project) for i,c in matches[:args.limit]])
+    else:
+        return render(args,items,project)
+    return project_hints(root, data)
 
 
 if __name__ == '__main__':

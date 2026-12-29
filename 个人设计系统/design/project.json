@@ -1,7 +1,7 @@
 {
   "id": "handbook",
   "baseline": {
-    "version": "2.2.0"
+    "version": "3.0.0"
   },
   "density": "comfortable",
   "tokens": {
@@ -37,5 +37,6 @@
     "source": "../source/site-navigation.json",
     "prefix": "../../"
   },
-  "theme": "clay"
+  "theme": "clay",
+  "palette": {}
 }

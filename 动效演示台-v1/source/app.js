@@ -34,7 +34,11 @@ const stars = new Set(Array.isArray(saved.stars) ? saved.stars.filter(id => item
 const valid = (group, value, attr, otherwise) =>
   [...group].some(b => b.dataset[attr] === value) ? value : otherwise;
 let scope = valid(filters, saved.chapter, 'filter', 'all');
-let scene = valid(scenes, saved.scene, 'scene', '');
+// Older versions saved a single scene. A card can match several selected scenes.
+const previousScenes = Array.isArray(saved.scenes) ? saved.scenes : [saved.scene];
+const selectedScenes = new Set(scenes
+  .filter(btn => btn.hasAttribute('data-early') === (scope === 'early') && previousScenes.includes(btn.dataset.scene))
+  .map(btn => btn.dataset.scene));
 let category = valid(tabs.querySelectorAll('button'), saved.category, 'value', 'all');
 let project = valid(sample.querySelectorAll('button'), saved.project, 'value', '全部样板');
 let sorting = saved.sorting === 'number' ? 'number' : 'common';
@@ -57,7 +61,7 @@ function save() {
       key,
       JSON.stringify({
         chapter: scope,
-        scene,
+        scenes: [...selectedScenes],
         category,
         project,
         sorting,
@@ -113,6 +117,9 @@ function score({names, words, context}, term, contains) {
   return contains(context) ? 60 : 0;
 }
 function searchRanks(query) {
+  // A complete option from the CLI is unambiguous even when it contains punctuation.
+  const exact = terms.filter(({ c }) => Object.values(data.adoption[c.id].purposes).includes(query));
+  if (exact.length) return new Map(exact.map(({ c }) => [c.number, 120]));
   const ranks = new Map();
   const add = (n, rank) => ranks.set(n, Math.max(ranks.get(n) || 0, rank));
   for (const term of keywords(query)) {
@@ -132,6 +139,8 @@ function searchRanks(query) {
 // Read the curated order from the initial markup, keeping deep links and numbers stable.
 const defaultOrder = new Map([...cards.children].map((el, i) => [el.id, i]));
 function browseOrder(c) {
+  // This full-width example would leave a mostly empty row between smaller previews.
+  if (scope === 'early' && sorting === 'common' && c.number === 12) return defaultOrder.size;
   return sorting === 'number' ? c.number : defaultOrder.get(c.id);
 }
 
@@ -141,10 +150,13 @@ function matches() {
   for (const c of data.cases) {
     if (query && !ranks.has(c.number)) continue;
     if (scope === 'stars' && !stars.has(c.id)) continue;
+    if (scope === 'early') {
+      const group = data.adoption[c.id].early;
+      if (!group || (selectedScenes.size && !selectedScenes.has(group))) continue;
+    } else if (selectedScenes.size && !c.scenes.some(s => selectedScenes.has(s))) continue;
     if (scope === 'samples' && project !== '全部样板' && !c.applications[project]) continue;
     if ((scope === 'samples' || applied.checked) && !Object.keys(c.applications).length) continue;
     if (scope.startsWith('c') && c.chapter !== scope) continue;
-    if (scene && !c.scenes.includes(scene)) continue;
     results.push({ c, rank: query ? ranks.get(c.number) : -browseOrder(c) });
   }
   results.sort((a, b) => b.rank - a.rank || a.c.number - b.c.number);
@@ -186,7 +198,7 @@ function showCards(ids, animate = true) {
 
 function reset() {
   scope = 'all';
-  scene = '';
+  selectedScenes.clear();
   project = '全部样板';
   category = 'all';
   search.value = '';
@@ -218,7 +230,12 @@ function paint({ scroll = true, animate = true, persist = true } = {}) {
   byId('with-samples').hidden = pages;
   if (pages) selection(sample).refresh();
   for (const btn of filters) tag(btn, 'pressed', btn.dataset.filter === scope);
-  for (const btn of scenes) tag(btn, 'pressed', btn.dataset.scene === scene);
+  const early = scope === 'early';
+  byId('scenarios').querySelector('.pds-disclosure-label').textContent = early ? '空间关系' : '使用场景';
+  for (const btn of scenes) {
+    btn.hidden = btn.hasAttribute('data-early') !== early;
+    tag(btn, 'pressed', selectedScenes.has(btn.dataset.scene));
+  }
   byId('stars').querySelector('.lab-count').textContent = stars.size;
   const title = byId(scope).querySelector('span').textContent;
   byId('scope-title').textContent = search.value.trim() && scope === 'all' ? '搜索结果' : title;
@@ -231,12 +248,12 @@ function paint({ scroll = true, animate = true, persist = true } = {}) {
   byId('result-count').textContent = shown.length + ' 项';
   byId('result-count').hidden = !(
     search.value.trim() ||
-    scene ||
+    selectedScenes.size ||
     category !== 'all' ||
     applied.checked ||
     pages
   );
-  const changed = scope !== 'all' || scene || category !== 'all' || search.value.trim() || applied.checked;
+  const changed = scope !== 'all' || selectedScenes.size || category !== 'all' || search.value.trim() || applied.checked;
   PersonalDesign.setVisible(byId('reset-search'), Boolean(changed), { focus: search });
   const empty = byId('lab-empty');
   empty.hidden = shown.length > 0;
@@ -421,13 +438,14 @@ function back() {
 
 function markdown(material) {
   const entries = material ? [material] : data.cases;
-  const heading = '# 个人设计系统 · 动效素材 ' + data.version + '\n\n按任务取用，专题效果只用于指定区域。';
+  const heading = '# 同调 · 动效素材 ' + data.version + '\n\n按任务取用，专题效果只用于指定区域。';
   return [
     heading,
     ...entries.map(c =>
       [
         '## ' + num(c) + ' ' + c.name + ' / ' + c.english + '（' + c.id + '）',
-        '- 使用场景　' + c.scenes.join('、') + ' · ' + c.intents[0],
+        '- 使用场景　' + c.scenes.join('、'),
+        ...Object.entries(data.adoption[c.id].purposes).map(([name, when]) => '- ' + when + '　`' + name + '`'),
         '- 触发与结果　' + c.request,
         '- 实现　' + c.implementation,
         '- 采用边界　' + c.boundary,
@@ -477,14 +495,15 @@ function navigate() {
   const requested = new URLSearchParams(location.search).get('case') || '';
   const id = anchor || (/^\d{1,2}$/.test(requested) ? 'effect-' + requested.padStart(2, '0') : requested);
   const chapter = data.chapters.some(ch => ch.id === id);
-  if (!(chapter || items.has(id))) return false;
+  const group = chapter || id === 'early';
+  if (!(group || items.has(id))) return false;
   if (comparing) back();
   reset();
-  if (chapter) scope = id;
+  if (group) scope = id;
   if (detail) inspect(null);
   paint({ animate: false, persist: false });
   if (chapter) PersonalDesign.get(byId('categories'), 'disclosure').setOpen(true, true);
-  else {
+  if (!group) {
     inspect(id);
     requestAnimationFrame(() => {
       if (detail === id) keepInView(id);
@@ -526,6 +545,7 @@ function listen() {
   for (const btn of filters)
     btn.addEventListener('click', () => {
       const next = btn.dataset.filter;
+      if ((scope === 'early') !== (next === 'early')) selectedScenes.clear();
       scope = scope === next && next.startsWith('c') ? 'all' : next;
       if (next === 'all') reset();
       if (next === 'samples') applied.checked = false;
@@ -533,7 +553,8 @@ function listen() {
     });
   for (const btn of scenes)
     btn.addEventListener('click', () => {
-      scene = scene === btn.dataset.scene ? '' : btn.dataset.scene;
+      const name = btn.dataset.scene;
+      if (!selectedScenes.delete(name)) selectedScenes.add(name);
       refresh();
     });
   tabs.addEventListener('pds:select', e => {
@@ -623,7 +644,7 @@ function listen() {
       url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = '个人设计系统-' + items.size + '个动效素材.md';
+      a.download = '同调-' + items.size + '个动效素材.md';
       a.click();
       notice.show('已生成 ' + items.size + ' 项动效的使用说明');
     } catch {

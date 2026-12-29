@@ -45,7 +45,9 @@ jobs:
           python3 -B 工具/check_docs.py --rebuild
           git diff --exit-code --stat
       - name: Run Python tests
-        run: python3 -B 工具/test_baseline.py
+        run: |
+          python3 -B 工具/test_baseline.py
+          python3 -B 工具/test_session.py
       - name: Run all browser workflows in Chrome
         if: steps.docs.outputs.only != 'true'
         run: |

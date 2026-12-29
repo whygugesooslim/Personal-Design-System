@@ -7,7 +7,7 @@
 .pds-feedback .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .pds-feedback .d-sk .shim{background:var(--pds-line);position:relative;overflow:hidden}
 .pds-feedback .d-sk .shim::after{content:"";position:absolute;inset:0;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+    opacity:.65;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--pds-paper) 65%,white),transparent);
     transform:translateX(-100%);animation:pds-effect-sh 1.4s infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-sh{to{transform:translateX(100%)}}
 .pds-feedback .d-sk.done .shim::after{animation:none;opacity:0}
@@ -58,7 +58,7 @@
 .pds-feedback .d-badge .bell{position:relative;color:var(--pds-ink);width:var(--pds-button-height);height:var(--pds-button-height);border-radius:50%;corner-shape:round;border:1px solid var(--line);
     background:var(--card);display:grid;place-items:center;cursor:pointer}
 .pds-feedback .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;corner-shape:round;
-    background:var(--red);color:#fff;font-style:normal;font-family:var(--mono);font-size:9px;
+    background:var(--red);color:var(--pds-on-accent);font-style:normal;font-family:var(--mono);font-size:9px;
     display:grid;place-items:center;padding:0 4px;transition:transform .18s var(--ease)}
 .pds-feedback .d-badge .bd.bump{transform:scale(1.28)}
 .pds-feedback .d-sk .av{border-radius:12px;corner-shape:var(--pds-corner-profile)}

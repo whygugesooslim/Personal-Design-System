@@ -75,6 +75,9 @@ def report(site, paths, base, system, config):
 
 
 def finish(result, site, remaining):
+    if any(site.docs[site.root / page].has_script or site.docs[site.root / page].imports
+           for page in result['pages']):
+        remaining += '业务脚本单独变化时，也要实测受影响的操作和返回状态。'
     if site.deferred:
         remaining += '逐项核对 deferred 中的待确认事项。'
     if result['warnings']:

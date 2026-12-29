@@ -279,7 +279,8 @@ def source_stamp(files):
     inputs.add(base/'LICENSE')
     content = {p.relative_to(base).as_posix():inside(base,p).read_text(encoding='utf-8') for p in inputs}
     guide = inside(base, base/'AGENTS.md').read_text(encoding='utf-8')
-    content['AGENTS.md'] = marked(guide,'brief')[1].strip()
+    # Both the short creation prompt and the installed rules can change independently.
+    content['AGENTS.md'] = marked(guide,'rules')[1].strip()
     content.update((p.relative_to(base).as_posix(), text) for p,text in files.items())
     return stamp(content)+'\n'
 
@@ -306,6 +307,8 @@ def query_snapshot():
 
 def release_files():
     """Compile assets and indexes only during an explicit rebuild."""
+    from pds_knowledge import validate
+
     system = json.loads((ROOT/'source/system.json').read_text(encoding='utf-8'))
     for item in system['foundations']:
         for control in item.get('controls',[]):
@@ -320,9 +323,10 @@ def release_files():
     covers = {name: f"整页样板/{page.get('folder','03_动效素材库')}/{page.get('cover','桌面.jpg')}"
               for name,page in samples.items()}
     lessons = json.loads((ROOT/'source/lessons.json').read_text(encoding='utf-8'))
-    system['rules'] = [{k: rule[k] for k in ('id','terms','rule','check')} for rule in lessons['rules']]
+    system['rules'] = [{k: rule[k] for k in ('id','title','when','terms','rule','check')}
+                       for rule in lessons['rules']]
     signals = channels(ROOT)
-    system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','fix','check','terms') if k in u},
+    system['feedback'] = {u['id']: {**{k:u[k] for k in ('rule','targets','problem','cause','fix','check','terms') if k in u},
                                     'via':signals[u['id']]} for u in lessons['feedbackRecords']}
     files = {ROOT/'经验与纠错.md': experience_document(lessons,system['feedback'])}
     out = inside(ROOT, ROOT/'dist')
@@ -354,10 +358,12 @@ def release_files():
         elif name in js_files:
             text = RUNTIME_IMPORT+text
         files[out/name] = text.replace('__PDS_RELEASE__', system['version'])
+    # The catalog and other guidance travel with the toolkit but never enter an app's asset hashes.
     system['fingerprints'] = {p.name:stamp(text) for p,text in files.items() if p.parent == out}
-    for name, data in [('catalog', {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases,
-                                    'covers':covers, 'workflows':catalog['workflows']}),
-                       ('system',system), ('portable',portable)]:
+    compiled_catalog = {'version':system['version'], 'chapters':catalog['chapters'], 'cases':cases,
+                        'covers':covers, 'workflows':catalog['workflows'], 'knowledge':catalog['knowledge']}
+    validate(system, compiled_catalog)
+    for name, data in [('catalog',compiled_catalog), ('system',system), ('portable',portable)]:
         files[out/(name+'.json')] = json.dumps(data,ensure_ascii=False,indent=2)+'\n'
     release = dict(version=system['version'], revision=implementation_revision(system, portable))
     files[out/'release.json'] = json.dumps(release,ensure_ascii=False,indent=2)+'\n'
@@ -372,7 +378,7 @@ def main(showcase=False):
         write(ROOT, path, text)
     system = json.loads((out/'system.json').read_text(encoding='utf-8'))
     catalog = json.loads((ROOT/'materials/catalog.json').read_text(encoding='utf-8'))
-    print('已构建双基准库', system['version'], len(catalog['cases']), '项动效')
+    print('已构建同调', system['version'], len(catalog['cases']), '项动效')
     if not showcase:
         return
     write(ROOT, out/'effects.css', (ROOT/'materials/effects.css').read_text(encoding='utf-8')+'\n'+(ROOT/'materials/harmony.css').read_text(encoding='utf-8')+'\n'+scope_css((ROOT/'source/stage-preview.css').read_text(encoding='utf-8')))

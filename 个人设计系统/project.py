@@ -19,7 +19,8 @@ CORE_FILES = (*CORE_CSS, 'runtime.js', 'index.d.ts', 'icons.svg', 'system.json',
 PREVIEW_FILES = ('check-geometry.js', 'foundation-preview.css', 'foundation-preview.js', 'feedback-preview.js')
 GENERATORS = ('pds_compile.py', 'pds_markup.py')
 TOOLS = ('project.py', *GENERATORS, 'foundation_examples.py', 'pds_local.py', 'pds_links.py',
-         'pds_review.py', 'pds_check.py', 'pds_intent.py')
+         'pds_review.py', 'pds_check.py', 'pds_intent.py', 'pds_knowledge.py', 'pds_discovery.py',
+         'pds_session.py')
 CONFLICT_HINT = ('先备份冲突文件或同名目录，把定制迁入业务代码或配置，勿改 files 散列。'
                  '优先从项目历史恢复原文件。没有原文件时，确认版本和指纹匹配的库能补回后，才移出冲突项。')
 BUILD_CONFLICT_HINT = CONFLICT_HINT+'在项目原库重试 build，保留原有的 --add 参数。'
@@ -124,7 +125,7 @@ def project_config(config_path):
 def validate_config(config, *, preview=False):
     fields = {'id', 'baseline', 'density', 'theme', 'tokens', 'materials', 'assets'}
     optional = 'navigation' if preview else 'files'
-    if not isinstance(config, dict) or config.keys()-fields-{optional}:
+    if not isinstance(config, dict) or config.keys()-fields-{optional, 'palette'}:
         raise ValueError('design/project.json 包含不支持的字段，请核对项目版本。')
     if missing := fields - config.keys():
         raise ValueError('design/project.json 缺少字段：'+'、'.join(sorted(missing)))
@@ -132,6 +133,11 @@ def validate_config(config, *, preview=False):
         raise ValueError('项目 id 使用小写字母、数字和连字符。')
     if not isinstance(config.get('materials'), list) or not all(isinstance(i, str) for i in config['materials']):
         raise ValueError('materials 须为材料 ID 列表。')
+    if not isinstance(config['tokens'], dict):
+        raise ValueError('项目的 tokens 须为 JSON 对象。')
+    palette = config.get('palette', {})
+    if not isinstance(palette, dict) or not all(isinstance(row, dict) for row in palette.values()):
+        raise ValueError('palette 须按颜色用途登记浅色与深色值。')
     baseline = config.get('baseline')
     if preview:
         if not isinstance(baseline, dict) or set(baseline) != {'version'}:
@@ -302,6 +308,9 @@ def reference_page(entry, folder):
     import pds_markup as ui
     effective=dict(system)
     effective['tokens']={key:{**token,'value':values[key]} for key,token in system['tokens'].items()}
+    for key in config.get('palette', {}):
+        if key not in effective['tokens']:
+            effective['tokens'][key] = dict(kind='color', role=key, value=values[key])
     selected_effects=sum(ident in portable for ident in materials)
     links=[{'label':'基础材料','href':'#foundations'},{'label':'页面与阅读','href':'#page-baseline'}]
     if selected_effects:links.append({'label':'采用效果','href':'#project-materials'})

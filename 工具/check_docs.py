@@ -88,7 +88,12 @@ def check_documents(files, *, shipped=False, overrides=None):
     release = load_json(DIST/'release.json')
     for name in READMES:
         require(text[ROOT/name].splitlines()[0].endswith(release['version']),f'{name} 首行版本过期')
+        if not shipped:
+            version=release['version']
+            require(f'/releases/download/v{version}/Personal-Design-System-{version}.zip)' in text[ROOT/name],
+                    f'{name} 下载链接与构建版本不符')
     marked(text[ROOT/'AGENTS.md'],'rules')
+    marked(text[ROOT/'AGENTS.md'],'brief')
     skills = [text[ROOT/key] for key in ENTRIES if key.endswith('SKILL.md')]
     require(len(set(skills))==1,'请同步两个宿主的 SKILL.md')
     # A link to a test fixture must resolve. Its imports belong to the temporary host.
@@ -119,14 +124,16 @@ def sample_block(text,kind,name):
 
 
 def embedded_sample(text, system, portable):
-    """Only the version labels and verified generated sections belong to this builder."""
+    """Only release metadata and verified generated sections belong to this builder."""
     raw,config=sample_config(text)
     name,old,version=config['id'],config['version'],system['version']
     style=f'<style id="personal-frontend-{old}">'
     require(config['release']==old and text.count(style)==1, f'{name} 样板内部版本不一致')
     require('materials' in config and 'theme' in config, f'{name} 样板缺少材料或主题')
-    if old!=version:
-        config.update(version=version,release=version)
+    themes=list(system['themes'])
+    require(config['theme'] in themes, f'{name} 样板默认主题已失效')
+    if old!=version or config.get('themes')!=themes:
+        config.update(version=version,release=version,themes=themes)
         text=text.replace(style,f'<style id="personal-frontend-{version}">',1)
         text=text.replace('const project = Object.freeze('+raw+');',
                           'const project = Object.freeze('+json.dumps(config,ensure_ascii=False)+');',1)
@@ -138,6 +145,34 @@ def embedded_sample(text, system, portable):
         require(not re.search('</(?:style|script)\\b',source,re.I),f'{name} 不能直接内嵌 {kind}')
         text=head+f'/* pds:{kind} {stamp(source)} */\n{source}\n/* /pds:{kind} */'+tail
     return text
+
+
+LOCAL_DOWNLOAD = """if(location.protocol==='file:' || ['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+ const links=document.querySelectorAll('a[href*="/releases/download/"][href$=".zip"]');
+ const remote=links[0].href, file=remote.split('/').pop();
+ const local=new URL('output/delivery/'+file,location.href).href;
+ const en=document.documentElement.lang.startsWith('en');
+ const label=en?'Local build · Unpublished':'本地构建 · 尚未发布';
+ for(const link of links){
+  link.href=local;link.download=file;link.removeAttribute('target');link.title=label;
+  const caption=link.querySelector('[data-pds-sweep]');
+  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包')+(en?' · Unpublished':' · 未发布');
+ }
+ for(const key of Object.keys(examples))examples[key]=examples[key].replace(remote,local);
+ prompt.value=prompt.defaultValue=prompt.defaultValue.replace(remote,local);
+}"""
+
+
+def local_download(text):
+    """Keep release URLs on Pages. Point local downloads and copied prompts at the same archive."""
+    if '/* pds:download ' in text or '/* /pds:download */' in text:
+        head,_,tail=sample_block(text,'download','首页')
+    else:
+        anchor="const modal=$('#dialog'), ask=$('#ask'), prompt=$('#prompt');"
+        require(text.count(anchor)==1, '首页缺少指令窗口')
+        head,tail=text.split(anchor)
+        head+=anchor+'\n'
+    return head+f'/* pds:download {stamp(LOCAL_DOWNLOAD)} */\n{LOCAL_DOWNLOAD}\n/* /pds:download */'+tail
 
 
 def homepage(text, system, portable):
@@ -155,11 +190,11 @@ def homepage(text, system, portable):
     number = r'[0-9]+\.[0-9]+\.[0-9]+'
     text,count = re.subn(rf'/releases/download/v{number}/Personal-Design-System-{number}\.zip',
                          f'/releases/download/v{version}/Personal-Design-System-{version}.zip',text)
-    require(count>0,'首页缺少工具包下载链接')
+    require(count>=5,'首页的两处下载入口、默认指令或两个示例缺少工具包链接')
     text,count = re.subn(rf'(下载工具包|Download toolkit) {number}(?=</span>)',
                          lambda m: m[1]+' '+version,text)
     require(count==1,'首页缺少工具包版本')
-    return text
+    return local_download(text)
 
 
 def refresh_samples(*, apply=False):
@@ -263,6 +298,22 @@ def package_current(archive, entries):
         return False
 
 
+def check_knowledge(system, catalog):
+    """The short entry point and the complete directory serve different purposes."""
+    from pds_knowledge import list_options
+    data=load_json(SYSTEM/'materials/catalog.json')['knowledge']
+    require(data==catalog['knowledge'], '知识目录与源文件不一致')
+    require(set(data['motion'])=={case['id'] for case in catalog['cases']},
+            '动效用途与材料编号不一致')
+    short=list_options(system,catalog)['options']
+    require([item['id'] for item in short]==list(data['构图']) and len(short)==5
+            and all(set(item)=={'id','when'} and item['when'] for item in short),
+            '默认取材入口应只含五个构图名称与适用情境')
+    all_ids={item['id'] for item in list_options(system,catalog,'全部')['options']}
+    missing={f"{case['number']:02}" for case in catalog['cases']}-all_ids
+    require(not missing, '完整目录缺少动效编号：'+'、'.join(sorted(missing)))
+
+
 def check_previews(release):
     from build import handbook_page
     public = public_paths()
@@ -282,6 +333,7 @@ def check_previews(release):
     catalog = load_json(DIST/'catalog.json')
     cases = catalog['cases']
     require(version==system['version']==catalog['version'], '生成版本不一致，请运行 --rebuild')
+    check_knowledge(system,catalog)
     contracts = {c['id']:c['portable'] for c in cases}
     require(len(contracts)==len(cases) and contracts==load_json(DIST/'portable.json'),
             '材料编号重复或取用契约不一致')

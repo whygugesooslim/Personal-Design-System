@@ -1,16 +1,12 @@
 ---
 name: personal-frontend
-description: 按作者的个人审美设计或修改前端，从指定版本的设计库选取材料、接入项目并复查交互。
+description: 用同调 Common Tone 设计或修改中文桌面应用，按需取用设计经验、控件与动效，沿用项目基准。
 ---
 
-先读库内 [AGENTS.md](../../../AGENTS.md)。已有项目再读项目内的 `DESIGN.md` 和 `design/project.json`。新建整页或实质重构时，定布局前在已有进度沟通或项目设计约定中用一句话说清第一眼要看到什么、围绕它怎样构图，或哪些内容应当等权，再用 `brief` 查材料。主画面首次呈现就[看完整视口，对照预期比较主次](../../../个人设计系统/手册.md#页面怎样延续同一种风格)，有偏差时改后复看，兼顾自然收尾。单项控件直接查，只看受影响处。
+先读库根 [AGENTS.md](../../../AGENTS.md)，两端共用其中的命令前缀。在库根按当前任务取用即可。
 
-下文命令在库根目录运行，统一加前缀 `python3 -B .agents/skills/personal-frontend/scripts/pds.py`。Windows 用 `py -3` 代替 `python3`。WorkBuddy 使用同一入口。
-
-- 工单列表需要表格和搜索框时，用 `init ../app --id app --materials table,field`。若要将几组信息排成主次分明或便于平等比较的网格，可用 `describe 12 --example` 查参数，再用 `render 12` 生成。
-- 沿用 `init` 返回的 `scope` 和 `entry`，需要时用 `inspect --project ../app` 查看。动态插入后调用 `mount(root)`，移除前调用 `destroy(root)`。
-- 直接用已有本地库执行，工具自动核对来源。查询和检查可跨来源。只有缺少本地库或生成命令提示来源不符时，才按[找回原构建](../../../个人设计系统/材料采用.md#找回原构建)自行查找指定版本，核对业务实现指纹后从匹配库执行。
-- 增加单选下拉用 `build --project ../app --add select`。修改主题后运行 `build --project ../app`。旧工具没有 `--add` 时见[继续开发](../../../个人设计系统/材料采用.md#继续开发)。
-- 明确要求升级时，在目标库运行 `upgrade --project ../app`，确认预演结果后加 `--apply`。已有单文件交付页按[单文件交付](../../../个人设计系统/材料采用.md#单文件交付)刷新内嵌内容。
-
-交付前运行 `check --project ../app`。框架构建后加 `--profile host --entry dist/index.html --web-root dist`，独立离线页加 `--profile offline --entry index.html`。按[复查](../../../个人设计系统/材料采用.md#复查)补测 `manual` 和 `deferred` 中遗漏或受改动影响的适用项。整页交付沿用已有观察，用一两句说明预期、实际视觉落点和据此做的取舍。无法查看或未作比较时注明“视觉主次未验证”。
+- 整页先构思，再用 `brief --list` 看情境，按需用 `brief --pick 标识`。已知用途可直达。保留 `brief "工单列表"`、`search`、`brief U33` 等原查询。
+- 已有项目加 `--project ../app`。`inspect` 查共用入口和调用处。新增控件先用 `describe select --example` 查契约与复查项，再从[原构建](../../../个人设计系统/材料采用.md#找回原构建)运行 `build --project ../app --add select`。
+- 首次采用时用 `init ../app --id app --materials table,field`，按返回的 `scope`、`entry` [接入项目](../../../个人设计系统/材料采用.md)。动态插入后 `mount(root)`，移除前 `destroy(root)`。
+- 整页自改复看后按根指引请独立助手看同稿一次。`review` 可查宿主的转交方法，工具包不会自动委派。
+- `check --project ../app` 核对实际入口，整页加 `--page`。框架成品加 `--profile host --entry dist/index.html --web-root dist`，离线页加 `--profile offline --entry index.html` 并双击实测。[首次实测适用项](../../../个人设计系统/材料采用.md#复查)，后续按 `manual`、`deferred` 补查遗漏和改动处。

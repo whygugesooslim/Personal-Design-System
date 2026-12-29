@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Common Tone and its desktop reader">
 <style>
-/* pds:css common-tone c0069c67b174cd5d0c919a14 */
+/* pds:css common-tone 5984ea18497f4ba0f6324169 */
 /* Generated project baseline. Edit project.json, not this file. */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="common-tone"]){
@@ -24,15 +24,20 @@
   --pds-ink:#362a25;
   --pds-muted:#735f55;
   --pds-accent:#94492e;
+  --pds-on-accent:#fffdf9;
   --pds-primary:#91492f;
+  --pds-on-primary:#fffdf9;
   --pds-soft:#f1dfd3;
   --pds-stage:#f8f7f4;
   --pds-stage-line:#e8e4de;
   --pds-hover:rgb(70 50 34 / .035);
   --pds-checked:#f5efe9;
-  --pds-switch-off:#cabdb3;
+  --pds-switch-off:#97887d;
+  --pds-switch-thumb:#ffffff;
+  --pds-switch-thumb-on:#ffffff;
   --pds-line:#e2d4ca;
   --pds-search-line:#9d887a;
+  --pds-search-fill:#ffffff;
   --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -71,23 +76,25 @@
   --pds-shadow-rest:0 1px 2px rgba(41,41,41,.04), 0 3px 8px rgba(41,41,41,.025);
   --pds-shadow-focus:0 1px 3px rgba(41,41,41,.04), 0 5px 14px rgba(41,41,41,.045);
   --pds-danger:#9e443b;
+  --pds-on-danger:#fffdf9;
   --pds-danger-soft:#f5e9e5;
   --pds-success:#484848;
-  --pds-warning:#846322;
+  --pds-warning:#805f20;
   --pds-celebration-coral:#D33A1E;
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
   --pds-control-track:#eadfd7;
+  --pds-segment-fill:#ffffff;
   --pds-button-line:#00000000;
   --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
-  --pds-button-face-press:linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb);
+  --pds-button-face-press:linear-gradient(180deg, rgb(71 33 0 / .11), rgb(71 33 0 / .04) 70%, rgb(71 33 0 / .015));
   --pds-button-shadow:0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03);
   --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035);
   --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85);
   --pds-button-primary-face:linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%);
-  --pds-button-primary-face-press:linear-gradient(180deg, #69311f, #823f28 60%, #9d5539);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .27), rgb(0 0 0 / .1) 60%, rgb(255 255 255 / .065));
   --pds-button-primary-shadow:0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17);
   --pds-button-primary-shadow-hover:0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20);
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
@@ -156,7 +163,8 @@
 }
 
 /* Shared language. Prefix keeps adoption from restyling unrelated host UI. */
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds{font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds{color-scheme:light;font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds[data-pds-theme="dark"]{color-scheme:dark}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds *,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds *::before,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds *::after{box-sizing:border-box}
 /* 连续圆角。基准半径表示圆弧段半径，CSS 的超椭圆半轴另算。
    按试样的曲率渐变段 43% 拟合。内外用同一曲线，内层的两条半轴同步扣除留白。 */
@@ -177,6 +185,7 @@
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(h1,h2,h3,h4,h5,h6){letter-spacing:0;animation:none;transform:none}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(h1,h2,h3,h4,h5,h6,.pds-title){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(button,input,select,textarea){font:inherit;color:inherit}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(input,textarea)::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible{outline:none;box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds [hidden]{display:none!important}
@@ -197,7 +206,7 @@
 }
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds [data-pds-theme-picker] button::before{width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--pds-swatch)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds [data-pds-theme-picker] button::after{
-  width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;
+  width:5px;height:9px;border:solid var(--pds-on-accent);border-width:0 1.6px 1.6px 0;
   transform:translateY(-1px) rotate(45deg);opacity:0;transition:opacity var(--pds-feedback) var(--pds-ease)
 }
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds [data-pds-theme-picker] button[aria-checked=true]::after{opacity:1}
@@ -226,7 +235,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):where(.pds .pds-button):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds :is(.pds-button--primary,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
+  color:var(--pds-on-primary);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
   --pds-button-shadow:var(--pds-button-primary-shadow);
@@ -235,9 +244,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 }
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds .pds-button:where([aria-expanded=true]:not(.pds-button--quiet,.pds-button--primary,[aria-pressed=true])){--pds-button-fill:var(--pds-button-fill-open)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds [data-pds-danger-confirm] :is(.pds-button--danger,.btn--danger){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-danger);
+  color:var(--pds-on-danger);--pds-button-fill:var(--pds-danger);
   --pds-button-face:var(--pds-button-primary-face);
-  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .26),transparent 82%) var(--pds-danger);
+  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .15),transparent 82%);
 }
 /* 24 的近远投影与 31 的光向反转。内凹面独立渐显，外阴影同时收回。 */
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds .pds-button:not(.pds-button--quiet)::before{
@@ -304,7 +313,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 /* choice-disclosure:start */
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkbox{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);min-height:var(--pds-choice-height);max-width:100%;cursor:pointer;font-size:var(--pds-control-font);line-height:1.6}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkbox input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--pds-choice-size);height:var(--pds-choice-size);margin:0;opacity:0;cursor:inherit}
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-paper);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-on-accent);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkmark .pds-check-frame{fill:var(--pds-paper);stroke:var(--pds-control-line);stroke-width:1.3;rx:calc(var(--pds-radius-control) / 3);transition:fill var(--pds-feedback) var(--pds-ease),stroke var(--pds-feedback) var(--pds-ease)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-checkmark path{stroke-width:1.8;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--pds-indicator) var(--pds-ease)}
 @keyframes pds-check-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -346,13 +355,12 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-field:has(>input[type=search]){
-  background:#fff;gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
+  background:var(--pds-search-fill);gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
 }
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-field:has(>input[type=search]):hover{border-color:var(--pds-muted)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-field:has(>input[type=search]):focus-within{border-color:var(--pds-accent)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds[data-pds-focus=keyboard] .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>input[type=search]{appearance:none;flex:1;padding:0;border-radius:0;color:var(--pds-ink);font-size:var(--pds-control-font)}
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>input::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>input::-webkit-search-cancel-button,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>input::-webkit-search-decoration{appearance:none;display:none}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>.pds-icon{width:17px;height:17px;flex:none}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-search>kbd{font:500 12px/1.5 var(--pds-font);white-space:nowrap;color:var(--pds-muted)}
@@ -383,12 +391,13 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-chip{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--pds-line);border-radius:999px;corner-shape:round;font-size:12px;line-height:1.5;color:var(--pds-muted);background:transparent}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-panel{padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper)}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):where(.pds-panel) .pds-panel{border-radius:var(--pds-corner-nested)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs button{flex:none;height:var(--pds-tabs-height);white-space:nowrap;padding:var(--pds-tabs-pad-y) var(--pds-tabs-pad-x);border:0;background:transparent;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);font-size:var(--pds-field-font);color:var(--pds-muted);cursor:pointer}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs button[aria-selected=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs button:focus-visible{outline:none}
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-segment button:focus-visible,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-tabs [data-indicator]{position:absolute;bottom:0;left:0;height:2px;background:var(--pds-accent);pointer-events:none;transition:transform var(--pds-indicator) var(--pds-ease),width var(--pds-indicator) var(--pds-ease)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
@@ -408,7 +417,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):is(.pds-segment,.pds-content-segment)>[data-indicator]{
   position:absolute;left:0;top:0;
   translate:var(--pds-selection-inset) var(--pds-selection-inset);
-  background:#fff;box-shadow:var(--pds-shadow-rest);pointer-events:none
+  background:var(--pds-segment-fill);box-shadow:var(--pds-shadow-rest);pointer-events:none
 }
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-notice{padding:12px 16px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--pds-stage);font-size:14px}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
@@ -594,6 +603,7 @@ button:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page>h1,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-nav a[aria-current]{color:var(--pds-ink);text-decoration:none}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-nav.pds-tabs>a:focus-visible{box-shadow:var(--pds-focus-inset);outline-offset:-2px}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page code{font-family:var(--pds-mono);font-size:var(--pds-caption);overflow-wrap:anywhere}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-reading{max-width:var(--pds-measure)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-reading>h2{margin-top:var(--pds-space-12);font-size:var(--pds-heading)}
@@ -630,7 +640,10 @@ button:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-breadcrumb [aria-current],:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
-@media(forced-colors:active){:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
+@media(forced-colors:active){
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds .pds-page-nav.pds-tabs>a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+}
 @media(max-width:800px){
   :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page{padding:var(--pds-space-6) var(--pds-gutter-small)}
   :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-task-grid{grid-template-columns:minmax(0,1fr)}
@@ -690,9 +703,9 @@ button:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-radio label:has(:disabled){opacity:.55;cursor:default}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:var(--pds-switch-thumb);box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch>input:checked+.pds-switch-track{background:var(--pds-accent)}
-:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch>input:checked+.pds-switch-track>i{transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
+:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch>input:checked+.pds-switch-track>i{background:var(--pds-switch-thumb-on);transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch>input:focus-visible+.pds-switch-track{box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-switch:has(input:disabled),:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-accordion button:disabled,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-tabs button:disabled,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment button:disabled{opacity:.5;cursor:default}
 @media(max-width:400px){:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-tabs>.bar>button{padding-inline:12px}:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-content-segment>button{padding-inline:22px}}
@@ -760,7 +773,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk .lines{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk .shim{background:var(--pds-line);position:relative;overflow:hidden}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk .shim::after{content:"";position:absolute;inset:0;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+    opacity:.65;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--pds-paper) 65%,white),transparent);
     transform:translateX(-100%);animation:pds-effect-sh 1.4s infinite;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-sh{to{transform:translateX(100%)}}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk.done .shim::after{animation:none;opacity:0}
@@ -811,7 +824,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-badge .bell{position:relative;color:var(--pds-ink);width:var(--pds-button-height);height:var(--pds-button-height);border-radius:50%;corner-shape:round;border:1px solid var(--line);
     background:var(--card);display:grid;place-items:center;cursor:pointer}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-badge .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:999px;corner-shape:round;
-    background:var(--red);color:#fff;font-style:normal;font-family:var(--mono);font-size:9px;
+    background:var(--red);color:var(--pds-on-accent);font-style:normal;font-family:var(--mono);font-size:9px;
     display:grid;place-items:center;padding:0 4px;transition:transform .18s var(--ease)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-badge .bd.bump{transform:scale(1.28)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk .av{border-radius:12px;corner-shape:var(--pds-corner-profile)}
@@ -839,34 +852,55 @@ html[data-motion=reduced] :where(.pds[data-pds-project="common-tone"],.pds[data-
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-ring svg{max-width:100%;height:auto}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-feedback .d-sk[data-simple]>.av{display:none}
 
-.pds[data-pds-project="common-tone"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
-.pds[data-pds-project="common-tone"][data-pds-theme="neutral"]{
-  --pds-canvas:#f7f7f7;
-  --pds-paper:#fefefe;
-  --pds-ink:#292929;
-  --pds-muted:#636363;
-  --pds-accent:#484848;
-  --pds-primary:var(--pds-ink);
-  --pds-soft:#ececec;
-  --pds-stage:#f7f7f7;
-  --pds-stage-line:#e6e6e6;
-  --pds-hover:rgb(30 30 30 / .035);
-  --pds-checked:#f1f1f1;
-  --pds-switch-off:#c2c2c2;
-  --pds-line:#dadada;
-  --pds-search-line:#8d8d8d;
-  --pds-control-line:#858585;
-  --pds-control-track:#e2e2e2;
-  --pds-button-fill:#f9f9f9;
-  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
-  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
-  --pds-button-fill-open:#ededed;
+.pds[data-pds-project="common-tone"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#94492e;}
+.pds[data-pds-project="common-tone"][data-pds-theme="dark"]{
+  --pds-canvas:#191715;
+  --pds-paper:#24211f;
+  --pds-ink:#f3ece4;
+  --pds-muted:#bdb0a6;
+  --pds-accent:#efa982;
+  --pds-on-accent:#2b1912;
+  --pds-primary:#db9069;
+  --pds-on-primary:#2b1912;
+  --pds-soft:#513429;
+  --pds-stage:#201d1b;
+  --pds-stage-line:#403933;
+  --pds-hover:rgb(255 232 211 / .055);
+  --pds-checked:#392d27;
+  --pds-switch-off:#796e67;
+  --pds-switch-thumb:#f3ece4;
+  --pds-switch-thumb-on:#2b1912;
+  --pds-line:#423b36;
+  --pds-search-line:#8e7c70;
+  --pds-search-fill:#302b27;
+  --pds-control-line:#88796f;
+  --pds-shadow-rgb:0,0,0;
+  --pds-shadow-rest:0 1px 2px rgb(0 0 0 / .16), 0 3px 8px rgb(0 0 0 / .105);
+  --pds-shadow-focus:0 1px 3px rgb(0 0 0 / .19), 0 5px 14px rgb(0 0 0 / .16);
+  --pds-danger:#f19b90;
+  --pds-on-danger:#301713;
+  --pds-danger-soft:#482825;
+  --pds-success:#d5c8be;
+  --pds-warning:#dfba7c;
+  --pds-control-track:#37312d;
+  --pds-segment-fill:#49413b;
+  --pds-button-fill:#36312e;
+  --pds-button-face:linear-gradient(180deg, rgb(255 248 240 / .075), transparent 95%);
+  --pds-button-face-press:linear-gradient(180deg, rgb(0 0 0 / .22), rgb(0 0 0 / .07) 70%, rgb(255 248 240 / .03));
+  --pds-button-shadow:0 1px 2px rgb(0 0 0 / .21), 0 2px 6px -2px rgb(0 0 0 / .19);
+  --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .25), 0 3px 7px -2px rgb(0 0 0 / .26);
+  --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .28), inset 0 4px 7px -3px rgb(0 0 0 / .20), inset 0 -2px 4px rgb(255 244 235 / .055);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .16), rgb(0 0 0 / .06) 60%, rgb(255 255 255 / .08));
+  --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .27), inset 0 6px 9px -4px rgb(0 0 0 / .17), inset 0 -3px 5px -2px rgb(255 255 255 / .17);
+  --pds-button-fill-open:#463932;
+  --pds-neumorphic-rest:8px 8px 18px rgb(0 0 0 / .34), -8px -8px 18px rgb(255 241 228 / .055);
+  --pds-neumorphic-pressed:inset 6px 6px 14px rgb(0 0 0 / .34), inset -6px -6px 14px rgb(255 241 228 / .055);
 }
-.pds[data-pds-project="common-tone"] [data-pds-theme-picker] [data-value="neutral"]{--pds-swatch:#535257;}
+.pds[data-pds-project="common-tone"] [data-pds-theme-picker] [data-value="dark"]{--pds-swatch:#efa982;}
 /* /pds:css */
 </style>
 <style>
-html{background:#fffdf9}
+html:has(>body[data-pds-theme=dark]){color-scheme:dark}
 body.pds{--serif:'Songti SC','STSong','Source Han Serif SC','SimSun',serif;--shell:min(1320px,88vw);margin:0;background:var(--pds-paper);color:var(--pds-ink);font:14px/1.7 var(--pds-font);min-height:100vh}
 *{box-sizing:border-box}
 h1,h2,h3,p{margin:0}
@@ -905,7 +939,7 @@ body .actions .pds-button{gap:9px;padding-inline:20px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
 .pair article{min-width:0}
 .show{display:block}
-.picture{position:relative;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;box-shadow:0 1px 3px rgba(46,32,18,.07),0 8px 22px -10px rgba(48,28,10,.17)}
+.picture{position:relative;border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);overflow:hidden;box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.07),0 8px 22px -10px rgba(var(--pds-shadow-rgb),.17)}
 .picture::after{content:"";inset:0;position:absolute;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pds-muted) 17%,transparent);border-radius:inherit;corner-shape:inherit}
 .picture img{display:block;width:100%;height:auto}
 .show-title{gap:12px;margin:20px 0 4px;line-height:1.5}
@@ -919,7 +953,7 @@ body .actions .pds-button{gap:9px;padding-inline:20px}
 .copy h2{font-size:36px}
 .copy p{font-size:16px;line-height:1.95;margin:17px 0 18px;color:var(--pds-muted);max-width:30em}
 .related{gap:25px;color:var(--pds-accent);flex-wrap:wrap;row-gap:4px}
-.demo{border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);box-shadow:0 1px 3px #362a2510,0 7px 18px -10px #362a2518;background:var(--pds-paper);padding:22px 30px}
+.demo{border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);box-shadow:var(--pds-shadow-rest);background:var(--pds-paper);padding:22px 30px}
 h3{font-size:19px;font-weight:600}
 .demotitle{gap:14px;margin-bottom:12px}
 .demotitle small,.status,.os>span,.terminal [role=status],#copyStatus{color:var(--pds-muted);font-size:14px}
@@ -939,8 +973,8 @@ footer{border-top:1px solid var(--pds-line);border-bottom:0}
 .foot .brand strong,.foot .brand span{font-size:18px}
 .foot .mark{width:30px}
 .foot>div{color:var(--pds-muted)}
-dialog{width:min(570px,92vw);background:var(--pds-paper);border:0;padding:32px 36px;border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);color:var(--pds-ink);box-shadow:0 10px 45px #362a2528}
-dialog::backdrop{background:rgb(42 34 30/.3)}
+dialog{width:min(570px,92vw);background:var(--pds-paper);border:0;padding:32px 36px;border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);color:var(--pds-ink);box-shadow:0 10px 45px rgba(var(--pds-shadow-rgb),.22)}
+dialog::backdrop{background:rgba(var(--pds-shadow-rgb),.34)}
 dialog h2{font-size:28px}
 dialog p{color:var(--pds-muted);margin:7px 0 21px}
 dialog .close{justify-content:center;height:38px;width:38px;margin-right:-8px}
@@ -963,8 +997,8 @@ body.pds{--shell:92vw}
 }
 @media(max-width:700px){.pair{grid-template-columns:1fr}.head,.foot{height:auto;flex-wrap:wrap;gap:12px;padding:16px 0}.compare{display:none}.brand span{font-size:19px}nav{flex-wrap:wrap;gap:14px}h1{font-size:min(8.3vw,40px)}#examples>.bar{gap:18px}.actions{gap:10px}.item{grid-template-columns:40% 1fr auto}.demo{padding:16px}.foot>div{gap:18px}}
 
-.picture img.grey-img,body[data-pds-theme="neutral"] .picture img.clay-img{display:none}
-body[data-pds-theme="neutral"] .picture img.grey-img{display:block}
+.picture img.dark-img,body[data-pds-theme="dark"] .picture img.clay-img{display:none}
+body[data-pds-theme="dark"] .picture img.dark-img{display:block}
 #examples>.panes .pair .show-title{margin-top:17px}
 @media(min-width:941px) and (max-width:1050px){.hero p{max-width:33em}}
 #ledger{scroll-margin-block-start:25vh}
@@ -1024,27 +1058,27 @@ textarea{height:min(368px,46vh);white-space:pre-wrap}
 
 <header><div class="wrap head">
 <a class="brand" href="#top" aria-label="Common Tone home"><span class="signature"><span class="minibox"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><g transform="rotate(-34 16 16)"><path d="M1.356333 12.749920A15 15 0 0 1 30.643667 12.749920C30.728962 13.134263 30.876567 13.836840 30.501927 14.316910 30.127287 14.796970 29.433487 14.796970 29.012247 14.796970L2.987753 14.796970C2.566513 14.796970 1.872713 14.796970 1.498073 14.316910 1.123433 13.836840 1.271038 13.134263 1.356333 12.749920Z"/><path transform="rotate(180 16 16)" d="M1.400729 12.555980A15 15 0 0 1 30.599271 12.555980C30.689657 12.939159 30.832171 13.642900 30.457531 14.122970 30.082891 14.603030 29.389091 14.603030 28.967851 14.603030L3.032149 14.603030C2.610909 14.603030 1.917109 14.603030 1.542469 14.122970 1.167829 13.642900 1.310343 12.939159 1.400729 12.555980Z"/></g></svg></span><strong>Common Tone</strong><span lang="zh-CN">同调</span></span></a>
-<nav aria-label="Main navigation"><a class="sweep" href="./动效演示台-v1/index.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Motion library</span></a><a class="sweep" href="./个人设计系统/index.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Handbook</span></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/README.en.md" target="_blank" rel="noopener"><span data-pds-sweep>README</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="sweep language" rel="alternate" href="index.html" lang="zh-CN" hreflang="zh-CN"><span data-pds-sweep>中文</span></a><span class="split"></span><div data-pds-theme-picker="common-tone-preview" data-pds-msg-theme="Color theme" data-pds-msg-theme-clay="Clay" data-pds-msg-theme-neutral="Neutral gray"></div></nav>
+<nav aria-label="Main navigation"><a class="sweep" href="./动效演示台-v1/index.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Motion library</span></a><a class="sweep" href="./个人设计系统/index.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Handbook</span></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/README.en.md" target="_blank" rel="noopener"><span data-pds-sweep>README</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="sweep language" rel="alternate" href="index.html" lang="zh-CN" hreflang="zh-CN"><span data-pds-sweep>中文</span></a><span class="split"></span><div data-pds-theme-picker="pds-library" data-pds-msg-theme="Color theme" data-pds-msg-theme-clay="Clay light" data-pds-msg-theme-dark="Clay dark"></div></nav>
 </div></header>
 <main>
 <section class="wrap hero" aria-labelledby="heading">
 <div><h1 id="heading">A design system for you and your agent</h1>
-<p>Common Tone is an open-source toolkit for building desktop web apps in Chinese. Try an interaction in a working app, then ask your coding agent to use it in your project.</p></div>
+<p>Common Tone is an open-source design system for Chinese desktop web apps. Explore layouts in six working examples and reuse the controls and interactions in your project.</p></div>
 <div class="actions"><button type="button" class="pds-button pds-button--primary" id="ask"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16q1 0 1 2v10q0 2-2 2H9l-6 4V6q0-2 1-2M8 9h8m-8 4h5"/></svg><span>View prompts</span></button>
-<a class="pds-button" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip" target="_blank" rel="noopener"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Download toolkit</a></div>
+<a class="pds-button" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip" target="_blank" rel="noopener"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Download toolkit</a></div>
 </section>
 <section class="wrap showroom" aria-label="Six working examples with Chinese interfaces">
 <div class="compare"><a class="sweep" href="./动效演示台-v1/comparison.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>All examples</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
-<div class="pds-content-tabs" data-pds-tabs id="examples"><div class="bar" data-pds-selection="tabs" aria-label="Browse examples"><button type="button" id="examples-tab-0" data-value="work" aria-controls="examples-panel-0" aria-selected="true">Reader &amp; work orders</button><button type="button" id="examples-tab-1" data-value="studio" aria-controls="examples-panel-1" aria-selected="false">Gallery &amp; editor</button><button type="button" id="examples-tab-2" data-value="analysis" aria-controls="examples-panel-2" aria-selected="false">Charts &amp; motion</button><i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes"><div role="tabpanel" tabindex="0" id="examples-panel-0" aria-labelledby="examples-tab-0"><div class="pair"><article><a class="show" href="./整页样板/01_阅读与整理/index.html" target="_blank" rel="noopener" aria-label="Open Reader (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/reader-clay.jpg" alt="An essay and a photograph of a waiting room beside a reading list" class="clay-img"><img width="1512" height="982" src="首页/reader-neutral.jpg" alt="An essay and a photograph of a waiting room beside a reading list" class="grey-img"></div>
- <div class="show-title"><strong>Reader</strong><span lang="zh-CN">间页</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Hide the sidebar halfway through an essay. As the text reflows, the paragraph you’re reading stays in view.</p></article><article><a class="show" href="./整页样板/02_维修工单/index.html" target="_blank" rel="noopener" aria-label="Open Work orders (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/tickets-clay.jpg" alt="Maintenance requests with a floor plan and equipment details on the right" class="clay-img"><img width="1512" height="982" src="首页/tickets-neutral.jpg" alt="Maintenance requests with a floor plan and equipment details on the right" class="grey-img"></div>
- <div class="show-title"><strong>Work orders</strong><span lang="zh-CN">工务</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Select two work orders, then open a third for a closer look. Only the first two appear in your export.</p></article></div></div><div role="tabpanel" tabindex="0" id="examples-panel-1" aria-labelledby="examples-tab-1" hidden><div class="pair"><article><a class="show" href="./整页样板/04_摄影作品与图像浏览/index.html" target="_blank" rel="noopener" aria-label="Open Photo gallery (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/photos-clay.jpg" alt="A landscape photograph with a row of thumbnails underneath" class="clay-img"><img width="1512" height="982" src="首页/photos-neutral.jpg" alt="A landscape photograph with a row of thumbnails underneath" class="grey-img"></div>
- <div class="show-title"><strong>Photo gallery</strong><span lang="zh-CN">光册</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>The photos in each row share a height. A panorama takes up more of the row, so you see the full sweep of the landscape.</p></article><article><a class="show" href="./整页样板/06_编辑器与创作工具/index.html" target="_blank" rel="noopener" aria-label="Open Poster editor (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/poster-clay.jpg" alt="An exhibition poster with a Hokusai print between the layers and editing panels" class="clay-img"><img width="1512" height="982" src="首页/poster-neutral.jpg" alt="An exhibition poster with a Hokusai print between the layers and editing panels" class="grey-img"></div>
- <div class="show-title"><strong>Poster editor</strong><span lang="zh-CN">叠印</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Switch from clay to gray while you work. The colors of the print stay the same on the canvas and in the exported poster.</p></article></div></div><div role="tabpanel" tabindex="0" id="examples-panel-2" aria-labelledby="examples-tab-2" hidden><div class="pair"><article><a class="show" href="./整页样板/05_数据分析与可视化/index.html" target="_blank" rel="noopener" aria-label="Open Bookshop sales (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/sales-clay.jpg" alt="Monthly sales chart for a bookshop with a breakdown by category" class="clay-img"><img width="1512" height="982" src="首页/sales-neutral.jpg" alt="Monthly sales chart for a bookshop with a breakdown by category" class="grey-img"></div>
- <div class="show-title"><strong>Bookshop sales</strong><span lang="zh-CN">刻度</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Pick a day on the chart to see how much of the bookshop’s revenue came from in-store sales, online purchases, and bulk orders.</p></article><article><a class="show" href="./动效演示台-v1/index.html" target="_blank" rel="noopener" aria-label="Open Motion library (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="982" src="首页/motion-clay.jpg" alt="A searchable collection of motion examples grouped by interaction" class="clay-img"><img width="1512" height="982" src="首页/motion-neutral.jpg" alt="A searchable collection of motion examples grouped by interaction" class="grey-img"></div>
+<div class="pds-content-tabs" data-pds-tabs id="examples"><div class="bar" data-pds-selection="tabs" role="tablist" aria-label="Browse examples"><button type="button" role="tab" id="examples-tab-0" data-value="work" aria-controls="examples-panel-0" aria-selected="true" tabindex="0">Reader &amp; work orders</button><button type="button" role="tab" id="examples-tab-1" data-value="studio" aria-controls="examples-panel-1" aria-selected="false" tabindex="-1">Gallery &amp; editor</button><button type="button" role="tab" id="examples-tab-2" data-value="analysis" aria-controls="examples-panel-2" aria-selected="false" tabindex="-1">Charts &amp; motion</button><i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes"><div role="tabpanel" tabindex="0" id="examples-panel-0" aria-labelledby="examples-tab-0"><div class="pair"><article><a class="show" href="./整页样板/01_阅读与整理/index.html" target="_blank" rel="noopener" aria-label="Open Reader (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/reader-clay.jpg" alt="An essay and a photograph of a waiting room beside a reading list" class="clay-img"><img width="1512" height="868" src="首页/reader-dark.jpg" alt="An essay and a photograph of a waiting room beside a reading list" class="dark-img"></div>
+ <div class="show-title"><strong>Reader</strong><span lang="zh-CN">间页</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Hide the sidebar halfway through an essay. As the text reflows, the paragraph you’re reading stays in view.</p></article><article><a class="show" href="./整页样板/02_维修工单/index.html" target="_blank" rel="noopener" aria-label="Open Work orders (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/tickets-clay.jpg" alt="Maintenance requests with a floor plan and equipment details on the right" class="clay-img"><img width="1512" height="868" src="首页/tickets-dark.jpg" alt="Maintenance requests with a floor plan and equipment details on the right" class="dark-img"></div>
+ <div class="show-title"><strong>Work orders</strong><span lang="zh-CN">工务</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Select two work orders, then open a third for a closer look. Only the first two appear in your export.</p></article></div></div><div role="tabpanel" tabindex="0" id="examples-panel-1" aria-labelledby="examples-tab-1" hidden><div class="pair"><article><a class="show" href="./整页样板/04_摄影作品与图像浏览/index.html" target="_blank" rel="noopener" aria-label="Open Photo gallery (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/photos-clay.jpg" alt="A landscape photograph with a row of thumbnails underneath" class="clay-img"><img width="1512" height="868" src="首页/photos-dark.jpg" alt="A landscape photograph with a row of thumbnails underneath" class="dark-img"></div>
+ <div class="show-title"><strong>Photo gallery</strong><span lang="zh-CN">光册</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>The photos in each row share a height. A panorama takes up more of the row, so you see the full sweep of the landscape.</p></article><article><a class="show" href="./整页样板/06_编辑器与创作工具/index.html" target="_blank" rel="noopener" aria-label="Open Poster editor (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/poster-clay.jpg" alt="An exhibition poster with a Hokusai print between the layers and editing panels" class="clay-img"><img width="1512" height="868" src="首页/poster-dark.jpg" alt="An exhibition poster with a Hokusai print between the layers and editing panels" class="dark-img"></div>
+ <div class="show-title"><strong>Poster editor</strong><span lang="zh-CN">叠印</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Switch between light and dark mode as you work. The colors of the print stay the same on the canvas and in the exported poster.</p></article></div></div><div role="tabpanel" tabindex="0" id="examples-panel-2" aria-labelledby="examples-tab-2" hidden><div class="pair"><article><a class="show" href="./整页样板/05_数据分析与可视化/index.html" target="_blank" rel="noopener" aria-label="Open Bookshop sales (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/sales-clay.jpg" alt="Monthly sales chart for a bookshop with a breakdown by category" class="clay-img"><img width="1512" height="868" src="首页/sales-dark.jpg" alt="Monthly sales chart for a bookshop with a breakdown by category" class="dark-img"></div>
+ <div class="show-title"><strong>Bookshop sales</strong><span lang="zh-CN">刻度</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Pick a day on the chart to see how much of the bookshop’s revenue came from in-store sales, online purchases, and bulk orders.</p></article><article><a class="show" href="./动效演示台-v1/index.html" target="_blank" rel="noopener" aria-label="Open Motion library (Chinese interface)" hreflang="zh-CN" title="Opens in Chinese"><div class="picture"><img width="1512" height="868" src="首页/motion-clay.jpg" alt="A searchable collection of motion examples grouped by interaction" class="clay-img"><img width="1512" height="868" src="首页/motion-dark.jpg" alt="A searchable collection of motion examples grouped by interaction" class="dark-img"></div>
  <div class="show-title"><strong>Motion library</strong><span lang="zh-CN">动效库</span><span class="enter" data-pds-sweep>Try it</span><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></div></a><p>Search for “next article” to find the underline that sweeps across the link at the end of each essay.</p></article></div></div></div></div></section>
 <div class="band"><section class="wrap lesson" aria-labelledby="how">
 <div class="copy"><h2 id="how">What stays selected?</h2>
-<p>Click “Confirm count” to see what happens when just one item fails to sync. The projector’s checkbox clears, leaving only the microphone selected for the next attempt.</p>
+<p>Click “Confirm count”. Once the projector syncs, only the microphone that timed out stays selected for the next attempt.</p>
 <div class="related"><a class="sweep" href="./动效演示台-v1/index.html?case=53" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Checkboxes</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="sweep" href="./动效演示台-v1/index.html?case=59" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Loading buttons</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="sweep" href="./动效演示台-v1/index.html" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>All 73 interactions</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></div>
 <div class="demo" id="ledger" role="group" aria-label="Interactive inventory example"><div class="demotitle"><h3>Equipment inventory</h3><small>Sample data</small><button type="button" class="plain sweep" id="reset"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span data-pds-sweep>Reset</span></button></div>
 <label class="item"><span class="pds-checkbox "><input type="checkbox" id="ZC-205" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>ZC-205</span></span><span>Wireless microphone</span><span class="status">Pending</span></label><label class="item"><span class="pds-checkbox "><input type="checkbox" id="ZC-207" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-checkmark" aria-hidden="true" focusable="false"><rect class="pds-check-frame" x="2" y="2" width="20" height="20" /><path d="m6 12 4 6L18 6" pathLength="1" /></svg><span>ZC-207</span></span><span>Projector</span><span class="status">Pending</span></label>
@@ -1052,23 +1086,23 @@ textarea{height:min(368px,46vh);white-space:pre-wrap}
 </div></section></div>
 <section class="wrap install" id="start"><div class="copy"><h2>Try the full inventory offline</h2>
 <p>Run this command from the extracted <code>Personal-Design-System</code> folder. It creates a new folder called <code>demo</code> one level up, so choose a different name if that folder exists. Open <code>index.html</code> inside it to try the full demo in Chinese.</p>
-<div class="related"><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip" target="_blank" rel="noopener"><span data-pds-sweep>Download toolkit 2.2.0</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/个人设计系统/材料采用.md" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Integration guide</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></div>
-<div class="terminal"><div class="os"><div class="pds-content-segment" data-pds-selection="segment" aria-label="Operating system"><input type="hidden" data-selection-value data-default-value="mac" value="mac"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="mac" aria-checked="true">macOS / Linux</button><button type="button" data-value="win" aria-checked="false">Windows</button></div><span>Python 3.10+</span></div>
+<div class="related"><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip" target="_blank" rel="noopener"><span data-pds-sweep>Download toolkit 3.0.0</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/个人设计系统/材料采用.md" target="_blank" rel="noopener" hreflang="zh-CN" title="Opens in Chinese"><span data-pds-sweep>Integration guide</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></div>
+<div class="terminal"><div class="os"><div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="Operating system"><input type="hidden" data-selection-value data-default-value="mac" value="mac"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="mac" aria-checked="true" tabindex="0">macOS / Linux</button><button type="button" role="radio" data-value="win" aria-checked="false" tabindex="-1">Windows</button></div><span>Python 3.10+</span></div>
 <div class="command"><code id="cmd">python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo</code><button type="button" class="pds-button" id="copycmd"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 7h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V9q0-2 2-2M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><span>Copy</span></button></div><div id="notice" role="status"></div></div></section>
 </main>
 <footer><div class="wrap foot"><a class="brand" href="#top"><span class="signature"><span class="minibox"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><g transform="rotate(-34 16 16)"><path d="M1.356333 12.749920A15 15 0 0 1 30.643667 12.749920C30.728962 13.134263 30.876567 13.836840 30.501927 14.316910 30.127287 14.796970 29.433487 14.796970 29.012247 14.796970L2.987753 14.796970C2.566513 14.796970 1.872713 14.796970 1.498073 14.316910 1.123433 13.836840 1.271038 13.134263 1.356333 12.749920Z"/><path transform="rotate(180 16 16)" d="M1.400729 12.555980A15 15 0 0 1 30.599271 12.555980C30.689657 12.939159 30.832171 13.642900 30.457531 14.122970 30.082891 14.603030 29.389091 14.603030 28.967851 14.603030L3.032149 14.603030C2.610909 14.603030 1.917109 14.603030 1.542469 14.122970 1.167829 13.642900 1.310343 12.939159 1.400729 12.555980Z"/></g></svg></span><strong>Common Tone</strong><span lang="zh-CN">同调</span></span></a><div><a class="sweep language" rel="alternate" href="index.html" lang="zh-CN" hreflang="zh-CN"><span data-pds-sweep>简体中文</span></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/LICENSE" target="_blank" rel="noopener"><span data-pds-sweep>MIT license</span></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System" target="_blank" rel="noopener"><span data-pds-sweep>GitHub</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></div></footer>
 <dialog aria-labelledby="askTitle" id="dialog"><div class="modalhead"><h2 id="askTitle">Prompts for your coding agent</h2><button class="close plain" type="button" aria-label="Close"><svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p>Paste either prompt into a coding agent that can work with local files.</p>
-<div class="pds-content-segment" data-pds-selection="segment" aria-label="Choose a task"><input type="hidden" data-selection-value data-default-value="ledger" value="ledger"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="ledger" aria-checked="true">Try the inventory</button><button type="button" data-value="orders" aria-checked="false">Build a work order list</button></div>
+<div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="Choose a task"><input type="hidden" data-selection-value data-default-value="ledger" value="ledger"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="ledger" aria-checked="true" tabindex="0">Try the inventory</button><button type="button" role="radio" data-value="orders" aria-checked="false" tabindex="-1">Build a work order list</button></div>
 <textarea readonly id="prompt" aria-label="Agent prompt">Generate the Common Tone equipment inventory demo so I can open it offline.
 
-If needed, download and unzip the toolkit. Keep the .agents and .workbuddy folders.
-https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip
+Use the toolkit below if you need a copy. Keep the .agents and .workbuddy folders when you unzip it.
+https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip
 
 Read AGENTS.md in the toolkit root and run pds.py example ledger with a folder that doesn’t exist yet. Open index.html in a browser. Select ZC-205 and ZC-207 and click 确认盘点 (Confirm count). Once the microphone times out, click 重试失败项 (Retry failed items). Verify that only ZC-205 was submitted twice and send me the full path to index.html.</textarea>
 <div class="modalfoot"><span id="copyStatus" role="status"></span><button type="button" class="pds-button pds-button--primary" id="copyprompt"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 7h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V9q0-2 2-2M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><span>Copy prompt</span></button></div>
 </dialog>
 <script type="module">
-/* pds:js common-tone 716a24b91ef6bec6829075ec */
+/* pds:js common-tone 340be4b9896d7e1694c8b951 */
 /* Generated project entry. */
 /*!
 MIT License
@@ -1095,7 +1129,7 @@ SOFTWARE.
 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '2.2.0';
+  const release = '3.0.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -1879,17 +1913,20 @@ const PersonalDesign = (() => {
       }
       return true;
     }
+    // The old neutral palette was light. A migrated project keeps those colors in clay.
+    // Reading a shared preference must not rewrite a 2.x page's stored choice.
+    const storedTheme = value => value === 'neutral' ? 'clay' : value;
     function restore() {
       try {
         const saved = localStorage.getItem(key);
         if (saved !== null) {
-          if (apply(saved)) return;
+          if (apply(storedTheme(saved))) return;
           localStorage.removeItem(key);
         }
       } catch {
         /* Storage is optional. */
       }
-      if (!apply(root.dataset.pdsTheme)) apply(initial);
+      if (!apply(storedTheme(root.dataset.pdsTheme))) apply(initial);
     }
     ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
     ctx.on(root, 'pds:theme', e => {
@@ -1899,7 +1936,7 @@ const PersonalDesign = (() => {
       if (e.persisted) restore();
     });
     ctx.on(window, 'storage', e => {
-      if (e.key === key && !apply(e.newValue)) apply(initial);
+      if (e.key === key && !apply(storedTheme(e.newValue))) apply(initial);
     });
     const form = group.closest('form');
     if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));
@@ -2828,9 +2865,9 @@ const PersonalDesign = (() => {
   });
 })();
 export { PersonalDesign };
-export const project = Object.freeze({"id": "common-tone", "version": "2.2.0", "release": "2.2.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["page-layouts", "button", "effect-18", "effect-62", "effect-47", "effect-60", "effect-53", "effect-59"], "assets": {}});
+export const project = Object.freeze({"id": "common-tone", "version": "3.0.0", "release": "3.0.0", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "effect-18", "effect-62", "effect-47", "effect-60", "effect-53", "effect-59"], "assets": {}});
 export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}
-const picker = "<div class=\"pds-content-segment\" data-pds-selection=\"segment\" aria-label=\"配色主题\"><input type=\"hidden\" data-selection-value data-default-value=\"clay\" value=\"clay\"><span class=\"thumb\" data-indicator aria-hidden=\"true\"></span><button type=\"button\" data-value=\"clay\" aria-checked=\"true\">陶土</button><button type=\"button\" data-value=\"neutral\" aria-checked=\"false\">中性灰</button></div>";
+const picker = "<div class=\"pds-content-segment\" data-pds-selection=\"segment\" role=\"radiogroup\" aria-label=\"配色主题\"><input type=\"hidden\" data-selection-value data-default-value=\"clay\" value=\"clay\"><span class=\"thumb\" data-indicator aria-hidden=\"true\"></span><button type=\"button\" role=\"radio\" data-value=\"clay\" aria-checked=\"true\" tabindex=\"0\">陶土浅色</button><button type=\"button\" role=\"radio\" data-value=\"dark\" aria-checked=\"false\" tabindex=\"-1\">陶土深色</button></div>";
 const owns = el => el.closest('.pds[data-pds-project]')?.dataset.pdsProject === project.id;
 export function mount(root=document){
   const selector = '[data-pds-theme-picker]';
@@ -2845,9 +2882,25 @@ export function destroy(root=document){
 }
 /* /pds:js */
 mount(document);
-const examples={"ledger": "Generate the Common Tone equipment inventory demo so I can open it offline.\n\nIf needed, download and unzip the toolkit. Keep the .agents and .workbuddy folders.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip\n\nRead AGENTS.md in the toolkit root and run pds.py example ledger with a folder that doesn’t exist yet. Open index.html in a browser. Select ZC-205 and ZC-207 and click 确认盘点 (Confirm count). Once the microphone times out, click 重试失败项 (Retry failed items). Verify that only ZC-205 was submitted twice and send me the full path to index.html.", "orders": "Use Common Tone to build a work order list in Chinese for desktop browsers.\n\nIf needed, download and unzip the toolkit. Keep the .agents and .workbuddy folders.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip\n\nRead AGENTS.md and run pds.py brief \"工单列表\" from the toolkit root. Show the list and details side by side. Keep work order IDs visible in split view to distinguish orders with the same title. Preserve filters and selections as I browse. Export only selected orders.\n\nUse a new folder. Run pds.py check, test in a browser, and tell me how to open the app."};const cmds={"mac": "python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo", "win": "py -3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo"};
+const examples={"ledger": "Generate the Common Tone equipment inventory demo so I can open it offline.\n\nUse the toolkit below if you need a copy. Keep the .agents and .workbuddy folders when you unzip it.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip\n\nRead AGENTS.md in the toolkit root and run pds.py example ledger with a folder that doesn’t exist yet. Open index.html in a browser. Select ZC-205 and ZC-207 and click 确认盘点 (Confirm count). Once the microphone times out, click 重试失败项 (Retry failed items). Verify that only ZC-205 was submitted twice and send me the full path to index.html.", "orders": "Use Common Tone to build a work order list in Chinese for desktop browsers.\n\nUse the toolkit below if you need a copy. Keep the .agents and .workbuddy folders when you unzip it.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip\n\nRead AGENTS.md in the toolkit root. Run pds.py brief --list to see layout options and use brief --pick for any relevant guidance. Show the list and details side by side. Keep work order IDs visible in split view to distinguish orders with the same title. Preserve filters and selections as I browse. Export only selected orders.\n\nWork in a new folder. Run pds.py check --page with --project pointing to that folder. Test in a browser and tell me how to open the app."};const cmds={"mac": "python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo", "win": "py -3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo"};
 const $=s=>document.querySelector(s);
 const modal=$('#dialog'), ask=$('#ask'), prompt=$('#prompt');
+/* pds:download 8113ea61ea6f5c0e42d2549c */
+if(location.protocol==='file:' || ['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+ const links=document.querySelectorAll('a[href*="/releases/download/"][href$=".zip"]');
+ const remote=links[0].href, file=remote.split('/').pop();
+ const local=new URL('output/delivery/'+file,location.href).href;
+ const en=document.documentElement.lang.startsWith('en');
+ const label=en?'Local build · Unpublished':'本地构建 · 尚未发布';
+ for(const link of links){
+  link.href=local;link.download=file;link.removeAttribute('target');link.title=label;
+  const caption=link.querySelector('[data-pds-sweep]');
+  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包')+(en?' · Unpublished':' · 未发布');
+ }
+ for(const key of Object.keys(examples))examples[key]=examples[key].replace(remote,local);
+ prompt.value=prompt.defaultValue=prompt.defaultValue.replace(remote,local);
+}
+/* /pds:download */
 ask.onclick=()=>{modal.showModal();$('#copyStatus').textContent='';$('.close').focus({preventScroll:true})};
 $('.close').onclick=()=>modal.close();
 modal.onclose=()=>ask.focus({preventScroll:true});

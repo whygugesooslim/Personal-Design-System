@@ -116,7 +116,7 @@ export async function checkHostGeometry() {
     const root=document.querySelector('#'+id+' .pds');
     if (api.checkGeometry) throw Error('业务入口意外安装检查器');
     installGeometry(api);
-    for (const theme of ['clay','neutral']) {
+    for (const theme of ['clay','dark']) {
       root.dataset.pdsTheme=theme;
       await document.fonts.ready;
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -127,7 +127,8 @@ export async function checkHostGeometry() {
         report=api.checkGeometry(root);
       }
       const {matched,issues,pending}=report;
-      reports.push({id,theme,matched,issues,pending});
+      const search=getComputedStyle(root.querySelector('[data-pds-search]')).backgroundColor;
+      reports.push({id,theme,matched,issues,pending,search});
     }
   }
   return reports;
@@ -153,8 +154,10 @@ export async function exerciseHost({evaluate,until,click,key,insert}, dev) {
   await until(()=>evaluate(()=>[...document.querySelectorAll('.pds-icon use')].every(use=>use.getBBox().width>0)),'SVG 资源');
   const geometry=await evaluate(checkHostGeometry);
   assert.equal(geometry.length,4);
-  assert.deepEqual(geometry.filter(r=>!r.matched.includes('U32') || r.issues.length || r.pending.length),[],
-    '双项目双主题应实测控件尺寸');
+  assert.deepEqual(geometry.filter(r=>!r.matched.includes('U32') || !r.matched.includes('U34') ||
+    r.issues.length || r.pending.length),[],'双项目浅深模式应实测控件尺寸和搜索框');
+  for (const {theme,search} of geometry)
+    assert.equal(search==='rgb(255, 255, 255)',theme==='clay','搜索框底色须随模式切换');
   await press('[data-search-clear]');
   assert.equal(await evaluate(()=>document.querySelector('#host output').textContent),'·a');
   await press('select');

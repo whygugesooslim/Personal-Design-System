@@ -573,13 +573,16 @@ async function independentEntries() {
   try {
     const html = execFileSync('python3', ['-B','-c',String.raw`
 from pathlib import Path
-import sys, subprocess
+import json, sys, subprocess
 sys.path.insert(0,'个人设计系统')
 import pds_markup as ui
 def project(name, materials):
     root=Path(sys.argv[1])/name
+    palette={'search-fill': {'dark':'#352e28'}, 'segment-fill': {'dark':'#49433f'},
+             'series-a': {'clay':'#713725','dark':'#efad95'}}
+    options=['--theme','dark','--palette',json.dumps(palette)] if name=='alpha' else []
     subprocess.run([sys.executable,'-B','.agents/skills/personal-frontend/scripts/pds.py','init',
-                    str(root),'--id',name,'--materials',materials],check=True,stdout=subprocess.PIPE)
+                    str(root),'--id',name,'--materials',materials,*options],check=True,stdout=subprocess.PIPE)
     return root
 for name in ('alpha','beta'):
     project(name,'page-layouts,button,field,02,07,08,09,60,62,67'+(',specimen' if name=='alpha' else ''))
@@ -594,7 +597,7 @@ for name in ('alpha','beta'):
     print(ui.notification_badge(4,label='Mail'))
     print(ui.toast(),ui.toast(local=True))
     print('<div data-pds-copy-group><button data-pds-copy>Copy</button></div>')
-    print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay"></div>')
+    print('<div data-pds-theme-picker data-pds-msg-theme="Theme" data-pds-msg-theme-clay="Clay" data-pds-msg-theme-dark="Dark"></div>')
     print('<div class="pds-specimen"></div></section>')
 project('toast','09')
 page=project('gestures','11,55,56')
@@ -642,27 +645,65 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
           const display=getComputedStyle(root.querySelector('.pds-specimen')).display;
           verify(entry.project.materials.includes('specimen')===(id==='alpha') && display===(id==='alpha'?'grid':'block'),
             '仅 alpha 选用 specimen，'+id+' 实测 '+display);
+          const scheme=()=>getComputedStyle(root.querySelector('input[type=search]')).colorScheme;
+          verify(scheme()===(id==='alpha'?'dark':'light'),'未挂载切换器时原生控件沿用项目默认模式 '+id);
           verify(entry.mount(document)===document,'挂载返回原根节点');
           verify(!window.PersonalDesign && !api.checkGeometry,'业务入口应独立于全局变量和检查器');
           installGeometry(api);
           const field=root.querySelector('[data-pds-search]'), input=field.querySelector('input');
           const clear=()=>{ input.value='ABC';field.querySelector('button').click();return input.value; };
-          return {root,api,entry,field,input,clear};
+          return {root,api,entry,field,input,clear,scheme};
         };
+        // A 2.x preference must still open in light mode, even on a project with a dark default.
+        for (const id of ids) localStorage.setItem('pds:theme:'+id,'neutral');
         const a=await load(ids[0]), b=await load(ids[1]);
         verify(a.api!==b.api && a.api.checkGeometry!==b.api.checkGeometry,'注册表与几何检查');
         verify(!b.api.get(a.field,'search') && !a.api.get(b.field,'search'),'范围');
-        const accent=root=>getComputedStyle(root).getPropertyValue('--pds-accent').trim();
+        const token=(root,name)=>getComputedStyle(root).getPropertyValue('--pds-'+name).trim().toLowerCase();
+        const accent=root=>token(root,'accent');
         const clay=accent(b.root), picker=a.root.querySelector('[data-pds-theme-picker]');
-        picker.querySelector('[data-value=neutral]').click();
-        verify(clay && a.root.dataset.pdsTheme==='neutral' && accent(a.root)!==clay &&
-          b.root.dataset.pdsTheme==='clay' && accent(b.root)===clay,'切换主题只影响当前项目');
-        const theme=a.api.get(picker,'theme'), saved=()=>localStorage.getItem('pds:theme:'+ids[0]);
+        const themeKey='pds:theme:'+ids[0], saved=()=>localStorage.getItem(themeKey);
+        const series=()=>token(a.root,'series-a');
+        verify(a.root.dataset.pdsTheme==='clay' && a.scheme()==='light' && saved()==='neutral' && !picker.querySelector('[data-value=neutral]'),
+          '旧偏好按浅色打开且不改写');
+        verify(series()===(ids[0]==='alpha'?'#713725':''),'项目浅色业务变量');
+        picker.querySelector('[data-value=dark]').click();
+        verify(clay && a.root.dataset.pdsTheme==='dark' && a.scheme()==='dark' && accent(a.root)!==clay &&
+          b.root.dataset.pdsTheme==='clay' && b.scheme()==='light' && accent(b.root)===clay,'切换主题只影响当前项目');
+        verify(saved()==='dark' && series()===(ids[0]==='alpha'?'#efad95':''),'深色偏好和业务变量按项目隔离');
+        a.entry.destroy(picker);
+        a.root.dataset.pdsTheme='clay';
+        a.entry.mount(picker);
+        const theme=a.api.get(picker,'theme');
+        verify(theme.getValue()==='dark' && a.root.dataset.pdsTheme==='dark','重挂恢复显式选择的深色');
+        localStorage.setItem(themeKey,'neutral');
+        window.dispatchEvent(new StorageEvent('storage',{key:themeKey,newValue:'neutral'}));
+        verify(theme.getValue()==='clay' && saved()==='neutral' && !theme.setTheme('neutral'),
+          '旧页面的偏好同步为浅色，当前接口不再提供中性灰');
         verify(theme.setTheme('clay') && saved()==='clay','默认保存主题');
-        verify(theme.setTheme('neutral',false) && a.root.dataset.pdsTheme==='neutral' &&
-          theme.getValue()==='neutral' && saved()==='clay','临时切换不覆盖已保存的主题');
+        verify(theme.setTheme('dark',false) && a.root.dataset.pdsTheme==='dark' &&
+          theme.getValue()==='dark' && saved()==='clay','临时切换不覆盖已保存的主题');
+        // U34 / U35. Verify actual fills and exercise the detectors on isolated regressions.
+        const segment=a.root.querySelector('[data-pds-selection="segment"]');
+        const indicator=segment.querySelector('[data-indicator]');
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        await Promise.allSettled(segment.getAnimations({subtree:true}).map(animation=>animation.finished));
+        if (ids[0]==='alpha') {
+          verify(getComputedStyle(a.field).backgroundColor==='rgb(53, 46, 40)' &&
+            getComputedStyle(indicator).backgroundColor==='rgb(73, 67, 63)','深色控件采用项目色板');
+        }
+        for (const [id,control,node] of [['U34',a.field,a.field],['U34',a.field,a.input],['U35',segment,indicator]]) {
+          const measure=()=>a.api.checkGeometry(control,[id]);
+          const before=measure();
+          verify(before.matched.includes(id) && !before.issues.length && !before.pending.length,
+            id+' 深色正常底色实测 '+JSON.stringify(before));
+          node.style.backgroundColor='white';
+          verify(measure().issues.some(issue=>issue.id===id),id+' 未发现深色误用白底 '+node.tagName);
+          node.style.removeProperty('background-color');
+        }
         picker.querySelector('[data-value=clay]').click();
-        verify(accent(a.root)===clay,'恢复陶土主题');
+        verify(accent(a.root)===clay && getComputedStyle(a.field).backgroundColor==='rgb(255, 255, 255)' &&
+          getComputedStyle(indicator).backgroundColor==='rgb(255, 255, 255)','恢复陶土浅色');
         const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');
         try {
           let denied=false;
@@ -672,7 +713,8 @@ rows[1]['content']='<button id="lock" type="button">锁定</button>'
           for (const {root,api} of [a,b]) {
             const english=root.dataset.pdsProject==='beta';
             const themes=root.querySelector('[data-pds-theme-picker] [data-pds-selection]');
-            verify(themes.ariaLabel==='Theme' && themes.querySelector('[data-value=clay]').title==='Clay','主题控件名称');
+            verify(themes.ariaLabel==='Theme' && themes.querySelector('[data-value=clay]').title==='Clay' &&
+              themes.querySelector('[data-value=dark]').title==='Dark','主题控件名称');
             const edge=root.querySelector('.pds-splitter'), width=edge.getAttribute('aria-valuenow');
             verify(width && edge.getAttribute('aria-valuetext')===width+(english?'px':' 像素'),'侧栏宽度读法');
             const badge=root.querySelector('[data-pds-feedback=notification-badge]');
@@ -882,7 +924,7 @@ async function reactHost() {
   }
 }
 
-async function parameterChecks() {
+async function parameterChecks(system) {
   const result=await evaluate(()=>{
     const input=document.querySelector('#studio-search');
     const find=text=>{
@@ -896,8 +938,9 @@ async function parameterChecks() {
     return [common,sizes.length,Boolean(target)];
   });
   assert.deepEqual(result,[10,9,true],'参数检索');
-  await until(()=>evaluate(()=>document.querySelector('#token-switch-width').getClientRects().length &&
-    document.querySelectorAll('#handbook-parameters tbody tr').length===116),'从参数检索进入手册');
+  await until(()=>evaluate(()=>document.querySelector('#token-switch-width').getClientRects().length),'从参数检索进入手册');
+  const rows=await evaluate(()=>[...document.querySelectorAll('#handbook-parameters tbody tr')].map(row=>row.id));
+  assert.deepEqual(rows.sort(),Object.keys(system.tokens).map(name=>'token-'+name).sort(),'参数表与源码逐项对应');
 }
 
 async function referenceChecks() {
@@ -1690,6 +1733,32 @@ async function dropdownPreview() {
   await evaluate(() => document.getElementById('gallery').scrollTo({ top:0, behavior:'instant' }));
 }
 
+// Feed the CLI's actual groups and choices to the running gallery.
+async function galleryChoices() {
+  const list=group=>JSON.parse(execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',
+    'brief','--list',group],{encoding:'utf8'}));
+  const scenes=()=>evaluate(()=>[...document.querySelectorAll('[data-scene]:not([hidden])')].map(b=>b.dataset.scene).sort());
+  const visibleCards=()=>evaluate(()=>[...document.querySelectorAll('#cards > :not([hidden])')].map(el=>el.id).sort());
+  const choose=async selector=>{
+    await reach({evaluate,until},selector);
+    await click(selector);
+  };
+  await choose('#all');
+  assert.deepEqual(await scenes(),list('动效').groups.sort(),'使用场景与取材目录一致');
+  await choose('#early');
+  const groups=list('空间动效').groups.sort();
+  assert.deepEqual(await scenes(),groups,'空间动效分组与取材目录一致');
+  const ids=group=>list(group).options.map(row=>'effect-'+row.id).sort();
+  assert.deepEqual(await visibleCards(),ids(groups.join(',')),'预先可见的动效');
+  for (const group of groups) {
+    const selector='[data-early][data-scene="'+group+'"]';
+    await choose(selector);
+    assert.deepEqual(await visibleCards(),ids(group),group+' 实际筛选');
+    await choose(selector);
+  }
+  await choose('#all');
+}
+
 async function galleryChecks() {
   await viewport(views.qhd);
   const preview = await evaluate(() => {
@@ -1896,7 +1965,7 @@ async function interactions() {
     document.body.append(input);
     return { theme, border: getComputedStyle(input).borderColor };
   });
-  assert.equal(field.theme, 'neutral');
+  assert.equal(field.theme, 'dark');
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
     await send('Input.dispatchMouseEvent', { type, x: 200, y: 140, button: 'left', clickCount: 1 });
   await until(
@@ -1930,6 +1999,7 @@ async function interactions() {
   assert(tickets.includes('effect-53') && !tickets.includes('effect-41'),'工单批量选择应命中复选框并排除数字滚动');
   assert.deepEqual(results, [['effect-08'], ['effect-02'], ['effect-08','effect-55'], []],
     '动效编号、中英文关键词和空结果');
+  await galleryChoices();
   await galleryChecks();
   verified.add(62);
   await actionChecks();
@@ -2048,9 +2118,10 @@ try {
       return await window.PersonalDesign.checkReady === true && typeof window.PersonalDesign.checkGeometry === 'function';
     }), name + ' 本机几何检查器');
     await sidebarChecks(name);
-    if (name==='handbook') await parameterChecks();
+    const handbook=name==='handbook' && JSON.parse(fs.readFileSync(base+'/source/system.json','utf8'));
+    if (handbook) await parameterChecks(handbook);
     if (name==='comparison') await sampleSizes();
-    for (const theme of ['clay','neutral']) {
+    for (const theme of ['clay','dark']) {
       await viewport();
       const active = await evaluate(async value => {
         await document.fonts.ready;
@@ -2061,6 +2132,13 @@ try {
         return picker.closest('[data-pds-project]').dataset.pdsTheme;
       }, theme);
       assert.equal(active, theme);
+      if (handbook) {
+        const roles=['canvas','ink','search-fill','segment-fill'];
+        const shown=await evaluate(keys=>keys.map(key=>
+          document.querySelector('#token-'+key+' [data-pds-token-value]').textContent.trim().toLowerCase()),roles);
+        assert.deepEqual(shown,roles.map(key=>
+          (handbook.themes[theme].tokens[key] ?? handbook.tokens[key].value).toLowerCase()),theme+' 参数表随模式更新');
+      }
       let report;
       await until(
         async () => {
@@ -2117,7 +2195,7 @@ try {
     }
     if (name === '06') await layerChecks();
     assert.deepEqual(errors, [], name);
-    console.log(name, '双主题页面操作检查通过');
+    console.log(name, '浅深模式页面操作检查通过');
   }
   if (selected.includes('reference')) {
     await independentEntries();

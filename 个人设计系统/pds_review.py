@@ -36,7 +36,7 @@ STATIC = {
     'U34': '搜索缺少共用结构、图标或清空按钮',
     'U35': '分段控件应共用一个滑动底板',
     'U41': '会让内容图完全失去色彩，请切换主题，对照原图并核对图表的分类用色',
-    'U42': '基准库应提供陶土与中性灰，默认陶土',
+    'U42': '基准库应提供陶土浅色和深色，默认浅色',
     'U44': '轻提示缺少提示面、消息或倒计时线',
     'U46': '排序行缺少键盘焦点入口',
 }
@@ -106,6 +106,11 @@ class Markup(HTMLParser):
                 break
 
 
+VISUAL_NOTE = ('整页交付时简述预期、第一眼看到的具体内容和比较结果，说明据此保留或调整了什么。'
+               '在完整视口中比较预期主体与全页最抢眼的其他内容，同组内再看主次或等权。'
+               '仅打开截图不算比较。未比较须注明“视觉主次未验证”。')
+
+
 class Review:
     def __init__(self, index):
         self.index = index
@@ -132,11 +137,7 @@ class Review:
             manual.append(action)
         result = dict(level='static-only')
         if manual:
-            result['remaining'] = ('新建整页或实质改版，交付时简述预期关系、第一眼实际看到的具体内容和比较结果，说明据此保留或调整了什么。'
-                                   '可沿用首次比较。在完整视口中直接比较预期主体本身与最抢眼的其他内容，同一区域内也要比。'
-                                   '等权时看有无意外偏重。不合预期就重排构图再看。'
-                                   '仅打开截图不算比较。未比较须注明“视觉主次未验证”。'
-                                   '首次按 manual 实测，局部修改只查受影响处。')
+            result['remaining'] = VISUAL_NOTE + '首次按 manual 实测，局部修改只查受影响处。'
         result.update(ran=sorted(self.ran), warnings=self.warnings, manual=manual)
         return result
 
@@ -317,6 +318,26 @@ def image_filter(review, file, selector, value, targets):
         return
 
 
+def literal_color(value):
+    if not isinstance(value, str) or not re.fullmatch(r'#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})', value):
+        return None
+    digits = value[1:].lower()
+    if len(digits) < 5:
+        digits = ''.join(c*2 for c in digits)
+    return digits if len(digits) == 8 else digits+'ff'
+
+
+def search_fills(system, config):
+    """Only compare a literal fill if every applicable mode has a known literal."""
+    key = 'search-fill'
+    if config.get('theme') == 'neutral':  # The 2.x search control was always white.
+        return {'ffffffff'}
+    default = system['tokens'].get(key, {}).get('value', '#fff')
+    palette = config.get('palette', {}).get(key, {})
+    return {literal_color(palette.get(mode, config.get('tokens', {}).get(key, theme['tokens'].get(key, default))))
+            for mode, theme in system['themes'].items()}
+
+
 def styles(review, site, pages, system, config):
     """Check a few literal overrides, never attempt to reproduce browser style resolution."""
     default = system['tokens']['button-height']['value']
@@ -328,6 +349,7 @@ def styles(review, site, pages, system, config):
             site.deferred.add('当前库未收录项目密度，已跳过 U32 的控件高度比较。请在项目页面实测同排外高。')
         else:
             height = density.get('button-height', default)
+    fills = search_fills(system, config)
     geometry = []
     images = defaultdict(set)
     for page in pages:
@@ -362,8 +384,9 @@ def styles(review, site, pages, system, config):
                         code, valid, reason = 'U32', value == height, None
                     elif '.pds-switch-track' in names and key in ('width', 'height', 'inline-size', 'block-size') and px:
                         code, valid, reason = 'U33', False, '开关轨道使用固定尺寸，请核对能否随控件高度缩放'
-                    elif names & {'.pds-search', '[data-pds-search]'} and key in ('background', 'background-color') and value.startswith('#'):
-                        code, valid, reason = 'U34', value in ('#fff', '#ffffff', '#ffff', '#ffffffff'), '搜索框背景未使用纯白色'
+                    elif (names & {'.pds-search', '[data-pds-search]'} and key in ('background', 'background-color')
+                          and None not in fills and literal_color(value)):
+                        code, valid, reason = 'U34', literal_color(value) in fills, '搜索底色与项目色板不符，请按模式核对 search-fill'
                     else:
                         continue
                     review.check(code, file, selector[:120], valid, reason)
@@ -374,13 +397,13 @@ def styles(review, site, pages, system, config):
     return geometry
 
 
-def palette(review, tokens, system, file):
+def palette(review, tokens, system, file, mode=''):
     for key, value in tokens.items():
-        if system['tokens'].get(key, {}).get('kind') != 'color' or not re.fullmatch(r'#[\da-fA-F]{3}(?:[\da-fA-F]{3})?', value):
+        digits = literal_color(value)
+        if system['tokens'].get(key, {}).get('kind') != 'color' or not digits or not digits.endswith('ff'):
             continue
-        digits = value[1:] if len(value) == 7 else ''.join(c*2 for c in value[1:])
         r, g, b = (int(digits[i:i+2], 16) for i in (0, 2, 4))
-        review.check('U16', file, key, g <= max(r, b)+1)
+        review.check('U16', file, f'{key}.{mode}' if mode else key, g <= max(r, b)+1)
 
 
 def audit(site, pages, base, system, config, *, library=False, sample_pages=()):
@@ -389,13 +412,19 @@ def audit(site, pages, base, system, config, *, library=False, sample_pages=()):
     coverage = {}
     if library:
         name = (base/'system.json').relative_to(site.root).as_posix()
-        review.check('U42', name, 'themes', set(system['themes']) == {'clay', 'neutral'}
+        review.check('U42', name, 'themes', set(system['themes']) == {'clay', 'dark'}
                      and system['project']['theme'] == 'clay')
         palette(review, {k: v['value'] for k, v in system['tokens'].items()}, system, name)
+        for mode, theme in system['themes'].items():
+            palette(review, theme['tokens'], system, name, mode)
         motion = system['motion']
         review.check('U09', name, 'stagger', 0 < motion['staggerGap'] * 9 <= motion['staggerCap'])
     elif config:
-        palette(review, config.get('tokens', {}), system, 'design/project.json')
+        colors = config.get('palette', {})
+        palette(review, {k: v for k, v in config.get('tokens', {}).items()
+                         if not system['themes'].keys() <= colors.get(k, {}).keys()}, system, 'design/project.json')
+        for mode in system['themes']:
+            palette(review, {k: v[mode] for k, v in colors.items() if mode in v}, system, 'design/project.json', mode)
     for page in pages:
         file = page.relative_to(site.root).as_posix()
         doc = site.docs[page]

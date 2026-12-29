@@ -11,7 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from check_docs import ROOT, rebuild, require
+from check_docs import READMES, ROOT, rebuild, require
 from 打包迁移库 import package
 
 SYSTEM = '个人设计系统/source/system.json'
@@ -89,8 +89,8 @@ def publish(version, notes):
     path = package()
     require(path.name == f'Personal-Design-System-{version}.zip', '工具包版本不匹配。')
     digest = sha256(path.read_bytes()).hexdigest()
-    paths = [SYSTEM, 'README.md', 'README.en.md', '个人设计系统/design/project.json',
-             '动效演示台-v1/design/project.json', *samples]
+    paths = [SYSTEM, *READMES, '个人设计系统/templates/project.json',
+             '个人设计系统/design/project.json', '动效演示台-v1/design/project.json', *samples]
     require(run('git', 'rev-parse', 'HEAD') == start and run('git', 'branch', '--show-current') == 'main',
             '构建期间分支或提交已改变。')
     if run('git', 'diff', '--name-only', 'HEAD', '--', *paths):

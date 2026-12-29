@@ -1,11 +1,13 @@
-# 同调 Common Tone · 2.2.0
+# 同调 Common Tone · 3.0.0
 
 同调是一套面向中文桌面应用的开源设计系统。我们把常用的控件和动效连同设计时的取舍一起整理出来，方便你和 AI 编程助手在不同项目中沿用熟悉的排版和操作方式。
 
 有些细节要放回具体的页面里才看得出用意。譬如读到一半收起目录，正文会随着栏宽的变化重新排版。我们希望读者能接着刚才那一段往下读，不必停下来重新找位置。
 
+**本地交付版，尚未公开发布。** 请使用随附的 `Personal-Design-System-3.0.0.zip`。线上示例和 GitHub 最新发布页可能仍是旧版。
+
 <!-- pds:source -->
-[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip) · [快速开始](#快速开始) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
+[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
 
 [![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -18,23 +20,20 @@
 
 **交给 AI 编程助手**
 
-把下面的指令发给能读写本机文件的编程助手。如果已经解压了工具包，请一并附上解压后的目录路径。
+在当前对话里，把下面的指令和本地工具包的路径一起发给能读写文件的编程助手。无需安装插件或另配 API。
 
 ```text
-请用同调 Common Tone 生成一份可以离线打开的设备台账。
-如果本机还没有同调，请从下面的发布页下载工具包，解压时保留 .agents 和 .workbuddy 两个隐藏目录。
-https://github.com/whygugesooslim/Personal-Design-System/releases/latest
-
+请用我提供的同调 Common Tone 工具包生成一份可以离线打开的设备台账。
+如果还没解压，解压时请保留 .agents 和 .workbuddy 两个隐藏目录。
 按工具包根目录下 AGENTS.md 的说明，用 pds.py example ledger 在新目录里生成范例。
 在浏览器里打开台账，勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。
 等麦克风提示同步超时再点“重试失败项”，确认投影仪的记录没有重复提交。完成后请把 index.html 的完整路径发给我。
-
 ```
 
 **自己运行**
 
 <!-- pds:source -->
-下文以发布页提供的工具包为例。若下载的是 GitHub 仓库源码，请先[从源码构建](#从源码构建)。
+下文以本地工具包为例。若使用的是仓库源码，请先[从源码构建](#从源码构建)。
 <!-- /pds:source -->
 
 解压工具包时请保留 `.agents` 和 `.workbuddy` 两个隐藏目录。以下命令都在 `Personal-Design-System` 目录中运行，Windows 用户请将 `python3` 换成 `py -3`。
@@ -176,17 +175,28 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 ## 接入自己的项目
 
-[设计手册](个人设计系统/手册.md)介绍了同调在排版和交互上的取舍，[经验与纠错](个人设计系统/经验与纠错.md)则记下了实际使用中遇到的问题。只想借鉴设计，读这两份材料就够了。
+**只借鉴设计**，可以读[设计手册](个人设计系统/手册.md)和[经验与纠错](个人设计系统/经验与纠错.md)，也可以让助手从目录里挑出适用的经验，无须初始化项目。
 
-要在项目里使用现成的控件，可以按[接入指南](个人设计系统/材料采用.md#新项目接入)把所需的代码放进项目。日后即使移走工具包，应用也能独立运行。已经使用同调的项目会把版本和选用的控件记在 `DESIGN.md` 和 `design/project.json` 里，接手时从这两个文件看起即可。
+例如做书店月报，店长想看这个月卖了多少钱，各类书又占多少。先看账目，想好画面要让人一眼看清什么。`brief --list` 默认只展开五个构图选项。用 `--pick` 读“总量与构成”这一条，也可以跨组直接选多条，或沿用自己的构思。
 
-还没选定控件，不妨从手头的任务查起。比如在工具包根目录用 `brief` 查询“工单列表”，就能看到适用的控件、布局建议和需要在浏览器里复查的操作。
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
+```
+
+布局还可以调整时，用 `brief --list 空间动效` 查看分组。例如，临时查看另一层内容和停在某处比较两个版本，适合的交互就不同，用 `brief --list 对照` 可以查看这两种情境。具体操作可从 `brief --list 动效` 的八个场景中选，也可直接查 `brief --list 浏览图片`。
+
+**接手已有项目**时，先读项目里的 `DESIGN.md` 和 `design/project.json`（如果有）。用 `inspect --project ../my-project` 查找组件定义和调用处。例如给列表补搜索框时，可以沿用助手上次为同类列表写的搜索框。
+
+需要新控件时，按[接入指南](个人设计系统/材料采用.md#新项目接入)把所需代码放进项目。移走工具包后，应用仍能独立运行。也可以按关键词查找控件、布局建议和复查事项。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
 ```
 
-有了案例编号，还可以直接查到某个细节的来由。例如 `brief U33` 讲的就是开关的尺寸该怎么定。
+用 `brief U33` 可以查到开关尺寸的来由。要区分单选下拉框和操作菜单，用 `describe select dropdown --summary` 对照两者的用途。
+
+**看整页效果**时，让助手按正常尺寸看完整画面，比较预期重心和实际最抢眼的内容，调整后再看。细化前，助手先记下自己的观察。若当前工具能把同一张截图交给独立助手复核，就只附上任务和必要要求，等对方看过一次再对照意见。工具包本身不会自动发起委派，未能独立复核时应在交付中注明。
 
 <details>
 <summary>新建设备点检页面</summary>
@@ -246,9 +256,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my
 
 旧版工具若没有 `--add` 选项，请按[继续开发](个人设计系统/材料采用.md#继续开发)一节的说明手动添加。需要重新获取原来的工具包时，可参阅[找回原构建](个人设计系统/材料采用.md#找回原构建)。
 
-采用 2.0 格式的项目无须升级也能跨版本查询和检查。如果准备换用新版本，可以在新工具包的根目录运行下面的命令预览改动。
+采用 2.0 格式的项目无须升级也能跨版本查询和检查。旧项目继续使用原构建。主动升级时，原中性灰（`neutral`）项目的浅色外观会保留在项目色板中。旧偏好不会触发深色模式。
 
-这一步不会改写文件。核对差异并备份本地修改后，在同一条命令末尾加上 `--apply` 重新运行才会正式升级。
+在目标工具包根目录运行下面的命令预览差异。核对差异并备份本地修改后，加上 `--apply` 重新运行才会正式升级。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
@@ -302,7 +312,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 
 同调的矩形控件采用**连续圆角**。沿着轮廓看过去，直边在接近转角时渐渐弯成一道弧。绘制时先将控件高度乘以 `14 / 48.5` 得到基准半径，再换算成曲线的半轴长度。
 
-分段控件的圆角还要顾及内外两层的关系。白色底板和浅色轨道之间的那一圈留白，到了转角处也要和直边处一样宽。以 `42px` 高的控件为例，底板从外框向内缩进 `3.5px`，圆角的半轴也随之缩短 `3.5px`。
+分段控件的圆角还要顾及内外两层的关系。选中项底板和轨道之间的那一圈留白，到了转角处也要和直边处一样宽。以 `42px` 高的控件为例，底板从外框向内缩进 `3.5px`，圆角的半轴也随之缩短 `3.5px`。
 
 开关两端的留白也照此处理。圆形滑块移到胶囊形轨道的任意一端时，恰好与那一端的半圆同心。
 
@@ -310,23 +320,23 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 
 按下按钮时，文字和图标下沉 `1px`，原本落在按钮外侧的阴影也随之转到内侧。松手后按钮恢复原状。
 
-鼠标移到独立的文字链接上，文字下方会从左向右展开一道细线。在密集的列表里，整行底色的变化已经足以标明鼠标停在哪里，再画一道线反而多余。两套主题都保留键盘焦点提示，也会按系统设置减弱动效。
+鼠标移到独立的文字链接上，文字下方会从左向右展开一道细线。在密集的列表里，整行底色的变化已经足以标明鼠标停在哪里，再画一道线反而多余。浅色和深色模式都保留键盘焦点提示，也会按系统设置减弱动效。
 
-**陶土与中性灰**
+**陶土浅色与深色**
 
-陶土和中性灰两套主题都用相近的浅色区分侧栏与正文，把深色留给文字和少数重要操作。界面默认使用陶土色。要改用中性灰，可以在页头切换，也可以在构建时指定 `--theme neutral`。无论用哪套主题，照片都保留原色。
+默认用暖白纸面衬深褐色文字。在 `init` 时加 `--theme dark`，新项目就会用暖炭底衬米白字。照片保留原色，图表里的同一类别在两种模式下都应容易辨认。
 
-| 界面元素 | 陶土 `clay`（默认） | 中性灰 `neutral` | 用途 |
-| --- | --- | --- | --- |
-| 侧栏底色 `canvas` | `#f8f4ef` | `#f7f7f7` | 左侧目录和辅助面板 |
-| 内容底色 `paper` | `#fffdf9` | `#fefefe` | 正文和主要工作区 |
-| 文字颜色 `ink` | `#362a25` | `#292929` | 标题、正文和重要数据 |
-| 辅助文字 `muted` | `#735f55` | `#636363` | 注释、时间等辅助信息 |
-| 强调与焦点 `accent` | `#94492e` | `#484848` | 链接、选中线与键盘焦点 |
-| 当前项底色 `soft` | `#f1dfd3` | `#ececec` | 当前条目和选中的内容 |
-| 开关关闭时的轨道 `switch-off` | `#cabdb3` | `#c2c2c2` | 圆形滑块配 36 × 20 px 的胶囊形轨道 |
-| 搜索框边线 `search-line` | `#9d887a` | `#8d8d8d` | 白色背景，默认边线宽 1px |
-| 分段控件轨道 `control-track` | `#eadfd7` | `#e2e2e2` | 选中项以白色底板标明，系统强制配色时改用下划线 |
+| 用途 | 浅色 `clay`（默认） | 深色 `dark` |
+| --- | --- | --- |
+| 内容底色 `paper` | `#fffdf9` | `#24211f` |
+| 正文 `ink` | `#362a25` | `#f3ece4` |
+| 强调与焦点 `accent` | `#94492e` | `#efa982` |
+
+在 `design/project.json` 的 `palette` 中按用途定色。下面是一份只定义销售额颜色的色板。运行 `build --project ../my-project` 后，销售额曲线与图例都可以用 `var(--pds-sales)` 取色。
+
+```json
+{"sales": {"clay": "#853f2c", "dark": "#edb292"}}
+```
 
 基础配色避开了绿色和偏绿的灰色。只有出错或需要确认有风险的操作时，才用警示色提醒。
 
@@ -335,7 +345,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 <details>
 <summary>14 项基础材料和 73 项动效</summary>
 
-14 项基础材料涵盖了两套主题的颜色和尺寸、页面布局、可调宽度的侧栏，以及按钮、输入框、搜索框、标签页、分段控件、复选框、开关、表格、浮层和图标等常用元素。
+14 项基础材料涵盖了界面配色和尺寸、页面布局、可调宽度的侧栏，以及按钮、输入框、搜索框、标签页、分段控件、复选框、开关、表格、浮层和图标等常用元素。
 
 动效库收录了 73 项动效，其中 32 项通用，19 项可按需选用，另有 22 项用于特定场景。下表按使用场景列举了部分示例，括号里的编号对应动效库中的条目。
 
@@ -356,7 +366,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 <details>
 <summary>从源码构建并在本机预览</summary>
 
-发布页提供的工具包已经构建好，可以跳过这一步。第一次从源码构建时，请在仓库根目录依次运行下面两条命令。第一条命令用来安装开发依赖，以后重新生成库文件和预览页时只需运行第二条。
+使用已构建的工具包可以跳过这一步。第一次从源码构建时，请在仓库根目录依次运行下面两条命令。第一条命令用来安装开发依赖，以后重新生成库文件和预览页时只需运行第二条。
 
 ```sh
 python3 -m pip install -r 工具/requirements-dev.txt

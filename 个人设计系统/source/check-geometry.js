@@ -27,18 +27,13 @@ export function installGeometry(PersonalDesign) {
     const wanted = id => !filter || filter.has(id);
     const forced = matchMedia('(forced-colors: active)').matches;
     const settled = el => !el.getAnimations().some(a => a.playState === 'running');
+    // 用浏览器自身的颜色解析器统一项目色板中的 #rgb、#rrggbb、rgb() 和 hsl()，不挂入页面。
+    let parser;
     const colorMatches = (actual, expected) => {
-      const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(expected);
-      return (
-        !hex ||
-        actual ===
-          'rgb(' +
-            hex
-              .slice(1)
-              .map(x => parseInt(x, 16))
-              .join(', ') +
-            ')'
-      );
+      parser ??= document.createElement('span').style;
+      parser.color = '';
+      parser.color = expected === 'transparent' ? 'rgba(0, 0, 0, 0)' : expected;
+      return actual === parser.color;
     };
     const issues = [],
       warnings = [],
@@ -122,12 +117,14 @@ export function installGeometry(PersonalDesign) {
         picker = !!el.closest('[data-pds-theme-picker]');
       const base = getComputedStyle(scope),
         token = key => base.getPropertyValue('--pds-' + key).trim();
+      // 旧项目没有这两个用途，原来的浅色模式均使用白底。
+      const fill = key => token(key) || (scope.dataset.pdsTheme === 'dark' ? '' : '#fff');
       const height = token('button-height');
       if (wanted(kind)) matched.add(kind);
       if (wanted('U32') && !track && !el.matches('input[type=search]')) matched.add('U32');
       checked++;
       if (el.matches('input[type=search]')) {
-        fail('搜索须复用完整的白底搜索框');
+        fail('搜索须复用完整的项目搜索框');
         continue;
       }
       const concentric = (other, gap) =>
@@ -149,8 +146,11 @@ export function installGeometry(PersonalDesign) {
           )
             fail('搜索框缺少共用结构、图标或清空按钮');
           if (!forced) {
-            if (style.backgroundColor !== 'rgb(255, 255, 255)' || surface(search) !== 1)
-              fail('搜索框在两套主题和聚焦时都应为纯白底');
+            const input = getComputedStyle(search);
+            if (!colorMatches(style.backgroundColor, fill('search-fill')) ||
+                style.backgroundImage !== 'none' || input.backgroundImage !== 'none' ||
+                (input.backgroundColor !== 'rgba(0, 0, 0, 0)' && input.backgroundColor !== style.backgroundColor))
+              fail('搜索框与输入区在聚焦前后都应使用当前模式的 search-fill');
             if (
               !el.matches(':focus-within,:hover') &&
               settled(el) &&
@@ -234,22 +234,22 @@ export function installGeometry(PersonalDesign) {
         if (!wanted('U35')) continue;
         if (
           !forced &&
-          (inner.backgroundColor !== 'rgb(255, 255, 255)' ||
+          (!colorMatches(inner.backgroundColor, fill('segment-fill')) ||
             inner.boxShadow.includes('inset') ||
             inner.outlineStyle !== 'none' ||
             ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(inner['border' + side + 'Width']) > 0))
         )
-          fail('常规分段使用纯白无描边底板，仅强制配色时增强选中标记');
+          fail('分段底板使用当前模式的 segment-fill，无描边，仅强制配色时增强选中标记');
         const rail = surface(el),
-          white = surface(face);
-        const layers = [contrast(surface(el.parentElement), rail), contrast(rail, white)];
+          indicator = surface(face);
+        const layers = [contrast(surface(el.parentElement), rail), contrast(rail, indicator)];
         if (!forced && layers.some(r => r != null && r < 1.15))
           fail('分段控件的背景、轨道、底板层次太近，邻层明暗比应至少为 1.15');
         if (!forced && layers.includes(null)) pending.push(name + '（复杂底色需目检）');
         for (const option of el.querySelectorAll(':scope>button:not(:disabled,[aria-disabled=true])')) {
           const ratio = contrast(
             luminance(getComputedStyle(option).color),
-            option.getAttribute('aria-checked') === 'true' ? white : rail
+            option.getAttribute('aria-checked') === 'true' ? indicator : rail
           );
           if (!forced && ratio != null && ratio < 4.5) {
             fail('分段文字与所在底色的明暗比低于 4.5');
@@ -745,7 +745,7 @@ export function installGeometry(PersonalDesign) {
         style.backgroundColor === 'rgba(0, 0, 0, 0)' ||
         (!forced && ratio != null && ratio < 3)
       )
-        return '倒计时线与提示底色难以分辨，请在两套主题下复查';
+        return '倒计时线与提示底色难以分辨，请在浅色和深色下复查';
       if (!bar.getAnimations().some(a => a.playState === 'running' || a.playState === 'finished'))
         return '倒计时线未随提示剩余时间变化';
     });
@@ -832,7 +832,7 @@ export function installGeometry(PersonalDesign) {
       // A single unused band can outweigh all the content even in an otherwise dense panel.
       if (used.gap <= .3 || (used.filled >= .4 && used.gap <= used.filled)) return;
       const cost = crowded(main.node);
-      if (cost) return cost + '，右栏有较大空白。试收起右栏能否看全关键内容，需频繁对照可保留。';
+      if (cost) return cost + '，右栏有较大空白。试收起右栏能否看全关键内容，常用来对照、定位或切换的右栏可以保留。';
     });
     // Scope this to actual PDS controls. An image, a reading measure or an empty page needs no quota.
     advise('U50', '[data-pds-feedback]>.pds-feedback,[data-pds-sequence]>.pds-sequence', (el, r, s) => {

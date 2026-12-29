@@ -89,17 +89,78 @@ def control_geometry(system, height):
     return result
 
 
-def theme_values(system, theme, density, overrides):
+# Keep palette entries to literal colors, role references and registered button surfaces.
+_HEX = r'#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})'
+_NUMBER = r'[+-]?(?:[0-9]*\.)?[0-9]+'
+_CHANNEL = _NUMBER + r'%?'
+_REFERENCE = re.compile(r'var\(--pds-([a-z][a-z0-9-]*)\)')
+_COLOR = (rf'(?:transparent|{_HEX}|{_REFERENCE.pattern}'
+          rf'|(?:rgba?\( *{_CHANNEL}|hsla?\( *{_NUMBER}(?:deg|rad|grad|turn)?)'
+          rf'(?:(?: *, *{_CHANNEL}){{2,3}}|(?: +{_CHANNEL}){{2}}(?: */ *{_CHANNEL})?) *\))')
+_STOP = rf'{_COLOR}(?: +{_NUMBER}%)?'
+_GRADIENT = re.compile(rf'linear-gradient\( *(?:{_NUMBER}deg *, *)?{_STOP}(?: *, *{_STOP})+ *\)')
+
+
+def palette_values(system, theme, palette):
+    """A registered role may inherit a mode. Business colors have no fallback."""
+    modes = system['themes'].keys()
+    reserved = {re.sub(r'([a-z])([A-Z])', r'\1-\2', name).lower() for name in system.get('motion', {})}
+    result = {}
+    for key, colors in palette.items():
+        if (not isinstance(key, str) or not re.fullmatch('[a-z][a-z0-9]*(?:-[a-z0-9]+)*', key)
+                or key.startswith('pds-')):
+            raise ValueError('色板用途须为小写字母开头的英文短名，不带 --pds- 前缀：'+str(key))
+        if key in reserved or key == 'swatch':
+            raise ValueError('业务色与材料内部变量重名：'+key)
+        token = system['tokens'].get(key)
+        if token and token['kind'] not in ('color', 'surface'):
+            raise ValueError('色板只能覆盖颜色与表面参数：'+key)
+        if not isinstance(colors, dict) or not colors or colors.keys() - modes:
+            raise ValueError('色板须按主题指定颜色：'+key)
+        if not token and colors.keys() != modes:
+            raise ValueError('新增业务色须指定全部主题的颜色：'+key)
+        surface = token and token['kind'] == 'surface'
+        for mode, value in colors.items():
+            if not isinstance(value, str) or not (re.fullmatch(_COLOR, value)
+                    or surface and (value == 'none' or _GRADIENT.fullmatch(value))):
+                raise ValueError(f'色板参数格式无效：{key}.{mode}')
+        if theme in colors:
+            result[key] = colors[theme]
+    return result
+
+
+def resolve_color(system, values, key):
+    """A picker must show each mode's own accent, even when the other mode is active."""
+    seen = set()
+    while True:
+        if key not in values or system['tokens'].get(key, {}).get('kind', 'color') != 'color':
+            raise ValueError('色板引用的颜色不存在：'+key)
+        if key in seen:
+            raise ValueError('色板循环引用：'+key)
+        seen.add(key)
+        reference = _REFERENCE.fullmatch(values[key])
+        if not reference:
+            return values[key]
+        key = reference[1]
+
+
+def theme_values(system, theme, density, overrides, palette=None):
     palettes = system['themes']
     if not isinstance(theme, str) or theme not in palettes:
         raise ValueError('未知主题：' + str(theme))
     values = {k: v['value'] for k, v in system['tokens'].items() if 'heightRatio' not in v}
     changes = palettes[theme]['tokens']
-    if set(changes) - values.keys() or any(system['tokens'][k]['kind'] not in ('color', 'surface') for k in changes):
-        raise ValueError('主题只接受已登记的颜色与表面参数。')
+    if set(changes) - values.keys() or any(system['tokens'][k]['kind'] not in ('color', 'surface', 'shadow') for k in changes):
+        raise ValueError('主题只接受已登记的颜色、表面与阴影参数。')
+    if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
+        raise ValueError('存在未登记的公开参数。')
     values.update(changes)
     values.update(system['project']['densities'][density])
     values.update(overrides)
+    if palette is not None:
+        if not isinstance(palette, dict):
+            raise ValueError('palette 须按用途登记。')
+        values.update(palette_values(system, theme, palette))
     for key, value in control_geometry(system, values['button-height']).items():
         if key in overrides and overrides[key] != value:
             raise ValueError(f'{key} 随 button-height 自动计算，请统一调整项目控件高度。')
@@ -107,13 +168,16 @@ def theme_values(system, theme, density, overrides):
     for key, value in values.items():
         if not isinstance(value, str) or not value.strip() or re.search(r'[;{}<>@\n\r]|/\*|url\(', value, re.I):
             raise ValueError('无效参数值：' + key)
-        kind = system['tokens'][key]['kind']
+        kind = system['tokens'][key]['kind'] if key in system['tokens'] else 'color'
         if kind in {'layout', 'space'} and not re.fullmatch(r'(?:\d+(?:\.\d+)?(?:px|rem|em|%|vw)|0)', value):
             raise ValueError('尺寸参数需为非负长度：' + key)
         if kind == 'type' and not re.fullmatch(r'\d+(?:\.\d+)?(?:px|rem|em|%)?', value):
             raise ValueError('排版参数需为数值或长度：' + key)
-        if kind == 'color' and not re.fullmatch(r'#[0-9a-fA-F]{3,8}|(?:rgb|hsl)a?\([^()]+\)|var\(--pds-[\w-]+\)', value):
+        if kind == 'color' and not re.fullmatch(_COLOR, value):
             raise ValueError('颜色参数格式无效：' + key)
+    for colors in (palette or {}).values():
+        for target in _REFERENCE.findall(colors.get(theme, '')):
+            resolve_color(system, values, target)
     return values
 
 
@@ -125,25 +189,28 @@ def declarations(scope, values):
     return '\n'.join(lines + ['}'])
 
 
-def theme_css(scope, system, default, density='comfortable', overrides=None):
-    """Emit only differences from the configured theme, including a return to neutral."""
+def theme_css(scope, system, default, density='comfortable', overrides=None, palette=None):
+    """Emit only differences from the configured mode, including business colors."""
     css = []
-    for name, palette in system['themes'].items():
-        if not re.fullmatch(r'[a-z][a-z0-9-]*', name) or not re.fullmatch(r'#[a-fA-F0-9]{6}', palette['swatch']):
+    for name, mode in system['themes'].items():
+        if not re.fullmatch(r'[a-z][a-z0-9-]*', name) or not re.fullmatch(r'#[a-fA-F0-9]{6}', mode['swatch']):
             raise ValueError('主题标识或色样无效。')
-        values = theme_values(system, name, density, overrides or {})
+        values = theme_values(system, name, density, overrides or {}, palette)
         delta = {k:v for k,v in values.items() if v != default[k]}
         if delta:
             css.append(declarations(f'{scope}[data-pds-theme="{name}"]', delta))
+        swatch = mode['swatch']
+        if name in (palette or {}).get('accent', {}):
+            swatch = resolve_color(system, values, 'accent')
         css.append(f'{scope} [data-pds-theme-picker] [data-value="{name}"]' +
-                   '{--pds-swatch:' + palette['swatch'] + ';}')
+                   '{--pds-swatch:' + swatch + ';}')
     return '\n'.join(css)
 
 
-def project_palette(scope, system, values, density, overrides):
-    delta = {k:v for k,v in values.items() if v!=system['tokens'][k]['value']}
+def project_palette(scope, system, values, density, overrides, palette=None):
+    delta = {k:v for k,v in values.items() if k not in system['tokens'] or v!=system['tokens'][k]['value']}
     custom = declarations(scope,delta)+'\n' if delta else ''
-    return custom + theme_css(scope,system,values,density,overrides)
+    return custom + theme_css(scope,system,values,density,overrides,palette)
 
 
 def compile_materials(base, system, portable, config, *, relative=None):
@@ -155,10 +222,11 @@ def compile_materials(base, system, portable, config, *, relative=None):
     if not isinstance(density, str) or density not in system['project']['densities']:
         raise ValueError('未知密度：' + str(density))
     overrides = config.get('tokens', {})
-    if not isinstance(overrides, dict) or set(overrides) - system['tokens'].keys():
-        raise ValueError('存在未登记的公开参数。')
+    palette = config.get('palette', {})
+    if palette is None:
+        raise ValueError('palette 须按用途登记。')
     theme = config.get('theme', system['project']['theme'])
-    values = theme_values(system, theme, density, overrides)
+    values = theme_values(system, theme, density, overrides, palette)
     materials = config.get('materials', [])
     if not isinstance(materials, list) or not all(isinstance(i, str) for i in materials):
         raise ValueError('materials须为材料ID列表。')
@@ -182,7 +250,19 @@ def compile_materials(base, system, portable, config, *, relative=None):
         css = ['@import url(' + url(file) + ');' for file in styles]
         js = ['import { PersonalDesign } from '+url(scripts[0])+';']
         js.extend('import '+url(file)+';' for file in scripts[1:])
-    css.append(project_palette(scope,system,values,density,overrides))
+    custom = palette.keys() - system['tokens'].keys()
+    if custom:
+        # Respect private variables used by the selected materials, including motion.
+        sources = (*css, *js) if relative is None else (
+            (base/file).read_text(encoding='utf-8') for file in (*styles, *scripts))
+        for source in sources:
+            clashes = custom.intersection(re.findall(r'--pds-([a-z0-9-]+)', source))
+            if clashes:
+                raise ValueError('业务色与材料内部变量重名：'+'、'.join(sorted(clashes)))
+    css.append(project_palette(scope,system,values,density,overrides,palette))
+    if theme == 'dark':
+        # A page without a picker may never set the runtime theme attribute.
+        css.append(scope + ':not([data-pds-theme]){color-scheme:dark}')
     return dict(css='\n'.join(css), js=js, values=values, theme=theme, materials=list(selected.values()))
 
 

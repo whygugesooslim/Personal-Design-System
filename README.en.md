@@ -1,11 +1,13 @@
-# Common Tone 同调 · 2.2.0
+# Common Tone 同调 · 3.0.0
 
 Common Tone is an open-source design system for building desktop web apps in Chinese. It pairs working examples with a toolkit your coding agent can search by task. The code you choose lives in your project, so the finished app runs without the toolkit.
+
+**Local build, pending public release.** Use the supplied `Personal-Design-System-3.0.0.zip`. Online examples and the latest GitHub release may still reflect an older version.
 
 <!-- pds:source -->
 In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html), watch the line in quotation marks when the scrolling stops. As the sidebar closes, the text reflows but that sentence stays at the top of the page.
 
-[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v2.2.0/Personal-Design-System-2.2.0.zip) · [Quick start](#quick-start) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
+[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.0/Personal-Design-System-3.0.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
 
 [![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -18,13 +20,11 @@ You’ll need **Python 3.10 or later** to generate the demo. It opens in Chinese
 
 **With a coding agent**
 
-Paste this prompt into an agent that can work with local files. If you already have the toolkit, include the path to the extracted folder.
+Paste this prompt into your current chat with a coding agent that can work with local files. Include the path to the toolkit ZIP or extracted folder. No plugin or separate API setup is required.
 
 ```text
-Use Common Tone to generate the equipment inventory demo for offline use.
-If you need the toolkit, download the release ZIP from the link below
-and extract it with the .agents and .workbuddy folders intact.
-https://github.com/whygugesooslim/Personal-Design-System/releases/latest
+Use the local Common Tone toolkit to generate the equipment inventory demo for offline use.
+If you need to unzip it, keep the .agents and .workbuddy folders intact.
 
 Read AGENTS.md in the toolkit root. Run pds.py example ledger with a new
 output folder and open the resulting index.html in a browser.
@@ -37,7 +37,7 @@ Verify that only ZC-205 was submitted twice. Give me the full path to index.html
 **From the terminal**
 
 <!-- pds:source -->
-The [release toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/latest) is ready to use. If you cloned the repository or downloaded the [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
+The local toolkit is ready to use. For a checkout or [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
 <!-- /pds:source -->
 
 Keep the hidden `.agents` and `.workbuddy` folders when you unzip the toolkit. Run the commands in this guide from `Personal-Design-System/`. On Windows, substitute `py -3` for `python3`.
@@ -159,15 +159,28 @@ Use the layer list on the left to change the stacking order. The tools on the ri
 
 ## Use Common Tone in a project
 
-Start with the task you’re working on. You can ask your coding agent in English and give it the Chinese search term for a closer match. This example looks up `工单列表` (work order list).
+**For design guidance alone**, you can read the [handbook](个人设计系统/手册.md) and [design notes](个人设计系统/经验与纠错.md) or ask your agent to use the catalog. Neither requires initializing a project.
+
+Suppose a bookstore manager needs monthly sales and each category’s share. Look at the figures first and decide what should stand out. By default, `brief --list` expands only five composition options. Use `--pick` to read just `总量与构成` (a total and its parts), pass IDs from several groups, or skip the catalog entirely.
+
+```sh
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
+```
+
+While the layout is still open, `brief --list 空间动效` shows which interactions may affect it. For example, `brief --list 对照` distinguishes a quick look at another layer from a sustained comparison of two versions. For specific actions, browse the eight scenarios with `brief --list 动效` or jump to one, such as `brief --list 浏览图片` (browsing images).
+
+**For an existing project**, start with its `DESIGN.md` and `design/project.json`, if present. Use `inspect --project ../my-project` to look for component definitions and call sites. Before adding a search field, see if a similar list already has one you can reuse, including custom controls built in earlier sessions.
+
+The [integration guide](个人设计系统/材料采用.md#新项目接入) explains how to add new components. Keyword searches still return suggested controls, layout notes, and interactions to test. This example looks up `工单列表` (work order list).
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
 ```
 
-The result includes suggested components, layout notes, and interactions to test. You can also look up a design decision by its ID. Try `brief U33` to see how we size a switch.
+Try `brief U33` to see how we size a switch, or `describe select dropdown --summary` to compare a single-choice field with an action menu.
 
-If you’re joining an existing project, read its `DESIGN.md` and `design/project.json` first. They’ll tell you which decisions are already in place and which version of the toolkit to use.
+**For a full page**, have your agent view the entire screen at normal size, compare what catches the eye with the intended focus, and check again after edits. Before refining the details, the agent records its observations privately. If the host supports an independent review, share the same screenshot and task requirements with a fresh agent once, then compare notes. The toolkit cannot launch a review on its own. Report any missing review at handoff.
 
 <details>
 <summary>Build a small page from scratch</summary>
@@ -225,7 +238,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py build --project ../my
 
 This keeps the existing components and adds the dropdown to `design/`. Use `render` to generate the markup for the page. Older builds without `--add` support [manual updates](个人设计系统/材料采用.md#继续开发). If you no longer have the matching toolkit, you can [recover the original build](个人设计系统/材料采用.md#找回原构建).
 
-For projects in the 2.0 format, you can run searches and checks with a newer toolkit without upgrading. To preview an upgrade, run this command from the version you want to move to.
+Projects in the 2.0 format can use a newer toolkit for queries and checks while keeping the original build. An explicit upgrade preserves an existing `neutral` project’s gray palette in light mode. A saved preference for gray won’t activate dark mode. Preview changes from the target toolkit directory.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py upgrade --project ../my-project
@@ -275,29 +288,29 @@ For a detailed table of contents, start with a left sidebar that takes up 18% of
 
 Buttons, input fields, dropdowns, and segmented controls often sit on the same line. They share a default height of 42px, which you can adjust with `button-height`.
 
-Look closely at the selected segment. The narrow strip of background around the white highlight should look as even through the bend as it does along the straight edge. On a 42px control, the highlight sits 3.5px inside the track. We shorten the semi-axes of its corner curve by that same 3.5px.
+Look closely at the selected segment. The narrow strip of background around the highlight should look as even through the bend as it does along the straight edge. On a 42px control, the highlight sits 3.5px inside the track. We shorten the semi-axes of its corner curve by that same 3.5px.
 
 The outer curve starts with a reference radius of `height × 14 / 48.5`. The shared styles convert that value to the dimensions of a continuous corner. For a switch, the circular thumb and the curved end of the track share a center when the thumb comes to rest.
 
 **Feedback**
 
-Press a button and its label sinks 1px as the shadow moves inside. A standalone link draws an underline from left to right on hover. In dense lists, a change in row color already tells you where the pointer is, so we leave the underline out. Both themes preserve keyboard focus indicators and respect reduced motion settings.
+Press a button and its label sinks 1px as the shadow moves inside. A standalone link draws an underline from left to right on hover. In dense lists, a change in row color already tells you where the pointer is, so we leave the underline out. Both modes preserve keyboard focus indicators and respect reduced motion settings.
 
-**Clay and neutral gray**
+**Clay in light and dark modes**
 
-We use small differences in background color to separate adjacent panels, saving the darkest tones for type and a few key actions. Clay is the default. Switch to neutral gray in the header or build with `--theme neutral`. Photos keep their original colors in either theme.
+Light mode pairs dark brown ink with warm white paper. Add `--theme dark` to `init` for ivory text on warm charcoal. Photos keep their original colors. Check that readers can still identify each chart category in both modes.
 
-| Color token | Clay `clay` (default) | Neutral `neutral` | Role |
-| --- | --- | --- | --- |
-| Sidebar surface `canvas` | `#f8f4ef` | `#f7f7f7` | Sidebar and secondary panels |
-| Content surface `paper` | `#fffdf9` | `#fefefe` | Reading and work areas |
-| Primary ink `ink` | `#362a25` | `#292929` | Headings, body copy, and key values |
-| Secondary text `muted` | `#735f55` | `#636363` | Captions, timestamps, and metadata |
-| Accent & focus `accent` | `#94492e` | `#484848` | Links, active indicators, and keyboard focus |
-| Active highlight `soft` | `#f1dfd3` | `#ececec` | Selected item and active navigation link |
-| Off switch `switch-off` | `#cabdb3` | `#c2c2c2` | 36×20px pill track and a round thumb |
-| Search border `search-line` | `#9d887a` | `#8d8d8d` | White fill, 1px resting border |
-| Control track `control-track` | `#eadfd7` | `#e2e2e2` | White highlight with an underline in forced colors mode |
+| Role | Light `clay` (default) | Dark `dark` |
+| --- | --- | --- |
+| Content surface `paper` | `#fffdf9` | `#24211f` |
+| Body text `ink` | `#362a25` | `#f3ece4` |
+| Accent and focus `accent` | `#94492e` | `#efa982` |
+
+Define project colors by role in the `palette` field of `design/project.json`. Here’s a palette with a single role for sales. Run `build --project ../my-project` and use `var(--pds-sales)` for both the sales curve and its legend.
+
+```json
+{"sales": {"clay": "#853f2c", "dark": "#edb292"}}
+```
 
 The default palettes avoid green and greenish grays. We reserve warning colors for errors and actions that call for extra care.
 

@@ -5,7 +5,7 @@
 .pds-overlay-layer[popover]::backdrop{background:transparent;pointer-events:none}
 .pds-overlay-layer[hidden],.pds-overlay-status[hidden]{display:none!important}
 .pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer{pointer-events:auto}
-.pds-overlay-scrim{position:absolute;inset:0;background:rgba(41,41,41,.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
+.pds-overlay-scrim{position:absolute;inset:0;background:rgba(var(--pds-shadow-rgb),.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
 .pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-scrim{opacity:1}
 .pds-overlay-surface{position:absolute;z-index:1;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:100%;overflow:hidden;overscroll-behavior:contain;font-size:15px;line-height:1.6;pointer-events:none}
 .pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{pointer-events:auto}

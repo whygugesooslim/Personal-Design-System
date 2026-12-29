@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "3.0.0",
   "tokens": {
     "canvas": {
       "common": true,
@@ -30,9 +30,19 @@
       "role": "链接、选中与焦点",
       "kind": "color"
     },
+    "on-accent": {
+      "value": "#fffdf9",
+      "role": "强调实底上的勾选标记",
+      "kind": "color"
+    },
     "primary": {
       "value": "#91492f",
       "role": "主按钮底色",
+      "kind": "color"
+    },
+    "on-primary": {
+      "value": "#fffdf9",
+      "role": "主按钮上的文字和图标",
       "kind": "color"
     },
     "soft": {
@@ -61,8 +71,18 @@
       "kind": "color"
     },
     "switch-off": {
-      "value": "#cabdb3",
+      "value": "#97887d",
       "role": "关闭的开关",
+      "kind": "color"
+    },
+    "switch-thumb": {
+      "value": "#ffffff",
+      "role": "关闭时的开关圆钮",
+      "kind": "color"
+    },
+    "switch-thumb-on": {
+      "value": "#ffffff",
+      "role": "开启时的开关圆钮",
       "kind": "color"
     },
     "line": {
@@ -72,7 +92,12 @@
     },
     "search-line": {
       "value": "#9d887a",
-      "role": "白底搜索框静息边界",
+      "role": "搜索框静息边界",
+      "kind": "color"
+    },
+    "search-fill": {
+      "value": "#ffffff",
+      "role": "搜索框底色",
       "kind": "color"
     },
     "control-line": {
@@ -187,13 +212,13 @@
     "radius-surface": {
       "common": true,
       "value": "24px",
-      "role": "独立示例表面",
+      "role": "独立面板与卡片的圆角",
       "kind": "shape"
     },
     "radius-nested": {
       "common": true,
       "value": "18px",
-      "role": "示例内部表面",
+      "role": "嵌套面板与卡片的圆角",
       "kind": "shape"
     },
     "space-1": {
@@ -271,6 +296,11 @@
       "role": "明确危险确认、主动显露的危险动作、实际错误与必要风险；常驻入口不自动显红",
       "kind": "color"
     },
+    "on-danger": {
+      "value": "#fffdf9",
+      "role": "危险实底上的文字和图标",
+      "kind": "color"
+    },
     "danger-soft": {
       "value": "#f5e9e5",
       "role": "错误背景",
@@ -278,11 +308,11 @@
     },
     "success": {
       "value": "#484848",
-      "role": "成功结果；使用中性灰与明确文字，不默认用绿色",
+      "role": "成功结果，配合明确文字",
       "kind": "color"
     },
     "warning": {
-      "value": "#846322",
+      "value": "#805f20",
       "role": "警示状态",
       "kind": "color"
     },
@@ -311,6 +341,11 @@
       "role": "分段控件等内部轨道，与外部表面保持可辨层次",
       "kind": "color"
     },
+    "segment-fill": {
+      "value": "#ffffff",
+      "role": "分段控件的选中底板",
+      "kind": "color"
+    },
     "button-line": {
       "value": "#00000000",
       "role": "透明边界只保留原有尺寸，输入边界使用 control-line",
@@ -318,62 +353,62 @@
     },
     "button-fill": {
       "value": "#fbf5ef",
-      "role": "浅色按钮底色",
+      "role": "次按钮底色",
       "kind": "color"
     },
     "button-face": {
       "value": "linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%)",
-      "role": "浅色按钮上缘受光",
+      "role": "次按钮上缘受光",
       "kind": "surface"
     },
     "button-face-press": {
-      "value": "linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb)",
-      "role": "浅色按钮按住时上暗下亮",
+      "value": "linear-gradient(180deg, rgb(71 33 0 / .11), rgb(71 33 0 / .04) 70%, rgb(71 33 0 / .015))",
+      "role": "次按钮按住时上暗下亮",
       "kind": "surface"
     },
     "button-shadow": {
       "value": "0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03)",
-      "role": "浅色按钮静止时的接触投影",
+      "role": "次按钮静止时的接触投影",
       "kind": "shadow"
     },
     "button-shadow-hover": {
       "value": "0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035)",
-      "role": "浅色按钮悬停时的轻投影",
+      "role": "次按钮悬停时的轻投影",
       "kind": "shadow"
     },
     "button-shadow-press": {
       "value": "inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85)",
-      "role": "浅色按钮按住时的内阴影",
+      "role": "次按钮按住时的内阴影",
       "kind": "shadow"
     },
     "button-primary-face": {
       "value": "linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%)",
-      "role": "深色按钮上缘受光",
+      "role": "主按钮上缘受光",
       "kind": "surface"
     },
     "button-primary-face-press": {
-      "value": "linear-gradient(180deg, #69311f, #823f28 60%, #9d5539)",
-      "role": "深色按钮按住时上暗下亮",
+      "value": "linear-gradient(180deg, rgb(0 0 0 / .27), rgb(0 0 0 / .1) 60%, rgb(255 255 255 / .065))",
+      "role": "主按钮按住时上暗下亮",
       "kind": "surface"
     },
     "button-primary-shadow": {
       "value": "0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17)",
-      "role": "深色按钮静止时的接触投影",
+      "role": "主按钮静止时的接触投影",
       "kind": "shadow"
     },
     "button-primary-shadow-hover": {
       "value": "0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20)",
-      "role": "深色按钮悬停时的轻投影",
+      "role": "主按钮悬停时的轻投影",
       "kind": "shadow"
     },
     "button-primary-shadow-press": {
       "value": "inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14)",
-      "role": "深色按钮按住时的内阴影",
+      "role": "主按钮按住时的内阴影",
       "kind": "shadow"
     },
     "button-fill-open": {
       "value": "#f1e2d7",
-      "role": "浅色按钮打开面板后的底色",
+      "role": "次按钮打开面板后的底色",
       "kind": "surface"
     },
     "button-press-offset": {
@@ -643,8 +678,8 @@
     {
       "id": "semantic-tokens",
       "name": "语义参数与主题",
-      "implementation": "design/project.json 的 theme 选择初始配色。放置空的 <div data-pds-theme-picker></div>，mount 自动生成双色点切换器，悬停可见主题名。",
-      "boundary": "主题主导界面底色、边框、常规控件和文字。图像、数据系列、分类、品牌、状态和动效可独立配色或用单色，换主题后仍应可辨。大面积预览用 stage，轨道用 control-track，底板用白色。soft 只强调当前项。项目 tokens 的明确覆盖优先。",
+      "implementation": "design/project.json 用 theme 指定初始模式 clay（陶土浅色）或 dark（陶土深色），用 palette 按用途配置两种颜色。页面引用 --pds-用途。放置 <div data-pds-theme-picker></div>，mount 生成带名称的切换器。",
+      "boundary": "底色、边框、控件和文字共用一份项目色板。搜索底用 search-fill，分段轨道和选中底板用 control-track 和 segment-fill。主按钮同时看 primary 与 on-primary。图表、分类和业务状态可另配色，同一含义在图表和图例中一致，切换模式后仍可辨。图像与品牌原色按需保留。",
       "intents": [
         "配色",
         "颜色",
@@ -659,7 +694,6 @@
         "换色",
         "陶土",
         "土陶",
-        "中性灰",
         "主题切换",
         "图片色彩",
         "内容用色",
@@ -674,12 +708,17 @@
         "单色",
         "灰度",
         "明暗对比",
-        "默认灰",
         "theme",
         "palette",
         "clay",
-        "neutral",
-        "design tokens"
+        "design tokens",
+        "浅色",
+        "深色",
+        "亮色模式",
+        "暗色模式",
+        "夜间模式",
+        "dark",
+        "项目配色"
       ]
     },
     {
@@ -705,8 +744,8 @@
       "implementation": ".pds-button，主操作叠加 .pds-button--primary，辅助操作用 .pds-button--quiet",
       "boundary": "纯图标可用方形点击区，带文字时按内容扩宽。主次按钮无可见描边，静止时轻微外凸。按住收回投影，上暗下亮，图文下沉。松开或移出复原，选中与展开不保持凹陷。禁用、忙碌不响应。辅助动作可用平面。",
       "roles": {
-        "secondary": "默认，浅色表面和轻投影",
-        "primary": "当前任务的主要动作，深色表面，按下时反转明暗",
+        "secondary": "默认，沿用次按钮表面和轻投影",
+        "primary": "当前任务的主要动作，使用主题的主按钮底色和前景色，按下时反转明暗",
         "danger": "破坏性语义常态中性；明确风险确认或主动显露的危险动作按需使用危险色，滑删等按登记材料取用",
         "quiet": "辅助动作，无承载阴影；常驻清空/删除和普通菜单项保持中性"
       },
@@ -719,7 +758,7 @@
         "busy",
         "result"
       ],
-      "verification": "实按深浅按钮，检查按住、移出、松开和键盘焦点。减少动效时只保留明暗变化。复制检查邻居位置、真实结果及连续操作。",
+      "verification": "分别按住主次按钮，检查按住、移出、松开和键盘焦点。减少动效时只保留明暗变化。复制检查邻居位置、真实结果及连续操作。",
       "presentation": {
         "omit": "不属于当前项目任务时不提供",
         "conditional": "无对象或没有变化可恢复时不呈现辅助动作",
@@ -753,7 +792,7 @@
       "id": "field",
       "name": "输入与搜索",
       "implementation": "搜索用 search_field + mount，普通表单用 text_input / textarea / slider。",
-      "boundary": "搜索框两主题纯白，保留清空与 Esc 回焦。单行和搜索与按钮等高，多行按内容留行，原生类型保留键盘和表单值。",
+      "boundary": "搜索框沿用 search-fill，默认浅色为纯白，深色为暖炭色，保留清空与 Esc 回焦。单行和搜索与按钮等高，多行按内容留行，原生类型保留键盘和表单值。",
       "verification": "输入后查尾钮三边等距，按 Esc 清空。结果数与列表同帧更新。",
       "controls": [
         {
@@ -988,8 +1027,8 @@
       "id": "selection",
       "name": "单选、标签与分段",
       "implementation": "表单用 radio，标签页与分段用 tabs / segment + mount。",
-      "boundary": "标签页切同级内容，分段控件改互斥设置。背景、轨道、白底板分层，底板按实际宽度滑动并轻微回弹一次。紧凑导航用边缘淡化提示溢出，支持键盘和滚动。",
-      "verification": "两种主题下看首尾和中间项，检查轨道与背景、白底板的明暗差。",
+      "boundary": "标签页切同级内容，分段控件改互斥设置。背景、轨道、选中底板分层，底板按实际宽度滑动并轻微回弹一次。紧凑导航用边缘淡化提示溢出，支持键盘和滚动。",
+      "verification": "两种主题下看首尾和中间项，检查轨道与背景、选中底板的明暗差。",
       "controls": [
         {
           "render": "radio",
@@ -1087,7 +1126,7 @@
       "id": "panel-notice",
       "name": "表面与结果提示",
       "implementation": "pds-panel / pds-notice",
-      "boundary": "状态文字持续，轮廓与轻微层次共用",
+      "boundary": "同层同类卡片共用 .pds-panel 的纸面、边框和圆角。独立卡片用 radius-surface，内层卡片用 radius-nested。主次可通过占幅、排版和留白表达。持续提示用 .pds-notice，以文字说明状态。",
       "controls": [
         {
           "terms": [
@@ -1119,6 +1158,11 @@
         }
       ],
       "intents": [
+        "内容卡片",
+        "信息卡片",
+        "嵌套卡片",
+        "面板圆角",
+        "pds-panel",
         "提示面板",
         "结果提示",
         "notice",
@@ -1201,7 +1245,7 @@
       "id": "overlay-panel",
       "name": "功能浮层承载面",
       "implementation": "pds-overlay-panel；drawer/sheet按方向裁切圆角",
-      "boundary": "筛选与设置等普通功能面板使用同一浅色承载面、文字和控件；深色遮罩、短提示与图片查看背景按语义分别判断，不把旧深色表单皮肤当作专题例外。",
+      "boundary": "筛选与设置等普通功能面板沿用当前模式的纸面、文字和控件。遮罩、短提示与图片查看背景分别按用途配色。",
       "verification": "打开态检查实际面板、控件、遮罩与退出；不只看关闭态截图。",
       "intents": [
         "功能浮层",
@@ -1328,7 +1372,7 @@
             "line chart",
             "bar chart"
           ],
-          "use": "项目自行绘制图表。先确认比较范围，图表与导出共用筛选和汇总口径，缺失日期留空。换主题后保持各系列可辨，切换统计粒度可用分段控件（62）。"
+          "use": "项目自行绘制图表。先确认比较范围，图表与导出共用筛选和汇总口径，缺失日期留空。按对象复用项目色板，筛选或重排后保持图形与图例对应。两种模式下都要能把名称、读数和图形对上。切换统计粒度可用分段控件（62）。"
         },
         {
           "terms": [
@@ -1474,34 +1518,55 @@
   },
   "themes": {
     "clay": {
-      "label": "陶土",
-      "swatch": "#b76c4b",
+      "label": "陶土浅色",
+      "swatch": "#94492e",
       "tokens": {}
     },
-    "neutral": {
-      "label": "中性灰",
-      "swatch": "#535257",
+    "dark": {
+      "label": "陶土深色",
+      "swatch": "#efa982",
       "tokens": {
-        "canvas": "#f7f7f7",
-        "paper": "#fefefe",
-        "ink": "#292929",
-        "muted": "#636363",
-        "accent": "#484848",
-        "primary": "var(--pds-ink)",
-        "soft": "#ececec",
-        "stage": "#f7f7f7",
-        "stage-line": "#e6e6e6",
-        "hover": "rgb(30 30 30 / .035)",
-        "checked": "#f1f1f1",
-        "switch-off": "#c2c2c2",
-        "line": "#dadada",
-        "search-line": "#8d8d8d",
-        "control-line": "#858585",
-        "control-track": "#e2e2e2",
-        "button-fill": "#f9f9f9",
-        "button-fill-open": "#ededed",
-        "button-face-press": "linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5)",
-        "button-primary-face-press": "linear-gradient(180deg, #171717, #242424 60%, #343434)"
+        "canvas": "#191715",
+        "paper": "#24211f",
+        "ink": "#f3ece4",
+        "muted": "#bdb0a6",
+        "accent": "#efa982",
+        "on-accent": "#2b1912",
+        "primary": "#db9069",
+        "on-primary": "#2b1912",
+        "soft": "#513429",
+        "stage": "#201d1b",
+        "stage-line": "#403933",
+        "hover": "rgb(255 232 211 / .055)",
+        "checked": "#392d27",
+        "switch-off": "#796e67",
+        "switch-thumb": "#f3ece4",
+        "switch-thumb-on": "#2b1912",
+        "line": "#423b36",
+        "search-line": "#8e7c70",
+        "search-fill": "#302b27",
+        "control-line": "#88796f",
+        "shadow-rgb": "0,0,0",
+        "shadow-rest": "0 1px 2px rgb(0 0 0 / .16), 0 3px 8px rgb(0 0 0 / .105)",
+        "shadow-focus": "0 1px 3px rgb(0 0 0 / .19), 0 5px 14px rgb(0 0 0 / .16)",
+        "danger": "#f19b90",
+        "on-danger": "#301713",
+        "danger-soft": "#482825",
+        "success": "#d5c8be",
+        "warning": "#dfba7c",
+        "control-track": "#37312d",
+        "segment-fill": "#49413b",
+        "button-fill": "#36312e",
+        "button-face": "linear-gradient(180deg, rgb(255 248 240 / .075), transparent 95%)",
+        "button-face-press": "linear-gradient(180deg, rgb(0 0 0 / .22), rgb(0 0 0 / .07) 70%, rgb(255 248 240 / .03))",
+        "button-shadow": "0 1px 2px rgb(0 0 0 / .21), 0 2px 6px -2px rgb(0 0 0 / .19)",
+        "button-shadow-hover": "0 1px 2px rgb(0 0 0 / .25), 0 3px 7px -2px rgb(0 0 0 / .26)",
+        "button-shadow-press": "inset 0 1px 2px rgb(0 0 0 / .28), inset 0 4px 7px -3px rgb(0 0 0 / .20), inset 0 -2px 4px rgb(255 244 235 / .055)",
+        "button-primary-face-press": "linear-gradient(180deg, rgb(0 0 0 / .16), rgb(0 0 0 / .06) 60%, rgb(255 255 255 / .08))",
+        "button-primary-shadow-press": "inset 0 2px 4px rgb(0 0 0 / .27), inset 0 6px 9px -4px rgb(0 0 0 / .17), inset 0 -3px 5px -2px rgb(255 255 255 / .17)",
+        "button-fill-open": "#463932",
+        "neumorphic-rest": "8px 8px 18px rgb(0 0 0 / .34), -8px -8px 18px rgb(255 241 228 / .055)",
+        "neumorphic-pressed": "inset 6px 6px 14px rgb(0 0 0 / .34), inset -6px -6px 14px rgb(255 241 228 / .055)"
       }
     }
   }

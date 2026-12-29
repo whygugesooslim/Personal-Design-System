@@ -77,19 +77,23 @@ def sidebar(data):
         return (f'<button class="pds-button pds-button--quiet lab-row" id="{key}" data-pds-option data-filter="{key}" aria-pressed="{active}">'
                 f'{icon(glyph)}<span>{e(name)}</span><span class="lab-count">{count}</span></button>')
     top=(row('all','全部动效','library',len(cases))+row('stars','我的收藏','star',0)+
+         row('early','空间动效','layout',sum(bool(a['early']) for a in data['adoption'].values()))+
          row('samples','整页实例','page',sum(bool(c['applications']) for c in cases)))
     chapters=''.join(row(ch['id'],ch['title'],glyph,sum(c['chapter']==ch['id'] for c in cases))
                      for ch,glyph in zip(data['chapters'],CHAPTER_ICONS))
     labels=dict.fromkeys(s for c in cases for s in c['scenes'])
     if len(CHAPTER_ICONS)!=len(data['chapters']):
         raise ValueError('同步动效目录的场景或分类入口')
-    scenes=''.join(f'<button class="pds-button pds-button--quiet" data-pds-option data-scene="{s}" aria-pressed="false">{s}</button>' for s in labels)
+    groups=dict.fromkeys(a['early'] for a in data['adoption'].values() if a['early'])
+    scenes=''.join(f'<button class="pds-button pds-button--quiet" data-pds-option data-scene="{e(s)}"'
+                   f'{" data-early hidden" if early else ""} aria-pressed="false">{e(s)}</button>'
+                   for early,options in [(False,labels),(True,groups)] for s in options)
     switch=ui.switch('减少动效',name='reduce-motion',ident='reduce-motion')
     return f'''<aside class="lab-side" data-pds-sidebar="catalog" aria-label="素材筛选">
     <div class="lab-rail pds-scroll-region">
       <nav aria-label="浏览范围">{top}</nav>
       {open_group('素材分类',chapters,'categories')}
-      {open_group('使用场景',f'<div class="lab-scenes">{scenes}</div>','scenarios')}
+      {open_group('使用场景',f'<div class="lab-scenes" role="group" aria-label="符合任一所选场景">{scenes}</div>','scenarios')}
     </div>
     <div class="lab-preference">{switch}</div></aside>'''
 
@@ -186,19 +190,28 @@ def page_examples():
 def lab_data(catalog, fragments, foundations):
     """The inspector and the copy action use the same files as project entries."""
     adoption={}
+    motion=catalog['knowledge']['motion']
     for case in catalog['cases']:
         key=case['id']
+        option=motion[key]
         css,js=entry_dependencies({key:case['portable']},[key])
-        adoption[key]=dict(files=[*css,*js],variants=variant_examples(case))
+        variants=variant_examples(case)
+        purposes={case['names'][0]:option['when']}
+        for name in variants:
+            purposes[name]=option['variants'][name]['when']
+        adoption[key]=dict(files=[*css,*js],variants=variants,
+                           purposes=purposes,early=option.get('early'))
     # Protect only foundation phrases that would otherwise split into action names.
     words=index.vocabulary(catalog['cases'],catalog)
     actions=index.phrase_pattern(words)
     base=[f for f in foundations if not f.get('effect')]
     protected=sorted(w for w in index.vocabulary(base,catalog)-words if actions.search(w))
-    return dict(catalog,adoptionFragments=fragments,adoption=adoption,foundationTerms=protected)
+    # Keep the rest of the library's knowledge out of the interactive preview.
+    return dict(version=catalog['version'],chapters=catalog['chapters'],cases=catalog['cases'],
+                workflows=catalog['workflows'],adoptionFragments=fragments,adoption=adoption,foundationTerms=protected)
 
 
-def details(c, chapters, motion, version, files):
+def details(c, chapters, motion, version, adoption):
     key=c['id']
     number=c['number']
     name=e(c['name'])
@@ -212,19 +225,21 @@ def details(c, chapters, motion, version, files):
         if token in motion:
             unit='' if token=='ease' else 'px' if token=='staggerOffset' else 'ms'
             tokens.append(f'<div><dt>{e(token)}</dt><dd>{e(str(motion[token]))}{unit}</dd></div>')
-    implementation=f'<p>{e(c["implementation"])}</p><p>{tags}</p>'
+    implementation=f'<p>{e(c["request"].strip("「」"))}</p><p>{e(c["implementation"])}</p><p>{tags}</p>'
     if tokens:
         implementation+='<dl class="lab-params">'+''.join(tokens)+'</dl>'
+    purposes=''.join(f'<p>{e(when)} <code>{e(render)}</code></p>'
+                     for render,when in adoption['purposes'].items())
     usage=f'''<p>{e(c["boundary"])}</p><dl class="lab-deps"><dt>结构工厂</dt><dd>{e(factories)}</dd>
-       <dt>配套文件</dt><dd>{e('、'.join(files))}</dd></dl>
-       <p>用个人设计系统 {version} 取用 {key}，把实现复制进目标项目，再接入实际内容和操作结果。</p>
+       <dt>配套文件</dt><dd>{e('、'.join(adoption['files']))}</dd></dl>
+       <p>用同调 {version} 取用 {key}，把实现复制进目标项目，再接入实际内容和操作结果。</p>
 '''
     return f'''<section class="lab-info" data-info="{key}" hidden>
       <div class="lab-info-body pds-scroll-region">
        <div class="lab-info-lead">
          <p class="lab-meta">{e(chapters[c["chapter"]])}　/　{ADOPTIONS[c["adoption"]]}</p>
          <h2>{name}</h2><p class="lab-english">{e(c["english"])}</p>
-         <p>{e(c["request"].strip("「」"))}</p>
+         {purposes}
          {f'<p class="lab-note">{e(note)}</p>' if note else ''}
        </div>
        {application_links(c)}
@@ -291,7 +306,7 @@ def sample_gallery(site, cases, version):
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <!--
 {license_text()}-->
-      <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 个人设计系统</title>
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 同调</title>
       <link rel="icon" href="data:,"><link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
       <link rel="stylesheet" href="../个人设计系统/dist/foundation-preview.css?v={version}">
       <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
@@ -325,14 +340,14 @@ def main():
             return 0,first.index(c['number'])
         return (1 if c['adoption']=='default-candidate' else 2),c['number']
     cards=''.join(card(c,fragments[c['id']]) for c in sorted(cases,key=placement))
-    info=''.join(details(c,chapters,motion,version,data['adoption'][c['id']]['files']) for c in cases)
+    info=''.join(details(c,chapters,motion,version,data['adoption'][c['id']]) for c in cases)
     payload=json.dumps(data,
                        separators=(',',':'),ensure_ascii=False).replace('</','<\\/')
     page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <!--
 {license_text()}-->
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="design-system-version" content="{version}"><title>动效库 · 个人设计系统</title>
+    <meta name="design-system-version" content="{version}"><title>动效库 · 同调</title>
     <link rel="icon" href="data:,"><link rel="stylesheet" href="design/index.css?v={version}">
     <link rel="stylesheet" href="../个人设计系统/dist/effects.css?v={version}">
     <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
@@ -346,7 +361,7 @@ def main():
          <section class="pds-catalog-empty" id="lab-empty" hidden>
           <h2>没有匹配的动效</h2><p></p><button class="pds-button" id="empty-reset">查看全部动效</button>
          </section>
-         <footer class="lab-footer"><span>个人设计系统　{version}</span>
+         <footer class="lab-footer"><span>同调　{version}</span>
          {link('查看设计手册','../个人设计系统/index.html','guide-link')}
          {link('浏览整页样板','comparison.html','sample-link')}</footer>
         </div>

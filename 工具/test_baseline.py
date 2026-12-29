@@ -84,10 +84,13 @@ class Baseline(unittest.TestCase):
             self.config.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         return data
 
-    def assert_delivery(self):
+    def assert_delivery(self, *, palette=False):
         config = self.settings()
         release = json.loads(read(DIST/'release.json'))
-        self.assertEqual(set(config), {'id', 'materials', 'theme', 'density', 'tokens', 'assets', 'baseline', 'files'})
+        fields = {'id', 'materials', 'theme', 'density', 'tokens', 'assets', 'baseline', 'files'}
+        if palette:
+            fields.add('palette')
+        self.assertEqual(set(config), fields)
         self.assertEqual(config['baseline'], release)
         self.assertEqual(set(config['files']), OUTPUTS)
         actual = snapshot(self.app)
@@ -151,13 +154,23 @@ class Baseline(unittest.TestCase):
         cli('init', self.app, '--id', 'docs', '--purpose', '搜索', reject='invalid-argument')
         self.init('missing', reject='unknown-material')
         self.assertEqual(snapshot(self.app), host)
-        self.init('button', '--theme', 'neutral', '--density', 'compact', '--tokens', '{"button-height":"40px"}')
+        palette = {'accent': {'clay': '#904321', 'dark': '#edb193'}, 'sales': {'clay': '#617192', 'dark': '#9eb0eb'}}
+        self.init('button', '--theme', 'dark', '--density', 'compact', '--tokens', '{"button-height":"40px"}',
+                  '--palette', json.dumps(palette))
         after = snapshot(self.app)
         self.assertEqual(after.keys() - host.keys(), OUTPUTS | {'design/project.json'})
         self.assertEqual({key: after[key] for key in host}, host)
-        self.assert_delivery()
-        self.assertIn('--pds-button-height:40px', read(self.app/'design/index.css'))
-        self.assertEqual(self.settings()['theme'], 'neutral')
+        self.assert_delivery(palette=True)
+        css = read(self.app/'design/index.css')
+        self.assertIn('--pds-button-height:40px', css)
+        self.assertEqual(self.settings()['theme'], 'dark')
+        self.assertEqual(self.settings()['palette'], palette)
+        brief = query('brief', '--list', '--project', self.app)
+        self.assertEqual(brief['theme'], 'dark')
+        self.assertEqual(brief['colors']['accent'], palette['accent']['dark'])
+        for role, colors in palette.items():
+            for color in colors.values():
+                self.assertIn(f'--pds-{role}:{color};', css)
         self.assertEqual(self.settings()['density'], 'compact')
         before = snapshot(self.app)
         self.init('table', reject='已有 design')
@@ -167,7 +180,7 @@ class Baseline(unittest.TestCase):
         self.assertTrue(json.loads(self.project('build', '--add', 'select'))['changed'])
         added = self.settings()
         self.assertEqual(added, dict(config, materials=['button', 'effect-08'], files=added['files']))
-        self.assert_delivery()
+        self.assert_delivery(palette=True)
         after = snapshot(self.app)
         self.assertEqual({key: after[key] for key in host}, host)
 
@@ -179,6 +192,26 @@ class Baseline(unittest.TestCase):
         self.assertEqual(files(), unchanged)
         self.project('build', '--add', 'table,not-a-material', reject='unknown-material')
         self.assertEqual(files(), unchanged)
+
+    def test_unmanaged_reuse(self):
+        (self.app/'src/ui').mkdir(parents=True)
+        (self.app/'src/ui/index.js').write_text('export function EntryRow(row) {return row.title}', encoding='utf-8')
+        page = self.app/'src/main.js'
+        source = 'import {EntryRow as Row} from "./ui";\nRow(item);\n// Row(other);'
+        page.write_text(source, encoding='utf-8')
+        before = snapshot(self.app)
+        self.assertIn('src/ui/index.js', self.project('brief', '--list'))
+        result = json.loads(self.project('inspect'))
+        self.assertFalse(result['managed'])
+        row, = result['reuse']['components']
+        self.assertEqual(row['name'], 'EntryRow')
+        self.assertEqual(row['definition'], 'src/ui/index.js:1')
+        self.assertEqual(row['calls'], ['src/main.js:2'])
+        self.assertEqual(snapshot(self.app), before)
+        # 另一次调用只沿当前源码给出证据，不沿用旧结论或把注释计为调用。
+        page.write_text(source.replace('Row(item);', ''), encoding='utf-8')
+        self.assertNotIn('src/main.js:', self.project('inspect'))
+        self.assertFalse((self.app/'design').exists())
 
     def test_materials(self):
         from project import entry_dependencies
@@ -369,7 +402,7 @@ class Baseline(unittest.TestCase):
 
         with patch('project.compile_materials', side_effect=AssertionError('只读查询重编了项目')):
             self.assertEqual(lookup('inspect')['materials'], ['button', 'table'])
-            self.assertEqual(lookup('brief', '工单列表')['theme'], 'neutral')
+            self.assertEqual(lookup('brief', '工单列表')['theme'], 'dark')
             self.assertEqual(lookup('brief', 'U33')['id'], 'U33')
             self.assertIn('effect-09', {r['id'] for r in lookup('search', '导出')['results']})
             self.assertIn('<select ', lookup('describe', 'select', '--example')['example'])
@@ -385,9 +418,14 @@ class Baseline(unittest.TestCase):
         def rebuild():
             subprocess.run([sys.executable, '-B', SYSTEM.name+'/build.py'], cwd=src, check=True, stdout=subprocess.PIPE)
 
-        # 预览和工具变化会让源码库过期，重建后仍能继续开发原项目。
-        self.init('button', '--theme', 'neutral')
+        # 预览、取材和检查变化会让源码库过期，重建后仍能继续开发原项目。
+        self.init('button', '--theme', 'dark')
         initial = self.settings()
+        path = lib/'materials/catalog.json'
+        catalog = json.loads(read(path))
+        note = catalog['knowledge']['构图']['总量与构成']
+        note['text'] += ' 测试取材更新。'
+        path.write_text(json.dumps(catalog, ensure_ascii=False), encoding='utf-8')
         for name, change in [('source/stage-preview.css', '.pds-preview-only{padding:1px}'),
                              ('pds_intent.py', '# Search only.'), ('pds_check.py', '# Check only.')]:
             path = lib/name
@@ -396,6 +434,7 @@ class Baseline(unittest.TestCase):
         self.assertEqual(self.settings(), initial)
         rebuild()
         self.assertEqual(json.loads(read(lib/'dist/release.json')), initial['baseline'])
+        self.assertEqual(json.loads(cli('brief', '--pick', '总量与构成', library=src))['picks'][0]['text'], note['text'])
         self.project('build', '--add', 'select', library=src)
         self.assertEqual(self.settings()['materials'], ['button', 'effect-08'])
         self.settings(tokens={'button-height': '40px'})
@@ -409,7 +448,7 @@ class Baseline(unittest.TestCase):
         marker = 'PersonalDesign.testTableRevision = 1;'
         table.write_text(read(table)+'\n'+marker+'\n', encoding='utf-8')
         rebuild()
-        self.init('button', '--theme', 'neutral', library=src)
+        self.init('button', '--theme', 'dark', library=src)
         (self.app/'DESIGN.md').write_bytes('保留自定的分栏布局。'.encode())
         (self.app/'业务.txt').write_bytes(b'project data')
         current = initial['baseline']
@@ -459,7 +498,7 @@ class Baseline(unittest.TestCase):
             page = self.project(*inline, library=source)
             page = page.replace('<script type="module">', '<h2>标题<br>换行</h2><script type="module">')
             if source == ROOT:
-                self.settings(baseline=dict(current, version='2.0.0-rc.1'))
+                self.settings(baseline=dict(current, version=current['version']+'-rc.1'))
             else:
                 entry.write_text(page+'<img src="missing.png">', encoding='utf-8')
                 self.project('check', reject='missing.png')
@@ -476,6 +515,29 @@ class Baseline(unittest.TestCase):
             after = snapshot(self.app)
             self.assertEqual({k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}, changes)
             self.assertNotIn(marker, read(js))
+
+    def test_neutral_upgrade(self):
+        # 只模拟旧配置。保留未改动的受管文件和散列，验证跨版本读写边界。
+        self.init('button', '--tokens', '{"button-height":"40px","accent":"#476185"}')
+        old = self.settings(theme='neutral', baseline=dict(version='2.2.0', revision='0'*24))
+        before = snapshot(self.app)
+        self.assertEqual(json.loads(self.project('inspect'))['theme'], 'neutral')
+        self.project('build', reject='version-mismatch')
+        plan = json.loads(self.project('upgrade'))
+        self.assertEqual(plan['source'], old['baseline'])
+        self.assertFalse(plan['applied'])
+        self.assertIn('design/project.json', plan['replace'])
+        self.assertEqual(plan['paletteMigration']['movedTokens'], ['accent'])
+        self.assertEqual(snapshot(self.app), before)
+
+        self.assertTrue(json.loads(self.project('upgrade', '--apply'))['applied'])
+        self.assert_delivery(palette=True)
+        migrated = self.settings()
+        self.assertEqual(migrated['theme'], 'clay')
+        self.assertEqual(migrated['tokens'], {'button-height': '40px'})
+        for key, light in [('canvas', '#f7f7f7'), ('ink', '#292929'), ('accent', '#476185')]:
+            self.assertEqual(migrated['palette'][key], {'clay': light})
+        self.assertFalse(json.loads(self.project('build'))['changed'])
 
     def test_interrupted_write(self):
         from export import install
@@ -740,7 +802,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         for cue in ('局部修改', '交付', '最抢眼', '比较结果', '视觉主次未验证'):
             self.assertIn(cue, good['remaining'])
         self.assertFalse(good['warnings'])
-        filters = {'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
+        filters = {'body[data-pds-theme="dark"] .hills': 'grayscale(1)',
+                   'body[data-pds-theme="neutral"] .hills': 'grayscale(1)',
                    '[data-theme=custom] figure': 'grayscale(100%)', 'img': 'grayscale(1.0)',
                    'figure': 'saturate(0%)', 'body': 'saturate(0)', 'html': 'saturate( 0.0% )'}
         result = check(''.join(f'{s}{{filter:{v}}}' for s,v in filters.items()), chart+'<img alt="封面">')
@@ -778,6 +841,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         catalog = json.loads(read(DIST/'catalog.json'))
         portable = json.loads(read(DIST/'portable.json'))
         self.assertEqual(system['version'], catalog['version'])
+        self.assertEqual(set(system['themes']), {'clay', 'dark'})
+        self.assertEqual(system['project']['theme'], 'clay')
         self.assertEqual({row['id']: row['portable'] for row in catalog['cases']}, portable)
         self.assertLessEqual({f'effect-{i:02d}' for i in range(1, 74)}, set(portable))
         handbook = read(SYSTEM/'index.html')
@@ -857,6 +922,66 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertIn('pds-columns', layout['example'])
         self.assertIn('data-pds-table', table['example'])
 
+    def test_knowledge_queries(self):
+        from pds_knowledge import validate
+
+        menu = query('brief', '--list')
+        self.assertCountEqual(menu['groups'], ['创作', '任务', '空间动效', '细节', '控件', '组合', '动效'])
+        self.assertEqual(menu['options'], query('brief', '--list', '构图')['options'])
+        self.assertCountEqual([item['id'] for item in menu['options']],
+                              ['结果与依据', '总量与构成', '并列比较', '连续阅读', '多种找法'])
+        for item in menu['options']:
+            self.assertEqual(set(item), {'id', 'when'})
+            self.assertTrue(item['when'].strip())
+        request = ['总量与构成', '连续阅读']
+        picked = query('brief', '--pick', *request, request[0])
+        self.assertEqual([row['id'] for row in picked['picks']], request)
+        for row in picked['picks']:
+            self.assertTrue(row['text'].strip())
+            self.assertNotIn(row['text'], str(menu))
+        self.assertNotIn('visual', picked)
+        variants = query('brief', '--pick', 'select', 'dropdown')['picks']
+        self.assertEqual([row['render'] for row in variants], ['select', 'dropdown'])
+        field, named = query('describe', 'field', '输入与搜索')
+        self.assertEqual(named['id'], field['id'])
+        self.assertIn('G03', field['review'])
+        self.assertIn('U34', field['retest'])
+        for key in ('review', 'retest'):
+            self.assertEqual(named[key], field[key])
+        batch, = query('brief', '--pick', '批量选择')['picks']
+        self.assertLessEqual({'U37', 'U47'}, batch['retest'].keys())
+        self.assertEqual(set(batch['materials']), {'table', 'effect-53'})
+        cli('brief', '--pick', request[0], '不存在的用途', reject='不存在的用途')
+        catalog = json.loads(read(DIST/'catalog.json'))
+        catalog['knowledge']['构图']['结果与依据']['aliases'] = ['连续阅读']
+        with self.assertRaisesRegex(ValueError, '连续阅读'):
+            validate(json.loads(read(DIST/'system.json')), catalog)
+
+    def test_motion_queries(self):
+        scenes = query('brief', '--list', '动效')
+        early = query('brief', '--list', '空间动效')
+        self.assertFalse(scenes.get('options') or early.get('options'))
+        self.assertEqual(len(scenes['groups']), 8)
+        self.assertCountEqual(early['groups'], ['同屏安排', '浏览与切换', '对照', '连续展开', '滚动定位'])
+
+        def uses(groups):
+            options = query('brief', '--list', ','.join(groups))['options']
+            return [item['id'] for item in options]
+
+        all_uses = uses(['动效全部'])
+        self.assertCountEqual(all_uses, [f'{i:02}' for i in range(1, 74)] + ['select'])
+        self.assertLess(set(all_uses), set(uses(['全部'])))
+        self.assertCountEqual(uses(scenes['groups']), all_uses)
+        self.assertCountEqual(uses(scenes['groups'] + early['groups']), all_uses)
+        picked = query('brief', '--pick', *all_uses)['picks']
+        for row in picked:
+            self.assertEqual(row['material'], 'effect-' + ('08' if row['id'] == 'select' else row['id']))
+            self.assertTrue(row['text'].strip())
+        self.assertEqual([row['id'] for row in picked], all_uses)
+        early_uses = uses(early['groups'])
+        self.assertEqual(len(early_uses), 14)
+        self.assertLess(set(early_uses), set(all_uses))
+
     def test_offline_kit(self):
         from check_docs import delivery_archive, delivery_entries, delivery_guides, inventory, package_current, target
 
@@ -875,7 +1000,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         guide = read(kit/'README.md')
         self.assertIn('py -3', guide)
         self.assertIn('python3 -B', guide)
-        self.assertEqual(cli('brief', 'U33', library=kit, script=WORKBUDDY), cli('brief', 'U33'))
+        for args in [('U33',), ('--list', '构图'), ('--pick', '总量与构成', 'select', '批量选择')]:
+            self.assertEqual(cli('brief', *args, library=kit, script=WORKBUDDY), cli('brief', *args))
         self.init('button', library=kit)
         self.assert_delivery()
         examples = json.loads(cli('example', library=kit))['examples']

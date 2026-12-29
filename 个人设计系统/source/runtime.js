@@ -784,17 +784,20 @@ const PersonalDesign = (() => {
       }
       return true;
     }
+    // The old neutral palette was light. A migrated project keeps those colors in clay.
+    // Reading a shared preference must not rewrite a 2.x page's stored choice.
+    const storedTheme = value => value === 'neutral' ? 'clay' : value;
     function restore() {
       try {
         const saved = localStorage.getItem(key);
         if (saved !== null) {
-          if (apply(saved)) return;
+          if (apply(storedTheme(saved))) return;
           localStorage.removeItem(key);
         }
       } catch {
         /* Storage is optional. */
       }
-      if (!apply(root.dataset.pdsTheme)) apply(initial);
+      if (!apply(storedTheme(root.dataset.pdsTheme))) apply(initial);
     }
     ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
     ctx.on(root, 'pds:theme', e => {
@@ -804,7 +807,7 @@ const PersonalDesign = (() => {
       if (e.persisted) restore();
     });
     ctx.on(window, 'storage', e => {
-      if (e.key === key && !apply(e.newValue)) apply(initial);
+      if (e.key === key && !apply(storedTheme(e.newValue))) apply(initial);
     });
     const form = group.closest('form');
     if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));

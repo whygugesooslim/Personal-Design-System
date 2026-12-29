@@ -18,7 +18,11 @@
 }
 .d-bento .pds-bento-series>i{
   container:bar / inline-size;flex:1;min-width:0;position:relative;corner-shape:var(--pds-corner-profile);
-  background:color-mix(in srgb,var(--pds-primary) 65%,var(--pds-soft));border-radius:4px 4px 0 0
+  background:color-mix(in srgb,var(--pds-accent) 72%,var(--pds-paper));border-radius:4px 4px 0 0
+}
+@media(forced-colors:active){
+  .d-bento .pds-bento-series>i{forced-color-adjust:none;background:CanvasText}
+  .d-bento .pds-bento-series>i::before{color:CanvasText}
 }
 @container bar (min-width:26px){
   .pds-bento-series>i::before{
@@ -59,26 +63,23 @@
   transform:scale(1.015);box-shadow:0 7px 18px -6px rgba(var(--pds-shadow-rgb),.22)
 }
 .pds-sequence .d-swiss{position:relative;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
-.pds-sequence .d-swiss .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}
-.pds-sequence .d-swiss .blocks i{background:var(--pds-line);display:block}
-.pds-sequence .d-swiss .trig{position:static;align-self:flex-start}
-.pds-sequence .d-swiss .blocks i{background:var(--pds-line);display:block}
-.pds-sequence .d-swiss .gline{position:absolute;background:rgba(211,58,30,.55);opacity:0;transition:opacity .4s var(--ease)}
+.pds-sequence .d-swiss .blocks{display:grid;grid-template-columns:repeat(var(--pds-grid-columns,3),minmax(0,1fr));gap:14px;flex:1;min-height:0}
+.pds-sequence [data-grid-lines]{position:absolute;inset:0;pointer-events:none}
+.pds-sequence .d-swiss .gline{position:absolute;background:var(--pds-accent);opacity:0;transition:opacity .4s var(--ease)}
 .pds-sequence .d-swiss.on .gline{opacity:1}
 .pds-sequence .d-swiss .gv{top:0;bottom:0;width:1px}
 .pds-sequence .d-swiss .gh{left:0;right:0;height:1px}
-.pds-sequence .d-mas{position:absolute;inset:14px;columns:4;column-gap:8px}
-.pds-sequence .d-mas i{display:block;break-inside:avoid;margin-bottom:8px;background:var(--pds-line)}
-.pds-sequence .d-mas i:nth-child(3n){background:var(--pds-control-line)}
-.pds-sequence .d-mas i:nth-child(4n){background:var(--ink)}
-.pds-sequence .d-swiss .blocks i,.pds-sequence .d-mas i{border-radius:10px;corner-shape:var(--pds-corner-profile)}
-.pds-sequence .d-swiss .blocks i,.pds-sequence .d-mas i{border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
-.pds-sequence .d-swiss .blocks{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pds-sequence .d-swiss .gline{background:var(--pds-accent)}
-.pds-sequence .d-mas{columns:4}
-.pds-sequence .pds-grid-item{padding:12px;overflow-wrap:anywhere;color:var(--ink);min-width:0}.pds-sequence .pds-grid-item :is(p,h3){margin-block:0 8px}.pds-sequence .pds-grid-item a{color:inherit}
-.pds-sequence .d-swiss .blocks{grid-template-columns:repeat(var(--pds-grid-columns,3),minmax(0,1fr))}.pds-sequence .d-swiss .pds-grid-item{background:var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}.pds-sequence [data-grid-lines]{position:absolute;inset:0;pointer-events:none}
-.pds-sequence .d-mas{columns:var(--pds-grid-columns,4)}.pds-sequence .d-mas>.pds-grid-item{display:block;break-inside:avoid;margin-bottom:8px;background:var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}.pds-sequence .d-mas>.pds-grid-item:nth-child(3n){background:var(--pds-control-line)}.pds-sequence .d-mas>.pds-grid-item:nth-child(4n){background:var(--ink);color:var(--paper)}
+.pds-sequence .d-mas{position:absolute;inset:14px;columns:var(--pds-grid-columns,4);column-gap:8px}
+.pds-sequence .d-mas>:is(i,.pds-grid-item){display:block;break-inside:avoid;margin-bottom:8px}
+.pds-sequence .pds-grid-item{padding:12px;overflow-wrap:anywhere;color:var(--pds-ink);min-width:0}
+.pds-sequence .pds-grid-item :is(p,h3){margin-block:0 8px}
+/* 细线按间隙分组，独立瀑布流卡片沿用 pds-panel。只有演示占位块按位置变色。 */
+.pds-sequence .d-swiss .blocks>.pds-grid-item{background:var(--pds-paper);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
+.pds-sequence :is(.d-swiss[data-illustration]>.blocks,.d-mas[data-illustration])>i{
+  display:block;background:var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)
+}
+.pds-sequence .d-mas[data-illustration]>i:nth-child(3n){background:var(--pds-control-line)}
+.pds-sequence .d-mas[data-illustration]>i:nth-child(4n){background:var(--pds-ink)}
 .pds-sequence[data-natural] .d-swiss{position:relative;padding:0}.pds-sequence[data-natural] .d-swiss .blocks{grid-auto-rows:minmax(72px,auto)}.pds-sequence[data-natural] .d-mas{position:relative;inset:auto;padding:0}
 @media(max-width:600px){.pds-sequence .d-swiss:not([data-illustration]) .blocks{grid-template-columns:repeat(min(2,var(--pds-grid-columns,3)),minmax(0,1fr))}.pds-sequence .d-mas:not([data-illustration]){columns:min(2,var(--pds-grid-columns,4))}}
 @media(max-width:350px){.pds-sequence .d-swiss:not([data-illustration]) .blocks{grid-template-columns:minmax(0,1fr)}.pds-sequence .d-mas:not([data-illustration]){columns:1}}

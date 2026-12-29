@@ -1,6 +1,8 @@
 PersonalDesign.register('custom-cursor', '[data-node="d-cursor"]', (cur, ctx) => {
   const blob = cur.querySelector('.cur'),
-    surface = cur.closest('.stage') || cur;
+    surface = cur.closest('.stage') || cur,
+    native = matchMedia('(forced-colors: active), (prefers-reduced-motion: reduce)');
+  const useNative = () => native.matches || PersonalDesign.reduced();
   let frame = null,
     x = 0,
     y = 0,
@@ -10,10 +12,7 @@ PersonalDesign.register('custom-cursor', '[data-node="d-cursor"]', (cur, ctx) =>
     blob.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
   };
   const move = e => {
-    if (PersonalDesign.reduced()) {
-      cur.classList.remove('pointer-inside');
-      return;
-    }
+    if (useNative()) return leave();
     const r = cur.getBoundingClientRect();
     x = e.clientX - r.left;
     y = e.clientY - r.top;
@@ -40,9 +39,10 @@ PersonalDesign.register('custom-cursor', '[data-node="d-cursor"]', (cur, ctx) =>
   ctx.on(surface, 'pointerenter', move);
   ctx.on(surface, 'pointermove', move);
   ctx.on(surface, 'pointerdown', e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
+    if (e.button !== 0 || useNative()) return;
     move(e);
+    if (!cur.classList.contains('pointer-inside')) return;
+    e.preventDefault();
     cur.classList.add('press');
     if (e.isTrusted) {
       surface.setPointerCapture(e.pointerId);
@@ -56,6 +56,10 @@ PersonalDesign.register('custom-cursor', '[data-node="d-cursor"]', (cur, ctx) =>
   ctx.on(surface, 'pointercancel', leave);
   ctx.on(surface, 'pointerleave', leave);
   ctx.on(window, 'blur', leave);
+  ctx.on(native, 'change', leave);
+  ctx.observe(new MutationObserver(() => {
+    if (useNative()) leave();
+  }), document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
   ctx.cleanup(leave);
   return {};
 });

@@ -1,5 +1,5 @@
 type Root = Document | DocumentFragment | Element;
-type Theme = 'clay' | 'neutral';
+type Theme = 'clay' | 'dark';
 type Asset = { path: string; description?: string; crop?: string };
 
 export const project: Readonly<{
@@ -52,7 +52,7 @@ type FeedItem = { value: string; label: string; text?: string; content?: string;
 /** Common controls. A material must be included in the project before use. */
 export interface Controls {
   search: { clear(): void };
-  theme: { getValue(): string | undefined; setTheme(theme: Theme, save?: boolean): boolean };
+  theme: { getValue(): Theme | undefined; setTheme(theme: Theme, save?: boolean): boolean };
   selection: {
     getValue(): string | undefined; refresh(): void;
     select(value: string | HTMLElement, focus?: boolean, notify?: boolean): boolean;

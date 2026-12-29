@@ -65,27 +65,35 @@ def reference_bar(title, meta='', source=''):
 def palette(tokens):
     names={
         'ink':'正文','muted':'辅助文字','accent':'强调色','control-line':'输入边界','soft':'当前项',
-        'canvas':'侧栏','paper':'内容纸面','primary':'主按钮','button-fill':'浅色按钮','control-track':'分段轨道',
-        'checked':'多选底色','hover':'悬停薄层','search-line':'搜索边界','switch-off':'开关关闭','line':'内容分隔','stage':'展示底色','stage-line':'展示边界',
-        'danger':'危险与错误','danger-soft':'错误背景','success':'成功结果','warning':'警示状态',
+        'canvas':'页面与侧栏','paper':'内容纸面','primary':'主按钮底色','on-primary':'主按钮文字','button-fill':'次按钮底色',
+        'search-fill':'搜索底色','search-line':'搜索边界','control-track':'分段轨道','segment-fill':'分段选中底板',
+        'checked':'多选底色','on-accent':'勾选标记','hover':'悬停薄层','switch-off':'关闭轨道',
+        'switch-thumb':'关闭圆钮','switch-thumb-on':'开启圆钮','line':'内容分隔','stage':'展示底色','stage-line':'展示边界',
+        'danger':'危险与错误','on-danger':'危险按钮文字','danger-soft':'错误背景','success':'成功结果','warning':'警示状态',
         'celebration-coral':'珊瑚红','celebration-gold':'金黄','celebration-blue':'雾蓝',
         'celebration-violet':'浅紫','celebration-rose':'玫瑰','cursor-blend-source':'反色圆点'}
     roles={key for key,t in tokens.items() if t['kind']=='color' and key!='button-line'}
     groups=[
         ('base','界面配色',['ink','muted','accent','control-line','soft','canvas','paper']),
-        ('controls','控件与表面',['primary','button-fill','control-track','checked','hover','switch-off','search-line','line','stage','stage-line']),
-        ('feedback','状态反馈',['danger','danger-soft','success','warning']),
+        ('controls','控件与表面',['primary','on-primary','button-fill','hover',
+                           'search-fill','search-line','control-track','segment-fill',
+                           'on-accent','switch-off','switch-thumb','switch-thumb-on',
+                           'checked','line','stage','stage-line']),
+        ('feedback','状态反馈',['danger','on-danger','danger-soft','success','warning']),
         ('special','专题动效',[k for k in names if k.startswith('celebration-')]+['cursor-blend-source'])]
     listed={key for _,_,keys in groups for key in keys}
-    groups[1][2].extend(sorted(roles-listed))
+    custom=[key for key in tokens if key in roles and key not in listed]
+    if custom:
+        groups.insert(1,('project','项目配色',custom))
     parts=[]
     for group,title,keys in groups:
         items=[]
+        prefix='project-color' if group=='project' else 'color'
         for key in keys:
             token=tokens[key]
             label=escape(names.get(key,token['role']))
             detail=escape(token['role'],quote=True)
-            items.append(f'''<button type="button" class="color-sample" id="color-{key}" data-color-token="{key}"
+            items.append(f'''<button type="button" class="color-sample" id="{prefix}-{key}" data-color-token="{key}"
              title="{detail} · 点击复制色值" data-find="{label}" data-group="{title}" data-keywords="{key} {detail}">
              <i aria-hidden="true" style="background:var(--pds-{key})"></i>
              <span>{label}</span><code data-pds-token-value="{key}">{escape(token['value'])}</code>{icon('copy')}</button>''')
@@ -174,7 +182,7 @@ def render(system, *, catalog=None, materials=()):
     samples = {
         'semantic-tokens': (palette(system['tokens']), ''),
         'linear-icons': (icon_sheet(),''),
-        'button': ('<div class="pds-reference-actions"><button type="button" class="pds-button pds-button--primary" data-reference-copy>复制示例说明</button><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><button type="button" class="pds-button" disabled>暂不可用</button><p class="pds-copy-status" data-reference-result role="status"></p></div>', '按住深浅按钮观察内凹，松开或移出复原。也可用 Tab 聚焦，再按住空格。'),
+        'button': ('<div class="pds-reference-actions"><button type="button" class="pds-button pds-button--primary" data-reference-copy>复制示例说明</button><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><button type="button" class="pds-button" disabled>暂不可用</button><p class="pds-copy-status" data-reference-result role="status"></p></div>', '按住主按钮或次按钮观察内凹效果，松开或移出后复原。也可用 Tab 聚焦，再按住空格。'),
         'field': ('<div class="ref-fields"><div class="pds-label"><label for="reference-search">搜索设计材料</label>'+
                   _markup.search_field('搜索设计材料',ident='reference-search',placeholder='输入名称或用途')+'</div>'+
                   _markup.text_input('材料名称',name='title',placeholder='例如，工单状态标签')+
@@ -194,7 +202,7 @@ def render(system, *, catalog=None, materials=()):
         'context-actions': ('<div data-reference-context><div class="pds-field-heading"><label for="reference-note">项目备注</label><div class="pds-field-actions"><button type="button" class="pds-button pds-button--quiet" data-reference-clear hidden>清空备注</button></div></div><input class="pds-input" id="reference-note" placeholder="输入后才出现清空动作"><p class="pds-caption" data-reference-context-status role="status">空值时没有清空动作。</p></div>', '输入文字后出现清空，清空后焦点回到输入；复用setVisible而非透明藏按钮。'),
         'checkbox': ('<div class="pds-reference-choices">'+checkbox('点击或空格，观察沿路径画勾',name='reference-choice')+checkbox('初始已勾选，静态显示',checked=True)+checkbox('禁用状态',disabled=True)+'</div>', '源于53的同一结构、路径、样式和时序。表单值即时更新，反馈不阻塞状态。'),
         'disclosure': (disclosure('查看这项材料的采用说明','<p>内容顺文档流连续展开，再次点击可反向收起；这与案例04及资料区使用同一控制核心。</p><button type="button" class="pds-button" data-reference-feedback>查看反馈</button><p class="pds-copy-status" data-reference-result role="status"></p>',ident='reference-disclosure-demo',hint='点击体验连续开合',trusted_html=True), '点击入口体验展开、收起与快速反向；支持键盘和减少动效。'),
-        'overlay-panel': ('<div class="pds-overlay-panel pds-reference-overlay"><strong>面板内的实际控件</strong><p>浅色承载面，不为面板另造表单皮肤。</p>'+checkbox('附带项目说明',checked=True)+'</div><p class="pds-caption">完整的进入、退出与焦点可使用本项目选中的 01 抽屉或 03 底部面板查看。</p>', '这里展示承载面；完整开合使用对应效果，静态表面不冒充已迁移的浮层组件。'),
+        'overlay-panel': ('<div class="pds-overlay-panel pds-reference-overlay"><strong>面板内的实际控件</strong><p>面板和表单沿用当前主题的配色。</p>'+checkbox('附带项目说明',checked=True)+'</div><p class="pds-caption">如已采用 01 抽屉或 03 底部面板，可在对应示例中查看开合与焦点变化。</p>', '切换主题时，留意面板边界和勾选标记是否清晰。'),
     }
     scroll_rows=''.join('<tr><td>'+title+'</td><td>按实际内容核对</td></tr>' for title in ['真实资料来源','字体与中文换行','颜色角色','内缩和轮廓','默认与焦点','展开与退出','滚动及恢复','问题回修来源'])
     samples['table']=(samples['table'][0]+'<div class="pds-table-wrap pds-scroll-region" tabindex="0" role="region" aria-label="滚动条静默与操作示例" style="max-height:140px"><table class="pds-table"><thead><tr><th>检查对象</th><th>处理依据</th></tr></thead><tbody>'+scroll_rows+'</tbody></table></div>',samples['table'][1]+'悬停与勾选不改变当前项。表格局部滚动，指向、键盘定位或滚动时显示滚动条，轨道透明，内容宽度不跳动。')
@@ -385,7 +393,7 @@ def _book_sales(prefix):
 
 
 def sequence_examples(*, demo=False, prefix='reference-'):
-    entries=[{'content':'<strong>'+label+'</strong><p>'+body+'</p>'} for label,body in [('采用范围','固定实际采用版本和材料。'),('字体','中文阅读与层级。'),('颜色','中性角色共同生效。'),('间距','按内容关系安排内缩。'),('控件','同源结构与真实状态。'),('动效','保持方向、层次和收尾。'),('纠错','问题修回对应来源。')]]
+    entries=[{'content':'<strong>'+label+'</strong><p>'+body+'</p>'} for label,body in [('采用范围','固定实际采用版本和材料。'),('字体','中文阅读与层级。'),('颜色','深浅模式共用一份项目色板。'),('间距','按内容关系安排内缩。'),('控件','同源结构与真实状态。'),('动效','保持方向、层次和收尾。'),('纠错','问题修回对应来源。')]]
     return {
       'effect-12':_book_sales(prefix),
       'effect-13':_markup.hairline_grid([{'content':''} for _ in range(6)] if demo else entries[:6],height=230 if demo else None,illustration=demo,controls=True,ident=prefix+'hairline',trusted_html=True),

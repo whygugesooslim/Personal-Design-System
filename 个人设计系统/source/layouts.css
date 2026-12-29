@@ -3,6 +3,7 @@
 .pds-page>h1,.pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 .pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
 .pds-page-nav a[aria-current]{color:var(--pds-ink);text-decoration:none}
+.pds-page-nav.pds-tabs>a:focus-visible{box-shadow:var(--pds-focus-inset);outline-offset:-2px}
 .pds-page code{font-family:var(--pds-mono);font-size:var(--pds-caption);overflow-wrap:anywhere}
 .pds-reading{max-width:var(--pds-measure)}
 .pds-reading>h2{margin-top:var(--pds-space-12);font-size:var(--pds-heading)}
@@ -39,7 +40,10 @@
 .pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 .pds-breadcrumb [aria-current],.pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
 .pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
-@media(forced-colors:active){.pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
+@media(forced-colors:active){
+  .pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}
+  .pds .pds-page-nav.pds-tabs>a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+}
 @media(max-width:800px){
   .pds-page{padding:var(--pds-space-6) var(--pds-gutter-small)}
   .pds-task-grid{grid-template-columns:minmax(0,1fr)}

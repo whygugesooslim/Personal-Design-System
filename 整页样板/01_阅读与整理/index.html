@@ -7,8 +7,8 @@
 <title>间页 · 海边的候船室</title>
 <!-- 独立样板。页面样式查 page-layout，正文查 essays，业务逻辑查“间页 · 阅读与整理”。 -->
 <link rel="icon" href="data:,">
-<style id="personal-frontend-2.2.0">
-/* pds:css 5707aab0dfe3e48e39d9eb9e */
+<style id="personal-frontend-3.0.0">
+/* pds:css 9835b095b3d18a6b476a4bec */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="jianye"]){
   --pds-canvas:#f8f4ef;
@@ -16,15 +16,20 @@
   --pds-ink:#362a25;
   --pds-muted:#735f55;
   --pds-accent:#94492e;
+  --pds-on-accent:#fffdf9;
   --pds-primary:#91492f;
+  --pds-on-primary:#fffdf9;
   --pds-soft:#f1dfd3;
   --pds-stage:#f8f7f4;
   --pds-stage-line:#e8e4de;
   --pds-hover:rgb(70 50 34 / .035);
   --pds-checked:#f5efe9;
-  --pds-switch-off:#cabdb3;
+  --pds-switch-off:#97887d;
+  --pds-switch-thumb:#ffffff;
+  --pds-switch-thumb-on:#ffffff;
   --pds-line:#e2d4ca;
   --pds-search-line:#9d887a;
+  --pds-search-fill:#ffffff;
   --pds-control-line:#947b6b;
   --pds-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --pds-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -63,23 +68,25 @@
   --pds-shadow-rest:0 1px 2px rgba(41,41,41,.04), 0 3px 8px rgba(41,41,41,.025);
   --pds-shadow-focus:0 1px 3px rgba(41,41,41,.04), 0 5px 14px rgba(41,41,41,.045);
   --pds-danger:#9e443b;
+  --pds-on-danger:#fffdf9;
   --pds-danger-soft:#f5e9e5;
   --pds-success:#484848;
-  --pds-warning:#846322;
+  --pds-warning:#805f20;
   --pds-celebration-coral:#D33A1E;
   --pds-celebration-gold:#C9A227;
   --pds-celebration-blue:#4A6FA5;
   --pds-celebration-violet:#A18AB7;
   --pds-control-track:#eadfd7;
+  --pds-segment-fill:#ffffff;
   --pds-button-line:#00000000;
   --pds-button-fill:#fbf5ef;
   --pds-button-face:linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 95%);
-  --pds-button-face-press:linear-gradient(180deg, #e9d9cd, #f5e9df 70%, #faf2eb);
+  --pds-button-face-press:linear-gradient(180deg, rgb(71 33 0 / .11), rgb(71 33 0 / .04) 70%, rgb(71 33 0 / .015));
   --pds-button-shadow:0 1px 2px rgb(0 0 0 / .065), 0 2px 6px -2px rgb(0 0 0 / .08), 0 0 5px rgb(0 0 0 / .03);
   --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .08), 0 3px 7px -2px rgb(0 0 0 / .105), 0 0 5px rgb(0 0 0 / .035);
   --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .09), inset 0 4px 7px -3px rgb(0 0 0 / .09), inset 0 -2px 4px rgb(255 255 255 / .85);
   --pds-button-primary-face:linear-gradient(180deg, rgb(255 255 255 / .11), rgb(255 255 255 / 0) 92%);
-  --pds-button-primary-face-press:linear-gradient(180deg, #69311f, #823f28 60%, #9d5539);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .27), rgb(0 0 0 / .1) 60%, rgb(255 255 255 / .065));
   --pds-button-primary-shadow:0 1px 2px rgb(0 0 0 / .12), 0 3px 7px -2px rgb(0 0 0 / .17);
   --pds-button-primary-shadow-hover:0 1px 3px rgb(0 0 0 / .14), 0 4px 9px -2px rgb(0 0 0 / .20);
   --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .55), inset 0 6px 9px -4px rgb(0 0 0 / .32), inset 0 -3px 5px -2px rgb(255 255 255 / .14);
@@ -148,7 +155,8 @@
 }
 
 /* Shared language. Prefix keeps adoption from restyling unrelated host UI. */
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds{font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds{color-scheme:light;font-family:var(--pds-font);font-size:var(--pds-ui-body);line-height:var(--pds-ui-leading);color:var(--pds-ink);background:var(--pds-canvas);-webkit-font-smoothing:antialiased}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds[data-pds-theme="dark"]{color-scheme:dark}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds *,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds *::before,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds *::after{box-sizing:border-box}
 /* 连续圆角。基准半径表示圆弧段半径，CSS 的超椭圆半轴另算。
    按试样的曲率渐变段 43% 拟合。内外用同一曲线，内层的两条半轴同步扣除留白。 */
@@ -169,6 +177,7 @@
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(h1,h2,h3,h4,h5,h6){letter-spacing:0;animation:none;transform:none}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(h1,h2,h3,h4,h5,h6,.pds-title){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(button,input,select,textarea){font:inherit;color:inherit}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(input,textarea)::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible{outline:none;box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds [hidden]{display:none!important}
@@ -189,7 +198,7 @@
 }
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds [data-pds-theme-picker] button::before{width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--pds-swatch)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds [data-pds-theme-picker] button::after{
-  width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;
+  width:5px;height:9px;border:solid var(--pds-on-accent);border-width:0 1.6px 1.6px 0;
   transform:translateY(-1px) rotate(45deg);opacity:0;transition:opacity var(--pds-feedback) var(--pds-ease)
 }
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds [data-pds-theme-picker] button[aria-checked=true]::after{opacity:1}
@@ -218,7 +227,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 /* 仅给普通按钮建立局部层叠，不覆盖浮层、固定入口等原有的定位方式。 */
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *):where(.pds .pds-button):where(:not(.pds-button--quiet)){position:relative;isolation:isolate}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds :is(.pds-button--primary,.pds-button[aria-pressed=true]):where(:not(.pds-button--quiet)){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-primary);
+  color:var(--pds-on-primary);--pds-button-fill:var(--pds-primary);
   --pds-button-face:var(--pds-button-primary-face);
   --pds-button-face-press:var(--pds-button-primary-face-press);
   --pds-button-shadow:var(--pds-button-primary-shadow);
@@ -227,9 +236,9 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 }
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds .pds-button:where([aria-expanded=true]:not(.pds-button--quiet,.pds-button--primary,[aria-pressed=true])){--pds-button-fill:var(--pds-button-fill-open)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds [data-pds-danger-confirm] :is(.pds-button--danger,.btn--danger){
-  color:var(--pds-paper);--pds-button-fill:var(--pds-danger);
+  color:var(--pds-on-danger);--pds-button-fill:var(--pds-danger);
   --pds-button-face:var(--pds-button-primary-face);
-  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .26),transparent 82%) var(--pds-danger);
+  --pds-button-face-press:linear-gradient(rgb(0 0 0 / .15),transparent 82%);
 }
 /* 24 的近远投影与 31 的光向反转。内凹面独立渐显，外阴影同时收回。 */
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds .pds-button:not(.pds-button--quiet)::before{
@@ -296,7 +305,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 /* choice-disclosure:start */
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkbox{position:relative;display:inline-flex;align-items:center;gap:var(--pds-choice-gap);min-height:var(--pds-choice-height);max-width:100%;cursor:pointer;font-size:var(--pds-control-font);line-height:1.6}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkbox input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--pds-choice-size);height:var(--pds-choice-size);margin:0;opacity:0;cursor:inherit}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-paper);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkmark{display:block;width:var(--pds-choice-size);height:var(--pds-choice-size);flex:none;color:var(--pds-on-accent);border-radius:calc(var(--pds-corner-control) / 3);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkmark .pds-check-frame{fill:var(--pds-paper);stroke:var(--pds-control-line);stroke-width:1.3;rx:calc(var(--pds-radius-control) / 3);transition:fill var(--pds-feedback) var(--pds-ease),stroke var(--pds-feedback) var(--pds-ease)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-checkmark path{stroke-width:1.8;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--pds-indicator) var(--pds-ease)}
 @keyframes pds-check-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -338,13 +347,12 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 /* 搜索框的横纵内缩都从外边缘量。末端还要扣掉外框的 1px 边界。 */
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-field>.pds-button:last-child{margin-inline-end:calc(var(--pds-selection-inset) - var(--pds-field-pad-x) - 1px)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-field:has(>input[type=search]){
-  background:#fff;gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
+  background:var(--pds-search-fill);gap:8px;color:var(--pds-muted);border-color:var(--pds-search-line);cursor:text;min-width:0
 }
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-field:has(>input[type=search]):hover{border-color:var(--pds-muted)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-field:has(>input[type=search]):focus-within{border-color:var(--pds-accent)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds[data-pds-focus=keyboard] .pds-search:has(>input:focus-visible){box-shadow:0 0 0 1px var(--pds-accent)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>input[type=search]{appearance:none;flex:1;padding:0;border-radius:0;color:var(--pds-ink);font-size:var(--pds-control-font)}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>input::placeholder{color:var(--pds-muted);opacity:1}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>input::-webkit-search-cancel-button,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>input::-webkit-search-decoration{appearance:none;display:none}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>.pds-icon{width:17px;height:17px;flex:none}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-search>kbd{font:500 12px/1.5 var(--pds-font);white-space:nowrap;color:var(--pds-muted)}
@@ -375,12 +383,13 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-mono{font-family:var(--pds-mono);font-variant-numeric:tabular-nums}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-chip{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--pds-line);border-radius:999px;corner-shape:round;font-size:12px;line-height:1.5;color:var(--pds-muted);background:transparent}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-panel{padding:24px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile);background:var(--pds-paper)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *):where(.pds-panel) .pds-panel{border-radius:var(--pds-corner-nested)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs{position:relative;display:flex;gap:4px;isolation:isolate;overflow:auto}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment{--pds-edge-start:1;--pds-edge-end:1;mask-image:linear-gradient(to right,rgba(0,0,0,var(--pds-edge-start)),#000 var(--pds-space-4),#000 calc(100% - var(--pds-space-4)),rgba(0,0,0,var(--pds-edge-end)))}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs button{flex:none;height:var(--pds-tabs-height);white-space:nowrap;padding:var(--pds-tabs-pad-y) var(--pds-tabs-pad-x);border:0;background:transparent;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);font-size:var(--pds-field-font);color:var(--pds-muted);cursor:pointer}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs button[aria-selected=true]{color:var(--pds-ink)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs button:focus-visible{outline:none}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs button:focus-visible,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-segment button:focus-visible,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment>button:focus-visible{box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-tabs [data-indicator]{position:absolute;bottom:0;left:0;height:2px;background:var(--pds-accent);pointer-events:none;transition:transform var(--pds-indicator) var(--pds-ease),width var(--pds-indicator) var(--pds-ease)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment{width:fit-content;min-width:0;max-width:100%;overflow-x:auto}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment>button{position:relative;z-index:2;flex:none;background:none;border:0;padding:0 var(--pds-content-segment-pad);white-space:nowrap;font-size:var(--pds-choice-font);color:var(--pds-muted);cursor:pointer;transition:color .3s}
@@ -400,7 +409,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *):is(.pds-segment,.pds-content-segment)>[data-indicator]{
   position:absolute;left:0;top:0;
   translate:var(--pds-selection-inset) var(--pds-selection-inset);
-  background:#fff;box-shadow:var(--pds-shadow-rest);pointer-events:none
+  background:var(--pds-segment-fill);box-shadow:var(--pds-shadow-rest);pointer-events:none
 }
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-notice{padding:12px 16px;border:1px solid var(--pds-line);border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile);background:var(--pds-stage);font-size:14px}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
@@ -586,6 +595,7 @@ button:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page>h1,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page-nav a[aria-current]{color:var(--pds-ink);text-decoration:none}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page-nav.pds-tabs>a:focus-visible{box-shadow:var(--pds-focus-inset);outline-offset:-2px}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page code{font-family:var(--pds-mono);font-size:var(--pds-caption);overflow-wrap:anywhere}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-reading{max-width:var(--pds-measure)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-reading>h2{margin-top:var(--pds-space-12);font-size:var(--pds-heading)}
@@ -622,7 +632,10 @@ button:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-pagination li>*{min-width:var(--pds-button-height);padding-inline:var(--pds-space-2);font-variant-numeric:tabular-nums;border-radius:var(--pds-corner-control);corner-shape:var(--pds-corner-profile)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-breadcrumb [aria-current],:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-pagination [aria-current]{font-weight:600;color:var(--pds-ink)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-pagination [aria-current]{background:var(--pds-soft);color:var(--pds-accent)}
-@media(forced-colors:active){:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}}
+@media(forced-colors:active){
+  :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-pagination [aria-current]{outline:1px solid CanvasText;outline-offset:-1px}
+  :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds .pds-page-nav.pds-tabs>a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+}
 @media(max-width:800px){
   :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-page{padding:var(--pds-space-6) var(--pds-gutter-small)}
   :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-task-grid{grid-template-columns:minmax(0,1fr)}
@@ -682,9 +695,9 @@ button:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-radio label:has(:disabled){opacity:.55;cursor:default}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch-track{display:block;flex:none;width:var(--pds-switch-width);height:var(--pds-switch-height);border-radius:calc(var(--pds-switch-height) / 2);corner-shape:round;background:var(--pds-switch-off);position:relative;pointer-events:none;transition:background .35s var(--pds-ease)}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch-track>i{position:absolute;left:var(--pds-switch-inset);top:var(--pds-switch-inset);width:calc(var(--pds-switch-height) - 2 * var(--pds-switch-inset));aspect-ratio:1;border-radius:50%;corner-shape:round;background:var(--pds-switch-thumb);box-shadow:0 1px 3px rgba(var(--pds-shadow-rgb),.22);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch>input:checked+.pds-switch-track{background:var(--pds-accent)}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch>input:checked+.pds-switch-track>i{transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch>input:checked+.pds-switch-track>i{background:var(--pds-switch-thumb-on);transform:translateX(calc(var(--pds-switch-width) - var(--pds-switch-height)))}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch>input:focus-visible+.pds-switch-track{box-shadow:var(--pds-focus-ring)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-switch:has(input:disabled),:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-accordion button:disabled,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-tabs button:disabled,:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment button:disabled{opacity:.5;cursor:default}
 @media(max-width:400px){:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-tabs>.bar>button{padding-inline:12px}:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-content-segment>button{padding-inline:22px}}
@@ -705,7 +718,7 @@ button:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-layer[popover]::backdrop{background:transparent;pointer-events:none}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-layer[hidden],:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-status[hidden]{display:none!important}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer{pointer-events:auto}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-scrim{position:absolute;inset:0;background:rgba(41,41,41,.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-scrim{position:absolute;inset:0;background:rgba(var(--pds-shadow-rgb),.24);opacity:0;transition:opacity var(--pds-disclosure) var(--pds-ease)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-scrim{opacity:1}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay-surface{position:absolute;z-index:1;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:100%;overflow:hidden;overscroll-behavior:contain;font-size:15px;line-height:1.6;pointer-events:none}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-overlay[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{pointer-events:auto}
@@ -793,7 +806,7 @@ button:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *):is(.pds-scroll-story,.pds-scroll-header,.pds-scroll-reveal,.pds-parallax,.pds-sticky){position:relative;width:100%;min-width:0;contain:inline-size;height:var(--pds-scroll-height,clamp(12rem,36vh,30rem));overflow:auto;overscroll-behavior:contain}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-story-inner{display:grid;grid-template-columns:90px minmax(0,1fr)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-story-marker{position:sticky;top:0;height:var(--pds-scroll-height,clamp(12rem,36vh,30rem));display:grid;place-items:center;background:var(--pds-ink);color:var(--pds-canvas);font-family:var(--pds-mono);font-size:26px;transition:background .5s var(--pds-ease)}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-scroll-story[data-step-tone=accent] .pds-story-marker{background:var(--pds-accent)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-scroll-story[data-step-tone=accent] .pds-story-marker{background:var(--pds-accent);color:var(--pds-on-accent)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-scroll-story[data-step-tone=success] .pds-story-marker{background:var(--pds-success)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-story-step{min-height:var(--pds-scroll-height,clamp(12rem,36vh,30rem));padding:20px;display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-story-step h4{margin:0;font-size:14px}:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-story-step p{margin:0;font-size:13px;line-height:1.8;color:var(--pds-muted)}:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-scroll-header[data-pds-scroll-header=shrink]{overflow-anchor:none}
@@ -876,7 +889,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 
 /* 07/10/21 retain their established colors, curves and relative layers. */
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:min(20vh,120px);left:50%;width:min(525px,calc(100% - 40px));max-height:calc(100% - 40px);transform:translateX(-50%) translateY(6px) scale(.99);opacity:0;padding:0;gap:0;border:1px solid rgba(255,255,255,.7);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-paper);backdrop-filter:blur(16px) saturate(1.3);box-shadow:var(--pds-shadow-focus);transition:opacity .3s var(--pds-ease),transform .4s var(--pds-ease)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{top:min(20vh,120px);left:50%;width:min(525px,calc(100% - 40px));max-height:calc(100% - 40px);transform:translateX(-50%) translateY(6px) scale(.99);opacity:0;padding:0;gap:0;border:1px solid var(--pds-line);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile);background:var(--pds-paper);backdrop-filter:blur(16px) saturate(1.3);box-shadow:var(--pds-shadow-focus);transition:opacity .3s var(--pds-ease),transform .4s var(--pds-ease)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command[data-open=true]>.pds-overlay-viewport>.pds-overlay-layer>.pds-overlay-surface{transform:translateX(-50%);opacity:1}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command .pds-overlay-scrim{background:transparent}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command .pds-overlay-content{display:flex;flex-direction:column;overflow:hidden}
@@ -886,7 +899,7 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command]{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:100%;min-height:inherit;border:0;background:none;padding:4px 10px;text-align:left;border-radius:inherit;corner-shape:inherit;cursor:pointer;font:inherit;font-size:13px;color:var(--pds-ink);overflow-wrap:anywhere}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command]>span{min-width:0}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command]>small{flex:none;font-size:9px;font-family:var(--pds-mono);color:var(--pds-muted)}
-:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command][aria-selected=true]{background:var(--pds-canvas)}
+:where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command][aria-selected=true]{background:var(--pds-soft)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command]:disabled{opacity:.45;cursor:default}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command [data-command]:focus-visible{outline:none;box-shadow:var(--pds-focus-inset)}
 :where(.pds[data-pds-project="jianye"],.pds[data-pds-project="jianye"] *).pds-command .pds-command-empty{margin:0;padding:14px;font-size:13px;color:var(--pds-muted)}
@@ -956,31 +969,54 @@ html[data-motion=reduced] :where(.pds[data-pds-project="jianye"],.pds[data-pds-p
   --pds-measure:704px;
   --pds-content-segment-pad:16px;
   --pds-overlay-drawer-width:360px;
+  --pds-reading-bookmark:#ab6b29;
 }
-.pds[data-pds-project="jianye"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#b76c4b;}
-.pds[data-pds-project="jianye"][data-pds-theme="neutral"]{
-  --pds-canvas:#f7f7f7;
-  --pds-paper:#fefefe;
-  --pds-ink:#292929;
-  --pds-muted:#636363;
-  --pds-accent:#484848;
-  --pds-primary:var(--pds-ink);
-  --pds-soft:#ececec;
-  --pds-stage:#f7f7f7;
-  --pds-stage-line:#e6e6e6;
-  --pds-hover:rgb(30 30 30 / .035);
-  --pds-checked:#f1f1f1;
-  --pds-switch-off:#c2c2c2;
-  --pds-line:#dadada;
-  --pds-search-line:#8d8d8d;
-  --pds-control-line:#858585;
-  --pds-control-track:#e2e2e2;
-  --pds-button-fill:#f9f9f9;
-  --pds-button-face-press:linear-gradient(180deg, #e6e6e6, #f1f1f1 70%, #f5f5f5);
-  --pds-button-primary-face-press:linear-gradient(180deg, #171717, #242424 60%, #343434);
-  --pds-button-fill-open:#ededed;
+.pds[data-pds-project="jianye"] [data-pds-theme-picker] [data-value="clay"]{--pds-swatch:#94492e;}
+.pds[data-pds-project="jianye"][data-pds-theme="dark"]{
+  --pds-canvas:#191715;
+  --pds-paper:#24211f;
+  --pds-ink:#f3ece4;
+  --pds-muted:#bdb0a6;
+  --pds-accent:#efa982;
+  --pds-on-accent:#2b1912;
+  --pds-primary:#db9069;
+  --pds-on-primary:#2b1912;
+  --pds-soft:#513429;
+  --pds-stage:#201d1b;
+  --pds-stage-line:#403933;
+  --pds-hover:rgb(255 232 211 / .055);
+  --pds-checked:#392d27;
+  --pds-switch-off:#796e67;
+  --pds-switch-thumb:#f3ece4;
+  --pds-switch-thumb-on:#2b1912;
+  --pds-line:#423b36;
+  --pds-search-line:#8e7c70;
+  --pds-search-fill:#302b27;
+  --pds-control-line:#88796f;
+  --pds-shadow-rgb:0,0,0;
+  --pds-shadow-rest:0 1px 2px rgb(0 0 0 / .16), 0 3px 8px rgb(0 0 0 / .105);
+  --pds-shadow-focus:0 1px 3px rgb(0 0 0 / .19), 0 5px 14px rgb(0 0 0 / .16);
+  --pds-danger:#f19b90;
+  --pds-on-danger:#301713;
+  --pds-danger-soft:#482825;
+  --pds-success:#d5c8be;
+  --pds-warning:#dfba7c;
+  --pds-control-track:#37312d;
+  --pds-segment-fill:#49413b;
+  --pds-button-fill:#36312e;
+  --pds-button-face:linear-gradient(180deg, rgb(255 248 240 / .075), transparent 95%);
+  --pds-button-face-press:linear-gradient(180deg, rgb(0 0 0 / .22), rgb(0 0 0 / .07) 70%, rgb(255 248 240 / .03));
+  --pds-button-shadow:0 1px 2px rgb(0 0 0 / .21), 0 2px 6px -2px rgb(0 0 0 / .19);
+  --pds-button-shadow-hover:0 1px 2px rgb(0 0 0 / .25), 0 3px 7px -2px rgb(0 0 0 / .26);
+  --pds-button-shadow-press:inset 0 1px 2px rgb(0 0 0 / .28), inset 0 4px 7px -3px rgb(0 0 0 / .20), inset 0 -2px 4px rgb(255 244 235 / .055);
+  --pds-button-primary-face-press:linear-gradient(180deg, rgb(0 0 0 / .16), rgb(0 0 0 / .06) 60%, rgb(255 255 255 / .08));
+  --pds-button-primary-shadow-press:inset 0 2px 4px rgb(0 0 0 / .27), inset 0 6px 9px -4px rgb(0 0 0 / .17), inset 0 -3px 5px -2px rgb(255 255 255 / .17);
+  --pds-button-fill-open:#463932;
+  --pds-neumorphic-rest:8px 8px 18px rgb(0 0 0 / .34), -8px -8px 18px rgb(255 241 228 / .055);
+  --pds-neumorphic-pressed:inset 6px 6px 14px rgb(0 0 0 / .34), inset -6px -6px 14px rgb(255 241 228 / .055);
+  --pds-reading-bookmark:#e5b875;
 }
-.pds[data-pds-project="jianye"] [data-pds-theme-picker] [data-value="neutral"]{--pds-swatch:#535257;}
+.pds[data-pds-project="jianye"] [data-pds-theme-picker] [data-value="dark"]{--pds-swatch:#efa982;}
 /* /pds:css */
 </style>
 <style id="page-layout">
@@ -989,7 +1025,7 @@ body.pds {
   --song:"Songti SC","STSong","Songti TC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
   --header:76px;
   --divider:color-mix(in srgb,var(--pds-line) 76%,var(--pds-paper));
-  --black:color-mix(in srgb,var(--pds-ink) 91%,#000);
+  --title-ink:color-mix(in srgb,var(--pds-ink) 91%,#000);
   display:grid;
   grid-template-rows:var(--header) minmax(0,1fr);
   margin:0;
@@ -998,8 +1034,9 @@ body.pds {
   height:100dvh;
   overflow-y:hidden;overflow-x:auto;
   background:var(--pds-paper);
-  color:var(--black);
+  color:var(--title-ink);
 }
+body.pds[data-pds-theme=dark]{--title-ink:var(--pds-ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;padding:0;clip-path:inset(50%);white-space:nowrap}
 button{touch-action:manipulation}
 ::selection{background:var(--pds-control-track);color:var(--pds-ink)}
@@ -1019,9 +1056,9 @@ button{touch-action:manipulation}
 .pds .tool.pds-button--quiet[aria-expanded=true]{text-decoration:none;background:var(--pds-soft)}
 .pds .tool.pds-button--quiet:focus-visible:not(:disabled){box-shadow:var(--pds-focus-ring)}
 .pds .tool:disabled{opacity:.32}
-.pds #bookmark{color:var(--black);border-color:transparent}
+.pds #bookmark{color:var(--title-ink);border-color:transparent}
 #bookmark .pds-icon{width:22px;height:22px}
-#bookmark[aria-pressed=true] svg,.entries .entry svg{fill:currentColor;color:#ab6b29}
+#bookmark[aria-pressed=true] svg,.entries .entry svg{fill:currentColor;color:var(--pds-reading-bookmark)}
 .type-sign{font:500 21px/1 Georgia,serif;letter-spacing:-.04em}
 #settings-panel{width:286px;padding:19px 20px}
 #settings-panel>b{font-size:16px}
@@ -1074,8 +1111,8 @@ button{touch-action:manipulation}
 .empty{padding:38px 6px;text-align:center;color:var(--pds-muted);font-size:14px}
 .empty b{display:block;margin-bottom:4px;font-weight:600;color:var(--pds-ink);font-size:16px}
 .empty .pds-button{margin-top:14px}
-::highlight(match){background:var(--pds-control-track);color:var(--black)}
-mark{background:var(--pds-control-track);color:var(--black);border-radius:3px;corner-shape:round}
+::highlight(match){background:var(--pds-accent);color:var(--pds-on-accent)}
+mark{background:var(--pds-control-track);color:var(--title-ink);border-radius:3px;corner-shape:round}
 .entry[aria-current=true] mark{background:var(--pds-paper)}
 main{flex:1;min-width:0}
 #scroll{height:100%}
@@ -1137,14 +1174,14 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
   }
   [data-mode=split] #story[data-size=small]:not([data-measure=narrow]) #prose{--pds-body:calc(var(--reading-size) - 2px)}
   [data-mode=split] #story[data-size=large]:not([data-measure=narrow]) #prose{--pds-body:calc(var(--reading-size) + 3px)}
-  [data-mode=split] #story:not([data-measure=narrow]) .pds-lightbox-thumb img{max-height:clamp(301px,calc(155px + 11vw),460px)}
+  [data-mode=split] #story:not([data-measure=narrow]) .pds-lightbox-thumb img{max-height:clamp(260px,min(155px + 11vw,34vh),460px)}
   [data-mode=split] #story:not([data-measure=narrow]) :is(.category,.meta){font-size:clamp(14px,calc(11px + .21vw),16px)}
 }
 /* 专注布局先呈现完整场景，宽屏借左侧页边放题目。 */
 [data-mode=focus] #story{max-width:var(--pds-page);grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);grid-template-areas:"photo photo" "title text" ". end";column-gap:clamp(48px,6vw,92px);padding-top:var(--pds-space-8)}
 [data-mode=focus] #plate{margin:0 0 clamp(36px,5vh,58px)}
 [data-mode=focus] #plate .pds-lightbox-thumb{border-radius:var(--pds-corner-surface);corner-shape:var(--pds-corner-profile)}
-[data-mode=focus] #plate .pds-lightbox-thumb img{aspect-ratio:2.95/1;border-radius:inherit;corner-shape:inherit;object-position:50% 41%}
+[data-mode=focus] #plate .pds-lightbox-thumb img{aspect-ratio:2.52/1;max-height:52vh;border-radius:inherit;corner-shape:inherit;object-position:50% 41%}
 [data-mode=focus] #headline{position:sticky;top:var(--pds-space-12);padding-left:var(--pds-space-2)}
 [data-mode=focus] #story-title{font-size:min(clamp(36px,3.42vw,49px),var(--fit,100cqw));line-height:1.42;margin-block:15px 18px}
 [data-mode=focus] #story[data-image=false]{padding-top:clamp(44px,10vh,105px)}
@@ -1191,15 +1228,15 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
     <div class="brand"><svg viewBox="0 0 40 36" width="39" height="35" aria-hidden="true" fill="currentColor"><circle cx="25" cy="7.25" r="4.35"/><path d="M2 8.6c7 .2 12.6 2.7 16.8 6.8v15.3C14.5 27 9.2 25 2 24.7zM38 9v15.8c-6.5.2-12.5 2.2-17 6V15.4c5.3.2 11.7-2 17-6.4Z"/><path fill="none" stroke="var(--pds-paper)" stroke-width="1.45" d="M1 14.7c7 0 13.8 2.8 18.5 6.3m1.1-1.1C28 20 32 15 39 15M1 19.7c7 0 13.8 2.8 18.5 6.3m1.1-1.1C28 23 32 20 39 20"/></svg><span>间页</span></div>
     <div id="drawer" class="pds-overlay" data-pds-overlay="drawer"><div class="pds-overlay-viewport"><div class="pds-overlay-layer" data-overlay-layer hidden aria-hidden="true"><div class="pds-overlay-scrim" data-overlay-dismiss="backdrop" aria-hidden="true"></div><section class="pds-overlay-panel pds-overlay-surface" id="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1"><h3 id="drawer-title">文章目录</h3><button class="pds-button pds-button--quiet tool" type="button" data-overlay-dismiss="complete" aria-label="关闭目录"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="pds-overlay-content"><div id="shelf-slot"></div></div><p class="pds-overlay-status" data-overlay-status role="alert" hidden></p></section></div></div><button class="pds-button tool" type="button" aria-label="打开目录" data-overlay-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer-panel"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.3M3 12h.3M3 18h.3"/></svg><span>目录</span></button></div>
   </div>
-  <div id="mode" class="pds-content-segment" data-pds-selection="segment" aria-label="阅读布局"><input type="hidden" data-selection-value data-default-value="split" value="split"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="split" aria-checked="true" id="split"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg><span>查阅</span></button><button type="button" data-value="focus" aria-checked="false" id="focus"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M8 9h8M8 14h8"/></svg><span>专注</span></button></div>
+  <div id="mode" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="阅读布局"><input type="hidden" data-selection-value data-default-value="split" value="split"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="split" aria-checked="true" id="split" tabindex="0"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg><span>查阅</span></button><button type="button" role="radio" data-value="focus" aria-checked="false" id="focus" tabindex="-1"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M8 9h8M8 14h8"/></svg><span>专注</span></button></div>
   <div class="actions">
-    <div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="clay" aria-checked="true">陶土</button><button type="button" data-value="neutral" aria-checked="false">中性灰</button></div></div>
+    <div data-pds-theme-picker><div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="配色主题"><input type="hidden" data-selection-value data-default-value="clay" value="clay"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="clay" aria-checked="true" tabindex="0">陶土浅色</button><button type="button" role="radio" data-value="dark" aria-checked="false" tabindex="-1">陶土深色</button></div></div>
     <div class="traverse" role="group" aria-label="在全部文章中切换">
       <button class="pds-button pds-button--quiet tool" type="button" id="prev" title="上一篇" aria-label="上一篇"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
       <span class="index" id="index"></span>
       <button class="pds-button pds-button--quiet tool" type="button" id="next" title="下一篇" aria-label="下一篇"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
     </div>
-    <div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="settings"><button class="pds-button tool" title="阅读设置" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel" aria-label="阅读设置"><span class="type-sign" aria-hidden="true">Aa</span></button><div class="pds-anchor-panel" id="settings-panel" data-anchor-panel popover="manual" role="dialog" aria-label="阅读设置" hidden aria-hidden="true" tabindex="-1"><b>阅读设置</b><div class="setting"><span>字体</span><div id="face" class="pds-content-segment" data-pds-selection="segment" aria-label="正文字体"><input type="hidden" data-selection-value data-default-value="sans" value="sans"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="sans" aria-checked="true">黑体</button><button type="button" data-value="serif" aria-checked="false">宋体</button></div></div><div class="setting"><span>字号</span><div id="scale" class="pds-content-segment" data-pds-selection="segment" aria-label="正文字号"><input type="hidden" data-selection-value data-default-value="normal" value="normal"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="small" aria-checked="false">小</button><button type="button" data-value="normal" aria-checked="true">标准</button><button type="button" data-value="large" aria-checked="false">大</button></div></div><div class="setting" id="width-setting"><span>行宽</span><div id="length" class="pds-content-segment" data-pds-selection="segment" aria-label="正文行宽"><input type="hidden" data-selection-value data-default-value="auto" value="auto"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" data-value="auto" aria-checked="true">随屏</button><button type="button" data-value="narrow" aria-checked="false">窄栏</button></div></div><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
+    <div class="pds-anchor pds-anchor--popover" data-pds-anchor="popover" data-placement="bottom-end" id="settings"><button class="pds-button tool" title="阅读设置" type="button" data-anchor-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel" aria-label="阅读设置"><span class="type-sign" aria-hidden="true">Aa</span></button><div class="pds-anchor-panel" id="settings-panel" data-anchor-panel popover="manual" role="dialog" aria-label="阅读设置" hidden aria-hidden="true" tabindex="-1"><b>阅读设置</b><div class="setting"><span>字体</span><div id="face" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="正文字体"><input type="hidden" data-selection-value data-default-value="sans" value="sans"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="sans" aria-checked="true" tabindex="0">黑体</button><button type="button" role="radio" data-value="serif" aria-checked="false" tabindex="-1">宋体</button></div></div><div class="setting"><span>字号</span><div id="scale" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="正文字号"><input type="hidden" data-selection-value data-default-value="normal" value="normal"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="small" aria-checked="false" tabindex="-1">小</button><button type="button" role="radio" data-value="normal" aria-checked="true" tabindex="0">标准</button><button type="button" role="radio" data-value="large" aria-checked="false" tabindex="-1">大</button></div></div><div class="setting" id="width-setting"><span>行宽</span><div id="length" class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="正文行宽"><input type="hidden" data-selection-value data-default-value="auto" value="auto"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="auto" aria-checked="true" tabindex="0">随屏</button><button type="button" role="radio" data-value="narrow" aria-checked="false" tabindex="-1">窄栏</button></div></div><p data-anchor-status class="pds-anchor-status" role="alert" hidden></p></div></div>
     <button class="pds-button pds-button--quiet tool" type="button" id="bookmark" aria-label="收藏本文" aria-pressed="false" title="收藏本文"><svg viewBox="0 0 24 24" class="pds-icon" aria-hidden="true" focusable="false" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.4l-6.5 4.1V5A1.5 1.5 0 0 1 7 3.5Z"/></svg></button>
   </div>
 </header>
@@ -1207,7 +1244,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
   <aside id="rail" data-pds-sidebar="articles" aria-label="文章目录">
     <div id="shelf" data-pds-title-list>
       <div class="pds-field pds-search" data-pds-search role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg><input type="search" autocomplete="off" spellcheck="false" id="search" aria-label="搜索标题或正文" placeholder="搜索标题或正文" aria-keyshortcuts="Control+k Meta+k"><kbd id="shortcut">⌘ K</kbd><button type="button" class="pds-button pds-button--quiet" data-search-clear id="clear" aria-label="清空搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
-      <div class="pds-content-tabs" data-pds-tabs id="filter"><div class="bar" data-pds-selection="tabs" aria-label="筛选文章"><button type="button" id="filter-tab-0" data-value="all" aria-controls="filter-panel-0" aria-selected="true">全部文章<span class="count" id="all-count"></span></button><button type="button" id="filter-tab-1" data-value="saved" aria-controls="filter-panel-1" aria-selected="false">已收藏<span class="count" id="saved-count"></span></button><i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes"><div role="tabpanel" tabindex="0" id="filter-panel-0" aria-labelledby="filter-tab-0"><div id="all-list" class="entries"></div></div><div role="tabpanel" tabindex="0" id="filter-panel-1" aria-labelledby="filter-tab-1" hidden><div id="saved-list" class="entries"></div></div></div></div>
+      <div class="pds-content-tabs" data-pds-tabs id="filter"><div class="bar" data-pds-selection="tabs" role="tablist" aria-label="筛选文章"><button type="button" role="tab" id="filter-tab-0" data-value="all" aria-controls="filter-panel-0" aria-selected="true" tabindex="0">全部文章<span class="count" id="all-count"></span></button><button type="button" role="tab" id="filter-tab-1" data-value="saved" aria-controls="filter-panel-1" aria-selected="false" tabindex="-1">已收藏<span class="count" id="saved-count"></span></button><i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes"><div role="tabpanel" tabindex="0" id="filter-panel-0" aria-labelledby="filter-tab-0"><div id="all-list" class="entries"></div></div><div role="tabpanel" tabindex="0" id="filter-panel-1" aria-labelledby="filter-tab-1" hidden><div id="saved-list" class="entries"></div></div></div></div>
     </div>
   </aside>
   <main><div class="pds-scroll-progress" data-pds-scroll-progress id="scroll" aria-label="文章阅读进度"><div class="pds-progress-viewport" role="region" tabindex="0" aria-label="阅读正文"><div class="pds-progress-content">
@@ -1353,7 +1390,7 @@ h1#story-title{font-family:var(--song);font-size:min(var(--pds-display),var(--fi
 <script>
 (() => {
 /* Generated project entry. */
-/* pds:js 25bce1b114e09d6b8f8c6a1d */
+/* pds:js 3aa4bb53ca1300273f5329fb */
 /*!
 MIT License
 
@@ -1380,7 +1417,7 @@ SOFTWARE.
 
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '2.2.0';
+  const release = '3.0.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -2164,17 +2201,20 @@ const PersonalDesign = (() => {
       }
       return true;
     }
+    // The old neutral palette was light. A migrated project keeps those colors in clay.
+    // Reading a shared preference must not rewrite a 2.x page's stored choice.
+    const storedTheme = value => value === 'neutral' ? 'clay' : value;
     function restore() {
       try {
         const saved = localStorage.getItem(key);
         if (saved !== null) {
-          if (apply(saved)) return;
+          if (apply(storedTheme(saved))) return;
           localStorage.removeItem(key);
         }
       } catch {
         /* Storage is optional. */
       }
-      if (!apply(root.dataset.pdsTheme)) apply(initial);
+      if (!apply(storedTheme(root.dataset.pdsTheme))) apply(initial);
     }
     ctx.on(group, 'pds:select', e => apply(e.detail.value, true));
     ctx.on(root, 'pds:theme', e => {
@@ -2184,7 +2224,7 @@ const PersonalDesign = (() => {
       if (e.persisted) restore();
     });
     ctx.on(window, 'storage', e => {
-      if (e.key === key && !apply(e.newValue)) apply(initial);
+      if (e.key === key && !apply(storedTheme(e.newValue))) apply(initial);
     });
     const form = group.closest('form');
     if (form) ctx.on(form, 'reset', () => ctx.timeout(() => apply(root.dataset.pdsTheme), 0));
@@ -4416,7 +4456,7 @@ const PersonalDesign = (() => {
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "jianye", "version": "2.2.0", "release": "2.2.0", "theme": "clay", "themes": ["clay", "neutral"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "context-actions", "page-layouts", "overlay-panel", "effect-01", "effect-05", "effect-09", "effect-10", "effect-18", "effect-45", "effect-47", "effect-62"], "assets": {"cover": {"path": "#plate", "crop": "保持远处渡船与近处座椅同框。", "description": "候船室的红棕座椅、蓝色海面与远处渡轮"}}, "tokens": {"body": "1.125rem", "leading": "1.95", "page": "1184px", "measure": "704px", "content-segment-pad": "16px", "overlay-drawer-width": "360px"}});
+const project = Object.freeze({"id": "jianye", "version": "3.0.0", "release": "3.0.0", "theme": "clay", "themes": ["clay", "dark"], "materials": ["semantic-tokens", "linear-icons", "button", "field", "selection", "context-actions", "page-layouts", "overlay-panel", "effect-01", "effect-05", "effect-09", "effect-10", "effect-18", "effect-45", "effect-47", "effect-62"], "assets": {"cover": {"path": "#plate", "crop": "保持远处渡船与近处座椅同框。", "description": "候船室的红棕座椅、蓝色海面与远处渡轮"}}, "tokens": {"body": "1.125rem", "leading": "1.95", "page": "1184px", "measure": "704px", "content-segment-pad": "16px", "overlay-drawer-width": "360px"}, "palette": {"reading-bookmark": {"clay": "#ab6b29", "dark": "#e5b875"}}});
 function roots(root){return [...(root.matches?.('.pds[data-pds-project="jianye"]')?[root]:[]),...root.querySelectorAll('.pds[data-pds-project="jianye"]')];}
 function mount(root=document){roots(root).forEach(el=>window.PersonalDesign.mount(el));return root;}
 function destroy(root=document){roots(root).forEach(el=>window.PersonalDesign.destroy(el));}
@@ -4491,7 +4531,7 @@ function highlight(container, string, query) {
   container.append(string.slice(0,at),mark,string.slice(at + query.length));
 }
 function matches(item, q) {
-  return !q || [item.title,item.topic,item.date,...item.text].some(s=>searchKey(s).includes(q));
+  return !q || [item.title,item.topic,item.date,...item.text].some(s=>s!=='---' && searchKey(s).includes(q));
 }
 function showEntries({reset=false,reveal=false}={}) {
   const q = searchKey(search.value);
@@ -4605,15 +4645,14 @@ function renderArticle() {
 }
 function locatePassage() {
   const query = searchKey(search.value);
-  if (!query || searchKey(selected().title).includes(query)) return;
+  if (!query) return;
+  // A title hit opens the heading even if this article already has a saved position.
+  if (searchKey(selected().title).includes(query)) {
+    restorePosition({top:true});
+    return;
+  }
   const p = [...byId('prose').children].find(n => searchKey(n.textContent).includes(query));
   if (!p) return;
-  // Scroll to the paragraph even when the browser has no text highlight support.
-  const view = viewport.getBoundingClientRect();
-  const rect = p.getBoundingClientRect();
-  if (rect.top < view.top || rect.bottom > view.bottom)
-    viewport.scrollTop += rect.top - view.top - Math.min(view.height/4,120);
-  if (!CSS.highlights || !window.Highlight) return;
   const range = new Range(), walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
   let offset = searchKey(p.textContent).indexOf(query);
   let end = offset + query.length;
@@ -4622,8 +4661,12 @@ function locatePassage() {
     if (offset >= 0 && offset < node.length) range.setStart(node, offset);
     if (end <= node.length) {
       range.setEnd(node, end);
-      CSS.highlights.set('match', new Highlight(range));
-      break;
+      // Position the matched line, even if it crosses the nonbreaking paragraph ending.
+      const view = viewport.getBoundingClientRect(), rect = range.getBoundingClientRect();
+      if (rect.top < view.top || rect.bottom > view.bottom)
+        viewport.scrollTop += rect.top - view.top - Math.min(view.height/4,120);
+      if (CSS.highlights && window.Highlight) CSS.highlights.set('match', new Highlight(range));
+      return;
     }
     offset -= node.length;
     end -= node.length;

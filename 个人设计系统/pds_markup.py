@@ -69,7 +69,7 @@ def search_field(label='搜索', *, placeholder='', clear_label='清空搜索', 
     cls = 'pds-field pds-search'+(' '+escape(extra_class,quote=True) if extra_class else '')
     return ('<div class="'+cls+'" data-pds-search'+('' if listbox else ' role="search"')+'>'+icon('search')+
             '<input type="search" autocomplete="off" spellcheck="false"'+extra+(' autofocus' if listbox else '')+'>'+
-            hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="'+escape(clear_label,quote=True)+'">'+
+            hint+'<button type="button" class="pds-button pds-button--quiet" data-search-clear aria-label="'+_label_text(clear_label)+'">'+
             icon('close')+'</button></div>')
 
 def _label_text(label):
@@ -136,7 +136,7 @@ def checkbox(label, *, ident='', name='', value='on', checked=False, disabled=Fa
     attrs=_attrs(id=ident,name=name,value=value if name or value!='on' else None)+_flags(checked=checked,disabled=disabled)
     return ('<label class="pds-checkbox '+escape(extra_class, quote=True)+'">'
             '<input type="checkbox"'+attrs+'>'+icon('check','pds-checkmark',check_frame=True)+
-            '<span>'+escape(label)+'</span></label>')
+            '<span>'+_label_text(label)+'</span></label>')
 
 def _content(value, trusted_html):
     """Only an explicit opt-in can turn a content slot into project markup."""
@@ -184,15 +184,16 @@ def disclosure(label, content, *, trusted_html=False, opened=False, ident=None, 
     content=_content(content,trusted_html)
     key=escape(ident or 'pds-disclosure-'+uuid4().hex,quote=True)
     return ('<details '+('open ' if _boolean(opened) else '')+'class="pds-disclosure '+escape(extra_class,quote=True)+'" id="'+key+'">'
-            '<summary aria-controls="'+key+'-body"><span class="pds-disclosure-label">'+escape(label)+'</span>'+
+            '<summary aria-controls="'+key+'-body"><span class="pds-disclosure-label">'+_label_text(label)+'</span>'+
             ('<span class="pds-disclosure-hint">'+escape(hint)+'</span>' if hint else '')+
             icon('chevron','pds-icon pds-disclosure-icon')+'</summary>'+
             '<div class="pds-reveal-body" id="'+key+'-body"><div class="pds-disclosure-content">'+content+'</div></div></details>')
 
 def switch(label, *, ident='', name='', value='on', checked=False, disabled=False, visible_label=True):
-    attrs=(' id="'+escape(ident,quote=True)+'"' if ident else '')+' role="switch" aria-label="'+escape(label,quote=True)+'"'
+    text=_label_text(label)
+    attrs=(' id="'+escape(ident,quote=True)+'"' if ident else '')+' role="switch" aria-label="'+text+'"'
     attrs+=_attrs(name=name,value=value)+_flags(checked=checked,disabled=disabled)
-    return '<label class="pds-switch"><input type="checkbox"'+attrs+'><span class="pds-switch-track sw" aria-hidden="true"><i></i></span>'+('<span>'+escape(label)+'</span>' if _boolean(visible_label) else '')+'</label>'
+    return '<label class="pds-switch"><input type="checkbox"'+attrs+'><span class="pds-switch-track sw" aria-hidden="true"><i></i></span>'+('<span>'+text+'</span>' if _boolean(visible_label) else '')+'</label>'
 
 def accordion(items, *, trusted_html=False, ident=None, single=True):
     _require_items(items,'label','content')
@@ -201,7 +202,13 @@ def accordion(items, *, trusted_html=False, ident=None, single=True):
     children=[];opened=False
     for index,item in enumerate(items):
         active=bool(item.get('open')) and (not single or not opened);opened|=active
-        children.append('<section class="acc'+(' open' if active else '')+'" data-pds-disclosure><button class="acc-h" type="button" data-disclosure-trigger'+(' disabled' if item.get('disabled') else '')+'>'+escape(item['label'])+icon('chevron','pds-icon')+'</button><div class="acc-b pds-reveal-body" data-expanded="'+str(active).lower()+'"><div>'+item['content']+'</div></div></section>')
+        body=key+'-body-'+str(index)
+        expanded=str(active).lower()
+        children.append('<section class="acc'+(' open' if active else '')+'" data-pds-disclosure>'+
+                        '<button class="acc-h" type="button" data-disclosure-trigger aria-controls="'+body+'" aria-expanded="'+expanded+'"'+
+                        (' disabled' if item.get('disabled') else '')+'>'+_label_text(item['label'])+icon('chevron','pds-icon')+'</button>'+
+                        '<div class="acc-b pds-reveal-body" id="'+body+'" data-expanded="'+expanded+'"'+
+                        ('' if active else ' inert')+'><div>'+item['content']+'</div></div></section>')
     return '<div class="pds-accordion" id="'+key+'" data-pds-accordion="'+('single' if single else 'multiple')+'">'+''.join(children)+'</div>'
 
 def _options(items, value):
@@ -209,7 +216,18 @@ def _options(items, value):
     values=[str(item['value']) for item in items]
     if len(values)!=len(set(values)):raise ValueError('同一选择材料的value不可重复')
     enabled=[str(item['value']) for item in items if not item.get('disabled')]
-    return str(value) if value is not None and str(value) in enabled else next(iter(enabled),'')
+    return str(value) if value is not None and str(value) in enabled else next(iter(enabled),None)
+
+def _choice_button(item, active, *, tab='', panel='', disabled=False):
+    """Match the selection controller before mount, including its single Tab stop."""
+    role,state=('tab','selected') if tab else ('radio','checked')
+    attrs=f' role="{role}" data-value="{escape(str(item["value"]),quote=True)}"'
+    if tab:attrs+=f' id="{tab}" aria-controls="{panel}"'
+    attrs+=f' aria-{state}="{str(active).lower()}"'
+    locked=disabled or item.get('disabled',False)
+    attrs+=' tabindex="0"' if active and not locked else ' tabindex="-1"'
+    if locked:attrs+=' disabled'
+    return '<button type="button"'+attrs+'>'+_label_text(item['label'])+'</button>'
 
 def tabs(items, *, trusted_html=False, label, ident=None, value=None):
     _require_items(items,'value','label','content')
@@ -218,16 +236,17 @@ def tabs(items, *, trusted_html=False, label, ident=None, value=None):
     buttons=[];panels=[]
     for index,item in enumerate(items):
         active=str(item['value'])==selected;tab=key+'-tab-'+str(index);panel=key+'-panel-'+str(index)
-        buttons.append('<button type="button" id="'+tab+'" data-value="'+escape(str(item['value']),quote=True)+'" aria-controls="'+panel+'" aria-selected="'+str(active).lower()+'"'+(' disabled' if item.get('disabled') else '')+'>'+escape(item['label'])+'</button>')
+        buttons.append(_choice_button(item,active,tab=tab,panel=panel))
         panels.append('<div role="tabpanel" tabindex="0" id="'+panel+'" aria-labelledby="'+tab+'"'+(' hidden' if not active else '')+'>'+item['content']+'</div>')
-    return '<div class="pds-content-tabs" data-pds-tabs id="'+key+'"><div class="bar" data-pds-selection="tabs" aria-label="'+escape(label,quote=True)+'">'+''.join(buttons)+'<i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes">'+''.join(panels)+'</div></div>'
+    return '<div class="pds-content-tabs" data-pds-tabs id="'+key+'"><div class="bar" data-pds-selection="tabs" role="tablist" aria-label="'+_label_text(label)+'">'+''.join(buttons)+'<i class="ind" data-indicator aria-hidden="true"></i></div><div class="panes">'+''.join(panels)+'</div></div>'
 
 def segment(items, *, label, name='', value=None, disabled=False):
     _require_items(items,'value','label')
     selected=_options(items,value)
-    field='<input type="hidden" data-selection-value data-default-value="'+escape(selected,quote=True)+'" value="'+escape(selected,quote=True)+'"'+(' name="'+escape(name,quote=True)+'"' if name else '')+(' disabled' if disabled else '')+'>'
-    buttons=''.join('<button type="button" data-value="'+escape(str(item['value']),quote=True)+'" aria-checked="'+str(str(item['value'])==selected).lower()+'"'+(' disabled' if disabled or item.get('disabled') else '')+'>'+escape(item['label'])+'</button>' for item in items)
-    return '<div class="pds-content-segment" data-pds-selection="segment" aria-label="'+escape(label,quote=True)+'">'+field+'<span class="thumb" data-indicator aria-hidden="true"></span>'+buttons+'</div>'
+    initial=escape(selected or '',quote=True)
+    field='<input type="hidden" data-selection-value data-default-value="'+initial+'" value="'+initial+'"'+(' name="'+escape(name,quote=True)+'"' if name else '')+(' disabled' if disabled or selected is None else '')+'>'
+    buttons=''.join(_choice_button(item,str(item['value'])==selected,disabled=disabled) for item in items)
+    return '<div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="'+_label_text(label)+'">'+field+'<span class="thumb" data-indicator aria-hidden="true"></span>'+buttons+'</div>'
 
 
 def theme_picker(system, default=None, *, label='配色主题'):
@@ -772,7 +791,8 @@ def hairline_grid(items, *, trusted_html=False, label='资料栅格', columns=3,
 def masonry_layout(items, *, trusted_html=False, label='资料瀑布流', columns=4, height=None, illustration=False, ident=None):
     items=_content_items(items,trusted_html,strings=True)
     if isinstance(columns,bool) or not isinstance(columns,int) or not 1<=columns<=8:raise ValueError('列数须为1至8')
-    return _sequence('<div class="d-mas" style="--pds-grid-columns:'+str(columns)+'"'+(' data-illustration' if _boolean(illustration) else '')+'>'+_composition_items(items,illustration)+'</div>','masonry-layout',label,height,ident)
+    panels=_composition_items(items,_boolean(illustration),classes='pds-grid-item pds-panel')
+    return _sequence('<div class="d-mas" style="--pds-grid-columns:'+str(columns)+'"'+(' data-illustration' if illustration else '')+'>'+panels+'</div>','masonry-layout',label,height,ident)
 
 def easing_compare(items, *, trusted_html=False, label='缓动对比', controls=False, height=None, ident=None, control_label='开跑'):
     items=_content_items(items,trusted_html)
@@ -907,7 +927,7 @@ def page_intro(title, description, *, eyebrow='', meta=''):
 
 def select_control(options=(), *, label, ident='', name='', selected=None, disabled=False):
     """Native form state and shared chevron. Effect 08 enhances the open list on mount."""
-    attrs=' class="pds-select" aria-label="'+escape(label,quote=True)+'"'
+    attrs=' class="pds-select" aria-label="'+_label_text(label)+'"'
     if ident:attrs+=' id="'+escape(ident,quote=True)+'"'
     if name:attrs+=' name="'+escape(name,quote=True)+'"'
     if _boolean(disabled):attrs+=' disabled'

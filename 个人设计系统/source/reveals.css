@@ -15,8 +15,8 @@
     clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--ease)}
 .pds-material .d-clip .w.is-active .rev{clip-path:inset(0 0 0 0)}
 .pds-material .d-clip .tag2{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;
-    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.85);
-    background:linear-gradient(transparent,rgba(0,0,0,.38))}
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#fff;
+    background:linear-gradient(transparent,rgba(0,0,0,.6) 10px)}
 .pds-material .d-flip{position:relative;display:grid;place-items:center;perspective:900px}
 .pds-material .d-flip .fc{position:relative;width:100%;height:100%;transform-style:preserve-3d;
     transition:transform .75s var(--ease);cursor:pointer}
@@ -46,6 +46,6 @@ html[data-motion=reduced] .pds-material *,html[data-motion=reduced] .pds-materia
 
 .pds-material [data-material-copy]{padding:12px;max-height:100%;overflow:auto;overflow-wrap:anywhere}.pds-material [data-material-copy]>:first-child{margin-top:0}.pds-material [data-material-copy]>:last-child{margin-bottom:0}
 
-.pds-material .d-clip [data-material-copy]{height:100%;padding-bottom:42px}.pds-material .d-clip .tag2{pointer-events:none}
+.pds-material .d-clip [data-material-copy]{height:100%;padding-bottom:42px;color:var(--ink);background:color-mix(in srgb,var(--pds-paper) 68%,transparent)}.pds-material .d-clip .tag2{pointer-events:none}
 
 .pds-material :is(.d-clip,.d-flip,.d-zoom){aspect-ratio:16/9}

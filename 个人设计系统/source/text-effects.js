@@ -286,18 +286,42 @@
       playing = false;
       root.dataset.state = 'settled';
     }
+    // Equal steps in pixels can cut through a wide character in mixed Chinese/Latin text.
+    // Keep explicit timing/width hints and the CSS fallback. Only measure short, fitting text.
+    function alignSteps() {
+      if (Number(root.dataset.steps) || Number(root.dataset.textWidth) || !text || !Intl.Segmenter ||
+          span.firstChild?.data !== text) return;
+      const typing = button.getAnimations?.().find(a => a.animationName === 'pds-measured-type');
+      if (!typing?.effect?.setKeyframes) return;
+      const range = document.createRange(), border = button.offsetWidth - button.clientWidth;
+      const widths = [0];
+      let end = 0;
+      range.setStart(span.firstChild, 0);
+      for (const glyph of glyphs(text)) {
+        end += glyph.length;
+        range.setEnd(span.firstChild, end);
+        widths.push(Math.ceil(range.getBoundingClientRect().width + border));
+      }
+      const frame = (width, offset) => ({ width: width + 'px', offset, easing: 'step-end' });
+      const count = widths.length - 1;
+      typing.effect.setKeyframes([
+        ...widths.map((w, i) => frame(w, 0.4 * (i / count))),
+        ...widths.reverse().map((w, i) => frame(w, 0.75 + 0.25 * (i / count)))
+      ]);
+    }
     function replay() {
       if (!ctx.alive) return false;
       finish();
-      measure();
+      const fits = measure();
       void surface.offsetWidth;
       if (
         !PersonalDesign.reduced() &&
         !document.hidden &&
         !root.closest('[hidden],[inert]') &&
-        !surface.hasAttribute('data-overflow')
+        fits
       ) {
         surface.classList.add('run');
+        alignSteps();
         playing = true;
         root.dataset.state = 'playing';
       }
@@ -313,7 +337,7 @@
     );
     ctx.on(window, 'resize', measure);
     document.fonts?.ready.then(() => {
-      if (ctx.alive) measure();
+      if (ctx.alive && measure() && playing) alignSteps();
     });
     watch(root, ctx, finish);
     measure();

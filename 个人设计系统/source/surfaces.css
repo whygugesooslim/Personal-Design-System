@@ -12,7 +12,7 @@
 .pds-material .d-in{position:relative;display:grid;place-items:center;gap:10px}
 .pds-material .d-in .box{width:100%;border:1px solid var(--line);
     transition:box-shadow .45s var(--ease),background .45s var(--ease)}
-.pds-material .d-in.lit .box{box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(var(--pds-shadow-rgb),.14),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.24)}
+.pds-material .d-in.lit .box{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--pds-paper) 75%,white),inset 0 -1px 0 rgba(var(--pds-shadow-rgb),.14),0 12px 26px -10px rgba(var(--pds-shadow-rgb),.24)}
 .pds-material .d-sh{position:relative;display:flex;align-items:center;justify-content:center;gap:26px}
 .pds-material .d-sh .b{width:100%;height:100%;background:var(--card);
     box-shadow:0 14px 4px -2px rgba(var(--pds-shadow-rgb),.34)}
@@ -23,36 +23,40 @@
 .pds-material .d-glass{position:relative;display:flex}
 .pds-material .d-glass i{flex:1;display:block}
 .pds-material .d-glass .p{position:absolute;z-index:3;
-    background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.6);
+    background:color-mix(in srgb,var(--pds-paper) 74%,transparent);border:1px solid color-mix(in srgb,var(--pds-paper) 60%,transparent);
     backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
     display:flex;align-items:center;justify-content:center;
     font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink);
     transition:backdrop-filter .4s var(--ease),background .4s var(--ease)}
-.pds-material .d-glass .p b{font-weight:400;background:rgba(255,255,255,.82);padding:6px 10px}
-.pds-material .d-glass .trig{background:rgba(255,255,255,.9);border-color:rgba(255,255,255,.55);color:var(--ink);
+.pds-material .d-glass .p b{font-weight:400;background:color-mix(in srgb,var(--pds-paper) 82%,transparent);padding:6px 10px}
+.pds-material .d-glass .trig{background:color-mix(in srgb,var(--pds-paper) 90%,transparent);border-color:color-mix(in srgb,var(--pds-paper) 55%,transparent);color:var(--ink);
     backdrop-filter:blur(6px)}
 .pds-material .d-glass .trig:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.pds-material .d-glass.off .p{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.2)}
+.pds-material .d-glass.off .p{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--pds-paper) 68%,transparent)}
+/* 单独的标签自带衬底，玻璃可以更透。直接放文字时保留足够的底色。 */
+.pds-material .d-glass .p:has(>b:only-child){background:color-mix(in srgb,var(--pds-paper) 34%,transparent)}
+.pds-material .d-glass.off .p:has(>b:only-child){background:color-mix(in srgb,var(--pds-paper) 20%,transparent)}
 .pds-material .d-grain{position:relative;background:linear-gradient(135deg,#D8C7A6,#8E8878 55%,#3F3A2E)}
+.pds-material .d-grain:has([data-material-copy])::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--pds-paper) 68%,transparent);pointer-events:none}
 .pds-material .d-grain::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .45s var(--ease);
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
     mix-blend-mode:overlay}
 .pds-material .d-grain.on::after{opacity:1}
-.pds-material .d-aur{position:relative;background:var(--ink);overflow:hidden}
+.pds-material .d-aur{position:relative;background:rgb(var(--pds-shadow-rgb));overflow:hidden}
 .pds-material .d-aur i{position:absolute;width:220px;height:220px;border-radius:50%;corner-shape:round;filter:blur(46px);opacity:.85}
-.pds-material .d-aur i:nth-child(1){background:#D33A1E;left:-30px;top:-40px;animation:pds-effect-fl1 9s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
-.pds-material .d-aur i:nth-child(2){background:#4A6FA5;right:-40px;top:20px;animation:pds-effect-fl2 11s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
-.pds-material .d-aur i:nth-child(3){background:#C9A227;left:80px;bottom:-80px;animation:pds-effect-fl3 13s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
+.pds-material .d-aur i:nth-child(1){background:var(--pds-celebration-coral);left:-30px;top:-40px;animation:pds-effect-fl1 9s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
+.pds-material .d-aur i:nth-child(2){background:var(--pds-celebration-blue);right:-40px;top:20px;animation:pds-effect-fl2 11s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
+.pds-material .d-aur i:nth-child(3){background:var(--pds-celebration-gold);left:80px;bottom:-80px;animation:pds-effect-fl3 13s ease-in-out infinite alternate;animation-play-state:var(--pds-loop-state,running)}
 @keyframes pds-effect-fl1{to{transform:translate(60px,40px) scale(1.2)}}
 @keyframes pds-effect-fl2{to{transform:translate(-50px,30px) scale(1.15)}}
 @keyframes pds-effect-fl3{to{transform:translate(30px,-50px) scale(1.25)}}
 .pds-material .d-aur span{position:absolute;inset:0;display:grid;place-items:center;
-    font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:rgba(255,255,255,.82)}
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:#fff;background:rgba(0,0,0,.32)}
 @property --pds-effect-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
 .pds-material .d-gb{position:relative;display:grid;place-items:center}
 .pds-material .d-gb .b{width:100%;height:100%;border:1px solid transparent;
     background:linear-gradient(var(--card),var(--card)) padding-box,
-      conic-gradient(from var(--pds-effect-angle),#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E) border-box,
+      conic-gradient(from var(--pds-effect-angle,0deg),var(--pds-celebration-coral),var(--pds-celebration-gold),var(--pds-celebration-rose),var(--pds-celebration-blue),var(--pds-celebration-coral)) border-box,
       var(--card);
     animation:pds-effect-spin 6s linear infinite;animation-play-state:var(--pds-loop-state,running);display:grid;place-items:center;
     font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3)}
@@ -63,12 +67,20 @@
     transition:box-shadow .28s var(--ease);font:inherit;font-size:var(--pds-control-font);color:var(--ink2)}
 .pds-material .d-neu .pad:active{box-shadow:var(--pds-neumorphic-pressed)}
 .pds-material .d-gt{position:relative;display:grid;place-items:center}
-.pds-material .d-gt b{background:linear-gradient(90deg,#D33A1E,#C9A227,var(--pds-celebration-rose),#4A6FA5,#D33A1E);
+@supports ((background-clip:text) or (-webkit-background-clip:text)) and (color:color-mix(in srgb,red,black)){
+.pds-material .d-gt b{
+    --coral:color-mix(in srgb,var(--pds-celebration-coral) 75%,var(--ink));
+    --gold:color-mix(in srgb,var(--pds-celebration-gold) 70%,var(--ink));
+    --rose:color-mix(in srgb,var(--pds-celebration-rose) 75%,var(--ink));
+    --blue:color-mix(in srgb,var(--pds-celebration-blue) 75%,var(--ink));
+    background:linear-gradient(90deg,var(--coral),var(--gold),var(--rose),var(--blue),var(--coral));
     background-size:280% 100%;background-repeat:repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;
     animation:pds-effect-gt calc(7s / 1.8) linear infinite;animation-play-state:var(--pds-loop-state,running)}
+}
+@media(forced-colors:active){.pds-material .d-gt b{background:none;color:CanvasText;animation:none}}
 @keyframes pds-effect-gt{from{background-position:0% 0}to{background-position:155.555555556% 0}}
 .pds-material .d-shine{position:relative;display:grid;place-items:center}
-.pds-material .d-shine .b{position:relative;width:100%;height:100%;background:var(--ink);color:var(--paper);
+.pds-material .d-shine .b{position:relative;width:100%;height:100%;background:color-mix(in srgb,rgb(var(--pds-shadow-rgb)) 78%,var(--pds-accent));color:#fff;
     overflow:hidden;display:grid;place-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
 .pds-material .d-shine .b::after{content:"";position:absolute;top:-50%;left:-60%;width:42%;height:200%;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);

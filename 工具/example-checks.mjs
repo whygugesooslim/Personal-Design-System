@@ -28,9 +28,9 @@ export async function exampleChecks(browser) {
   };
   try {
     for (const [name,exercise] of [['approval',batch],['ledger',batch],['proofread',proofread],['reorder',reorder]]) {
-      for (const theme of ['clay','neutral']) {
+      for (const theme of ['clay','dark']) {
         await load(name,theme);
-        await exercise(driver,name,{theme,keyboard:theme==='neutral'});
+        await exercise(driver,name,{theme,keyboard:theme==='dark'});
         assert.deepEqual(errors,[],name);
       }
       console.log('  Offline example',name,'OK');
@@ -181,7 +181,9 @@ async function proofread({viewport,evaluate,click,insert,key,until},name,{theme,
   await key('Enter',13);
   await restored();
   assert.deepEqual(await state(),{...before,name:'叶晴'});
-  await click('[data-pds-theme-picker] button[data-value="'+(theme==='clay'?'neutral':'clay')+'"]');
+  const other=theme==='clay'?'dark':'clay';
+  await click('[data-pds-theme-picker] button[data-value="'+other+'"]');
+  assert.equal(await evaluate(()=>document.body.dataset.pdsTheme),other);
   assert.deepEqual(await state(),{...before,name:'叶晴'});
   await open('叶晴');
   await insert('沈苇');
