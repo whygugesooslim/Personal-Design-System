@@ -40,7 +40,7 @@ def material_selection(system, materials):
 
 
 FOUNDATION_FILES = {
-    'page-layouts': {'css': ['layouts.css']},
+    'page-layouts': {'css': ['layouts.css'], 'js': ['fit.js']},
     'selection': {'css': ['choice.css']},
     'disclosure': {'css': ['choice.css']},
     'specimen': {'css': ['specimen.css']},

@@ -1,13 +1,11 @@
-# 同调 Common Tone · 3.0.1
+# 同调 Common Tone · 3.1.0
 
-同调是一套面向中文桌面应用的开源设计系统。我们把常用的控件和动效连同设计时的取舍一起整理出来，方便你和 AI 编程助手在不同项目中沿用熟悉的排版和操作方式。
+同调是面向中文桌面应用的开源设计系统。你可以按需选用设计经验、控件和动效。代码留在项目里，应用能独立运行。
 
-有些细节要放回具体的页面里才看得出用意。譬如读到一半收起目录，正文会随着栏宽的变化重新排版。我们希望读者能接着刚才那一段往下读，不必停下来重新找位置。
-
-**3.0.1 单稿创作试用版，未公开发布。** 把本地 ZIP 或解压目录和任务交给助手即可。助手先读根目录的 [AGENTS.md](AGENTS.md)，自由构图用 `brief --compose`。
+**本地版，尚未公开发布。** 在当前对话里，把需求、原始材料和本地 ZIP 或解压目录交给编程助手。助手先读 [AGENTS.md](AGENTS.md)，自由构图时用 `brief --compose`。
 
 <!-- pds:source -->
-[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
+[在线体验（已发布版）](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
 
 [![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -17,18 +15,17 @@
 工具包使用 Python 3.10 或更高版本。解压时保留 `.agents` 和 `.workbuddy` 两个隐藏目录。在 `Personal-Design-System` 目录运行命令，Windows 用 `py -3` 代替 `python3`。
 
 <!-- pds:demo -->
-一次盘点几十台设备，最费事的有时是回到列表里找出那一两条没能同步的记录。台账会替你保留这些记录的勾选状态，重试时就省去了这一步。
+盘点后，台账只保留同步失败的勾选项，方便直接重试。
 
 **交给 AI 编程助手**
 
-在当前对话里，把下面的指令和本地工具包的路径一起发给能读写文件的编程助手。无需安装插件或另配 API。
+把下面的指令和工具包路径发给能读写本地文件的助手。无需插件或额外 API。
 
 ```text
-请用我提供的同调 Common Tone 工具包生成一份可以离线打开的设备台账。
-如果还没解压，解压时请保留 .agents 和 .workbuddy 两个隐藏目录。
-按工具包根目录下 AGENTS.md 的说明，用 pds.py example ledger 在新目录里生成范例。
-在浏览器里打开台账，勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。
-等麦克风提示同步超时再点“重试失败项”，确认投影仪的记录没有重复提交。完成后请把 index.html 的完整路径发给我。
+请用同调生成离线设备台账。解压时保留 .agents 和 .workbuddy。
+按根目录 AGENTS.md 的说明，用 pds.py example ledger 在新目录生成范例。
+在浏览器打开台账，勾选 ZC-205、ZC-207 后点“确认盘点”。
+等麦克风同步超时再点“重试失败项”，确认只有 ZC-205 提交了两次。请发我 index.html 的完整路径。
 ```
 
 **自己运行**
@@ -49,9 +46,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 ![投影仪同步成功，重试时只提交无线麦克风的盘点记录。](整页样板/展示/ledger.gif)
 <!-- /pds:source -->
 
-第一次同步时，投影仪会显示“已盘点”，麦克风则会提示“同步超时”。这时列表里只剩麦克风还勾着，点“重试失败项”便能单独提交这一条。刷新页面可恢复初始状态。
+投影仪显示“已盘点”，麦克风显示“同步超时”。此时只有麦克风仍被勾选，点“重试失败项”即可单独提交这条记录。刷新页面可恢复初始状态。
 
-工具包里的另外三个范例也用这条命令生成，只需把末尾的 `ledger ../demo` 换成相应的范例名称和新目录。
+其他范例只需替换命令末尾的 `ledger ../demo`。
 
 | 范例 | 替换内容 |
 | --- | --- |
@@ -177,13 +174,13 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 **只借鉴设计**无需初始化项目。可按需查询或读[设计手册](个人设计系统/手册.md)和[经验与纠错](个人设计系统/经验与纠错.md)。
 
-自由构图时，主作者读过原题和材料，再用这条命令构思。
+自由构图时，助手先读需求和材料，再用下面的命令构思整页。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-主作者用 `brief --commission` 组装一份整页委托。条件允许时交给一位新助手实现，否则自己完成。主作者接手同稿，试用、修改后交付。已有方向、局部修改或简单任务直接用 `brief --list` 或 `brief --pick 标识` 取材。
+助手用 `brief --commission` 把构思和原题合成一份委托。条件允许时，它会请一位新助手实现整页，否则自行完成。交付前，主助手会复查并试用这份作品。方向已定、局部修改或简单任务直接用 `brief --list` 或 `brief --pick 标识` 取材。
 
 <!-- pds:tutorial -->
 定布局前可查 `brief --list 空间动效`，如 `brief --list 对照`。具体操作用 `brief --list 动效` 看八种场景，或直查 `brief --list 浏览图片`。
@@ -304,9 +301,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 
 界面文字默认用 `14px`，阅读区的正文则根据文章的篇幅和版心宽度另定字号与行距。
 
-在笔记本电脑上，左侧栏放复杂目录时，建议先用窗口宽度的 18%。换到宽屏显示器上仍按这个比例分配，目录里就会空出很大一块。我们给侧栏的默认宽度设了 `320px` 的上限，把多出来的空间留给文章和表格。
+大屏上要保留同一组内容的构图，可[整组等比放大](个人设计系统/页面接入与交互.md#项目与布局)。若想多看几行数据，就按窗口大小重排。
 
-侧栏和抽屉都可以直接拖动边缘调整宽度。偶尔遇到一个显示不全的标题，倒不必特意拉宽整栏。鼠标悬停或键盘焦点移到标题上时，全文会滚动显示。
+复杂目录可先占窗口宽度的 18%，侧栏默认上限为 `320px`，多出的空间留给文章和表格。侧栏和抽屉可拖动边缘调宽。长标题在悬停或获得键盘焦点时滚动显示全文。
 
 **控件与圆角**
 

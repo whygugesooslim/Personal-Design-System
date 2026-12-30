@@ -21,7 +21,7 @@ if (new URLSearchParams(location.search).has('case') || /^#(effect-\d{2}|c[1-7])
 }
 </script>
 <style>
-/* pds:css common-tone 5984ea18497f4ba0f6324169 */
+/* pds:css common-tone 67b5cd831246c52d2428a08b */
 /* Generated project baseline. Edit project.json, not this file. */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="common-tone"]){
@@ -605,6 +605,15 @@ button:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-
 /* sidebar:end */
 
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-root{margin:0}
+/* Keep scrollbars inside the content so they cannot change the width used to decide whether it fits. */
+@media screen{
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):where([data-pds-fit-view]){height:100vh;height:100dvh;max-height:100%;min-width:0;min-height:0}
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):where([data-pds-fit-view])>:where(:only-child){max-height:100%;overflow:auto}
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *):where([data-pds-fit-view=fit]){display:flex;flex-direction:column}
+  :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *)[data-pds-fit-view=fit]>:only-child{
+    flex:none;margin:auto;width:var(--pds-fit-width);min-height:var(--pds-fit-height);zoom:var(--pds-fit-zoom)
+  }
+}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page{width:100%;max-width:var(--pds-page);margin-inline:auto;padding:var(--pds-space-12) var(--pds-gutter)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page>h1,:where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 :where(.pds[data-pds-project="common-tone"],.pds[data-pds-project="common-tone"] *).pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
@@ -1033,7 +1042,7 @@ body.pds .signature .minibox svg{margin:0}
 <div><h1 id="heading">让 AI 沿用你选好的设计</h1>
 <p>同调是一套面向中文桌面应用的开源设计系统。可以借鉴构图，也可以直接取用控件和动效。</p></div>
 <div class="actions"><button type="button" class="pds-button pds-button--primary" id="ask"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16q1 0 1 2v10q0 2-2 2H9l-6 4V6q0-2 1-2M8 9h8m-8 4h5"/></svg><span>查看 AI 指令</span></button>
-<a class="pds-button" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip" target="_blank" rel="noopener"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>下载工具包</a></div>
+<a class="pds-button" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip" target="_blank" rel="noopener"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>下载工具包</a></div>
 </section>
 <section class="wrap showroom" aria-label="六套整页样板">
 <div class="compare"><a class="sweep" href="./动效演示台-v1/comparison.html" target="_blank" rel="noopener"><span data-pds-sweep>全部样板与动效</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
@@ -1054,7 +1063,7 @@ body.pds .signature .minibox svg{margin:0}
 </div></section></div>
 <section class="wrap install" id="start"><div class="copy"><h2>在本机试用设备台账</h2>
 <p>在解压后的 <code>Personal-Design-System</code> 目录里运行这条命令即可生成台账。若上一级目录已有 <code>demo</code> 文件夹，请先把命令里的 <code>demo</code> 换个名字。双击新文件夹里的 <code>index.html</code> 就能离线试用。</p>
-<div class="related"><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip" target="_blank" rel="noopener"><span data-pds-sweep>下载工具包 3.0.1</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/个人设计系统/材料采用.md" target="_blank" rel="noopener"><span data-pds-sweep>接入已有项目</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></div>
+<div class="related"><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip" target="_blank" rel="noopener"><span data-pds-sweep>下载工具包 3.1.0</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a><a class="sweep" href="https://github.com/whygugesooslim/Personal-Design-System/blob/main/个人设计系统/材料采用.md" target="_blank" rel="noopener"><span data-pds-sweep>接入已有项目</span><svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></div>
 <div class="terminal"><div class="os"><div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="选择操作系统"><input type="hidden" data-selection-value data-default-value="mac" value="mac"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="mac" aria-checked="true" tabindex="0">macOS / Linux</button><button type="button" role="radio" data-value="win" aria-checked="false" tabindex="-1">Windows</button></div><span>Python 3.10+</span></div>
 <div class="command"><code id="cmd">python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo</code><button type="button" class="pds-button" id="copycmd"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 7h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V9q0-2 2-2M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><span>复制</span></button></div><div id="notice" role="status"></div></div></section>
 </main>
@@ -1063,13 +1072,13 @@ body.pds .signature .minibox svg{margin:0}
 <div class="pds-content-segment" data-pds-selection="segment" role="radiogroup" aria-label="选择任务"><input type="hidden" data-selection-value data-default-value="ledger" value="ledger"><span class="thumb" data-indicator aria-hidden="true"></span><button type="button" role="radio" data-value="ledger" aria-checked="true" tabindex="0">试用设备台账</button><button type="button" role="radio" data-value="orders" aria-checked="false" tabindex="-1">新建工单列表</button></div>
 <textarea readonly id="prompt" aria-label="给 AI 的指令">请用同调 Common Tone 生成一份可以离线打开的设备台账。
 如需工具包，请从以下地址取用。解压时请保留 .agents 和 .workbuddy 两个隐藏目录。
-https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip
+https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip
 按工具包根目录下 AGENTS.md 的说明，用 pds.py example ledger 在新目录里生成范例。
 在浏览器里打开台账，勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。等麦克风提示同步超时再点“重试失败项”，确认投影仪的记录没有重复提交。完成后请把 index.html 的完整路径发给我。</textarea>
 <div class="modalfoot"><span id="copyStatus" role="status"></span><button type="button" class="pds-button pds-button--primary" id="copyprompt"><svg aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 7h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V9q0-2 2-2M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><span>复制指令</span></button></div>
 </dialog>
 <script type="module">
-/* pds:js common-tone a8ad465f797b4a63267af22a */
+/* pds:js common-tone 62a0420f822b26d96fd5caac */
 /* Generated project entry. */
 /*!
 MIT License
@@ -1096,7 +1105,7 @@ SOFTWARE.
 */
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '3.0.1';
+  const release = '3.1.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -2831,8 +2840,32 @@ const PersonalDesign = (() => {
     return { setCount, getCount: () => count };
   });
 })();
+/* Measure only the available space. Content can grow beyond the reference and scroll. */
+PersonalDesign.register('fit', '[data-pds-fit]', (area, ctx) => {
+  const size = area.dataset.pdsFit.trim().split(/\s+/);
+  if (area.childElementCount !== 1 || size.length !== 2 ||
+      !size.every(n => /^\d*\.?\d+$/.test(n) && Number.isFinite(+n) && +n > 0) ||
+      !CSS.supports('zoom', '1') || !window.ResizeObserver) return;
+
+  const [width, height] = size.map(Number);
+  area.dataset.pdsFitView = 'flow';
+  area.style.setProperty('--pds-fit-width', width + 'px');
+  area.style.setProperty('--pds-fit-height', height + 'px');
+  ctx.cleanup(() => {
+    delete area.dataset.pdsFitView;
+    area.style.removeProperty('--pds-fit-width');
+    area.style.removeProperty('--pds-fit-height');
+    area.style.removeProperty('--pds-fit-zoom');
+  });
+  ctx.observe(new ResizeObserver(([{ contentRect }]) => {
+    const zoom = Math.min(contentRect.width / width, contentRect.height / height);
+    area.dataset.pdsFitView = zoom >= 1 ? 'fit' : 'flow';
+    if (zoom >= 1) area.style.setProperty('--pds-fit-zoom', zoom);
+    else area.style.removeProperty('--pds-fit-zoom');
+  }), area);
+});
 export { PersonalDesign };
-export const project = Object.freeze({"id": "common-tone", "version": "3.0.1", "release": "3.0.1", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "effect-18", "effect-62", "effect-47", "effect-60", "effect-53", "effect-59"], "assets": {}});
+export const project = Object.freeze({"id": "common-tone", "version": "3.1.0", "release": "3.1.0", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "effect-18", "effect-62", "effect-47", "effect-60", "effect-53", "effect-59"], "assets": {}});
 export function assetURL(role){const asset=project.assets[role];if(!asset)throw new Error("未登记素材角色："+role);return new URL(asset.path,import.meta.url).href;}
 const picker = "<div class=\"pds-content-segment\" data-pds-selection=\"segment\" role=\"radiogroup\" aria-label=\"配色主题\"><input type=\"hidden\" data-selection-value data-default-value=\"clay\" value=\"clay\"><span class=\"thumb\" data-indicator aria-hidden=\"true\"></span><button type=\"button\" role=\"radio\" data-value=\"clay\" aria-checked=\"true\" tabindex=\"0\">陶土浅色</button><button type=\"button\" role=\"radio\" data-value=\"dark\" aria-checked=\"false\" tabindex=\"-1\">陶土深色</button></div>";
 const owns = el => el.closest('.pds[data-pds-project]')?.dataset.pdsProject === project.id;
@@ -2849,7 +2882,7 @@ export function destroy(root=document){
 }
 /* /pds:js */
 mount(document);
-const examples={"ledger": "请用同调 Common Tone 生成一份可以离线打开的设备台账。\n如需工具包，请从以下地址取用。解压时请保留 .agents 和 .workbuddy 两个隐藏目录。\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip\n按工具包根目录下 AGENTS.md 的说明，用 pds.py example ledger 在新目录里生成范例。\n在浏览器里打开台账，勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。等麦克风提示同步超时再点“重试失败项”，确认投影仪的记录没有重复提交。完成后请把 index.html 的完整路径发给我。", "orders": "请用同调 Common Tone 为中文桌面应用设计一个维修工单列表。\n如需工具包，请从以下地址取用。解压时请保留 .agents 和 .workbuddy 两个隐藏目录。\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip\n先读工具包根目录的 AGENTS.md。用 pds.py brief --list 查看构图选项，按需用 brief --pick 取材。\n列表和详情并排显示，分屏时也要能凭编号区分同名工单。点开其他工单查看详情时要保留筛选条件和勾选状态，导出的文件只包含勾选的工单。\n在新目录里完成页面，运行 pds.py check --page，用 --project 指向新目录。在浏览器里试用后把页面路径发给我。"};const cmds={"mac": "python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo", "win": "py -3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo"};
+const examples={"ledger": "请用同调 Common Tone 生成一份可以离线打开的设备台账。\n如需工具包，请从以下地址取用。解压时请保留 .agents 和 .workbuddy 两个隐藏目录。\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip\n按工具包根目录下 AGENTS.md 的说明，用 pds.py example ledger 在新目录里生成范例。\n在浏览器里打开台账，勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。等麦克风提示同步超时再点“重试失败项”，确认投影仪的记录没有重复提交。完成后请把 index.html 的完整路径发给我。", "orders": "请用同调 Common Tone 为中文桌面应用设计一个维修工单列表。\n如需工具包，请从以下地址取用。解压时请保留 .agents 和 .workbuddy 两个隐藏目录。\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip\n先读工具包根目录的 AGENTS.md。用 pds.py brief --list 查看构图选项，按需用 brief --pick 取材。\n列表和详情并排显示，分屏时也要能凭编号区分同名工单。点开其他工单查看详情时要保留筛选条件和勾选状态，导出的文件只包含勾选的工单。\n在新目录里完成页面，运行 pds.py check --page，用 --project 指向新目录。在浏览器里试用后把页面路径发给我。"};const cmds={"mac": "python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo", "win": "py -3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo"};
 const $=s=>document.querySelector(s);
 const modal=$('#dialog'), ask=$('#ask'), prompt=$('#prompt');
 /* pds:download 8113ea61ea6f5c0e42d2549c */

@@ -1,5 +1,5 @@
 {
-  "version": "3.0.1",
+  "version": "3.1.0",
   "tokens": {
     "canvas": {
       "common": true,
@@ -1432,6 +1432,10 @@
         "管理页面",
         "管理页",
         "宽屏",
+        "大屏适配",
+        "整页等比放大",
+        "响应式重排",
+        "data-pds-fit",
         "标题单行",
         "右侧正文",
         "留白",
@@ -1472,10 +1476,10 @@
         "光册": "作品说明",
         "叠印": "图层与属性"
       },
-      "implementation": "layouts.css、runtime.js，pds_markup.page_header / page_intro / page_navigation。",
-      "boundary": "按阅读和操作的先后分配空间，把需要一起看的内容放在一处。有主次时让人先认出重点，等权比较时让各项的视觉分量相近。侧栏和标题区按内容留空间，短导航可横排。",
-      "example": "<div class=\"pds-columns\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\"><article class=\"pds-reading\"><h1>退潮以后，路从海里露出来</h1><p>潮水退到堤岸外，沿着石阶就能走到灯塔。</p><a class=\"pds-button\" href=\"#notes\">查看批注</a></article></main><aside id=\"notes\" data-pds-sidebar=\"notes\" data-pds-side=\"right\" aria-label=\"批注\">批注</aside></div>",
-      "verification": "分别看两套主题下最先注意到的内容是否符合任务。空、少、多条时对照列表与详情。实拖边界，检查取消、复位、长题名和选中反馈。"
+      "implementation": "layouts.css、runtime.js 和 fit.js，沿用 mount / destroy。页面入口可用 pds_markup.page_header / page_intro / page_navigation。data-pds-fit 写在可用区域上，值为自选的参考宽高（两个正数，用空格分隔，单位为 CSS 像素）。唯一的直接子元素容纳原本能重排的整组内容。浮层和固定定位控件宜放在外面。按尺寸绘制内容时，用 ResizeObserver 监听实际容器的布局尺寸。",
+      "boundary": "按阅读和操作的先后安排主次，并列比较时可以等权。窗口变大后，若仍看同一组内容，可在宽高都足够时用 data-pds-fit 整组等比放大，保持构图。要多看几项或扩大操作区就重排。小窗保持正常字号，重排或滚动。侧栏和标题区按内容留空间，短导航可横排。",
+      "example": "<div class=\"pds-columns\"><aside data-pds-sidebar=\"articles\" aria-label=\"文章目录\"><nav data-pds-title-list><a href=\"#article\" class=\"pds-title\"><span>退潮以后，路从海里露出来</span></a></nav></aside><main id=\"article\"><article class=\"pds-reading\"><h1>退潮以后，路从海里露出来</h1><p>潮水退到堤岸外，沿着石阶就能走到灯塔。</p><a class=\"pds-button\" href=\"#notes\">查看批注</a></article></main><aside id=\"notes\" data-pds-sidebar=\"notes\" data-pds-side=\"right\" aria-label=\"批注\">批注</aside></div>\n\n<!-- 若要保持整组构图，改用下面的结构。按实际版面选参考宽高，把省略号换成原有内容。\n<div data-pds-fit=\"1512 868\"><main>…</main></div>\n-->",
+      "verification": "放大时，分别用可用宽高除以参考宽高，取较小的倍数。整组居中，文字、图形、控件和间距同步放大。任一边不足就恢复正常排版，允许滚动，不缩小或裁切。保留用户选择的密度和缩放。在同一页往返切换宽窄，检查重排、长内容、控件与键盘焦点。两种模式下看主次，空、少、多条时对照列表与详情。实拖侧栏，检查取消、复位、长题名和选中反馈。"
     },
     {
       "id": "switch",

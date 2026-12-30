@@ -960,6 +960,10 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         layout, table = query('describe', 'page-layouts', 'table', '--example')
         self.assertNotIn('describe 12', layout['contract']['boundary'])
         self.assertIn('data-pds-sidebar', query('describe', '侧栏')['contract']['boundary'])
+        wide = query('brief', '大屏适配')
+        self.assertIn('page-layouts', ids(wide['materials']))
+        self.assertIn('G02', wide['review'])
+        self.assertIn('data-pds-fit=', layout['example'])
         self.assertIn('pds-columns', layout['example'])
         self.assertIn('data-pds-table', table['example'])
 
@@ -967,6 +971,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         first = json.loads(cli('brief', '--compose'))
         self.assertTrue(first['method'].strip())
         self.assertIn('--commission', first['next'])
+        self.assertNotIn('page-layouts', str(first))
+        self.assertNotIn('data-pds-fit', str(first))
         self.assertEqual(set(first), {'method', 'next'})
         for args in [('--compose', 'A'), ('--compose', '--compose'), ('--compose', '--list'),
                      ('--compose', '--commission'), ('--commission', '--commission'),
@@ -989,6 +995,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertEqual(result['request'].count(value), 1)
             self.assertNotIn(value, result['next'])
         self.assertLess(result['request'].index(fields['idea']), result['request'].index(fields['task']))
+        self.assertLess(result['request'].index(fields['task']), result['request'].index('page-layouts'))
+        self.assertIn('data-pds-fit', result['request'])
         self.assertTrue(result['next'].strip())
         self.assertEqual(set(result), {'request', 'next'})
         for bad in ('', '{', '[]', '{}', '{"task":"原题"}', '{"idea":"构思"}', '{"idea":1,"task":"原题"}',
@@ -1011,10 +1019,13 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertEqual(query('brief', term)['rules'], [])
 
         menu = query('brief', '--list')
+        self.assertNotIn('data-pds-fit', str(menu))
         self.assertEqual(menu['visual'], page_guidance())
         self.assertEqual(query('brief', '--list', '整页'), menu)
         for group in ('构图', '创作', '控件'):
             self.assertNotIn('visual', query('brief', '--list', group))
+        layout, = query('brief', '--pick', 'page-layouts')['picks']
+        self.assertIn('data-pds-fit', layout['text'])
         self.assertCountEqual(menu['groups'], ['创作', '任务', '空间动效', '细节', '控件', '组合', '动效'])
         self.assertEqual(menu['options'], query('brief', '--list', '构图')['options'])
         self.assertCountEqual([item['id'] for item in menu['options']],

@@ -6,7 +6,7 @@ import { installMaterialChecks, feedbackChecks } from './material-checks.mjs';
 import { controlChecks } from './control-checks.mjs';
 import { surfaceChecks } from './surface-checks.mjs';
 import { scrollChecks } from './scroll-checks.mjs';
-import { views, desktops, hdSplit, reach, serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
+import { views, desktops, hdSplit, reach, serveFiles, measureColumns, viewChecks, fitChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -504,6 +504,7 @@ async function columnExample(server,files) {
   await until(()=>evaluate(target=>location.href===target && document.readyState==='complete',href),'嵌入布局');
   const metrics=await evaluate(measureColumns,id);
   await viewChecks(evaluate,id);
+  await fitChecks({evaluate,viewport,click,until},id);
   await resizeSide('aside[data-pds-side=right]',true,true);
   await viewport(views.split);
   await evaluate(()=>document.querySelector('.pds-columns').style.width='100%');
@@ -585,7 +586,7 @@ def project(name, materials):
                     str(root),'--id',name,'--materials',materials,*options],check=True,stdout=subprocess.PIPE)
     return root
 for name in ('alpha','beta'):
-    project(name,'page-layouts,button,field,02,07,08,09,60,62,67'+(',specimen' if name=='alpha' else ''))
+    project(name,'page-layouts,button,field,switch,02,07,08,09,60,62,67'+(',specimen' if name=='alpha' else ''))
     words='data-pds-msg-width="{width}px" data-pds-msg-unread="{count} unread · {label}" data-pds-msg-clipboard="Copied"' if name=='beta' else ''
     print(f'<section class="pds" data-pds-project="{name}" {words}>')
     print(ui.search_field())

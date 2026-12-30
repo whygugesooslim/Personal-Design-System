@@ -21,6 +21,13 @@ export function installGeometry(PersonalDesign) {
       matched = new Set(),
       profiles = CSS.supports('corner-shape:superellipse(1.375)');
     const near = (a, b) => Math.abs(a - b) < 0.08;
+    // CSS zoom affects viewport rectangles, not project tokens or computed CSS lengths.
+    // Only normalize measurements compared within a control. Hit testing stays in viewport pixels.
+    const zoomOf = (el, style) => el.currentCSSZoom || parseFloat(style.getPropertyValue('--pds-fit-zoom')) || 1;
+    const localRect = (el, zoom) => {
+      const r = el.getBoundingClientRect();
+      return zoom === 1 ? r : new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom);
+    };
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const px = v => parseFloat(v) * (v.endsWith('rem') ? rem : v.endsWith('vw') ? innerWidth / 100 : 1);
     const radius = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'];
@@ -92,7 +99,8 @@ export function installGeometry(PersonalDesign) {
         if (wanted(id)) issues.push({ id, control: name, reason });
       };
       const style = getComputedStyle(el),
-        box = el.getBoundingClientRect();
+        zoom = zoomOf(el, style),
+        box = localRect(el, zoom);
       const track = el.matches('.pds-switch-track'),
         picker = !!el.closest('[data-pds-theme-picker]');
       const base = getComputedStyle(scope),
@@ -114,6 +122,17 @@ export function installGeometry(PersonalDesign) {
           return near(parseFloat(style[prop]) - parseFloat(other[prop]), gap);
         });
       if (el.matches('.pds-field')) {
+        // The trailing margin subtracts 1px. Fractional zoom snaps that border to viewport
+        // pixels, or to device pixels in WebKit where the computed width stays at 1px.
+        const borderLoss = value => {
+          const width = parseFloat(value);
+          if (zoom <= 1) return 0;
+          if (width === 1) {
+            const physical = zoom * devicePixelRatio;
+            return 1 - Math.floor(physical) / physical;
+          }
+          return near(width * zoom, Math.floor(zoom)) ? 1 - width : 0;
+        };
         const button = el.querySelector(':scope > .pds-button:last-child');
         const visible =
           !!button?.getClientRects().length &&
@@ -134,7 +153,7 @@ export function installGeometry(PersonalDesign) {
             if (
               !el.matches(':focus-within,:hover') &&
               settled(el) &&
-              (parseFloat(style.borderTopWidth) < 1 ||
+              ((parseFloat(style.borderTopWidth) < 1 && !borderLoss(style.borderTopWidth)) ||
                 !colorMatches(style.borderTopColor, token('search-line')))
             )
               fail('搜索框静息边线应使用 search-line');
@@ -144,13 +163,13 @@ export function installGeometry(PersonalDesign) {
         }
         if (visible) {
           checked++;
-          const r = button.getBoundingClientRect(),
+          const r = localRect(button, zoom),
             gap = px(token('selection-inset'));
           if (
             ![
               r.top - box.top,
               box.bottom - r.bottom,
-              style.direction === 'rtl' ? r.left - box.left : box.right - r.right
+              (style.direction === 'rtl' ? r.left - box.left : box.right - r.right) + borderLoss(style.borderInlineEndWidth)
             ].every(v => near(v, gap)) ||
             !near(r.width, r.height) ||
             !concentric(getComputedStyle(button), gap)
@@ -169,7 +188,7 @@ export function installGeometry(PersonalDesign) {
           !colorMatches(style.backgroundColor, token('switch-off'))
         )
           fail('开关关闭底色须跟随当前主题的 switch-off');
-        const hit = label?.getBoundingClientRect();
+        const hit = label && localRect(label, zoom);
         if (!hit || Math.min(hit.width, hit.height) + 0.5 < px(height))
           fail('开关点击区宽高不得小于控件基准高度');
       } else if (!near(parseFloat(style.height), px(height)))
@@ -194,12 +213,12 @@ export function installGeometry(PersonalDesign) {
         continue;
       }
       const inner = getComputedStyle(face),
-        rect = face.getBoundingClientRect(),
+        rect = localRect(face, zoom),
         gap = rect.top - box.top;
       if (gap <= 0 || !near(gap, box.bottom - rect.bottom)) fail('上下留白不等或底板越界');
       if (track || picker) {
         if (
-          !rounded(style, box.height) ||
+          !rounded(style, track && zoom > 1 ? px(token('switch-height')) : box.height) ||
           !rounded(inner, rect.height) ||
           !near(rect.width, rect.height) ||
           !near(gap, Math.min(rect.left - box.left, box.right - rect.right))
@@ -242,7 +261,7 @@ export function installGeometry(PersonalDesign) {
         fail('底板没有对应选项');
         continue;
       }
-      const target = active.getBoundingClientRect(),
+      const target = localRect(active, zoom),
         selected = getComputedStyle(active);
       if (selected.cornerShape !== inner.cornerShape || selected.borderRadius !== inner.borderRadius)
         fail('选项与底板的圆角不一致');
@@ -508,11 +527,11 @@ export function installGeometry(PersonalDesign) {
         const angle = Math.atan2(matrix.b, matrix.a) + (parseFloat(arrow.rotate) || 0) * Math.PI / 180;
         if (Math.cos(angle) * (open ? -1 : 1) < 0.999)
           return open ? '08 展开后箭头应转向上方' : '08 收起后箭头应回到朝下状态';
-        const i = rect(icon),
-          end = s.direction === 'rtl' ? i.left - r.left : r.right - i.right,
+        const zoom = zoomOf(el, s), i = localRect(icon, zoom), box = localRect(el, zoom),
+          end = s.direction === 'rtl' ? i.left - box.left : box.right - i.right,
           pad = px(s.getPropertyValue('--pds-field-pad-x').trim()) || parseFloat(s.paddingInlineStart);
         if (
-          !i.width || !i.height || Math.abs(i.top + i.bottom - (r.top + r.bottom)) > 2 ||
+          !i.width || !i.height || Math.abs(i.top + i.bottom - (box.top + box.bottom)) > 2 ||
           !pad || (native || arrow.position === 'absolute'
             ? Math.abs(end - pad) > 1.1 || parseFloat(s.paddingInlineEnd) < i.width + 2 * pad - 1
             : end < pad - 1)

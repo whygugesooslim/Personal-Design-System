@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刻度 · 折页书店经营分析</title>
 <link rel="icon" href="data:,">
-<style id="personal-frontend-3.0.1">
-/* pds:css f5e6d5259eeac44586ea2090 */
+<style id="personal-frontend-3.1.0">
+/* pds:css e38373cdc45d9f0117bd17e6 */
 /* Generated from source/system.json. */
 :where(.pds[data-pds-project="kedu"]){
   --pds-canvas:#f8f4ef;
@@ -590,6 +590,15 @@ button:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-
 /* sidebar:end */
 
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-root{margin:0}
+/* Keep scrollbars inside the content so they cannot change the width used to decide whether it fits. */
+@media screen{
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):where([data-pds-fit-view]){height:100vh;height:100dvh;max-height:100%;min-width:0;min-height:0}
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):where([data-pds-fit-view])>:where(:only-child){max-height:100%;overflow:auto}
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *):where([data-pds-fit-view=fit]){display:flex;flex-direction:column}
+  :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *)[data-pds-fit-view=fit]>:only-child{
+    flex:none;margin:auto;width:var(--pds-fit-width);min-height:var(--pds-fit-height);zoom:var(--pds-fit-zoom)
+  }
+}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page{width:100%;max-width:var(--pds-page);margin-inline:auto;padding:var(--pds-space-12) var(--pds-gutter)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page>h1,:where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 :where(.pds[data-pds-project="kedu"],.pds[data-pds-project="kedu"] *).pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}
@@ -1354,7 +1363,7 @@ footer{justify-content:space-between;border-top:var(--hairline);padding:22px 0 3
 <template id="icon-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pds-icon" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></template>
 
 <script>
-/* pds:js 7907791476257b5fc4e123b6 */
+/* pds:js 3a0ad07c19dd004b1823859b */
 /*!
 MIT License
 
@@ -1381,7 +1390,7 @@ SOFTWARE.
 
 /* Framework-free foundation. Explicit lifecycle; one controller per object. */
 const PersonalDesign = (() => {
-  const release = '3.0.1';
+  const release = '3.1.0';
   // Let the browser handle focus-visible. Escape after pointer use is not keyboard navigation.
   const html = document.documentElement;
   const modifiers = new Set([
@@ -2946,6 +2955,26 @@ const PersonalDesign = (() => {
 (() => {
   const stack = [],
     watches = new WeakMap();
+  function zoomOf(node) {
+    if (node.currentCSSZoom) return node.currentCSSZoom;
+    const content = node.closest('[data-pds-fit-view=fit] > :only-child');
+    return content ? parseFloat(getComputedStyle(content).zoom) || 1 : 1;
+  }
+  // Client sizes are local CSS pixels. Intersect clipping boxes in viewport pixels.
+  function clip(bounds, node, x = true, y = true) {
+    if (!x && !y) return;
+    const r = node.getBoundingClientRect(), zoom = zoomOf(node);
+    if (x) {
+      const left = r.left + node.clientLeft * zoom;
+      bounds.left = Math.max(bounds.left, left);
+      bounds.right = Math.min(bounds.right, left + node.clientWidth * zoom);
+    }
+    if (y) {
+      const top = r.top + node.clientTop * zoom;
+      bounds.top = Math.max(bounds.top, top);
+      bounds.bottom = Math.min(bounds.bottom, top + node.clientHeight * zoom);
+    }
+  }
   function watch(entry, open) {
     const doc = entry.trigger.ownerDocument;
     let observer = watches.get(doc);
@@ -3178,39 +3207,23 @@ const PersonalDesign = (() => {
           right: (v?.offsetLeft || 0) + (v?.width || innerWidth),
           bottom: (v?.offsetTop || 0) + (v?.height || innerHeight)
         };
-      if (!boundary) return viewport;
-      const r = boundary.getBoundingClientRect();
-      return {
-        left: Math.max(viewport.left, r.left + boundary.clientLeft),
-        top: Math.max(viewport.top, r.top + boundary.clientTop),
-        right: Math.min(viewport.right, r.left + boundary.clientLeft + boundary.clientWidth),
-        bottom: Math.min(viewport.bottom, r.top + boundary.clientTop + boundary.clientHeight)
-      };
+      if (boundary) clip(viewport, boundary);
+      return viewport;
     }
-    function anchorVisible(a) {
-      let left = a.left,
-        right = a.right,
-        top = a.top,
-        bottom = a.bottom;
+    function anchorVisible({ left, right, top, bottom }) {
+      const bounds = { left, right, top, bottom };
+      const clips = /auto|scroll|hidden|clip/;
       for (let node = trigger.parentElement; node && node !== document.body; node = node.parentElement) {
-        const style = getComputedStyle(node),
-          r = node.getBoundingClientRect();
-        if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
-          left = Math.max(left, r.left + node.clientLeft);
-          right = Math.min(right, r.left + node.clientLeft + node.clientWidth);
-        }
-        if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
-          top = Math.max(top, r.top + node.clientTop);
-          bottom = Math.min(bottom, r.top + node.clientTop + node.clientHeight);
-        }
+        const style = getComputedStyle(node);
+        clip(bounds, node, clips.test(style.overflowX), clips.test(style.overflowY));
       }
-      return right > left && bottom > top;
+      return bounds.right > bounds.left && bounds.bottom > bounds.top;
     }
     function measure() {
       frame = null;
       if (!opened) return;
-      const a = trigger.getBoundingClientRect(),
-        b = visibleBounds(),
+      let a = trigger.getBoundingClientRect();
+      const b = visibleBounds(),
         pad = 8;
       if (
         !trigger.getClientRects().length ||
@@ -3223,6 +3236,12 @@ const PersonalDesign = (() => {
       ) {
         state(false, 'anchor-hidden');
         return;
+      }
+      // Popovers keep their CSS zoom even in the top layer. Place and size in panel units.
+      const zoom = zoomOf(panel);
+      if (zoom !== 1) {
+        a = new DOMRect(a.left / zoom, a.top / zoom, a.width / zoom, a.height / zoom);
+        for (const edge of Object.keys(b)) b[edge] /= zoom;
       }
       const availableWidth = Math.max(0, b.right - b.left - pad * 2),
         availableHeight = Math.max(0, b.bottom - b.top - pad * 2);
@@ -3274,8 +3293,8 @@ const PersonalDesign = (() => {
       if (!native) {
         const parent = panel.offsetParent || root,
           r = parent.getBoundingClientRect();
-        left -= r.left + parent.clientLeft - parent.scrollLeft;
-        top -= r.top + parent.clientTop - parent.scrollTop;
+        left -= r.left / zoom + parent.clientLeft - parent.scrollLeft;
+        top -= r.top / zoom + parent.clientTop - parent.scrollTop;
         panel.style.position = 'absolute';
       }
       panel.style.left = left + 'px';
@@ -3569,10 +3588,13 @@ const PersonalDesign = (() => {
     ctx.on(document, 'focusin', e => {
       if (opened && !tip && !root.contains(e.target)) state(false, 'outside-focus');
     });
+    // Fitting can recenter the trigger without changing its own size. Let the stage resize first.
+    const fit = trigger.closest('[data-pds-fit]');
+    const resize = fit ? () => { if (opened) ctx.frame(schedule); } : schedule;
     ctx.on(document, 'scroll', schedule, true);
-    ctx.on(window, 'resize', schedule);
+    ctx.on(window, 'resize', resize);
     if (window.visualViewport) {
-      ctx.on(visualViewport, 'resize', schedule);
+      ctx.on(visualViewport, 'resize', resize);
       ctx.on(visualViewport, 'scroll', schedule);
     }
     if ('ResizeObserver' in window) {
@@ -3580,6 +3602,7 @@ const PersonalDesign = (() => {
       ctx.observe(ro, trigger);
       ctx.observe(ro, panel);
       if (boundary) ctx.observe(ro, boundary);
+      if (fit) ctx.observe(ro, fit);
     }
     const reduced = () => {
       if (PersonalDesign.reduced() && !opened) finish();
@@ -4258,6 +4281,31 @@ const PersonalDesign = (() => {
   });
 })();
 
+/* Measure only the available space. Content can grow beyond the reference and scroll. */
+PersonalDesign.register('fit', '[data-pds-fit]', (area, ctx) => {
+  const size = area.dataset.pdsFit.trim().split(/\s+/);
+  if (area.childElementCount !== 1 || size.length !== 2 ||
+      !size.every(n => /^\d*\.?\d+$/.test(n) && Number.isFinite(+n) && +n > 0) ||
+      !CSS.supports('zoom', '1') || !window.ResizeObserver) return;
+
+  const [width, height] = size.map(Number);
+  area.dataset.pdsFitView = 'flow';
+  area.style.setProperty('--pds-fit-width', width + 'px');
+  area.style.setProperty('--pds-fit-height', height + 'px');
+  ctx.cleanup(() => {
+    delete area.dataset.pdsFitView;
+    area.style.removeProperty('--pds-fit-width');
+    area.style.removeProperty('--pds-fit-height');
+    area.style.removeProperty('--pds-fit-zoom');
+  });
+  ctx.observe(new ResizeObserver(([{ contentRect }]) => {
+    const zoom = Math.min(contentRect.width / width, contentRect.height / height);
+    area.dataset.pdsFitView = zoom >= 1 ? 'fit' : 'flow';
+    if (zoom >= 1) area.style.setProperty('--pds-fit-zoom', zoom);
+    else area.style.removeProperty('--pds-fit-zoom');
+  }), area);
+});
+
 /* Keep the native table. The application owns its records, comparison and rendering. */
 PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) => {
   const buttons = () => [...table.querySelectorAll(':scope > thead > tr > th > button[data-sort]')];
@@ -4349,7 +4397,7 @@ PersonalDesign.register('table', 'table[data-pds-table]', (table, ctx, options) 
 window.PersonalDesign = PersonalDesign;
 /* /pds:js */
 
-const project = Object.freeze({"id": "kedu", "version": "3.0.1", "release": "3.0.1", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}, "palette": {"trend-sales": {"clay": "#a64d2d", "dark": "#e8a17b"}, "trend-orders": {"clay": "#466889", "dark": "#98b8d7"}, "trend-price": {"clay": "#926024", "dark": "#dcba7b"}, "trend-books": {"clay": "#795a7c", "dark": "#c7a5c4"}, "change-up": {"clay": "#a64d2d", "dark": "#e8a17b"}, "change-down": {"clay": "#466889", "dark": "#98b8d7"}, "mix-1": {"clay": "#ad5b39", "dark": "#ce8866"}, "mix-2": {"clay": "#5b7894", "dark": "#7995b2"}, "mix-3": {"clay": "#c38e47", "dark": "#c9a369"}, "mix-4": {"clay": "#8b6b83", "dark": "#aa88a4"}, "mix-5": {"clay": "#ad9886", "dark": "#98816f"}}});
+const project = Object.freeze({"id": "kedu", "version": "3.1.0", "release": "3.1.0", "theme": "clay", "themes": ["clay", "dark"], "materials": ["page-layouts", "button", "field", "table", "effect-01", "effect-05", "effect-08", "effect-09", "effect-18", "effect-41", "effect-47", "effect-62"], "assets": {}, "palette": {"trend-sales": {"clay": "#a64d2d", "dark": "#e8a17b"}, "trend-orders": {"clay": "#466889", "dark": "#98b8d7"}, "trend-price": {"clay": "#926024", "dark": "#dcba7b"}, "trend-books": {"clay": "#795a7c", "dark": "#c7a5c4"}, "change-up": {"clay": "#a64d2d", "dark": "#e8a17b"}, "change-down": {"clay": "#466889", "dark": "#98b8d7"}, "mix-1": {"clay": "#ad5b39", "dark": "#ce8866"}, "mix-2": {"clay": "#5b7894", "dark": "#7995b2"}, "mix-3": {"clay": "#c38e47", "dark": "#c9a369"}, "mix-4": {"clay": "#8b6b83", "dark": "#aa88a4"}, "mix-5": {"clay": "#ad9886", "dark": "#98816f"}}});
 </script>
 <script id="page-behavior">
 (() => {

@@ -253,7 +253,13 @@ def render(system, *, catalog=None, materials=()):
         footer=f'<a data-studio-link href="#project-source">{icon("info")}版本与来源{icon("arrow")}</a>',trusted_html=True)
     def source(ident):
         item=lookup[ident]
-        return disclosure('实现与使用边界','<p><code>'+escape(item['implementation'])+'</code></p><p>'+escape(item['boundary'])+'</p>',ident='reference-source-'+ident,trusted_html=True)
+        detail='<p><code>'+escape(item['implementation'])+'</code></p><p>'+escape(item['boundary'])+'</p>'
+        if ident=='page-layouts':
+            # Show the optional wrapper as copyable text, never a viewport inside the demo.
+            for line in item['example'].splitlines():
+                if line.startswith('<div data-pds-fit='):
+                    detail+='<p><code>'+escape(line)+'</code></p>'
+        return disclosure('实现与使用边界',detail,ident='reference-source-'+ident,trusted_html=True)
     tokens=system['tokens']
     version='v'+system['version']
     sections=[f'''<section data-studio-view id="foundations">

@@ -1,5 +1,6 @@
 // Browser-level contracts shared by the local Chromium and Playwright drivers.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 
@@ -121,6 +122,104 @@ export async function viewChecks(evaluate,name) {
   assert.deepEqual(scaled.cuts,[],'缩放容器不混用局部坐标与视口像素');
   assert.equal(edge.actions[0].state,'partial');
   assert.deepEqual(edge.cuts[0]?.bottomCut,{by:'viewport',px:21});
+}
+
+// The same mounted control must survive both zoom and native reflow.
+export async function fitChecks({evaluate,viewport,click,until},name) {
+  const ref=views.desktop, large=views.qhd, selector='#fit-test [role=switch]';
+  const controls=JSON.parse(execFileSync('python3',['-B','-c',`
+import json,sys
+sys.path.insert(0,'个人设计系统')
+import pds_markup as ui
+print(json.dumps([ui.search_field()+ui.segment([dict(label=v,value=v) for v in '日周'],label='周期'),
+                  ui.select_control(['一','二'],label='选择')+ui.switch('提醒')]))
+`]));
+  const scale=Math.min(large.width/ref.width,large.height/ref.height);
+  const close=(a,b)=>assert(Math.abs(a-b)<1,`整页尺寸 ${a}，预期 ${b}`);
+  await evaluate(async ({name,width,height,controls})=>{
+    const app=await import('/'+name+'/design/index.js');
+    const host=document.createElement('section');
+    host.id='fit-test';
+    host.style.cssText='position:fixed;inset:0;z-index:9999;background:white';
+    host.innerHTML=`<div data-pds-fit="${width} ${height}"><main style="display:flex;flex-wrap:wrap">
+      <div style="flex:1 1 520px;min-height:480px"><span>正文</span>${controls[0]}</div>
+      <div style="flex:1 1 520px;min-height:480px;display:flex;align-items:end;padding:12px">${controls[1]}</div>
+      </main></div><span style="position:absolute;right:0;top:0">工具</span>`;
+    host.querySelector('[type=search]').value='内容';
+    document.body.append(host);
+    app.mount(host);
+  },{name,controls,...ref});
+  const measure=()=>evaluate(async ()=>{
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    const host=document.querySelector('#fit-test'), main=host.querySelector('main');
+    const box=main.getBoundingClientRect(), input=main.querySelector('[role=switch]'), hit=input.getBoundingClientRect();
+    const text=document.createRange();
+    text.selectNodeContents(main.querySelector('span'));
+    return {width:box.width,height:box.height,x:box.x,y:box.y,text:text.getBoundingClientRect().width,
+      hit:hit.height,bottom:innerHeight-hit.bottom,other:host.lastElementChild.getBoundingClientRect().width,
+      wrapped:main.lastElementChild.offsetTop>main.firstElementChild.offsetTop,
+      checked:input.checked,focused:document.activeElement===input};
+  });
+  try {
+    const base=await measure();
+    close(base.width,ref.width);
+    close(base.height,ref.height);
+    await viewport(large);
+    const big=await measure();
+    for(const k of ['width','height','text','hit','bottom']) close(big[k],base[k]*scale);
+    close(big.x,(large.width-big.width)/2);
+    close(big.y,(large.height-big.height)/2);
+    close(big.other,base.other);
+    assert(!big.wrapped && await evaluate(visible,selector),'放大后底部控件应完整可点');
+    const reports=await evaluate(async name=>{
+      const {PersonalDesign:api}=await import('/'+name+'/design/index.js');
+      const host=document.querySelector('#fit-test'), track=host.querySelector('.pds-switch-track');
+      const field=host.querySelector('select');
+      const check=()=>api.checkGeometry(host,['U28','U32','U33','U34','U35']);
+      const original=check();
+      track.style.width='12px';
+      field.style.height='60px';
+      const broken=check().issues;
+      field.style.removeProperty('height');
+      track.style.removeProperty('width');
+      return {original,broken};
+    },name);
+    assert.deepEqual(reports.original.issues,[]);
+    assert.deepEqual(reports.original.matched.sort(),['U28','U32','U33','U34','U35']);
+    for(const id of ['U32','U33']) assert(reports.broken.some(i=>i.id===id),id+' 放大后仍须识别尺寸错误');
+    await click('#fit-test select');
+    await until(()=>evaluate(()=>{
+      const menu=document.querySelector('#fit-test [role=listbox]');
+      if (!menu || menu.hidden || menu.getAnimations().length) return false;
+      const r=menu.getBoundingClientRect(), t=document.querySelector('#fit-test select').getBoundingClientRect();
+      return Math.abs(r.left-t.left)<1 && r.bottom<=t.top && r.top>=0;
+    }),'08 放大后菜单对齐底部选择框');
+    await click('#fit-test [role=option]:last-child');
+    assert.equal(await evaluate(()=>document.querySelector('#fit-test select').selectedIndex),1);
+    await click(selector);
+    await evaluate(s=>document.querySelector(s).focus(),selector);
+    await viewport(views.split);
+    const split=await measure();
+    close(split.text,base.text);
+    close(split.hit,base.hit);
+    assert.deepEqual([split.wrapped,split.checked,split.focused],[true,true,true],'分屏时按原布局换行，保留选中与焦点');
+    await reach({evaluate,until},selector);
+    await click(selector);
+    assert(!await evaluate(s=>document.querySelector(s).checked,selector),'滚动后可再次操作');
+    await viewport(large);
+    // Width alone is sufficient here, height isn't. The window itself does not change.
+    await evaluate(()=>document.querySelector('#fit-test>div').style.height='50%');
+    close((await measure()).hit,base.hit);
+    await evaluate(()=>document.querySelector('#fit-test>div').style.removeProperty('height'));
+    close((await measure()).hit,big.hit);
+    await evaluate(async name=>(await import('/'+name+'/design/index.js')).destroy(document.querySelector('#fit-test')),name);
+    const native=await measure();
+    close(native.hit,base.hit);
+    close(native.width,large.width);
+  } finally {
+    await evaluate(()=>document.querySelector('#fit-test').remove());
+    await viewport();
+  }
 }
 
 async function ticketExportAfterDetail({action,filter=''}) {

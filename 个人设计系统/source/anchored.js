@@ -2,6 +2,26 @@
 (() => {
   const stack = [],
     watches = new WeakMap();
+  function zoomOf(node) {
+    if (node.currentCSSZoom) return node.currentCSSZoom;
+    const content = node.closest('[data-pds-fit-view=fit] > :only-child');
+    return content ? parseFloat(getComputedStyle(content).zoom) || 1 : 1;
+  }
+  // Client sizes are local CSS pixels. Intersect clipping boxes in viewport pixels.
+  function clip(bounds, node, x = true, y = true) {
+    if (!x && !y) return;
+    const r = node.getBoundingClientRect(), zoom = zoomOf(node);
+    if (x) {
+      const left = r.left + node.clientLeft * zoom;
+      bounds.left = Math.max(bounds.left, left);
+      bounds.right = Math.min(bounds.right, left + node.clientWidth * zoom);
+    }
+    if (y) {
+      const top = r.top + node.clientTop * zoom;
+      bounds.top = Math.max(bounds.top, top);
+      bounds.bottom = Math.min(bounds.bottom, top + node.clientHeight * zoom);
+    }
+  }
   function watch(entry, open) {
     const doc = entry.trigger.ownerDocument;
     let observer = watches.get(doc);
@@ -234,39 +254,23 @@
           right: (v?.offsetLeft || 0) + (v?.width || innerWidth),
           bottom: (v?.offsetTop || 0) + (v?.height || innerHeight)
         };
-      if (!boundary) return viewport;
-      const r = boundary.getBoundingClientRect();
-      return {
-        left: Math.max(viewport.left, r.left + boundary.clientLeft),
-        top: Math.max(viewport.top, r.top + boundary.clientTop),
-        right: Math.min(viewport.right, r.left + boundary.clientLeft + boundary.clientWidth),
-        bottom: Math.min(viewport.bottom, r.top + boundary.clientTop + boundary.clientHeight)
-      };
+      if (boundary) clip(viewport, boundary);
+      return viewport;
     }
-    function anchorVisible(a) {
-      let left = a.left,
-        right = a.right,
-        top = a.top,
-        bottom = a.bottom;
+    function anchorVisible({ left, right, top, bottom }) {
+      const bounds = { left, right, top, bottom };
+      const clips = /auto|scroll|hidden|clip/;
       for (let node = trigger.parentElement; node && node !== document.body; node = node.parentElement) {
-        const style = getComputedStyle(node),
-          r = node.getBoundingClientRect();
-        if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
-          left = Math.max(left, r.left + node.clientLeft);
-          right = Math.min(right, r.left + node.clientLeft + node.clientWidth);
-        }
-        if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
-          top = Math.max(top, r.top + node.clientTop);
-          bottom = Math.min(bottom, r.top + node.clientTop + node.clientHeight);
-        }
+        const style = getComputedStyle(node);
+        clip(bounds, node, clips.test(style.overflowX), clips.test(style.overflowY));
       }
-      return right > left && bottom > top;
+      return bounds.right > bounds.left && bounds.bottom > bounds.top;
     }
     function measure() {
       frame = null;
       if (!opened) return;
-      const a = trigger.getBoundingClientRect(),
-        b = visibleBounds(),
+      let a = trigger.getBoundingClientRect();
+      const b = visibleBounds(),
         pad = 8;
       if (
         !trigger.getClientRects().length ||
@@ -279,6 +283,12 @@
       ) {
         state(false, 'anchor-hidden');
         return;
+      }
+      // Popovers keep their CSS zoom even in the top layer. Place and size in panel units.
+      const zoom = zoomOf(panel);
+      if (zoom !== 1) {
+        a = new DOMRect(a.left / zoom, a.top / zoom, a.width / zoom, a.height / zoom);
+        for (const edge of Object.keys(b)) b[edge] /= zoom;
       }
       const availableWidth = Math.max(0, b.right - b.left - pad * 2),
         availableHeight = Math.max(0, b.bottom - b.top - pad * 2);
@@ -330,8 +340,8 @@
       if (!native) {
         const parent = panel.offsetParent || root,
           r = parent.getBoundingClientRect();
-        left -= r.left + parent.clientLeft - parent.scrollLeft;
-        top -= r.top + parent.clientTop - parent.scrollTop;
+        left -= r.left / zoom + parent.clientLeft - parent.scrollLeft;
+        top -= r.top / zoom + parent.clientTop - parent.scrollTop;
         panel.style.position = 'absolute';
       }
       panel.style.left = left + 'px';
@@ -625,10 +635,13 @@
     ctx.on(document, 'focusin', e => {
       if (opened && !tip && !root.contains(e.target)) state(false, 'outside-focus');
     });
+    // Fitting can recenter the trigger without changing its own size. Let the stage resize first.
+    const fit = trigger.closest('[data-pds-fit]');
+    const resize = fit ? () => { if (opened) ctx.frame(schedule); } : schedule;
     ctx.on(document, 'scroll', schedule, true);
-    ctx.on(window, 'resize', schedule);
+    ctx.on(window, 'resize', resize);
     if (window.visualViewport) {
-      ctx.on(visualViewport, 'resize', schedule);
+      ctx.on(visualViewport, 'resize', resize);
       ctx.on(visualViewport, 'scroll', schedule);
     }
     if ('ResizeObserver' in window) {
@@ -636,6 +649,7 @@
       ctx.observe(ro, trigger);
       ctx.observe(ro, panel);
       if (boundary) ctx.observe(ro, boundary);
+      if (fit) ctx.observe(ro, fit);
     }
     const reduced = () => {
       if (PersonalDesign.reduced() && !opened) finish();

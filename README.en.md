@@ -1,13 +1,11 @@
-# Common Tone 同调 · 3.0.1
+# Common Tone 同调 · 3.1.0
 
-Common Tone is an open-source design system for building desktop web apps in Chinese. It pairs working examples with a toolkit your coding agent can search by task. The code you choose lives in your project, so the finished app runs without the toolkit.
+Common Tone is an open-source design system for desktop web apps in Chinese. Choose design guidance, controls and interactions as needed. The code stays in your project, so the app runs independently.
 
-**3.0.1 single-design trial, unpublished.** Give your agent the local ZIP or folder and your task. It starts with [AGENTS.md](AGENTS.md) and uses `brief --compose` for open briefs.
+**Local build, not yet released.** Give your coding agent the task, source material and local ZIP or folder in your current chat. It reads [AGENTS.md](AGENTS.md) first and uses `brief --compose` for open briefs.
 
 <!-- pds:source -->
-In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html), watch the line in quotation marks when the scrolling stops. As the sidebar closes, the text reflows but that sentence stays at the top of the page.
-
-[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
+[Live examples (public version)](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
 
 [![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
@@ -17,18 +15,16 @@ In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页�
 Use **Python 3.10 or later**. Keep the hidden `.agents` and `.workbuddy` folders when unzipping. Run commands from `Personal-Design-System/`. On Windows, substitute `py -3` for `python3`.
 
 <!-- pds:demo -->
-When an inventory item fails to sync, finding it can take longer than retrying it. This demo keeps only failed items checked. It opens in Chinese, so the instructions include the labels you’ll see on screen.
+The inventory keeps only failed items checked for retry. The interface is in Chinese.
 
 **With a coding agent**
 
-Paste this prompt into your current chat with a coding agent that can work with local files. Include the path to the toolkit ZIP or extracted folder. No plugin or separate API setup is required.
+Send this prompt and the toolkit path to an agent with local file access. No plugin or extra API setup is needed.
 
 ```text
-Use the local Common Tone toolkit to generate the equipment inventory demo for offline use.
-If you need to unzip it, keep the .agents and .workbuddy folders intact.
-
-Read AGENTS.md in the toolkit root. Run pds.py example ledger with a new
-output folder and open the resulting index.html in a browser.
+Use Common Tone to build the offline inventory demo. Keep .agents and .workbuddy when unzipping.
+Read AGENTS.md in the toolkit root. Run pds.py example ledger in the toolkit
+with a new output folder. Open the resulting index.html in a browser.
 
 Select ZC-205 and ZC-207. Click 确认盘点 (Confirm count), wait for the
 microphone to time out, then click 重试失败项 (Retry failed items).
@@ -41,7 +37,7 @@ Verify that only ZC-205 was submitted twice. Give me the full path to index.html
 The local toolkit is ready to use. For a checkout or [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
 <!-- /pds:source -->
 
-The command creates `demo` one level up. If that folder already exists, even if it’s empty, choose a different path such as `../demo-2`.
+If `../demo` already exists, choose a new path such as `../demo-2`.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo
@@ -161,13 +157,13 @@ Use the layer list on the left to change the stacking order. The tools on the ri
 
 **Design guidance** needs no project setup. Use the catalog, [handbook](个人设计系统/手册.md) or [design notes](个人设计系统/经验与纠错.md).
 
-For an open brief, the lead agent reads the task and materials before choosing a direction.
+For an open brief, the agent reads the task and materials, then runs this before deciding on a layout.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-The lead uses `brief --commission` to prepare one full-page assignment. A fresh agent builds it if permitted. Otherwise the lead builds it. Either way, the lead tests and refines the same page. For a fixed direction, local edit or simple task, use `brief --list` or `brief --pick ID` directly.
+The agent combines its idea and your task in one full-page brief with `brief --commission`. It delegates to a fresh agent if allowed or builds the page itself, then reviews, tests and delivers that same page. For a fixed direction, local edit or simple task, go straight to `brief --list` or `brief --pick ID`.
 
 <!-- pds:tutorial -->
 Explore layout effects with `brief --list 空间动效`, e.g. `brief --list 对照` (comparison). Use `brief --list 动效` for eight scenarios or `brief --list 浏览图片` for image browsing.
@@ -286,7 +282,9 @@ For React or Vue, see [mounting and cleanup](个人设计系统/材料采用.md#
 
 The interface uses 14px type by default. For a page of prose, we choose the type size and line spacing to suit the width of the text column.
 
-For a detailed table of contents, start with a left sidebar that takes up 18% of the window. We cap its default width at 320px so the extra space goes to the article or table. You can still drag the inner edge of a sidebar or drawer to resize it. If you only need to read one long title, hover over it or give it keyboard focus to reveal the rest.
+On larger screens, [scale a group proportionally](个人设计系统/页面接入与交互.md#项目与布局) to preserve its composition, or reflow the layout to show more rows.
+
+For a detailed table of contents, start at 18% of the window width. The sidebar defaults to a 320px cap, leaving more room for text or tables. Drag the edge to resize a sidebar or drawer. Hover or focus a long title to read it in full.
 
 **The space around a corner**
 

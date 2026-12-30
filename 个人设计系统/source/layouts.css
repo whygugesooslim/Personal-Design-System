@@ -1,4 +1,13 @@
 .pds-page-root{margin:0}
+/* Keep scrollbars inside the content so they cannot change the width used to decide whether it fits. */
+@media screen{
+  :where([data-pds-fit-view]){height:100vh;height:100dvh;max-height:100%;min-width:0;min-height:0}
+  :where([data-pds-fit-view])>:where(:only-child){max-height:100%;overflow:auto}
+  :where([data-pds-fit-view=fit]){display:flex;flex-direction:column}
+  [data-pds-fit-view=fit]>:only-child{
+    flex:none;margin:auto;width:var(--pds-fit-width);min-height:var(--pds-fit-height);zoom:var(--pds-fit-zoom)
+  }
+}
 .pds-page{width:100%;max-width:var(--pds-page);margin-inline:auto;padding:var(--pds-space-12) var(--pds-gutter)}
 .pds-page>h1,.pds-page-header h1{font-size:var(--pds-display-small);line-height:1.5;margin:var(--pds-space-6) 0 var(--pds-space-3)}
 .pds-page-nav{display:flex;gap:var(--pds-space-4);flex-wrap:wrap}

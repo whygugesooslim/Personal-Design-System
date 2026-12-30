@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { format, pathToFileURL } from 'node:url';
-import { views, serveFiles, measureColumns, viewChecks, ticketExportChecks } from './browser-workflows.mjs';
+import { views, serveFiles, measureColumns, viewChecks, fitChecks, ticketExportChecks } from './browser-workflows.mjs';
 import { reactFixture, exerciseHost } from './host-fixture.mjs';
 import { exampleChecks } from './example-checks.mjs';
 
@@ -26,7 +26,7 @@ function fixtures() {
   files.set('/tickets.html',{type:'text/html',data:fs.readFileSync('整页样板/02_维修工单/index.html')});
   const cli=(...args)=>execFileSync('python3',['-B','.agents/skills/personal-frontend/scripts/pds.py',...args]);
   const root=path.join(tmp,'layout');
-  cli('init',root,'--id','layout','--materials','page-layouts,button,55');
+  cli('init',root,'--id','layout','--materials','page-layouts,button,field,switch,segment,08,55');
   const {example}=JSON.parse(cli('describe','page-layouts','--example'));
   for (const [name,type] of [['index.js','text/javascript'],['index.css','text/css'],['icons.svg','image/svg+xml']])
     files.set('/layout/design/'+name,{type,data:fs.readFileSync(path.join(root,'design',name))});
@@ -70,6 +70,7 @@ async function exercise(engine,origin) {
     const widths=await evaluate(measureColumns,'layout');
     console.log('  U39',widths.join(' '));
     await viewChecks(evaluate,'layout');
+    await fitChecks({evaluate,viewport,until,click:s=>page.locator(s).click()},'layout');
     await page.goto(origin+'/index.html');
     await exerciseHost({evaluate,until,click:s=>page.locator(s).click(),key:k=>page.keyboard.press(k),
       insert:text=>page.keyboard.insertText(text)},false);
