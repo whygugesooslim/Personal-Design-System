@@ -57,14 +57,14 @@ def _environment():
     return next(iter(hints.items())) if len(hints) == 1 else ('native', '')
 
 
-def selection_guidance():
+def author_check():
     root = Path(__file__).resolve().parents[1]
     guide = inside(root, root/'AGENTS.md').read_text(encoding='utf-8')
-    return marked(guide, 'selection')[1].strip()
+    return marked(guide, 'author-check')[1].strip()
 
 
 def page_guidance():
-    return '画面成形后，看主体本身和最抢眼的其他内容哪个先入眼。几项并重时，看有没有一项意外突出。' + selection_guidance()
+    return '画面成形后，看主体本身和最抢眼的其他内容哪个先入眼。几项并重时，看有没有一项意外突出。'
 
 
 def add_check_options(parser):

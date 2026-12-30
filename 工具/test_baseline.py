@@ -968,9 +968,9 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertIn('data-pds-table', table['example'])
 
     def test_compose(self):
-        from pds_session import selection_guidance
+        from pds_session import author_check
         first = json.loads(cli('brief', '--compose'))
-        self.assertNotIn(selection_guidance(), str(first))
+        self.assertNotIn(author_check(), str(first))
         self.assertTrue(first['method'].strip())
         self.assertIn('--commission', first['next'])
         self.assertNotIn('page-layouts', str(first))
@@ -986,7 +986,7 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertTrue({'method', 'request'}.isdisjoint(other))
 
     def test_commission(self):
-        from pds_session import selection_guidance
+        from pds_session import author_check
         fields = dict(idea='围绕“初稿”与“改稿”的差异组织阅读。\n保留读者定位的那一句。',
                       task='读完 "A&B" 后可以返回原处。\n只读 C:\\资料 甲\\正文.txt，使用 ../工具包，仅写 ../交付。')
         source = json.dumps(fields, ensure_ascii=False)
@@ -1000,8 +1000,11 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertLess(result['request'].index(fields['idea']), result['request'].index(fields['task']))
         self.assertLess(result['request'].index(fields['task']), result['request'].index('page-layouts'))
         self.assertIn('data-pds-fit', result['request'])
-        self.assertEqual(result['request'].count(selection_guidance()), 1)
-        self.assertNotIn(selection_guidance(), result['next'])
+        check = author_check()
+        self.assertEqual(result['request'].count(check), 1)
+        self.assertLess(result['request'].index('完整视口'), result['request'].index(check))
+        self.assertNotIn('<!-- pds:', result['request'])
+        self.assertNotIn(check, result['next'])
         self.assertTrue(result['next'].strip())
         self.assertEqual(set(result), {'request', 'next'})
         for bad in ('', '{', '[]', '{}', '{"task":"原题"}', '{"idea":"构思"}', '{"idea":1,"task":"原题"}',
@@ -1014,28 +1017,35 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
     def test_knowledge_queries(self):
         from pds_knowledge import validate
         from pds_local import marked
-        from pds_session import page_guidance
+        from pds_session import author_check, page_guidance
 
         # 旧整页入口共用根指引。普通检索和分组取材不能触发整页复核。
         guide = read(ROOT/'AGENTS.md')
-        note = marked(guide, 'brief')[1].strip()
-        selection = marked(marked(guide, 'rules')[1], 'selection')[1].strip()
-        self.assertNotIn(selection, str(query('review')))
+        note = marked(marked(guide, 'rules')[1], 'brief')[1]
+        before, body, after = marked(note, 'author-check')
+        check = author_check()
+        self.assertEqual(guide.count(check), 1)
+        self.assertEqual(body.strip(), check)
+        self.assertNotIn(check, str(query('review')))
         for args in [(), ('整页',), ('样板 刻度',)]:
             rules = query('brief', *args)['rules']
-            self.assertEqual(rules, [note+'\n\n'+selection])
-            self.assertEqual(rules[0].count(selection), 1)
+            self.assertEqual(rules, [(before + body + after).strip()])
+            self.assertEqual(rules[0].count(check), 1)
             self.assertNotIn('<!-- pds:', rules[0])
         for term in ('按钮', '工单列表', '整页中的按钮'):
-            self.assertEqual(query('brief', term)['rules'], [])
+            local = query('brief', term)
+            self.assertEqual(local['rules'], [])
+            self.assertNotIn(check, str(local))
 
         menu = query('brief', '--list')
         self.assertNotIn('data-pds-fit', str(menu))
         self.assertEqual(menu['visual'], page_guidance())
-        self.assertEqual(menu['visual'].count(selection), 1)
+        self.assertNotIn(check, str(menu))
         self.assertEqual(query('brief', '--list', '整页'), menu)
         for group in ('构图', '创作', '控件'):
-            self.assertNotIn('visual', query('brief', '--list', group))
+            options = query('brief', '--list', group)
+            self.assertNotIn('visual', options)
+            self.assertNotIn(check, str(options))
         layout, = query('brief', '--pick', 'page-layouts')['picks']
         self.assertIn('data-pds-fit', layout['text'])
         self.assertCountEqual(menu['groups'], ['创作', '任务', '空间动效', '细节', '控件', '组合', '动效'])
@@ -1052,6 +1062,7 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertTrue(row['text'].strip())
             self.assertNotIn(row['text'], str(menu))
         self.assertNotIn('visual', picked)
+        self.assertNotIn(check, str(picked))
         comparison, grid = query('brief', '--pick', '并列比较', '便当盒网格', '12')['picks']
         self.assertNotEqual(comparison.get('material'), 'effect-12')
         self.assertEqual(grid['material'], 'effect-12')

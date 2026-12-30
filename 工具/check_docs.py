@@ -100,7 +100,7 @@ def check_documents(files, *, shipped=False, root=ROOT):
             version=release['version']
             require(f'/releases/download/v{version}/Personal-Design-System-{version}.zip)' in text[root/name],
                     f'{name} 下载链接与构建版本不符')
-    for section in ('rules', 'brief', 'selection'):
+    for section in ('rules', 'brief', 'author-check'):
         marked(text[root/'AGENTS.md'], section)
     skills = [text[root/key] for key in ENTRIES if key.endswith('SKILL.md')]
     require(len(set(skills))==1,'请同步两个宿主的 SKILL.md')

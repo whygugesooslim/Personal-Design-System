@@ -229,7 +229,8 @@ def brief(query, items, system, catalog, release, project):
     rules = []
     if code in ('', '整页') or sample:
         guide = (LIBRARY/'AGENTS.md').read_text(encoding='utf-8')
-        rules.append('\n\n'.join(marked(guide, key)[1].strip() for key in ('brief', 'selection')))
+        note = marked(guide, 'brief')[1]
+        rules.append(''.join(marked(note, 'author-check')).strip())
     if sample and sample[1] in catalog['covers']:
         image = catalog['covers'][sample[1]]
         data = dict(release, rules=rules, materials=[], review={}, business={}, retest={})
@@ -346,8 +347,8 @@ def commission():
         '放大窗口后要一眼看全同一组并保持构图，就在宽高都够时等比放大整组（可用 page-layouts 的 data-pds-fit）。'
         '要多看几项或扩大操作区，就重排。控制长文行长，保留用户选的密度。窗口窄时保留字号，重排或滚动。\n'
         '用真实内容做出整页。首次打开、翻页、切换或程序定位后，让当下要读完的内容和必要操作完整可见。'
-        f'{pds_session.selection_guidance()}\n'
-        '看完整视口，亲自操作，修正后复看。保留代码，交回可运行入口。不再出题、转委托或派审。'),
+        f'看完整视口，亲自操作。{pds_session.author_check()}\n'
+        '修正后复看。保留代码，交回可运行入口。不再出题、转委托或派审。'),
         next=('任务和宿主允许时，只把 request 作为首条消息交给一位空白上下文的创作者。等候时核对事实，先别分区。无法委派就自己按 request 做完。'
               '按正常尺寸看完整视口，亲手操作一次。对照原题判断委托在布局或使用中解决了什么。若只剩装饰，修正或舍去。要突出主体却先看到衬底或辅助图形，就重排再看。'
               '自改复看后运行 review，另请未参与的助手在空白上下文中凭原图和中性需求复核一次。核实回答，亲自试走下一步。'
