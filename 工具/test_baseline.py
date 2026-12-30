@@ -24,9 +24,9 @@ OUTPUTS = {'design/'+name for name in ('index.css', 'index.js', 'index.d.ts', 'i
 sys.path.insert(0, str(SYSTEM))
 
 
-def cli(*args, library=ROOT, script=CLI, reject=None):
+def cli(*args, library=ROOT, script=CLI, reject=None, stdin=None):
     result = subprocess.run([sys.executable, '-S', '-B', script, *args], cwd=library,
-                            capture_output=True, text=True, encoding='utf-8')
+                            input=stdin, capture_output=True, text=True, encoding='utf-8')
     if reject is None and not result.returncode:
         return result.stdout
     if reject and result.returncode in (1, 2) and not result.stdout:
@@ -173,6 +173,7 @@ class Baseline(unittest.TestCase):
         brief = query('brief', '--list', '--project', self.app)
         self.assertEqual(brief['theme'], 'dark')
         self.assertEqual(brief['colors']['accent'], palette['accent']['dark'])
+        self.assertEqual(snapshot(self.app), after)
         for role, colors in palette.items():
             for color in colors.values():
                 self.assertIn(f'--pds-{role}:{color};', css)
@@ -962,6 +963,41 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertIn('pds-columns', layout['example'])
         self.assertIn('data-pds-table', table['example'])
 
+    def test_compose(self):
+        first = json.loads(cli('brief', '--compose'))
+        self.assertTrue(first['method'].strip())
+        self.assertIn('--commission', first['next'])
+        self.assertEqual(set(first), {'method', 'next'})
+        for args in [('--compose', 'A'), ('--compose', '--compose'), ('--compose', '--list'),
+                     ('--compose', '--commission'), ('--commission', '--commission'),
+                     ('--commission', '--pick', 'button'), ('按钮', '--commission')]:
+            with self.subTest(args=args):
+                cli('brief', *args, stdin='', reject='invalid-argument')
+        for other in (query('brief', '--list'), query('brief', '--pick', 'button'),
+                      query('brief', '按钮'), query('describe', 'button'), query('review')):
+            self.assertTrue({'method', 'request'}.isdisjoint(other))
+
+    def test_commission(self):
+        fields = dict(idea='围绕“初稿”与“改稿”的差异组织阅读。\n保留读者定位的那一句。',
+                      task='读完 "A&B" 后可以返回原处。\n只读 C:\\资料 甲\\正文.txt，使用 ../工具包，仅写 ../交付。')
+        source = json.dumps(fields, ensure_ascii=False)
+        result = json.loads(cli('brief', '--commission', stdin=source))
+        self.app.mkdir()
+        (self.app/'DESIGN.md').write_text('仅保留在项目内的说明', encoding='utf-8')
+        self.assertEqual(json.loads(self.project('brief', '--commission', stdin=source)), result)
+        for value in fields.values():
+            self.assertEqual(result['request'].count(value), 1)
+            self.assertNotIn(value, result['next'])
+        self.assertLess(result['request'].index(fields['idea']), result['request'].index(fields['task']))
+        self.assertTrue(result['next'].strip())
+        self.assertEqual(set(result), {'request', 'next'})
+        for bad in ('', '{', '[]', '{}', '{"task":"原题"}', '{"idea":"构思"}', '{"idea":1,"task":"原题"}',
+                    '{"idea":"甲","task":"  "}', '{"idea":"  ","task":"原题"}',
+                    '{"idea":"甲","task":"原题","answers":"勿外传"}', '{"idea":"甲","idea":"乙","task":"原题"}'):
+            with self.subTest(bad=bad):
+                message = cli('brief', '--commission', stdin=bad, reject='invalid-input-or-dependency')
+                self.assertIn('--commission', message)
+
     def test_knowledge_queries(self):
         from pds_knowledge import validate
         from pds_local import marked
@@ -1041,6 +1077,7 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
 
     def test_offline_kit(self):
         from check_docs import delivery_archive, delivery_entries, delivery_guides, inventory, package_current, target
+        from pds_local import marked
 
         version = json.loads(read(DIST/'release.json'))['version']
         self.assertEqual(target().name, f'Personal-Design-System-{version}.zip')
@@ -1054,11 +1091,30 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         kit = self.root/'Personal-Design-System'
         self.assertFalse((kit/SYSTEM.name/'build.py').exists())
         self.assertFalse((kit/SYSTEM.name/'source').exists())
-        guide = read(kit/'README.md')
-        self.assertIn('py -3', guide)
-        self.assertIn('python3 -B', guide)
-        for args in [('U33',), ('整页',), ('--list',), ('--list', '构图'), ('--pick', '总量与构成', 'select', '批量选择')]:
+        for suffix in ('.md', '.en.md'):
+            name, tutorial = 'README'+suffix, 'TUTORIAL'+suffix
+            with self.subTest(guide=name):
+                guide, lessons = read(kit/name), read(kit/tutorial)
+                self.assertIn('py -3', guide)
+                self.assertIn('python3 -B '+CLI+' brief --compose', guide)
+                self.assertIn('](AGENTS.md)', guide)
+                self.assertIn(f']({tutorial})', guide)
+                self.assertIn(f']({tutorial}#', guide)
+                self.assertIn(f']({name})', lessons)
+                for example in ('example ledger', '<details>', 'brief "工单列表" --compact',
+                                'build --project ../my-project --add select', 'inline --project ../my-project'):
+                    self.assertNotIn(example, guide)
+                    self.assertIn(example, lessons)
+                # Keep every localized project example without bringing source-only sections along.
+                original = marked(read(ROOT/name), 'tutorial')[1]
+                self.assertEqual(re.findall(r'<summary>.*?</summary>', lessons),
+                                 re.findall(r'<summary>.*?</summary>', original))
+        for args in [('U33',), ('整页',), ('--compose',),
+                     ('--list',), ('--list', '构图'), ('--pick', '总量与构成', 'select', '批量选择')]:
             self.assertEqual(cli('brief', *args, library=kit, script=WORKBUDDY), cli('brief', *args))
+        source = json.dumps(dict(idea='让通读与对照发生在同一位置', task='只读原稿，写入新目录'), ensure_ascii=False)
+        self.assertEqual(cli('brief', '--commission', library=kit, script=WORKBUDDY, stdin=source),
+                         cli('brief', '--commission', stdin=source))
         self.init('button', library=kit)
         self.assert_delivery()
         examples = json.loads(cli('example', library=kit))['examples']

@@ -4,7 +4,7 @@
 
 有些细节要放回具体的页面里才看得出用意。譬如读到一半收起目录，正文会随着栏宽的变化重新排版。我们希望读者能接着刚才那一段往下读，不必停下来重新找位置。
 
-**本地交付版，尚未公开发布。** 请用随附的 `Personal-Design-System-3.0.1.zip`。线上示例和下载可能仍是旧版。
+**3.0.1 单稿创作试用版，未公开发布。** 把本地 ZIP 或解压目录和任务交给助手即可。助手先读根目录的 [AGENTS.md](AGENTS.md)，自由构图用 `brief --compose`。
 
 <!-- pds:source -->
 [在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.0.1/Personal-Design-System-3.0.1.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
@@ -14,9 +14,10 @@
 
 ## 快速开始
 
-一次盘点几十台设备，最费事的有时是回到列表里找出那一两条没能同步的记录。台账会替你保留这些记录的勾选状态，重试时就省去了这一步。
+工具包使用 Python 3.10 或更高版本。解压时保留 `.agents` 和 `.workbuddy` 两个隐藏目录。在 `Personal-Design-System` 目录运行命令，Windows 用 `py -3` 代替 `python3`。
 
-生成这份模拟台账需要 Python 3.10 或更高版本。
+<!-- pds:demo -->
+一次盘点几十台设备，最费事的有时是回到列表里找出那一两条没能同步的记录。台账会替你保留这些记录的勾选状态，重试时就省去了这一步。
 
 **交给 AI 编程助手**
 
@@ -35,8 +36,6 @@
 <!-- pds:source -->
 下文以本地工具包为例。若使用的是仓库源码，请先[从源码构建](#从源码构建)。
 <!-- /pds:source -->
-
-解压工具包时请保留 `.agents` 和 `.workbuddy` 两个隐藏目录。以下命令都在 `Personal-Design-System` 目录中运行，Windows 用户请将 `python3` 换成 `py -3`。
 
 命令会新建 `../demo`。若已存在，请换个名字，例如 `../demo-2`。
 
@@ -59,6 +58,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 | 合同审批 | `approval ../approval` |
 | 长文校对 | `proofread ../proofread` |
 | 播出编排 | `reorder ../reorder` |
+<!-- /pds:demo -->
 
 <!-- pds:source -->
 ## 同一个控件的三种用法
@@ -175,30 +175,32 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 ## 接入自己的项目
 
-**只借鉴设计**，可以读[设计手册](个人设计系统/手册.md)和[经验与纠错](个人设计系统/经验与纠错.md)，也可以让助手从目录里挑出适用的经验，无须初始化项目。
+**只借鉴设计**无需初始化项目。可按需查询或读[设计手册](个人设计系统/手册.md)和[经验与纠错](个人设计系统/经验与纠错.md)。
 
-做书店月报时，店长想先知道本月卖了多少钱，再看各类书占多少。想好怎样让人一眼认出销售额，再按需取材。`brief --list` 默认列出五个构图选项。`--pick` 可只取“总量与构成”，也可跨组多选。
+自由构图时，主作者读过原题和材料，再用这条命令构思。
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-定布局前用 `brief --list 空间动效` 看分组。例如，`brief --list 对照` 区分临时查看另一层内容和停下来比较两个版本。具体操作可从 `brief --list 动效` 的八个场景中选，也可直接查 `brief --list 浏览图片`。
+主作者用 `brief --commission` 组装一份整页委托。条件允许时交给一位新助手实现，否则自己完成。主作者接手同稿，试用、修改后交付。已有方向、局部修改或简单任务直接用 `brief --list` 或 `brief --pick 标识` 取材。
 
-**接手已有项目**时，先读项目里的 `DESIGN.md` 和 `design/project.json`（如果有）。用 `inspect --project ../my-project` 查找组件定义和调用处。例如给列表补搜索框时，可以沿用助手上次为同类列表写的搜索框。
+<!-- pds:tutorial -->
+定布局前可查 `brief --list 空间动效`，如 `brief --list 对照`。具体操作用 `brief --list 动效` 看八种场景，或直查 `brief --list 浏览图片`。
 
-需要新控件时，按[接入指南](个人设计系统/材料采用.md#新项目接入)把所需代码放进项目。移走工具包后，应用仍能独立运行。也可以按关键词查找控件、布局建议和复查事项。
+**接手已有项目**先读 `DESIGN.md` 和 `design/project.json`（若有），用 `inspect --project ../my-project` 查组件定义和调用处，复用同类控件，包括自创组件。
+
+按关键词查控件、布局建议和复查事项。新控件按[接入指南](个人设计系统/材料采用.md#新项目接入)复制到项目，脱离工具包运行。
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
 ```
 
-用 `brief U33` 可以查到开关尺寸的来由。要区分单选下拉框和操作菜单，用 `describe select dropdown --summary` 对照两者的用途。
+用 `brief U33` 查开关尺寸的来由，`describe select dropdown --summary` 对照单选下拉框和操作菜单。
 
-**看整页效果**时，让助手按正常尺寸看完整视口。月报里，第一眼读到哪个数？最醒目的图形把视线引向哪里？若几家门店同等重要，有没有一家意外突出？首次打开、翻页和切换视图后，看看窗口下沿是否截断了一组数据。短结果尽量看全，长内容自然滚动。
+**看整页效果**时，按正常尺寸看完整视口。第一眼看到了什么？并重的内容有没有一项意外突出？首次打开、翻页和切换后检查上下沿，短结果尽量看全，长内容自然滚动。
 
-助手调整后复看，细化前记下自己的观察。若支持独立复核，只把同一张截图和任务要求交给另一位助手看一次，再对照意见。工具包不会自行委派。未做独立复核时，请在交付时说明。
+助手自改复看后，只传原图和中性需求，请独立助手读图、指出下一步。原作者核实回答，亲自走这一步。工具包不会自行委派，缺少独立复核时在交付中说明。
 
 <details>
 <summary>新建设备点检页面</summary>
@@ -360,6 +362,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py check --project ../my
 | 界面细节 | 6 | 图片悬停放大（68）、前后对比（69）、下拉刷新（70）、吸底操作条（72） |
 
 </details>
+<!-- /pds:tutorial -->
 
 <!-- pds:source -->
 <a id="从源码构建" name="从源码构建"></a>

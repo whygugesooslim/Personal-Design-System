@@ -77,6 +77,7 @@ class SessionTests(unittest.TestCase):
         local = self.check()
         self.assertNotIn('visual', local)
         self.assertNotIn(VISUAL_NOTE, local['remaining'])
+        self.assertNotIn('读图回答', local['remaining'])
         self.assertIn('局部修改', local['remaining'])
         page = self.check('--page')
         self.assertEqual(page['remaining'].count(VISUAL_NOTE), 1)
@@ -84,6 +85,7 @@ class SessionTests(unittest.TestCase):
         missing = self.check('--review', 'not-found')
         self.assertEqual(missing['visual']['image'], 'unknown')
         for result in (page, missing):
+            self.assertIn('下一步预测', result['remaining'])
             self.assertNotIn('U24', result['ran'])
             self.assertIn('U24', {entry['id'] for entry in result['manual']})
             for cue in ('主体本身', '等权', '翻页', '切换', '程序定位', '自由滚动', 'review measure'):
@@ -127,11 +129,17 @@ class SessionTests(unittest.TestCase):
     def test_cli_handoff_and_relay(self):
         args = ('--task', TASK, '--project', self.app)
         self.assertEqual(self.cli('review', 'prepare', *args, data=DATA)['status'], 'unavailable')
-        request = self.cli('review', 'prepare', *args, '--via', 'codex', data=DATA)
+        private = dict(decision='主创构思', verify='首稿疑点', answers='预期数字', alternatives='另一构思',
+                       idea='主创给出的委托', task='只供创作者访问的资料路径')
+        request = self.cli('review', 'prepare', *args, '--via', 'codex', data=dict(DATA, **private))
         self.assertNotIn(PRIVATE, json.dumps(request, ensure_ascii=False))
         prompt = request['request']['args']['message']
+        for secret in private.values():
+            self.assertNotIn(secret, prompt)
+        self.assertEqual(json.loads(prompt.splitlines()[-1]), dict(draft=request['draft'], goal=DATA['goal'],
+                                                                 constraints='', attachment=DATA['attachment']))
         self.assertNotIn('只说最影响', prompt)
-        for cue in ('第一眼', '主体本身', '所在的区域', '截断', '必要操作'):
+        for cue in ('第一眼', '主体本身', '所在的区域', '截断', '必要操作', 'reading', 'step', '等权', '分步', '未操作'):
             self.assertIn(cue, prompt)
         self.assertEqual(request['request']['args']['fork_turns'], 'none')
         self.assertEqual(request['status'], 'prepared')
@@ -140,13 +148,50 @@ class SessionTests(unittest.TestCase):
                           data=dict(opinion(request['draft']), agent_id=CHILD, source='native', delivered=True))
         self.assertEqual(result['independent'], 'reported')
         self.assertEqual(result['authorObservation'], PRIVATE)
-        self.assertEqual(self.check('--review', TASK)['visual']['independent'], 'reported')
+        self.assertEqual(result['useEvidence'], 'missing')
+        checked = self.check('--review', TASK)
+        self.assertEqual(checked['level'], 'static-only')
+        self.assertEqual(checked['visual']['independent'], 'reported')
+        self.assertEqual(checked['visual']['next'], result['next'])
+        self.assertNotIn(PRIVATE, str(checked))
         self.page.write_text('<main>换稿</main>', encoding='utf-8')
         stale = self.check('--review', TASK)['visual']
         self.assertEqual(stale['status'], 'changed')
         self.assertNotIn('opinion', stale)
+        self.assertNotIn('useEvidence', stale)
         self.cli('review', 'close', *args)
         self.assertEqual(self.check('--review', TASK)['visual']['independent'], 'unverified')
+
+    def test_reading_and_prediction_are_reports_not_verification(self):
+        # A plausible misreading must reach the author even with a positive verdict.
+        task = self.native()
+        draft = task.dispatch(DATA, lambda _: RECEIPT)['draft']
+        reply = dict(opinion(draft), reading='11 日合计 1249 元，其余笔数图上未给。',
+                     step='点 11 日，预计看到各笔支出。', verified=True)
+        result = task.recover(lambda *args: dict(final(*args), opinion=json.dumps(reply)))
+        self.assertEqual(result['independent'], 'native')
+        self.assertEqual(result['useEvidence'], 'reported')
+        for key in ('reading', 'step'):
+            self.assertEqual(result['opinion'][key], reply[key])
+        self.assertNotIn('verified', result['opinion'])
+        self.assertIn('原材料', result['next'])
+        self.assertIn('实际走一步', result['next'])
+        self.assertEqual(task.status()['next'], result['next'])
+        self.assertNotIn('request', task.prepare(DATA, via='codex'))
+        for index, (fields, evidence, cue) in enumerate((
+                ({'reading': '通过。', 'step': '通过'}, 'missing', '缺少读图回答'),
+                ({'reading': '没问题', 'step': 'OK!'}, 'missing', '缺少下一步预测'),
+                ({'reading': '最后一行金额读不清。', 'step': {}}, 'partial', '缺少下一步预测'),
+                ({'step': '点日期查看当天支出'}, 'partial', '缺少读图回答'),
+                ({'reading': '图中没有明细。', 'step': '未找到。'}, 'partial', '没找到入口'),
+                ({'reading': '正文从“渡口”开始。', 'step': '从“石阶”这句往下读。'}, 'reported', '实际走一步'))):
+            with self.subTest(fields=fields):
+                work = ReviewTask(str(index), PARENT, project=self.app)
+                draft = work.prepare(DATA, via='native')['draft']
+                got = work.report(dict(opinion(draft), **fields))
+                self.assertEqual(got['useEvidence'], evidence)
+                self.assertIn(cue, got['next'])
+                self.assertNotIn('request', work.prepare(DATA, via='native'))
 
     def test_no_automatic_host_permissions(self):
         with patch.dict(os.environ, dict(CODEX_THREAD_ID='x', DSH_SESSION_ID='y'), clear=True):
@@ -209,6 +254,7 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(got['status'], 'incomplete')
             self.assertNotIn('opinion', got)
             self.assertEqual(got['independent'], 'unverified')
+            self.assertIn('不再派审', got['next'])
 
     def test_registered_events_do_not_touch_questions_other_tasks_or_children(self):
         for host, stop, expected in (
@@ -242,6 +288,8 @@ class SessionTests(unittest.TestCase):
             self.assertFalse(task.on_event(stop, **call))
 
     def test_presentation_is_distinct_from_success_and_dispatch(self):
+        commission = dict(idea='让各笔记录沿时间展开', task='查当月收支。材料只读，写到交稿目录。')
+        private = dict(commission, **self.cli('brief', '--commission', data=commission), answers='正确读数仅供主创核对')
         for host, post, receipt in (
             ('dsh', dict(sessionId=PARENT, event='tools/post-execute'), dict(childId=CHILD)),
             ('codex', dict(session_id=PARENT, hook_event_name='PostToolUse'), RECEIPT),
@@ -265,9 +313,12 @@ class SessionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '复看'):
                 task.dispatch(dict(DATA, attachment='wrong'), lambda _: self.fail())
             requests = []
-            got = task.dispatch(DATA, lambda request: requests.append(request) or receipt)
+            got = task.dispatch(dict(DATA, **private), lambda request: requests.append(request) or receipt)
             self.assertEqual(got['image'], 'presented')
             self.assertEqual(got['status'], 'accepted')
+            self.assertIn(DATA['goal'], str(requests))
+            for secret in private.values():
+                self.assertNotIn(secret, str(requests))
             self.assertNotIn('later-image', str(requests))
             self.assertIn(DATA['attachment'], str(requests))
             self.assertNotIn(PRIVATE, str(requests))

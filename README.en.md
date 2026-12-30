@@ -2,7 +2,7 @@
 
 Common Tone is an open-source design system for building desktop web apps in Chinese. It pairs working examples with a toolkit your coding agent can search by task. The code you choose lives in your project, so the finished app runs without the toolkit.
 
-**Unpublished local build.** Use the supplied `Personal-Design-System-3.0.1.zip`. Online examples and downloads may still be for an earlier version.
+**3.0.1 single-design trial, unpublished.** Give your agent the local ZIP or folder and your task. It starts with [AGENTS.md](AGENTS.md) and uses `brief --compose` for open briefs.
 
 <!-- pds:source -->
 In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html), watch the line in quotation marks when the scrolling stops. As the sidebar closes, the text reflows but that sentence stays at the top of the page.
@@ -14,9 +14,10 @@ In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页�
 
 ## Quick start
 
-When one item in a long inventory fails to sync, finding it again can take longer than retrying it. In this demo, only the items that need another attempt stay checked.
+Use **Python 3.10 or later**. Keep the hidden `.agents` and `.workbuddy` folders when unzipping. Run commands from `Personal-Design-System/`. On Windows, substitute `py -3` for `python3`.
 
-You’ll need **Python 3.10 or later** to generate the demo. It opens in Chinese, so the instructions include the button labels you’ll see on screen. The recording shows the same interaction in English.
+<!-- pds:demo -->
+When an inventory item fails to sync, finding it can take longer than retrying it. This demo keeps only failed items checked. It opens in Chinese, so the instructions include the labels you’ll see on screen.
 
 **With a coding agent**
 
@@ -40,8 +41,6 @@ Verify that only ZC-205 was submitted twice. Give me the full path to index.html
 The local toolkit is ready to use. For a checkout or [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
 <!-- /pds:source -->
 
-Keep the hidden `.agents` and `.workbuddy` folders when you unzip the toolkit. Run the commands in this guide from `Personal-Design-System/`. On Windows, substitute `py -3` for `python3`.
-
 The command creates `demo` one level up. If that folder already exists, even if it’s empty, choose a different path such as `../demo-2`.
 
 ```sh
@@ -63,6 +62,7 @@ To try another example, replace the last two arguments in the command.
 | Contract approvals | `approval ../approval` |
 | Proofreading a long document | `proofread ../proofread` |
 | Rearranging a broadcast schedule | `reorder ../reorder` |
+<!-- /pds:demo -->
 
 <!-- pds:source -->
 ## A closer look at the examples
@@ -159,30 +159,32 @@ Use the layer list on the left to change the stacking order. The tools on the ri
 
 ## Use Common Tone in a project
 
-**For design guidance alone**, you can read the [handbook](个人设计系统/手册.md) and [design notes](个人设计系统/经验与纠错.md) or ask your agent to use the catalog. Neither requires initializing a project.
+**Design guidance** needs no project setup. Use the catalog, [handbook](个人设计系统/手册.md) or [design notes](个人设计系统/经验与纠错.md).
 
-Suppose a bookstore manager wants to see monthly sales first, then each category’s share. Decide how to make the total easy to spot. If you want ideas, `brief --list` shows five composition options. Use `--pick` for just `总量与构成` (a total and its parts) or select entries across groups.
+For an open brief, the lead agent reads the task and materials before choosing a direction.
 
 ```sh
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --list
-python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --pick 总量与构成
+python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-Before settling on a layout, use `brief --list 空间动效` to explore interactions that affect it. For example, `brief --list 对照` covers both a quick peek and a sustained comparison. Browse eight scenarios with `brief --list 动效` or go straight to `brief --list 浏览图片` (browsing images).
+The lead uses `brief --commission` to prepare one full-page assignment. A fresh agent builds it if permitted. Otherwise the lead builds it. Either way, the lead tests and refines the same page. For a fixed direction, local edit or simple task, use `brief --list` or `brief --pick ID` directly.
 
-**For an existing project**, start with its `DESIGN.md` and `design/project.json`, if present. Use `inspect --project ../my-project` to look for component definitions and call sites. Before adding a search field, see if a similar list already has one you can reuse, including custom controls built in earlier sessions.
+<!-- pds:tutorial -->
+Explore layout effects with `brief --list 空间动效`, e.g. `brief --list 对照` (comparison). Use `brief --list 动效` for eight scenarios or `brief --list 浏览图片` for image browsing.
 
-The [integration guide](个人设计系统/材料采用.md#新项目接入) explains how to add new components. Keyword searches still return suggested controls, layout notes, and interactions to test. This example looks up `工单列表` (work order list).
+**In existing projects**, read `DESIGN.md` and `design/project.json` if present. Use `inspect --project ../my-project` to find and reuse components, including custom ones.
+
+See [how to add components](个人设计系统/材料采用.md#新项目接入). Search by keyword for controls, layout notes and checks for a work order list.
 
 ```sh
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表" --compact
 ```
 
-Try `brief U33` to see how we size a switch, or `describe select dropdown --summary` to compare a single-choice field with an action menu.
+Try `brief U33` for switch sizing or `describe select dropdown --summary` to compare a single-choice field and an action menu.
 
-**For a full page**, check the whole viewport at normal size. Which figure do you read first? Where does the boldest graphic draw your eye? If stores should have equal weight, does one stand out? Check the bottom edge on opening, paging and switching views. Keep short results together when possible and let longer content scroll.
+**For a full page**, view the whole screen at normal size. What stands out? Does anything upset the intended balance? Check both edges on opening, paging and switching views. Keep short results together and let long content scroll.
 
-The agent checks its edits and records its own observations privately. Before refining details, ask a fresh agent to review the same screenshot once, sharing only the task requirements. Compare notes. The toolkit cannot delegate on its own. Mention any missing review at handoff.
+After revising, the author gives a fresh agent only the screenshot and a neutral task, checks its answer and tries its proposed next step. The toolkit cannot delegate. Note any missing review at handoff.
 
 <details>
 <summary>Build a small page from scratch</summary>
@@ -334,6 +336,7 @@ The foundation modules cover theme settings, page layouts, adjustable sidebars, 
 | Interface Details | 6 | Image hover zoom (68), before/after slider (69), pull to refresh (70), sticky action bar (72) |
 
 </details>
+<!-- /pds:tutorial -->
 
 [Design handbook](个人设计系统/手册.md) · [Integration guide](个人设计系统/材料采用.md) · [Design notes](个人设计系统/经验与纠错.md) (in Chinese)
 

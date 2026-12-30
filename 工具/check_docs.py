@@ -51,7 +51,7 @@ def inventory():
 
 
 def delivery_guides():
-    """Omit source-only sections from the toolkit guides."""
+    """Keep the entry points short and ship the complete examples beside them."""
     overrides = {}
     for name in (*READMES,'AGENTS.md'):
         path = inside(ROOT, ROOT/name)
@@ -61,8 +61,18 @@ def delivery_guides():
         else:
             text = re.sub(r'<!-- pds:source -->.*?<!-- /pds:source -->', '', text, flags=re.S)
             require('pds:source' not in text, f'{name} 源码区段不完整')
-        overrides[path] = re.sub(r'\n{3,}', '\n\n', text).rstrip()+'\n'
-    return overrides
+            intro, demo, rest = marked(text, 'demo')
+            start, details, footer = marked(rest, 'tutorial')
+            tutorial = name.replace('README', 'TUTORIAL')
+            demo_title, guide_title = (('设备台账示例', '项目接入与使用教程') if name == 'README.md'
+                                       else ('Inventory demo', 'Project tutorial'))
+            anchor = guide_title.lower().replace(' ', '-')
+            text = (f'{intro}\n\n[{demo_title}]({tutorial})\n\n{start}\n\n'
+                    f'[{guide_title}]({tutorial}#{anchor})\n\n{footer}')
+            overrides[ROOT/tutorial] = (f'# {demo_title}\n\n[← {name}]({name})\n\n{demo}\n\n'
+                                        f'## {guide_title}\n\n{details}')
+        overrides[path] = text
+    return {p: re.sub(r'\n{3,}', '\n\n', body).rstrip()+'\n' for p,body in overrides.items()}
 
 
 def target():
@@ -71,34 +81,33 @@ def target():
     return DELIVERY/f'Personal-Design-System-{version}.zip'
 
 
-def check_documents(files, *, shipped=False, overrides=None):
+def check_documents(files, *, shipped=False, root=ROOT):
     """Follow document links, limiting shipped links to files in the archive."""
-    overrides = overrides or {}
     docs = {path for path in files if path.suffix=='.md'}
     if not shipped:
-        docs.add(ROOT/'工具/维护.md')
-        docs.update((ROOT/'整页样板').glob('*/DESIGN.md'))
+        docs.add(root/'工具/维护.md')
+        docs.update((root/'整页样板').glob('*/DESIGN.md'))
     for path in files | docs:
-        require(inside(ROOT,path).is_file(), f'缺少文件：{path.relative_to(ROOT)}')
-    text = {p:overrides[p] if p in overrides else p.read_text(encoding='utf-8') for p in docs}
+        require(inside(root,path).is_file(), f'缺少文件：{path.relative_to(root)}')
+    text = {p:p.read_text(encoding='utf-8') for p in docs}
     size = sum(len(value.encode('utf-8')) for value in text.values())
     limit = PACKAGE_KIB if shipped else SOURCE_KIB
     require(size <= limit*1024, f'Markdown 共 {size} 字节，超过 {limit} KiB')
-    release = load_json(DIST/'release.json')
+    release = load_json(root/SYSTEM.name/'dist/release.json')
     for name in READMES:
-        require(text[ROOT/name].splitlines()[0].endswith(release['version']),f'{name} 首行版本过期')
+        require(text[root/name].splitlines()[0].endswith(release['version']),f'{name} 首行版本过期')
         if not shipped:
             version=release['version']
-            require(f'/releases/download/v{version}/Personal-Design-System-{version}.zip)' in text[ROOT/name],
+            require(f'/releases/download/v{version}/Personal-Design-System-{version}.zip)' in text[root/name],
                     f'{name} 下载链接与构建版本不符')
-    marked(text[ROOT/'AGENTS.md'],'rules')
-    marked(text[ROOT/'AGENTS.md'],'brief')
-    skills = [text[ROOT/key] for key in ENTRIES if key.endswith('SKILL.md')]
+    marked(text[root/'AGENTS.md'],'rules')
+    marked(text[root/'AGENTS.md'],'brief')
+    skills = [text[root/key] for key in ENTRIES if key.endswith('SKILL.md')]
     require(len(set(skills))==1,'请同步两个宿主的 SKILL.md')
     # A link to a test fixture must resolve. Its imports belong to the temporary host.
     if not shipped:
-        text.update({p:'' for p in (ROOT/'工具').iterdir() if p.suffix in {'.jsx','.mjs'}})
-    site = Site(ROOT, allowed=files if shipped else None, overrides=text, profile='project')
+        text.update({p:'' for p in (root/'工具').iterdir() if p.suffix in {'.jsx','.mjs'}})
+    site = Site(root, allowed=files if shipped else None, overrides=text, profile='project')
     for path in sorted(docs):
         site.inspect(path)
     site.finish()
@@ -268,7 +277,7 @@ def rebuild(version=None):
 def delivery_entries(files, overrides):
     return {'Personal-Design-System/'+p.relative_to(ROOT).as_posix():
             overrides[p].encode() if p in overrides else inside(ROOT,p).read_bytes()
-            for p in sorted(files,key=lambda path:path.as_posix())}
+            for p in sorted(files | overrides.keys(),key=lambda path:path.as_posix())}
 
 
 def delivery_archive(entries):

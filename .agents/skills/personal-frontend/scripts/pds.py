@@ -67,6 +67,10 @@ def arguments():
         elif name == 'brief':
             mode = p.add_mutually_exclusive_group()
             mode.add_argument('query', nargs='?', help='查关键词、编号或样板。留空或填“整页”可看整页要求')
+            mode.add_argument('--compose', action='count', default=0,
+                              help='自由构图时先取整页创作方法。无须参数。')
+            mode.add_argument('--commission', action='count', default=0,
+                              help='从标准输入读一份 UTF-8 JSON，含 idea 和 task 两个字符串，组装整页委托。')
             mode.add_argument('--list', nargs='?', const='', metavar='组',
                               help='按组列出适用情境，默认整页。另可查工程、规则、案例、全部、动效全部')
             mode.add_argument('--pick', nargs='+', metavar='标识', help='只取选中的正文，按空格分隔多个标识')
@@ -82,8 +86,11 @@ def arguments():
     for parser in (cli, *commands.choices.values()):
         parser.add_argument('--compact', action='store_true', default=argparse.SUPPRESS)
     args = cli.parse_args()
-    if args.command == 'brief' and (args.list is not None or args.pick is not None):
-        args.compact = True
+    if args.command == 'brief':
+        if args.compose > 1 or args.commission > 1:
+            cli.error('每次只用一个 --compose 或 --commission。')
+        if args.compose or args.commission or args.list is not None or args.pick is not None:
+            args.compact = True
     if args.command == 'describe' and not args.materials and not args.summary:
         cli.error('describe 需要材料名称或 --summary')
     if args.command == 'search' and (args.limit < 1 or not args.query.strip()):
@@ -300,6 +307,50 @@ def project_hints(root, result, *, full=False):
     return dict(reuse=hints, **result)
 
 
+def compose():
+    return dict(method=(
+        '先别分区。读原题和一手材料，像给设计师正式约稿一样，亲自写一份能让人想见整幅作品的委托。'
+        '可以把材料里最有表现力的特性或关系放大到支配整页。顺着它想，其他内容怎样获得空间、彼此相遇，一处变化会牵动什么？'
+        '也可以找一种看似相隔很远、却有相同规律的艺术形式、器物或活动，借它引导目光或组织动作的办法。质感、文字的尺度与节奏本身也能撑起作品。'
+        '大胆定下一件具体的事。写出人会怎样看进去，动手后又能发现什么，把具体解法留给作者。'
+        '若只改一个局部就能交差，再往前想一步。平实而顺手的做法也可以成立。'),
+        next=('用标准输入把一份 UTF-8 JSON 交给 brief --commission。'
+              '{"idea":"完整创作委托","task":"用户需求、材料和同调包位置、读写边界与交付条件"}。'
+              'task 只写可分享的事实和路径，必要且获准时才附原文。'))
+
+
+def commission():
+    """Assemble one request from explicit input only, without adding local context."""
+    usage = 'brief --commission 的标准输入须是一份 UTF-8 JSON 对象，只含 idea 和 task 两个非空字符串。'
+
+    def fields(pairs):
+        data = dict(pairs)
+        if len(pairs) != 2 or set(data) != {'idea', 'task'} or any(
+                not isinstance(v, str) or not v.strip() for v in data.values()):
+            raise ValueError(usage)
+        return data
+
+    if sys.stdin is None or sys.stdin.isatty():
+        raise ValueError(usage)
+    try:
+        data = json.loads(sys.stdin.buffer.read().decode('utf-8-sig'), object_pairs_hook=fields)
+        if not isinstance(data, dict):
+            raise ValueError(usage)
+        idea, task = data['idea'], data['task']
+        (idea + task).encode('utf-8')
+    except (ValueError, RecursionError):
+        raise ValueError(usage) from None
+    return dict(request=(
+        f'整页创作委托\n{idea}\n\n用户需求和执行边界（优先遵守）\n{task}\n\n'
+        '创作方向已定，具体设计由你决定。按同调的项目基准直接取材，完成一份可用的整页作品。'
+        '用真实内容按正常尺寸看完整视口，亲自操作，调整后复看。保留实际代码，交回可运行入口。'
+        '不要重新出题、转委托或派审。'),
+        next=('若任务和宿主允许，只把 request 作为首条消息交给一位空白上下文的创作者。等候时核对事实、准备验收，先别分区。'
+              '无法委派就自己按 request 做完。接手同稿，对照原题和委托看全图。拿掉这个主意，布局和用法还照旧吗？'
+        '若它只影响配图、标题或一处切换，就重新组织整页。用户要求优先，看过实图也可以改判。'
+              '自改复看后运行 review，另请未参与的助手在空白上下文中凭原图和中性需求复核一次。核实回答，亲自试用再交付。'))
+
+
 def selected_brief(args, system, catalog, release, project, root):
     if args.pick is not None:
         data = dict(release, **knowledge.pick(system, catalog, args.pick))
@@ -464,6 +515,8 @@ def run(args):
         return result
     if cmd not in ('init','build'):
         release = dict(project.release, **project.notice()) if project else export.ensure_current()
+    if cmd == 'brief' and (args.compose or args.commission):
+        return compose() if args.compose else commission()
     try:
         system = project.system if project else load_json(inside(SOURCE,DIST/'system.json'))
         catalog = load_json(inside(SOURCE,DIST/'catalog.json'))

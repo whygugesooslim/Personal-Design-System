@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Build one cross-platform toolkit that uses only the Python standard library."""
 from hashlib import sha256
+from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 from unicodedata import normalize
+from zipfile import ZipFile
 
 sys.dont_write_bytecode = True
 from check_docs import (ROOT, inventory, check, check_documents, delivery_guides,
@@ -34,13 +37,15 @@ def package():
     path = target()
     key = path.relative_to(ROOT).as_posix()
     before = {key: file_bytes(ROOT, key)}
-    files = inventory()
-    guides = delivery_guides()
-    check_documents(files, shipped=True, overrides=guides)
-    entries = delivery_entries(files, guides)
+    entries = delivery_entries(inventory(), delivery_guides())
     check_paths(entries)
     buf = delivery_archive(entries)
     require(package_current(buf, entries), '工具包内容不符')
+    # The tutorials only exist in the delivery. Check links against the extracted files.
+    with TemporaryDirectory() as folder, ZipFile(buf) as archive:
+        archive.extractall(folder)
+        root = Path(folder).resolve()/'Personal-Design-System'
+        check_documents({p for p in root.rglob('*') if p.is_file()}, shipped=True, root=root)
     data = buf.getvalue()
 
     def verify_inputs():
@@ -50,7 +55,7 @@ def package():
                 '打包期间交付内容已改变，请重新核对后打包。')
 
     apply_files(ROOT, before, {key: data}, verify=verify_inputs)
-    print(f'{path.name} · {len(files)} 项 · {len(data)} 字节 · SHA-256 {sha256(data).hexdigest()}')
+    print(f'{path.name} · {len(entries)} 项 · {len(data)} 字节 · SHA-256 {sha256(data).hexdigest()}')
     return path
 
 

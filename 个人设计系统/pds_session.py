@@ -22,15 +22,19 @@ EDGES = ('首次打开、翻页、切换或程序定位停稳后，看下沿最�
 WATCH = ('按正常尺寸看完整视口。预期主体本身和全页最抢眼的其他内容，哪个先抓住视线？'
          '等权时有没有谁意外突出？位置靠前、容器醒目或局部改色都不能代替比较。'
          '顺着画面用一步。' + EDGES + '有偏差就调整，必要时重新构图，改后复看。')
-HANDOFF = '自改复看后私留一句对当前稿的观察。细化前请独立助手只看同稿一次，勿转交私评。'
-REVIEW = ('先独立看图，说出第一眼看到的具体内容。是主体本身抓住视线，还是它所在的区域醒目？'
-          '把主体本身和全页最抢眼的其他内容作比较。'
-          '需并看时，有没有一项意外突出？围绕最影响体验的一处给出通过、提醒、调整或重构，'
-          '说明位置、影响和值得保留之处。另有明确截断的行字、条目或必要操作，简述位置，'
-          '不从单图推断滚动过程。需要改时说方向和复看重点，重构须说明局部修补为何无效。'
-          '证据不足就说缺什么。')
-FOLLOW_UP = ('对照两份观察，尤其看第一眼落点的分歧。按同稿画面、实际操作或用户要求取舍。'
-             '即使通过，也要核实明确的截断。改后复看受影响的主次和收尾，不再派第二次。')
+HANDOFF = ('自改复看后私留一句观察。细化前请空白上下文的独立助手看同稿一次，先回答用户问题，再预测下一步。'
+           '只交原图、中性任务和必要限制，勿传命题、备选、原始数据、答案、自评或首稿验证点。')
+REVIEW = ('把自己当作用户，用两三句话作答。记住第一眼看到的内容，先用图中原文或读数回答用户问题，'
+          '区分图上未给和看不清。为查清缺口或继续使用，你会从哪一处做什么，预期看到什么？'
+          '找不到就直说，阅读可说从哪句接着读，未操作不能说成功。'
+          '再说第一眼看到了什么。与全页最抢眼的其他内容相比，突出的是主体本身还是它所在的区域？'
+          '允许等权和从清楚的入口分步查看。给出通过、提醒、调整或重构。'
+          '真有妨碍才要求改，点明最重要的一处、影响和改法，保留有效表达。重构须说明局部调整为何不足。'
+          '另有明确截断的行字或必要操作，简述位置。证据不足就说缺什么。')
+COMPARE = ('若有误读或走错，查清原因，修正实际障碍。对照两人第一眼看到的内容，核实明确的截断。改后自行复看，不再派审。')
+FOLLOW_UP = ('即使通过，也要对照原材料核实回答，从指出的入口实际走一步，比较预期与结果。'
+             '缺回答或预测就自行补查。' + COMPARE)
+SELF_CHECK = '自行按原任务读图，对照原材料，从可见入口实际走一步，说明缺项，不再派审。'
 MEASURE = ('如需量出裁切，把 review measure --items "tbody tr" 的标准输出直接传给现有浏览器的 '
            'page.evaluate，查看 cuts。换用实际选择器，操作用 --actions，横排正文用 --text。')
 ROUTES = {
@@ -67,9 +71,10 @@ def add_parser(commands):
         help='整页看稿和可选的同稿转交',
         description='默认只显示原生复核指引。已有原生委派时直接收回意见，不必登记。'
         '需要固定稿件时，prepare 用 --via 指定本次确实能独立读图的通道，标准输入传 JSON。'
-        '填写 goal、observation、自改后看过的 image（PNG）路径或固定 attachment 引用。可附 constraints、'
+        '填写 goal（中性用户任务）、observation（私评）、自改后看过的 image（PNG）路径或固定 attachment 引用。可附 constraints、'
         'view（页面状态）、entry（项目入口）和 webRoot（框架站点根）。只转交返回的 request。'
-        'result 从标准输入读取 draft、verdict、observation，重构另给 conflict。转述不能核实独立来源。'
+        'result 从标准输入读取 draft、reading（读图回答）、step（下一步预测）、observation 和 verdict。'
+        '重构另给 conflict。旧回执标出缺项。转述不能核实独立来源。'
         'status 查原任务，changed 标记已改稿，cancel 或 close 清理本次临时材料。')
     parser.add_argument('action', nargs='?', default='guide',
                         choices=('guide', 'measure', 'prepare', 'result', 'status', 'changed', 'cancel', 'close'))
@@ -108,7 +113,7 @@ def run(args):
     task = ReviewTask(args.task, owner, hint, args.project)
     if args.action == 'prepare':
         if not args.via:
-            return dict(status='unavailable', reason='没有确认能隔离委派并转交同一图的通道。请自行复看。')
+            return dict(status='unavailable', reason='没有确认能隔离委派并转交同一图的通道。', next=SELF_CHECK)
         return task.prepare(_stdin(), via=args.via)
     if args.action == 'result':
         return task.report(_stdin(raw=True))
@@ -146,6 +151,7 @@ def attach_check(result, args, root):
     result['visual'] = visual
     result['remaining'] = (VISUAL_NOTE + EDGES + '只补查遗漏和改动处。'
                            '独立复核按同稿实际回传说明，缺少意见时注明原因。'
+                           + ('' if visual.get('next') else '核实读图回答和下一步预测，未取得时自行对照材料并实际用一步。')
                            + result.get('remaining', '') + '需量出裁切时见 review measure --help。')
     return result
 
@@ -212,7 +218,8 @@ def _packet(via, draft, data, reference):
     # Allowlist, never interpolate the private observation or any tool history.
     facts = dict(draft=draft, goal=goal, constraints=constraints, **reference)
     prompt = ('独立看稿。只读指定画面，不读历史、其他文件或设计说明，不修改、不再委派。'
-              + REVIEW + ' 最终直接返回 JSON，含 draft 原值、verdict 和 observation。'
+              + REVIEW + ' 返回 JSON，含 draft 原值、reading（读图回答）、step（入口、动作和预期，'
+              '找不到入口填“未找到”）、observation（首眼和依据）、verdict（裁定）。'
               '重构另给 conflict。看不到图或证据不足时 verdict 填“暂不裁定”，写明缺项。\n'
               + json.dumps(facts, ensure_ascii=False))
     name = 'review_' + draft[:12]
@@ -240,10 +247,34 @@ def _check_opinion(draft, opinion):
         raise ValueError('暂不裁定。' + str(opinion.get('observation') or '证据不足。'))
     if verdict not in ('通过', '提醒', '调整', '重构'):
         raise ValueError('缺少有效裁定。')
-    result = dict(verdict=verdict, observation=_required(opinion.get('observation'), '可定位的观察'))
+    result = {}
+    for key in ('reading', 'step'):
+        text = opinion.get(key)
+        # Only bare acknowledgements are ignored. Never grade the wording or guess the right answer.
+        if isinstance(text, str) and text.strip().rstrip('。.!！').lower() not in (
+                '', verdict, '通过', '已通过', '无', '正常', '没问题', 'ok'):
+            result[key] = text.strip()
+    result.update(observation=_required(opinion.get('observation'), '可定位的观察'), verdict=verdict)
     if verdict == '重构':
         result['conflict'] = _required(opinion.get('conflict'), '局部修补仍然无效的原因')
     return result
+
+
+def _use_evidence(opinion):
+    """Check only what was reported. The author checks truth against the work."""
+    answer = opinion.get('reading')
+    prediction = opinion.get('step', '').rstrip('。.!！')
+    if answer and prediction and prediction != '未找到':
+        return dict(useEvidence='reported', next=FOLLOW_UP)
+    read = '对照原材料核实回答。' if answer else '缺少读图回答。自行回答用户问题，对照原材料。'
+    if not prediction:
+        step = '缺少下一步预测。自行从画面找入口，实际走一步，核对结果。'
+    elif prediction == '未找到':
+        step = '复核者没找到入口。回到同稿实际走一步，看画面给了什么线索。'
+    else:
+        step = '按预测实际走一步，核对结果。'
+    evidence = 'partial' if answer or prediction else 'missing'
+    return dict(useEvidence=evidence, next=read + step + COMPARE)
 
 
 def _snapshot(project, entry, web_root):
@@ -354,6 +385,10 @@ class ReviewTask:
         result['image'] = state.get('image', 'unknown')
         result['author'] = 'recorded' if state.get('observation') else 'unknown'
         result['independent'] = state.get('source', 'unverified')
+        if 'opinion' in state:
+            result.update(_use_evidence(state['opinion']))
+        elif state['status'] in ('incomplete', 'timeout'):
+            result['next'] = SELF_CHECK
         if 'draft' in state:
             result['scope'] = '仅对应所列固定稿件。业务页面改动后须复看，不能沿用为新稿结论。'
         return result
@@ -422,8 +457,7 @@ class ReviewTask:
         else:
             state.pop('reason', None)
             state.update(status='received', source=source)
-        return dict(self._summary(state), authorObservation=state['observation'],
-                    next=FOLLOW_UP if 'opinion' in state else '自行复看，说明缺项，不再派审。')
+        return dict(self._summary(state), authorObservation=state['observation'])
 
     def report(self, opinion):
         """The author may relay text. It never counts as a host receipt."""
@@ -488,7 +522,7 @@ class NativeReview(ReviewTask):
     def dispatch(self, data, send):
         """send(request) is supplied only for an isolated, image-capable route."""
         if not callable(send):
-            return dict(status='unavailable', independent='unverified', reason='无法独立委派并交接同一稿。')
+            return dict(status='unavailable', independent='unverified', reason='无法独立委派并交接同一稿。', next=SELF_CHECK)
         outcome = self.prepare(data, via=self.host, native=True)
         if 'request' not in outcome:
             return outcome
