@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-from pds_local import boundary, inside, local_file, write_bytes
+from pds_local import boundary, inside, local_file, marked, write_bytes
 
 EDGES = ('首次打开、翻页、切换或程序定位停稳后，看下沿最后一组内容与必要操作是否完整，'
          '也看上沿有无截字。长文可跨屏，核对行字。自由滚动途中不判。')
@@ -57,8 +57,14 @@ def _environment():
     return next(iter(hints.items())) if len(hints) == 1 else ('native', '')
 
 
+def selection_guidance():
+    root = Path(__file__).resolve().parents[1]
+    guide = inside(root, root/'AGENTS.md').read_text(encoding='utf-8')
+    return marked(guide, 'selection')[1].strip()
+
+
 def page_guidance():
-    return '画面成形后，看主体本身和最抢眼的其他内容哪个先入眼。几项并重时，看有没有一项意外突出。'
+    return '画面成形后，看主体本身和最抢眼的其他内容哪个先入眼。几项并重时，看有没有一项意外突出。' + selection_guidance()
 
 
 def add_check_options(parser):

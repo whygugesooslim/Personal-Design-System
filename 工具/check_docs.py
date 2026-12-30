@@ -100,8 +100,8 @@ def check_documents(files, *, shipped=False, root=ROOT):
             version=release['version']
             require(f'/releases/download/v{version}/Personal-Design-System-{version}.zip)' in text[root/name],
                     f'{name} 下载链接与构建版本不符')
-    marked(text[root/'AGENTS.md'],'rules')
-    marked(text[root/'AGENTS.md'],'brief')
+    for section in ('rules', 'brief', 'selection'):
+        marked(text[root/'AGENTS.md'], section)
     skills = [text[root/key] for key in ENTRIES if key.endswith('SKILL.md')]
     require(len(set(skills))==1,'请同步两个宿主的 SKILL.md')
     # A link to a test fixture must resolve. Its imports belong to the temporary host.
