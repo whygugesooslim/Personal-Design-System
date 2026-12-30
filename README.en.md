@@ -2,10 +2,10 @@
 
 Common Tone is an open-source design system for desktop web apps in Chinese. Choose design guidance, controls and interactions as needed. The code stays in your project, so the app runs independently.
 
-**Local build, not yet released.** Give your coding agent the task, source material and local ZIP or folder in your current chat. It reads [AGENTS.md](AGENTS.md) first and uses `brief --compose` for open briefs.
+Give your coding agent the task, source material and local ZIP or folder in your current chat. It reads [AGENTS.md](AGENTS.md) first and uses `brief --compose` for open briefs.
 
 <!-- pds:source -->
-[Live examples (public version)](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit after release](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
+[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
 
 [![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->

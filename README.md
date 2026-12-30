@@ -2,10 +2,10 @@
 
 同调是面向中文桌面应用的开源设计系统。你可以按需选用设计经验、控件和动效。代码留在项目里，应用能独立运行。
 
-**本地版，尚未公开发布。** 在当前对话里，把需求、原始材料和本地 ZIP 或解压目录交给编程助手。助手先读 [AGENTS.md](AGENTS.md)，自由构图时用 `brief --compose`。
+在当前对话里，把需求、原始材料和本地 ZIP 或解压目录交给编程助手。助手先读 [AGENTS.md](AGENTS.md)，自由构图时用 `brief --compose`。
 
 <!-- pds:source -->
-[在线体验（已发布版）](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包（发布后可用）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
+[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
 
 [![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->

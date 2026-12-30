@@ -160,11 +160,11 @@ LOCAL_DOWNLOAD = """if(location.protocol==='file:' || ['127.0.0.1','localhost','
  const remote=links[0].href, file=remote.split('/').pop();
  const local=new URL('output/delivery/'+file,location.href).href;
  const en=document.documentElement.lang.startsWith('en');
- const label=en?'Local build · Unpublished':'本地构建 · 尚未发布';
+ const label=en?'Local build':'本地构建';
  for(const link of links){
   link.href=local;link.download=file;link.removeAttribute('target');link.title=label;
   const caption=link.querySelector('[data-pds-sweep]');
-  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包')+(en?' · Unpublished':' · 未发布');
+  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包');
  }
  for(const key of Object.keys(examples))examples[key]=examples[key].replace(remote,local);
  prompt.value=prompt.defaultValue=prompt.defaultValue.replace(remote,local);

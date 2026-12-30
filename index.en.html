@@ -2918,17 +2918,17 @@ mount(document);
 const examples={"ledger": "Generate the Common Tone equipment inventory demo so I can open it offline.\n\nUse the toolkit below if you need a copy. Keep the .agents and .workbuddy folders when you unzip it.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip\n\nRead AGENTS.md in the toolkit root and run pds.py example ledger with a folder that doesn’t exist yet. Open index.html in a browser. Select ZC-205 and ZC-207 and click 确认盘点 (Confirm count). Once the microphone times out, click 重试失败项 (Retry failed items). Verify that only ZC-205 was submitted twice and send me the full path to index.html.", "orders": "Use Common Tone to build a work order list in Chinese for desktop browsers.\n\nUse the toolkit below if you need a copy. Keep the .agents and .workbuddy folders when you unzip it.\nhttps://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip\n\nRead AGENTS.md in the toolkit root. Run pds.py brief --list to see layout options and use brief --pick for any relevant guidance. Show the list and details side by side. Keep work order IDs visible in split view to distinguish orders with the same title. Preserve filters and selections as I browse. Export only selected orders.\n\nWork in a new folder. Run pds.py check --page with --project pointing to that folder. Test in a browser and tell me how to open the app."};const cmds={"mac": "python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo", "win": "py -3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../demo"};
 const $=s=>document.querySelector(s);
 const modal=$('#dialog'), ask=$('#ask'), prompt=$('#prompt');
-/* pds:download 8113ea61ea6f5c0e42d2549c */
+/* pds:download a0b46ce1950500068412c3d0 */
 if(location.protocol==='file:' || ['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
  const links=document.querySelectorAll('a[href*="/releases/download/"][href$=".zip"]');
  const remote=links[0].href, file=remote.split('/').pop();
  const local=new URL('output/delivery/'+file,location.href).href;
  const en=document.documentElement.lang.startsWith('en');
- const label=en?'Local build · Unpublished':'本地构建 · 尚未发布';
+ const label=en?'Local build':'本地构建';
  for(const link of links){
   link.href=local;link.download=file;link.removeAttribute('target');link.title=label;
   const caption=link.querySelector('[data-pds-sweep]');
-  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包')+(en?' · Unpublished':' · 未发布');
+  if(caption)caption.textContent=caption.textContent.replace(en?'Download toolkit':'下载工具包',en?'Local build':'本地包');
  }
  for(const key of Object.keys(examples))examples[key]=examples[key].replace(remote,local);
  prompt.value=prompt.defaultValue=prompt.defaultValue.replace(remote,local);
