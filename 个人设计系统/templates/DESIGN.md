@@ -12,6 +12,6 @@
 
 已有本地库可用 `inspect --project 项目目录` 查共用入口，用 `brief --list --project 项目目录` 选取经验。工具自动核对来源。查询和检查可跨来源。修改配置后运行 `build --project 项目目录`，增加单选下拉可加 `--add select`。
 
-缺少本地库或生成命令提示来源不符时，查找随附工具包、缓存和源码库的 `output/delivery/`。已发布的版本也可以用 `baseline.version` 替换 `https://github.com/whygugesooslim/Personal-Design-System/releases/tag/vX.Y.Z` 中的 `X.Y.Z`，下载正式包并独立解压。核对库内 `个人设计系统/dist/release.json` 的版本与业务实现指纹，从匹配 `baseline.version` 和 `baseline.revision` 的库执行。
+缺少本地库或生成命令提示来源不符时，查找随附工具包、缓存和源码库的 `output/delivery/`。已发布的版本也可以用 `baseline.version` 替换 `https://github.com/whygugesooslim/common-tone-ui/releases/tag/vX.Y.Z` 中的 `X.Y.Z`，下载正式包并独立解压。核对库内 `个人设计系统/dist/release.json` 的版本与业务实现指纹，从匹配 `baseline.version` 和 `baseline.revision` 的库执行。
 
 主动换版前在目标库用 `upgrade --project 项目目录` 预演，保留本地修改。

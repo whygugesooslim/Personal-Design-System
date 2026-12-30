@@ -5,9 +5,9 @@ Common Tone is an open-source design system for desktop web apps in Chinese. Cho
 Give your coding agent the task, source material and local ZIP or folder in your current chat. It reads [AGENTS.md](AGENTS.md) first and uses `brief --compose` for open briefs.
 
 <!-- pds:source -->
-[Live examples](https://whygugesooslim.github.io/Personal-Design-System/index.en.html) · [Download the toolkit](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [简体中文](README.md)
+[Live examples](https://whygugesooslim.github.io/common-tone-ui/index.en.html) · [Download the toolkit](https://github.com/whygugesooslim/common-tone-ui/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [Quick start](#quick-start) · [Use in a project](#use-common-tone-in-a-project) · [73 interactions](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html) · [简体中文](README.md)
 
-[![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
+[![The reader switches to focus mode and keeps the first line of the paragraph in view.](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/common-tone-ui/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
 
 ## Quick start
@@ -34,7 +34,7 @@ Verify that only ZC-205 was submitted twice. Give me the full path to index.html
 **From the terminal**
 
 <!-- pds:source -->
-The local toolkit is ready to use. For a checkout or [source ZIP](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
+The local toolkit is ready to use. For a checkout or [source ZIP](https://github.com/whygugesooslim/common-tone-ui/archive/refs/heads/main.zip), [build from source](#build-from-source) first.
 <!-- /pds:source -->
 
 If `../demo` already exists, choose a new path such as `../demo-2`.
@@ -63,13 +63,13 @@ To try another example, replace the last two arguments in the command.
 <!-- pds:source -->
 ## A closer look at the examples
 
-In the [reader](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html#focus), a [segmented control](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html?case=62) lets you switch between browsing and focused reading. You’ll find the same control in the [photo gallery](https://whygugesooslim.github.io/Personal-Design-System/整页样板/04_摄影作品与图像浏览/index.html#grid) for switching views and in the [bookshop report](https://whygugesooslim.github.io/Personal-Design-System/整页样板/05_数据分析与可视化/index.html) for changing the time scale.
+In the [reader](https://whygugesooslim.github.io/common-tone-ui/整页样板/01_阅读与整理/index.html#focus), a [segmented control](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html?case=62) lets you switch between browsing and focused reading. You’ll find the same control in the [photo gallery](https://whygugesooslim.github.io/common-tone-ui/整页样板/04_摄影作品与图像浏览/index.html#grid) for switching views and in the [bookshop report](https://whygugesooslim.github.io/common-tone-ui/整页样板/05_数据分析与可视化/index.html) for changing the time scale.
 
 Watch the white highlight on the right. It travels a little past the center of the next option before settling under the label.
 
 ![A tab indicator glides between labels, a total counts up, and a segmented control changes selection](整页样板/展示/motion.gif)
 
-[Compare all six examples](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/comparison.html) · [Edit a poster](https://whygugesooslim.github.io/Personal-Design-System/整页样板/06_编辑器与创作工具/index.html) · [Explore the motion library](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html)
+[Compare all six examples](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/comparison.html) · [Edit a poster](https://whygugesooslim.github.io/common-tone-ui/整页样板/06_编辑器与创作工具/index.html) · [Explore the motion library](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html)
 
 The toolkit generates the four small demos above. The six full examples live in `整页样板/` in the source repository. Five open offline from their own `index.html` files. The motion library needs the [preview server](#build-from-source).
 
@@ -93,7 +93,7 @@ Just before the layout changes, the reader records which paragraph is at the top
 
 ### Work orders · Gongwu 工务
 
-In the [work order queue](https://whygugesooslim.github.io/Personal-Design-System/整页样板/02_维修工单/index.html), two maintenance requests can have the same title. On a wide display, the work order number and location each have a column. When you open the details pane in a narrower window, those fields move under the title so you can still tell the requests apart.
+In the [work order queue](https://whygugesooslim.github.io/common-tone-ui/整页样板/02_维修工单/index.html), two maintenance requests can have the same title. On a wide display, the work order number and location each have a column. When you open the details pane in a narrower window, those fields move under the title so you can still tell the requests apart.
 
 ![The work order list with equipment details and a building diagram](整页样板/02_维修工单/桌面.jpg)
 
@@ -103,7 +103,7 @@ Watch the count as you change queues. It updates with the list, even as the unde
 
 ![The active tab changes as the list and its count update together](整页样板/展示/orders.gif)
 
-[Widescreen view](整页样板/02_维修工单/宽屏.jpg) · [Design notes in Chinese](整页样板/02_维修工单/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
+[Widescreen view](整页样板/02_维修工单/宽屏.jpg) · [Design notes in Chinese](整页样板/02_维修工单/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/work-orders.webm)
 
 ### Motion library
 
@@ -118,7 +118,7 @@ You can find that moving underline by searching for `切换工单状态` (switch
 
 All three patterns from the animation appear on the work order screen. Tabs (18) switch queues and a segmented control (62) sets the row density. We save the animated counter (41) for summary figures. If you’re refining a search, waiting for a number to finish rolling would only slow you down.
 
-[Widescreen view](整页样板/03_动效素材库/宽屏.jpg) · [Design notes in Chinese](整页样板/03_动效素材库/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
+[Widescreen view](整页样板/03_动效素材库/宽屏.jpg) · [Design notes in Chinese](整页样板/03_动效素材库/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/motion-library.webm)
 
 ### Photo gallery · Guangce 光册
 

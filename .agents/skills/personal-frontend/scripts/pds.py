@@ -235,7 +235,7 @@ def brief(query, items, system, catalog, release, project):
         image = catalog['covers'][sample[1]]
         data = dict(release, rules=rules, materials=[], review={}, business={}, retest={})
         if not (LIBRARY/image).is_file():
-            image = f"https://github.com/whygugesooslim/Personal-Design-System/blob/v{release['version']}/{image}"
+            image = f"https://github.com/whygugesooslim/common-tone-ui/blob/v{release['version']}/{image}"
             data['pageSource'] = '本地未包含样板封面。可在同版源码查看，远程链接在该版本正式发布后可用。'
         data['pages'] = {sample[1]:image}
         return data

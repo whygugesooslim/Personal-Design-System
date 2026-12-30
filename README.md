@@ -5,9 +5,9 @@
 在当前对话里，把需求、原始材料和本地 ZIP 或解压目录交给编程助手。助手先读 [AGENTS.md](AGENTS.md)，自由构图时用 `brief --compose`。
 
 <!-- pds:source -->
-[在线体验](https://whygugesooslim.github.io/Personal-Design-System/) · [下载工具包](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html) · [English](README.en.md)
+[在线体验](https://whygugesooslim.github.io/common-tone-ui/) · [下载工具包](https://github.com/whygugesooslim/common-tone-ui/releases/download/v3.1.0/Personal-Design-System-3.1.0.zip) · [快速开始](#快速开始) · [接入自己的项目](#接入自己的项目) · [73 项动效](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html) · [English](README.en.md)
 
-[![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html)
+[![间页切换到专注模式后，正文第一行仍是“房子会动的时候，船就来了。”](整页样板/展示/reader.gif)](https://whygugesooslim.github.io/common-tone-ui/整页样板/01_阅读与整理/index.html)
 <!-- /pds:source -->
 
 ## 快速开始
@@ -60,15 +60,15 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 <!-- pds:source -->
 ## 同一个控件的三种用法
 
-[间页](https://whygugesooslim.github.io/Personal-Design-System/整页样板/01_阅读与整理/index.html#focus)里用来切换“查阅”和“专注”的[分段控件](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html?case=62)，在[光册](https://whygugesooslim.github.io/Personal-Design-System/整页样板/04_摄影作品与图像浏览/index.html#grid)和[刻度](https://whygugesooslim.github.io/Personal-Design-System/整页样板/05_数据分析与可视化/index.html)里也能见到。光册用它在单张照片和网格视图之间切换，刻度则用它选择按日还是按周查看销售趋势。
+[间页](https://whygugesooslim.github.io/common-tone-ui/整页样板/01_阅读与整理/index.html#focus)里用来切换“查阅”和“专注”的[分段控件](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html?case=62)，在[光册](https://whygugesooslim.github.io/common-tone-ui/整页样板/04_摄影作品与图像浏览/index.html#grid)和[刻度](https://whygugesooslim.github.io/common-tone-ui/整页样板/05_数据分析与可视化/index.html)里也能见到。光册用它在单张照片和网格视图之间切换，刻度则用它选择按日还是按周查看销售趋势。
 
 下图最右边演示了选项切换的过程。白色底板在停稳之前会稍稍越过新选项的中心，再轻轻回弹到文字正下方。
 
 ![标签页下方的指示线随选项移动，汇总数字滚动更新，分段控件的选中底板轻微回弹](整页样板/展示/motion.gif)
 
-[浏览六套整页样板](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/comparison.html) · [用叠印做一张海报](https://whygugesooslim.github.io/Personal-Design-System/整页样板/06_编辑器与创作工具/index.html) · [按操作查找动效](https://whygugesooslim.github.io/Personal-Design-System/动效演示台-v1/index.html)
+[浏览六套整页样板](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/comparison.html) · [用叠印做一张海报](https://whygugesooslim.github.io/common-tone-ui/整页样板/06_编辑器与创作工具/index.html) · [按操作查找动效](https://whygugesooslim.github.io/common-tone-ui/动效演示台-v1/index.html)
 
-前面用到的四个范例都在工具包里，六套整页样板则随[仓库源码](https://github.com/whygugesooslim/Personal-Design-System/archive/refs/heads/main.zip)提供。下载源码后，除动效库需要[启动本地预览](#从源码构建)外，其余五套都能直接双击各自目录里的 `index.html` 离线浏览。
+前面用到的四个范例都在工具包里，六套整页样板则随[仓库源码](https://github.com/whygugesooslim/common-tone-ui/archive/refs/heads/main.zip)提供。下载源码后，除动效库需要[启动本地预览](#从源码构建)外，其余五套都能直接双击各自目录里的 `index.html` 离线浏览。
 
 <details>
 <summary>六套样板的设计说明、截图和操作录屏</summary>
@@ -98,7 +98,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 ### 工务 · 维修工单
 
-值班人员在[工务](https://whygugesooslim.github.io/Personal-Design-System/整页样板/02_维修工单/index.html)里核对工单时，随时可以对照右侧的设备详情。分屏后留给列表的地方窄了，我们便把原本各占一列的编号和位置移到标题下方。两张工单即便同名，也能分辨各自报修的是哪一处。
+值班人员在[工务](https://whygugesooslim.github.io/common-tone-ui/整页样板/02_维修工单/index.html)里核对工单时，随时可以对照右侧的设备详情。分屏后留给列表的地方窄了，我们便把原本各占一列的编号和位置移到标题下方。两张工单即便同名，也能分辨各自报修的是哪一处。
 
 工单可以按优先级或截止时间排序。整份查询结果可以一次导出，也可以只挑其中几张。勾选两张工单后再点开第三张核对详情，导出的仍是先前勾选的两张。
 
@@ -108,7 +108,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 ![切换工单状态演示](整页样板/展示/orders.gif)
 
-[宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/work-orders.webm)
+[宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/work-orders.webm)
 
 ### 动效库 · 按操作查找动效
 
@@ -133,7 +133,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 工务里也用到了前面动图中的标签页（18）、数字滚动（41）和分段控件（62）。我们只在汇总统计里让数字滚动。筛选工单时，数量和列表一起更新，免得每改一次条件都得等数字停稳才知道还剩几张工单。
 
-[宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/Personal-Design-System/releases/download/v0.15.0/motion-library.webm)
+[宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/motion-library.webm)
 
 ### 光册 · 浏览照片
 
