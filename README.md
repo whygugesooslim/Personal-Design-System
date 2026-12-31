@@ -43,6 +43,8 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 双击新目录里的 `index.html` 打开台账，在五台设备中勾选无线麦克风（ZC-205）和会议投影仪（ZC-207）后点“确认盘点”。
 
 <!-- pds:source -->
+下图录自同调首页的简化示例，台账里只有这两台设备。
+
 ![投影仪同步成功，重试时只提交无线麦克风的盘点记录。](整页样板/展示/ledger.gif)
 <!-- /pds:source -->
 
@@ -104,11 +106,11 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 
 ![工务桌面工作台](整页样板/02_维修工单/桌面.jpg)
 
-切换状态时，标签下方的细线会随之移动。还没等它停稳，列表和工单数已经更新了。
+从“处理中”切到“待验收”时，标签下方的细线向右移动，列表随之换成 6 张待验收工单。
 
 ![切换工单状态演示](整页样板/展示/orders.gif)
 
-[宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/work-orders.webm)
+[宽屏效果](整页样板/02_维修工单/宽屏.jpg) · [设计记录](整页样板/02_维修工单/DESIGN.md) · [观看操作录屏（WebM）](https://whygugesooslim.github.io/common-tone-ui/整页样板/展示/work-orders.webm)
 
 ### 动效库 · 按操作查找动效
 
@@ -131,9 +133,9 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
   </tr>
 </table>
 
-工务里也用到了前面动图中的标签页（18）、数字滚动（41）和分段控件（62）。我们只在汇总统计里让数字滚动。筛选工单时，数量和列表一起更新，免得每改一次条件都得等数字停稳才知道还剩几张工单。
+工务里也用到了前面动图中的标签页（18）、数字滚动（41）和分段控件（62）。我们只在汇总统计里让数字滚动。筛选工单时，数量直接更新，免得每改一次条件都得等数字停稳才知道还剩几张工单。
 
-[宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md) · [下载操作录屏（WebM）](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/motion-library.webm)
+[宽屏效果](整页样板/03_动效素材库/宽屏.jpg) · [设计记录](整页样板/03_动效素材库/DESIGN.md) · [观看操作录屏（WebM）](https://whygugesooslim.github.io/common-tone-ui/整页样板/展示/motion-library.webm)
 
 ### 光册 · 浏览照片
 
@@ -180,7 +182,7 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-助手用 `brief --commission` 把构思和原题合成一份委托。条件允许时，它会请一位新助手实现整页，否则自行完成。交付前，主助手会复查并试用这份作品。方向已定、局部修改或简单任务直接用 `brief --list` 或 `brief --pick 标识` 取材。
+助手用 `brief --commission` 把构思和原题合成一份委托。条件允许时，它会请一位新助手实现整页，否则自行完成。主助手会亲自试用这份作品，交付前再放大窗口，复查视觉主次、上下沿和操作。方向已定、局部修改或简单任务直接用 `brief --list` 或 `brief --pick 标识` 取材。
 
 <!-- pds:tutorial -->
 定布局前可查 `brief --list 空间动效`，如 `brief --list 对照`。具体操作用 `brief --list 动效` 看八种场景，或直查 `brief --list 浏览图片`。

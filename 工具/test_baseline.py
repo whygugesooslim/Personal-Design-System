@@ -896,11 +896,34 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         self.assertNotIn('\n', summary.rstrip())
         self.assertEqual([row['id'] for row in json.loads(summary)['materials']], ['field', 'effect-08'])
 
+    def test_site_brand(self):
+        from project import project_entries, reference_page
+        from pds_markup import icon
+        lab = ROOT/'动效演示台-v1'
+        for page in (SYSTEM/'index.html', lab/'index.html', lab/'comparison.html',
+                     SYSTEM/'design/reference.html', lab/'design/reference.html'):
+            text = read(page)
+            logo = ('../' if page.parent in (SYSTEM, lab) else '../../')+'首页/common-tone.svg'
+            self.assertIn(f'<link rel="icon" href="{logo}"', text, page)
+            self.assertIn(logo, text.split('class="pds-site-brand"', 1)[1].split('</a>', 1)[0], page)
+        entry = project_entries(SYSTEM/'design/project.json')
+        site = json.loads(entry['navigation_bytes'])
+        del site['logo']
+        entry['navigation_bytes'] = json.dumps(site).encode()
+        legacy = reference_page(entry, SYSTEM/'design')
+        self.assertIn('<link rel="icon" href="data:,">', legacy)
+        self.assertIn('<title>项目基准 · handbook</title>', legacy)
+        self.assertIn(icon('layers'), legacy.split('class="pds-site-brand"', 1)[1].split('</a>', 1)[0])
+        self.init()
+        for name in OUTPUTS:
+            self.assertNotIn('common-tone.svg', read(self.app/name), name)
+
     def test_task_queries(self):
         handbook = read(SYSTEM/'index.html')
-        command = unescape(handbook.split('<pre id="guide-brief">', 1)[1].split('</pre>', 1)[0])
-        args = shlex.split(command)
-        self.assertEqual(args, ['python3', '-B', CLI, 'brief', '工单列表与批量选择'])
+        for key,option in [('guide-brief','--compose'), ('guide-list','--list')]:
+            command = unescape(handbook.split(f'<pre id="{key}">', 1)[1].split('</pre>', 1)[0])
+            self.assertEqual(shlex.split(command), ['python3', '-B', CLI, 'brief', option])
+            self.assertIn(f'data-studio-copy="{key}"', handbook)
         for name in ('README.md', 'README.en.md'):
             doc = read(ROOT/name)
             self.assertIn(CLI+' brief "工单列表" --compact', doc)
@@ -910,7 +933,8 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
         def ids(rows):
             return {row['id'] for row in rows}
 
-        data = query(*args[3:])
+        phrase_legacy = '工单列表与批量选择'
+        data = query('brief', phrase_legacy)
         self.assertLessEqual({'table', 'effect-53'}, ids(data['materials']))
         self.assertLessEqual({'G02', 'C06'}, data['review'].keys())
         self.assertLessEqual({'U37', 'U47'}, data['retest'].keys())
@@ -929,7 +953,7 @@ const base = new URL("../design/index.js", import.meta.url);</script>''', encodi
             self.assertIn(rule, result['review'])
             if 'table' in required:
                 self.assertIn('U37', result['retest'])
-        self.assertLessEqual({'table', 'effect-53'}, ids(query('search', args[-1])['results']))
+        self.assertLessEqual({'table', 'effect-53'}, ids(query('search', phrase_legacy)['results']))
         for term in ('主次按钮', '只替换主次按钮'):
             local = query('brief', term)
             self.assertIn('button', ids(local['materials']), term)

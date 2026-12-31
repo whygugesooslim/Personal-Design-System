@@ -46,6 +46,8 @@ python3 -B .agents/skills/personal-frontend/scripts/pds.py example ledger ../dem
 Open `index.html` in the new folder. Of the five items in the list, select the **wireless microphone** (`ZC-205`) and the **projector** (`ZC-207`), then click **确认盘点** (Confirm count).
 
 <!-- pds:source -->
+The animation shows the simplified demo on the English homepage. It includes just these two items.
+
 ![The projector syncs on the first try. Only the microphone stays checked for a second attempt.](整页样板/展示/ledger.en.gif)
 <!-- /pds:source -->
 
@@ -99,11 +101,11 @@ In the [work order queue](https://whygugesooslim.github.io/common-tone-ui/整页
 
 Opening a row changes what you see in the details pane. The checkboxes decide what to export. With no selection, the export covers the current results in their sort order.
 
-Watch the count as you change queues. It updates with the list, even as the underline is still moving toward the new tab.
+Watch the underline move from 处理中 (In progress) to 待验收 (Awaiting inspection) as the list switches to the six work orders awaiting inspection.
 
-![The active tab changes as the list and its count update together](整页样板/展示/orders.gif)
+![The work order list switches from all 32 orders to 10 in progress, then 6 awaiting inspection, and back to all 32.](整页样板/展示/orders.gif)
 
-[Widescreen view](整页样板/02_维修工单/宽屏.jpg) · [Design notes in Chinese](整页样板/02_维修工单/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/work-orders.webm)
+[Widescreen view](整页样板/02_维修工单/宽屏.jpg) · [Design notes in Chinese](整页样板/02_维修工单/DESIGN.md) · [Watch the recording (WebM)](https://whygugesooslim.github.io/common-tone-ui/整页样板/展示/work-orders.webm)
 
 ### Motion library
 
@@ -118,7 +120,7 @@ You can find that moving underline by searching for `切换工单状态` (switch
 
 All three patterns from the animation appear on the work order screen. Tabs (18) switch queues and a segmented control (62) sets the row density. We save the animated counter (41) for summary figures. If you’re refining a search, waiting for a number to finish rolling would only slow you down.
 
-[Widescreen view](整页样板/03_动效素材库/宽屏.jpg) · [Design notes in Chinese](整页样板/03_动效素材库/DESIGN.md) · [Download the recording](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/motion-library.webm)
+[Widescreen view](整页样板/03_动效素材库/宽屏.jpg) · [Design notes in Chinese](整页样板/03_动效素材库/DESIGN.md) · [Watch the recording (WebM)](https://whygugesooslim.github.io/common-tone-ui/整页样板/展示/motion-library.webm)
 
 ### Photo gallery · Guangce 光册
 
@@ -163,7 +165,7 @@ For an open brief, the agent reads the task and materials, then runs this before
 python3 -B .agents/skills/personal-frontend/scripts/pds.py brief --compose
 ```
 
-The agent combines its idea and your task in one full-page brief with `brief --commission`. It delegates to a fresh agent if allowed or builds the page itself, then reviews, tests and delivers that same page. For a fixed direction, local edit or simple task, go straight to `brief --list` or `brief --pick ID`.
+The agent combines its idea and your task in one full-page brief with `brief --commission`. It delegates to a fresh agent if allowed or builds the page itself, then tries the page and enlarges the window to recheck visual hierarchy, the top and bottom edges, and controls before delivery. For a fixed direction, local edit or simple task, go straight to `brief --list` or `brief --pick ID`.
 
 <!-- pds:tutorial -->
 Explore layout effects with `brief --list 空间动效`, e.g. `brief --list 对照` (comparison). Use `brief --list 动效` for eight scenarios or `brief --list 浏览图片` for image browsing.

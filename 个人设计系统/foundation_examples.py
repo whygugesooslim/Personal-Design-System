@@ -7,10 +7,22 @@ import pds_markup as _markup
 from pds_markup import checkbox, disclosure, icon
 
 
+def site_favicon(manifest, prefix):
+    if not manifest.get('logo'):
+        return '<link rel="icon" href="data:,">'
+    return f'<link rel="icon" href="{escape(prefix+manifest["logo"])}" type="image/svg+xml">'
+
+
 def site_header(manifest, *, prefix='', current=None, search=None):
     """Compose a stable site's header from its own shared navigation manifest."""
     items=[{**item,'href':prefix+item['href'],'current':item['label']==current} for item in manifest['items']]
-    return _markup.page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library',search=search)
+    header=_markup.page_header(items,home=prefix+manifest['home'],brand=manifest['brand'],theme_group='pds-library',search=search)
+    if not manifest.get('logo'):
+        return header
+    # Only the library masthead uses the site's mark. Tint it with the active theme.
+    logo=escape(prefix+manifest['logo'])
+    mark=f"""<i class="pds-icon" aria-hidden="true" style="background:var(--pds-accent);mask:url('{logo}') center/contain no-repeat"></i>"""
+    return header.replace(icon('layers'),mark,1)
 
 
 def studio_action(label, href, ident, symbol='arrow'):

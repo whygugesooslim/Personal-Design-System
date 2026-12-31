@@ -12,7 +12,7 @@ sys.path.insert(0, str(SYSTEM))
 sys.dont_write_bytecode = True
 from pds_local import write
 from project import entry_dependencies, license_text
-from foundation_examples import variant_examples, site_header, studio_sidebar, studio_search, studio_action
+from foundation_examples import variant_examples, site_header, site_favicon, studio_sidebar, studio_search, studio_action
 import pds_intent as index
 import pds_markup as ui
 
@@ -307,7 +307,7 @@ def sample_gallery(site, cases, version):
 <!--
 {license_text()}-->
       <meta name="viewport" content="width=device-width,initial-scale=1"><title>整页样板 · 同调</title>
-      <link rel="icon" href="data:,"><link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
+      {site_favicon(site,'../')}<link rel="stylesheet" href="../个人设计系统/design/index.css?v={version}">
       <link rel="stylesheet" href="../个人设计系统/dist/foundation-preview.css?v={version}">
       <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
       <body class="pds pds-studio" data-pds-project="handbook">{header}
@@ -348,7 +348,7 @@ def main():
 {license_text()}-->
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="design-system-version" content="{version}"><title>动效库 · 同调</title>
-    <link rel="icon" href="data:,"><link rel="stylesheet" href="design/index.css?v={version}">
+    {site_favicon(site,'../')}<link rel="stylesheet" href="design/index.css?v={version}">
     <link rel="stylesheet" href="../个人设计系统/dist/effects.css?v={version}">
     <link rel="stylesheet" href="source/catalog.css?v={version}"></head>
     <body class="pds pds-studio pds-catalog" data-pds-project="motion-lab">

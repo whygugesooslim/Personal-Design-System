@@ -265,7 +265,10 @@ def preview_extras(config, root, folder, base):
         if set(navigation)!={'source','prefix'}:raise ValueError('navigation需要source与prefix')
         navigation_bytes=local_file(root, folder, navigation['source']).read_bytes()
         site=json.loads(navigation_bytes)
-        for link in [site['home'], *(item['href'] for item in site['items'])]:
+        links=[site['home'], *(item['href'] for item in site['items'])]
+        if site.get('logo'):
+            links.append(site['logo'])
+        for link in links:
             url_path = local_url(navigation['prefix'] + local_url(link))
             inside(root, folder/url_path.split('#')[0].split('?')[0])
     # Single-page clients may still use the first installed global alias.
@@ -318,9 +321,14 @@ def reference_page(entry, folder):
     catalog = load_json(inside(dev, dev/'catalog.json')) if selected_effects else None
     search=preview.studio_search('搜索项目基准','搜索颜色、尺寸或控件，如「按钮」')
     if navigation:
-        nav=preview.site_header(json.loads(navigation_bytes),prefix=navigation['prefix'],current='项目基准',search=search)
+        site=json.loads(navigation_bytes)
+        nav=preview.site_header(site,prefix=navigation['prefix'],current='项目基准',search=search)
+        title=site['brand'] if site.get('logo') else name
+        favicon=preview.site_favicon(site,navigation['prefix'])
     else:
         nav=ui.page_header(links,home='#foundations',brand='项目设计基准',search=search)
+        title=name
+        favicon='<link rel="icon" href="data:,">'
     rail,content=preview.render(effective,catalog=catalog,materials=materials)
     version=html.escape(release['version'])
     metadata=[('项目标识',name),('固定版本',release['version']),('界面密度',density),('采用动效',str(selected_effects)+' 项')]
@@ -329,8 +337,8 @@ def reference_page(entry, folder):
      <dl class="reference-meta">{rows}</dl>
      <a class="studio-inline" href="project.json">查看项目配置{ui.icon("external")}</a></section>'''
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-      <meta name="viewport" content="width=device-width,initial-scale=1"><title>项目基准 · {html.escape(name)}</title>
-      <link rel="icon" href="data:,"><link rel="stylesheet" href="index.css?v={version}">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>项目基准 · {html.escape(title)}</title>
+      {favicon}<link rel="stylesheet" href="index.css?v={version}">
       <link rel="stylesheet" href="{html.escape(relative,quote=True)}/foundation-preview.css?v={version}"></head>
       <body class="pds pds-reference-page pds-studio" data-pds-project="{html.escape(name)}">{nav}
        <div class="studio-shell">{rail}<main class="studio-main pds-scroll-region" tabindex="-1">{content}{provenance}</main></div>

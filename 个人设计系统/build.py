@@ -9,7 +9,7 @@ from project import (RUNTIME_IMPORT, RUNTIME_EXPORT, CORE_FILES, PREVIEW_FILES, 
                      material_files, effect_names, implementation_revision, license_text)
 import argparse, json, re, html as esc
 from pds_markup import checkbox, disclosure, icon, accordion, tabs, switch, segment, drawer, dialog, sheet, popover, tooltip, dropdown, press_menu, command_palette, toast, lightbox, fab, page_navigation, page_header, page_intro
-from foundation_examples import (site_header, studio_sidebar, studio_search, studio_action,
+from foundation_examples import (site_header, site_favicon, studio_sidebar, studio_search, studio_action,
                                  portable_examples, variant_examples, reference_media,
                                  gesture_examples, scroll_examples, material_examples, feedback_examples, sequence_examples)
 
@@ -492,7 +492,7 @@ def handbook_page():
                        for loc,title,symbol,count in resources)
     home=f'''<section id="overview" data-studio-view>
       <div class="guide-cover">{cover}<div class="guide-cover-content">
-       <div class="guide-edition">个人设计系统 <i></i> <span>v{version}</span></div>
+       <div class="guide-edition">{esc.escape(site['brand'])} Common Tone <i></i> <span>v{version}</span></div>
        <h1>设计手册</h1>
        <p>查阅布局、配色与交互规则，<br>为新项目选取合适的组件和动效。</p>
        <div class="studio-actions"><a class="pds-button pds-button--primary" href="#{adopt["id"]}">{adopt["label"]}{icon("arrow")}</a>
@@ -501,7 +501,7 @@ def handbook_page():
       <header class="studio-section-head"><h2>设计原则</h2></header><div class="guide-tiles">{tiles}</div>
       <header class="studio-section-head"><h2>材料与参数</h2>{studio_action("查看项目基准","design/reference.html","guide-reference")}</header>
       <div class="guide-shortcuts">{shortcuts}</div></section>'''
-    command='python3 -B .agents/skills/personal-frontend/scripts/pds.py brief "工单列表与批量选择"'
+    command='python3 -B .agents/skills/personal-frontend/scripts/pds.py brief'
     articles=[]
     for i, chapter in enumerate(chapters):
         ident, title = chapter['id'], esc.escape(chapter['title'])
@@ -509,10 +509,13 @@ def handbook_page():
         text = ''.join(chapter['body'])
         more=''
         if chapter is adopt:
-            more=f'''<div class="guide-command" id="handbook-native-adopt">
-            <div class="studio-bar"><h3>在库根目录检索材料</h3><div class="studio-actions"><div data-pds-copy-group>
-             <button class="pds-button" data-studio-copy="guide-brief" data-pds-copy>{icon('copy')}复制命令</button>
-            </div></div></div><pre id="guide-brief">{esc.escape(command)}</pre></div>'''
+            more='<p id="handbook-native-adopt">在库根目录按需运行一条命令。Windows 用 <code>py -3</code> 代替 <code>python3</code>。</p>'
+            for key,label,option in [('guide-brief','自由构图，先读原题和材料，再按提示创作','--compose'),
+                                     ('guide-list','方向已定，按构图情境选材','--list')]:
+                more+=f'''<div class="guide-command">
+                <div class="studio-bar"><h3>{label}</h3><div class="studio-actions"><div data-pds-copy-group>
+                 <button class="pds-button" data-studio-copy="{key}" data-pds-copy>{icon('copy')}复制命令</button>
+                </div></div></div><pre id="{key}">{command} {option}</pre></div>'''
         if 'detail_id' in chapter:
             text=f'<div id="{chapter["detail_id"]}">{text}</div>'
         next_id,next_label,*_=chapter_link(chapters[i+1]) if i+1<len(chapters) else resources[0]
@@ -545,8 +548,8 @@ def handbook_page():
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
       <!--
 {license_text()}-->
-      <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
-      <title>设计手册 · 个人设计系统</title><link rel="stylesheet" href="design/index.css?v={version}">
+      <meta name="viewport" content="width=device-width,initial-scale=1">{site_favicon(site,'../')}
+      <title>设计手册 · {esc.escape(site['brand'])}</title><link rel="stylesheet" href="design/index.css?v={version}">
       <link rel="stylesheet" href="dist/foundation-preview.css?v={version}"></head>
       <body class="pds pds-studio" data-pds-project="handbook">{nav}<div class="studio-shell">{rail}
       <main class="studio-main pds-scroll-region" tabindex="-1">{home}{"".join(articles)}{indexes}{cases}</main></div>

@@ -40,6 +40,7 @@ def public_paths():
     assets,_ = release_assets(load_json(inside(ROOT, ROOT/'个人设计系统/dist/portable.json')))
     names = SAMPLE_FILES | HOME_IMAGES | {
         *HOME_PAGES,
+        '整页样板/展示/work-orders.webm', '整页样板/展示/motion-library.webm',
         '首页/common-tone.svg', '首页/cover.zh.png', '首页/cover.en.png',
         'LICENSE', '动效演示台-v1/index.html', '动效演示台-v1/comparison.html',
         '动效演示台-v1/source/app.js', '动效演示台-v1/source/catalog.css',

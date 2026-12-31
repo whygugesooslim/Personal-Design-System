@@ -1,6 +1,6 @@
 # 工务 · 维修工单
 
-[打开样板](index.html)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[下载操作录屏（WebM）](https://github.com/whygugesooslim/common-tone-ui/releases/download/v0.15.0/work-orders.webm)
+[打开样板](index.html)　[桌面](桌面.jpg)　[宽屏](宽屏.jpg)　[观看操作录屏（WebM）](https://whygugesooslim.github.io/common-tone-ui/整页样板/展示/work-orders.webm)
 
 值班人员可以比较工单、定位设备和推进处理。32 条虚构记录以 2026 年 12 月 22 日 10 时 30 分为准。刷新保留主题和两栏比例。单个 HTML 已含楼栋示意图，可独立打开。
 

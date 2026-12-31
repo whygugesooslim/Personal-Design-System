@@ -134,7 +134,10 @@
 .guide-text code,.guide-command{background:var(--pds-stage);border-radius:var(--pds-corner-nested);corner-shape:var(--pds-corner-profile)}
 .guide-text code{padding:2px 6px;color:var(--pds-accent);font-size:.9em}
 .guide-command{padding:20px 24px}
-.guide-command pre{white-space:pre-wrap;margin-bottom:0}
+.guide-command+.guide-command{margin-top:1.05em}
+.guide-command .studio-bar{padding-bottom:32px;margin-bottom:14px}
+.guide-command .pds-copy-status{top:calc(100% + 4px)}
+.guide-command pre{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
 .guide-command h3{font-size:16px}
 .guide-continue{border-top:1px solid var(--rule);display:flex;justify-content:flex-end;margin-top:28px;padding:22px 0}
 #handbook-parameters .pds-table :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:left}
